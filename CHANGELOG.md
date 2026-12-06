@@ -10,6 +10,9 @@ commit history.
   mailer and serializer). Only the packages that needed it moved, all patch
   releases. The TrustProxies issue doesn't reach us: our CloudFront
   middleware replaces Laravel's. Details in SECURITY.md.
+- **web-auth/webauthn-lib 5.3.18** for six advisories in the passkey library
+  Fortify pulls in. The app doesn't offer passkeys, so it wasn't reachable;
+  `composer audit` is clean again.
 
 ## 2026-11-14: Payroll report, Taxes and a note for banks on the Community Reinvestment Act
 
