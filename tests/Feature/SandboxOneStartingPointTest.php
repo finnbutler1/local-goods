@@ -9,6 +9,7 @@ use App\Models\Merchant;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
 use App\Services\ReviewerLinks;
+use App\Services\Sandbox\SandboxFiles;
 use App\Services\Sandbox\SandboxRoutes;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoAccountSeeder;
@@ -121,14 +122,48 @@ class SandboxOneStartingPointTest extends TestCase
     public function test_the_sandbox_start_page_and_home_have_a_for_judges_box(): void
     {
         $this->setUpSandboxes();
+        $url = $this->publicLink();
 
-        $this->get(route('sandbox.show'))->assertOk()
-            ->assertSee('data-for-judges', false)->assertSee('The AI evaluation')->assertSee('Explore the live demo (read-only)');
+        $html = $this->get(route('sandbox.show'))->assertOk()
+            ->assertSee('data-for-judges', false)->assertSee('The AI evaluation')->assertSee('Explore the live demo (read-only)')
+            ->getContent();
+        $this->assertStringContainsString('href="'.$url.'"', $html);
 
         $this->startSandbox();
         $this->sandboxGet(route('sandbox.home'))->assertOk()
             ->assertSeeInOrder(['Try this checklist', 'For judges', 'Exit to the live demo'])
             ->assertSee('Local Goods admin views')->assertSee('feedback is left from the live demo');
+    }
+
+    /**
+     * After JUDGING_ENDS_AT the public link no longer opens the live demo, so the start
+     * page must not offer a button that lands on a home page with no way in (it used to
+     * fall back to the home page). The landing page already hid its link.
+     */
+    public function test_the_start_page_offers_no_live_demo_button_once_judging_has_ended(): void
+    {
+        $this->setUpSandboxes();
+        config(['reviewers.judging_ends_at' => now()->addDay()->format('Y-m-d H:i')]);
+        $this->publicLink();
+        $this->get(route('sandbox.show'))->assertOk()->assertSee('Explore the live demo (read-only)');
+
+        $this->travelTo(now()->addDays(2)); // judging has ended
+        // The template for the new "today", so the page is the usual one.
+        copy(self::template(), app(SandboxFiles::class)->templatePath());
+
+        $this->get(route('sandbox.show'))->assertOk()
+            ->assertSee('data-for-judges', false)->assertSee('The AI evaluation')
+            ->assertDontSee('Explore the live demo (read-only)');
+        $this->get('/')->assertOk()->assertDontSee('Prefer to just look?');
+    }
+
+    public function test_the_start_page_offers_no_live_demo_button_without_a_public_link(): void
+    {
+        $this->setUpSandboxes();
+        config(['reviewers.public_judge_url' => null]);
+
+        $this->get(route('sandbox.show'))->assertOk()->assertSee('data-for-judges', false)
+            ->assertDontSee('Explore the live demo (read-only)');
     }
 
     public function test_feedback_inside_a_sandbox_explains_and_offers_exit(): void

@@ -1463,6 +1463,12 @@ Update this section whenever the milestone changes.
   Apple Pay and Google Pay on purpose (a Dashboard setting, not code; the
   webhook credits only on `payment_intent.succeeded`).
 
+- **Judging ended 2026-11-30** (`JUDGING_ENDS_AT` default): links answer
+  410. Tests of judges during judging use `Tests\Concerns\DuringJudging`
+  (end date a year after the test's now); `ReviewerMagicLinkTest` proves the
+  410 on a fixed clock. Sandbox tests run on `UsesSandboxes`'s fixed
+  template date (2026-10-24, the clock too). The /sandbox "For judges" box
+  shows its live-demo button only while `PublicJudgeLink::url()` is set.
 - **laravel/framework is on 13.45.0** (2026-12-06, 13 advisories incl.
   TrustProxies Forge/Vapor host spoofing, which `TrustCloudFront` bypasses;
   Symfony http-kernel/foundation/routing/serializer/mailer to 8.1.12+, held

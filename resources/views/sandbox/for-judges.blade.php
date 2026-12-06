@@ -1,6 +1,8 @@
 {{-- "For judges": what the live demo has that a sandbox doesn't (ADR 0045).
      Inside a sandbox the button is the existing Exit (it deletes the sandbox);
-     on the /sandbox start page it is a plain link to the live demo. --}}
+     on the /sandbox start page it is a plain link to the live demo, shown only
+     while the public judge link works (PublicJudgeLink: unset, or judging has
+     ended, means no button), like the landing page's "Prefer to just look?". --}}
 @props(['inSandbox' => false])
 <section data-for-judges aria-labelledby="for-judges-heading" class="rounded-2xl border-2 border-edge bg-surface p-4 sm:p-5">
     <h2 id="for-judges-heading" class="font-display text-lg font-extrabold">For judges</h2>
@@ -19,6 +21,8 @@
         <p class="mt-2 text-sm text-muted">Exiting deletes this sandbox.</p>
     @else
         @php $liveDemo = app(\App\Support\PublicJudgeLink::class)->url(); @endphp
-        <x-button variant="secondary" class="mt-4" rel="nofollow" :href="$liveDemo ?: route('home')">Explore the live demo (read-only)</x-button>
+        @if ($liveDemo)
+            <x-button variant="secondary" class="mt-4" rel="nofollow" :href="$liveDemo">Explore the live demo (read-only)</x-button>
+        @endif
     @endif
 </section>

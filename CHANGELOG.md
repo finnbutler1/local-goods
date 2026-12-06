@@ -16,6 +16,16 @@ commit history.
 - **npm `ws` 8.23.1** for a high advisory (memory exhaustion). Used only by a
   terminal tool, not the site's own JavaScript; assets rebuilt. `npm audit`
   is clean.
+- **Tests no longer depend on today's date.** After judging ended
+  (2026-11-30), tests of what judges see started failing because their
+  links had ended; they now run as if judging is open
+  (`Tests\Concerns\DuringJudging`), and `ReviewerMagicLinkTest` still proves
+  links end on the end date. Sandbox tests now seed their template on a
+  fixed date.
+- **"Try it yourself" start page:** once judging has ended (or with no
+  public judge link), the "For judges" box no longer shows an "Explore the
+  live demo (read-only)" button that only led to the home page. It matches
+  the landing page, which already hid its link.
 
 ## 2026-11-14: Payroll report, Taxes and a note for banks on the Community Reinvestment Act
 

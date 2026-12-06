@@ -162,7 +162,7 @@ These live in consoles, not in this repository, so no test can check them. Names
 - **TrustProxies: not affected, no config change.** The flaw is in Laravel's own `TrustProxies::handle()`: a Host ending in `.on-forge.com` or `.on-vapor.com` made it trust every proxy. We replace that middleware with `TrustCloudFront` (`bootstrap/app.php`), whose `handle()` never calls the parent: it trusts only the connecting IP, and only when the `X-Origin-Verify` secret matches, and production pins the host to APP_URL (`UseAppUrl`). `BehindCloudFrontTest` and `CustomDomainTest` pass.
 - **WebAuthn library.** `web-auth/webauthn-lib` 5.3.9 → 5.3.18 (nothing else moved) for six advisories fixed in 5.3.13: CBOR length allocation DoS, fake-credential decoys telling usernames apart, metadata status ignoring REVOKED, PEM attestation certificates allowing forged packed/TPM attestations, trust path skipped under the null AAGUID, and a metadata BLOB not chained to a trust anchor. It comes in through `laravel/passkeys` (required by Fortify); the app doesn't offer passkeys (`config/fortify.php`), so it was not reachable. `composer audit --locked`: no advisories.
 - **npm `ws`.** `ws` 8.22.0 → 8.23.1 (GHSA-37g9-w4hg-h9qr, high: memory exhaustion through unbounded automatic pong replies). It comes in only through `@laravel/multiplex` → `ink`, a terminal tool, not the browser bundle (the rebuild after the fix gave the same asset files as a build made before it). Nothing else in `package-lock.json` changed. `npm audit --omit=dev --audit-level=high`: 0 vulnerabilities.
-- **Checks.** `composer validate --strict`, `composer why-not --locked php 8.4.1` (nothing blocks) and `composer check-platform-reqs --lock` pass. Full suite: everything that passed on the old versions still passes. Tests that fail on both old and new versions because today is past the judging end date (2026-11-30) and six sandbox tests that also depend on today's date are listed under "Still open".
+- **Checks.** `composer validate --strict`, `composer why-not --locked php 8.4.1` (nothing blocks) and `composer check-platform-reqs --lock` pass. Full suite: everything that passed on the old versions still passes. Tests that failed on both old and new versions only because of the date (past the judging end date, 2026-11-30, and six sandbox tests) were made date-independent the same day; the full suite then passed with no date override.
 
 ## Still open
 
@@ -181,7 +181,6 @@ These live in consoles, not in this repository, so no test can check them. Names
 | No edge firewall (WAF) | See "Decided" | Real traffic or abuse | Cost not checked; AWS lists WAF pricing at https://aws.amazon.com/waf/pricing/ |
 | Changes go straight to `main`; CI passing isn't a required check in the ruleset | One-person project | More contributors, or before live money | Free (a ruleset setting) |
 | Not probed | SPF, DMARC and GitHub settings rest on manual checks | Any DNS or settings change | Free |
-| Date-dependent tests fail after 2026-11-30 | Judge magic links answer 410 once `JUDGING_ENDS_AT` has passed (about 146 tests); with it moved later, 6 sandbox tests still fail on today's date. Same on old and new package versions (2026-12-06) | Next test-suite change | No added cost |
 
 ## Last updated
 
