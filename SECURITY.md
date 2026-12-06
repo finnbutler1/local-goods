@@ -156,6 +156,12 @@ These live in consoles, not in this repository, so no test can check them. Names
 
 **Laravel framework security update (2026-11-13).** `laravel/framework` 13.33.0 → 13.42.0 (and `laravel/prompts` 0.3.24 → 0.3.27, which Composer required; nothing else) for advisory PKSA-yxbx-3c9s-cjt9 / CVE-2026-128083 (low), "Task Output Injection - Concurrency Process", affecting 13.0.0 up to 13.40.0. The app doesn't use Laravel's Concurrency feature (no `Concurrency` facade, no `config/concurrency.php`), so it was not exposed, but the CI audit (`composer audit --locked`) fails on any advisory. Full suite, `JudgeReadOnlyTest` (judges allowed GET, HEAD and OPTIONS only, `BlockJudgeWritesMethodsTest`) and the PHP-minimum checks passed.
 
+**Security updates (2026-12-06).** Advisories published 2026-12-03/04, fixed on 2026-12-06, one commit per group:
+
+- **Laravel and Symfony.** `laravel/framework` 13.42.0 → 13.45.0; `symfony/http-kernel` 8.1.11 → 8.1.13, `symfony/http-foundation` 8.1.11 → 8.1.13 (required by the new http-kernel), `symfony/routing` 8.1.11 → 8.1.12, `symfony/serializer` 8.1.11 → 8.1.13, `symfony/mailer` 8.1.7 → 8.1.12. Nothing else moved; Symfony was held on 8.1.x (Composer would otherwise have taken http-foundation 8.2.0). Laravel: 13 advisories (fixed in 13.43.0, and 13.44.1 for the high one), among them numeric-validation resource exhaustion (CVE-2026-142610, high), decimal-rule regex backtracking, `exists` rule bypass with integer/boolean input on MySQL, `Rule::exists()/unique()` where() values read as predicates, nested `sometimes` rules skipped, empty-array-key validation bypass, file validation bypass in `Request::all()`, email validation DoS, JSON Schema `$ref` DoS, two Blade attribute XSS issues, Markdown encoding with cached views, a mass-assignment guard bypass, and "IP Spoofing via Host Header in TrustProxies Middleware Forge/Vapor Auto-Detection". Symfony: forwarded headers in inline fragments (CVE-2026-133743), UrlGenerator host issues (CVE-2026-133746, CVE-2026-133754), Mailer `require_tls` and STARTTLS injection (CVE-2026-133751, CVE-2026-133755), Serializer CsvEncoder DoS and `#[Ignore]` with discriminator maps (CVE-2026-133761, CVE-2026-133752).
+- **TrustProxies: not affected, no config change.** The flaw is in Laravel's own `TrustProxies::handle()`: a Host ending in `.on-forge.com` or `.on-vapor.com` made it trust every proxy. We replace that middleware with `TrustCloudFront` (`bootstrap/app.php`), whose `handle()` never calls the parent: it trusts only the connecting IP, and only when the `X-Origin-Verify` secret matches, and production pins the host to APP_URL (`UseAppUrl`). `BehindCloudFrontTest` and `CustomDomainTest` pass.
+- **Checks.** `composer validate --strict`, `composer why-not --locked php 8.4.1` (nothing blocks) and `composer check-platform-reqs --lock` pass. Full suite: everything that passed on the old versions still passes. Tests that fail on both old and new versions because today is past the judging end date (2026-11-30) and six sandbox tests that also depend on today's date are listed under "Still open".
+
 ## Still open
 
 | Gap | Why | What would trigger a fix | Cost |
@@ -173,7 +179,8 @@ These live in consoles, not in this repository, so no test can check them. Names
 | No edge firewall (WAF) | See "Decided" | Real traffic or abuse | Cost not checked; AWS lists WAF pricing at https://aws.amazon.com/waf/pricing/ |
 | Changes go straight to `main`; CI passing isn't a required check in the ruleset | One-person project | More contributors, or before live money | Free (a ruleset setting) |
 | Not probed | SPF, DMARC and GitHub settings rest on manual checks | Any DNS or settings change | Free |
+| Date-dependent tests fail after 2026-11-30 | Judge magic links answer 410 once `JUDGING_ENDS_AT` has passed (about 146 tests); with it moved later, 6 sandbox tests still fail on today's date. Same on old and new package versions (2026-12-06) | Next test-suite change | No added cost |
 
 ## Last updated
 
-2026-11-15
+2026-12-06

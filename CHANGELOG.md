@@ -3,6 +3,14 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-06: Security updates
+
+- **Laravel 13.45.0 and Symfony 8.1.12/8.1.13** for advisories published
+  2026-12-03/04 (validation, Blade escaping, TrustProxies, Symfony routing,
+  mailer and serializer). Only the packages that needed it moved, all patch
+  releases. The TrustProxies issue doesn't reach us: our CloudFront
+  middleware replaces Laravel's. Details in SECURITY.md.
+
 ## 2026-11-14: Payroll report, Taxes and a note for banks on the Community Reinvestment Act
 
 - **Payroll report.** On the employer dashboard, pick two dates and download a

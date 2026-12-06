@@ -1463,9 +1463,11 @@ Update this section whenever the milestone changes.
   Apple Pay and Google Pay on purpose (a Dashboard setting, not code; the
   webhook credits only on `payment_intent.succeeded`).
 
-- **laravel/framework is on 13.42.0** (2026-11-13, advisory
-  PKSA-yxbx-3c9s-cjt9 / CVE-2026-128083, Concurrency, which the app doesn't
-  use; only `laravel/prompts` came with it). Dependabot PR #4 is superseded.
+- **laravel/framework is on 13.45.0** (2026-12-06, 13 advisories incl.
+  TrustProxies Forge/Vapor host spoofing, which `TrustCloudFront` bypasses;
+  Symfony http-kernel/foundation/routing/serializer/mailer to 8.1.12+, held
+  on 8.1.x with `--with=symfony/<pkg>:~8.1.12`; SECURITY.md). Dependabot PR
+  #4 is superseded.
   **Update laravel/tinker (3.0.2 → 3.1.0, PR #2) after the contest:** it
   pulls about 30 other packages (Symfony 8.1.x, Guzzle). Framework 13.35+
   routes the QUERY method, which is why `BlockJudgeWrites` allows a judge GET,
