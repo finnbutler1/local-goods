@@ -13,6 +13,9 @@ commit history.
 - **web-auth/webauthn-lib 5.3.18** for six advisories in the passkey library
   Fortify pulls in. The app doesn't offer passkeys, so it wasn't reachable;
   `composer audit` is clean again.
+- **npm `ws` 8.23.1** for a high advisory (memory exhaustion). Used only by a
+  terminal tool, not the site's own JavaScript; assets rebuilt. `npm audit`
+  is clean.
 
 ## 2026-11-14: Payroll report, Taxes and a note for banks on the Community Reinvestment Act
 
