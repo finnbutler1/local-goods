@@ -14,11 +14,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Tests\Concerns\DuringJudging;
 use Tests\TestCase;
 
 class DemoAccountsTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     private function setPasswords(?string $value = 'test-only-password'): void
     {

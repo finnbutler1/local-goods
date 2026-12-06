@@ -11,12 +11,13 @@ use App\Services\Adjudication\AdjudicationSetBuilder;
 use App\Services\Fraud\FraudEvalReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
+use Tests\Concerns\DuringJudging;
 use Tests\TestCase;
 
 /** Reviewers voting, blind, on the published adjudication set (ADR 0011). */
 class AdjudicateTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     private AdjudicationSet $set;
 

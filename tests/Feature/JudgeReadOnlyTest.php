@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Tests\Concerns\DuringJudging;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\TestCase;
 
@@ -41,7 +42,7 @@ use Tests\TestCase;
  */
 class JudgeReadOnlyTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     /** Tables that change on any request (sessions, cache) and so aren't data. */
     private const IGNORED_TABLES = ['sessions', 'cache', 'cache_locks', 'migrations'];

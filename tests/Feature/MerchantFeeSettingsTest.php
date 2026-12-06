@@ -11,6 +11,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
 use LogicException;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\SetsMerchantFee;
 use Tests\TestCase;
 
@@ -22,7 +23,7 @@ use Tests\TestCase;
  */
 class MerchantFeeSettingsTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
     use SetsMerchantFee;
 
     protected function setUp(): void

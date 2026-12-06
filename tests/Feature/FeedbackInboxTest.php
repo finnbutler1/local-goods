@@ -8,11 +8,12 @@ use App\Enums\Role;
 use App\Models\Feedback;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\DuringJudging;
 use Tests\TestCase;
 
 class FeedbackInboxTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     private User $hr;
 

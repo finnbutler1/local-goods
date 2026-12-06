@@ -13,6 +13,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\SweepsPages;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\Support\AccessibilityAudit;
@@ -26,7 +27,7 @@ use Tests\TestCase;
  */
 class AccessibilityTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
     use SweepsPages;
 
     protected function setUp(): void

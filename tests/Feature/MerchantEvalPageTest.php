@@ -11,6 +11,7 @@ use App\Services\Eligibility\MerchantCandidates;
 use App\Services\Eligibility\MerchantEvalRunner;
 use App\Services\Eligibility\MerchantLabels;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\DuringJudging;
 use Tests\TestCase;
 
 /**
@@ -20,7 +21,7 @@ use Tests\TestCase;
  */
 class MerchantEvalPageTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     private array $labels;
 

@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Tests\Concerns\DuringJudging;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\TestCase;
 
@@ -25,7 +26,7 @@ use Tests\TestCase;
  */
 class RateLimitsTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     /** Sends $limit requests that must get through, then one that must be refused. */
     private function assertLimit(int $limit, callable $send, string $what): void

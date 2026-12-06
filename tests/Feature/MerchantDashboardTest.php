@@ -18,6 +18,7 @@ use App\Support\ShowMore;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\PlacesMerchantsInTheDistrict;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\TestCase;
@@ -29,7 +30,7 @@ use Tests\TestCase;
  */
 class MerchantDashboardTest extends TestCase
 {
-    use PlacesMerchantsInTheDistrict;
+    use DuringJudging, PlacesMerchantsInTheDistrict;
     use RefreshDatabase;
 
     private Merchant $merchant;

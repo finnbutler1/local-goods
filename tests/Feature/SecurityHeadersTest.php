@@ -6,11 +6,12 @@ use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use Tests\Concerns\DuringJudging;
 use Tests\TestCase;
 
 class SecurityHeadersTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     private function assertBaseline(TestResponse $r): void
     {

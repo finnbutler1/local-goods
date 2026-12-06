@@ -10,6 +10,7 @@ use App\Support\Projections\BusinessModel;
 use App\Support\Projections\Figures;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\DuringJudging;
 use Tests\TestCase;
 
 /**
@@ -19,7 +20,7 @@ use Tests\TestCase;
  */
 class BusinessModelPageTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     protected function setUp(): void
     {

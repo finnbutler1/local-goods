@@ -27,6 +27,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use LogicException;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\Support\AccessibilityAudit;
@@ -42,7 +43,7 @@ use Tests\TestCase;
  */
 class HeldPaymentCancelTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
     use UsesFakeStripe;
 
     private Employee $jordan;

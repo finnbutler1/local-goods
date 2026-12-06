@@ -6,6 +6,7 @@ use App\Enums\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\DuringJudging;
 use Tests\Support\AccessibilityAudit;
 use Tests\TestCase;
 
@@ -15,7 +16,7 @@ use Tests\TestCase;
  */
 class ErrorPagesTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     protected function setUp(): void
     {

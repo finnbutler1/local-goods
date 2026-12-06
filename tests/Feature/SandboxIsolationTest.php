@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\UsesSandboxes;
 use Tests\Support\AccessibilityAudit;
 use Tests\TestCase;
@@ -24,7 +25,7 @@ use Tests\TestCase;
  */
 class SandboxIsolationTest extends TestCase
 {
-    use RefreshDatabase, UsesSandboxes;
+    use DuringJudging, RefreshDatabase, UsesSandboxes;
 
     protected function setUp(): void
     {

@@ -7,6 +7,7 @@ use App\Models\SolvencyCheckRun;
 use App\Services\Solvency\SolvencyCheck;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\DuringJudging;
 use Tests\TestCase;
 
 /**
@@ -16,7 +17,7 @@ use Tests\TestCase;
  */
 class AdminHomeTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     protected function setUp(): void
     {

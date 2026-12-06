@@ -8,6 +8,7 @@ use App\Models\Correction;
 use App\Models\CreditLedgerEntry;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\MakesCorrections;
 use Tests\TestCase;
 
@@ -18,7 +19,7 @@ use Tests\TestCase;
  */
 class CorrectionQueueTest extends TestCase
 {
-    use MakesCorrections;
+    use DuringJudging, MakesCorrections;
     use RefreshDatabase;
 
     protected function setUp(): void

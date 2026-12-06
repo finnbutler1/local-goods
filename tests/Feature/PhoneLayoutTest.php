@@ -7,6 +7,7 @@ use App\Models\Merchant;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\SweepsPages;
 use Tests\TestCase;
 
@@ -17,7 +18,7 @@ use Tests\TestCase;
  */
 class PhoneLayoutTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
     use SweepsPages;
 
     protected function setUp(): void

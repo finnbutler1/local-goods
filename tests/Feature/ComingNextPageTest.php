@@ -8,12 +8,13 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoAccountSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\DuringJudging;
 use Tests\TestCase;
 
 /** The "Coming next" page: roadmap concepts, all labelled, none claimed as built or partnered. */
 class ComingNextPageTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     private const NO_PARTNER_SENTENCE = 'We have not partnered with any delivery service.';
 

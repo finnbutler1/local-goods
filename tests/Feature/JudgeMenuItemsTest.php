@@ -8,12 +8,13 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\DuringJudging;
 use Tests\TestCase;
 
 /** District Map and Merchant Eval are in the judge's own menu and highlight when open. */
 class JudgeMenuItemsTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     protected function setUp(): void
     {

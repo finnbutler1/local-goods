@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Support\EmployerPlatformFee;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\SweepsPages;
 use Tests\TestCase;
 
@@ -24,7 +25,7 @@ use Tests\TestCase;
  */
 class PublicClaimsTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
     use SweepsPages;
 
     private const MULTIPLIER = '/\b3\s?x\b|3×|three times|multiplier/i';

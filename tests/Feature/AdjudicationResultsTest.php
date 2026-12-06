@@ -12,6 +12,7 @@ use App\Services\Adjudication\AdjudicationResults;
 use App\Services\Adjudication\AdjudicationSetBuilder;
 use App\Services\Fraud\FraudEvalReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\DuringJudging;
 use Tests\TestCase;
 
 /**
@@ -20,7 +21,7 @@ use Tests\TestCase;
  */
 class AdjudicationResultsTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     private AdjudicationSet $set;
 

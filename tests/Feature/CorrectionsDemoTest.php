@@ -12,6 +12,7 @@ use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoHistorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\MakesCorrections;
 use Tests\TestCase;
 
@@ -23,7 +24,7 @@ use Tests\TestCase;
  */
 class CorrectionsDemoTest extends TestCase
 {
-    use MakesCorrections;
+    use DuringJudging, MakesCorrections;
     use RefreshDatabase;
 
     protected function setUp(): void

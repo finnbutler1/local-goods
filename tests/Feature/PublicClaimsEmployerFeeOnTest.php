@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Support\EmployerPlatformFee;
+use Tests\Concerns\DuringJudging;
 
 /**
  * Every public claims check again, with the employer platform fee switched
@@ -12,6 +13,8 @@ use App\Support\EmployerPlatformFee;
  */
 class PublicClaimsEmployerFeeOnTest extends PublicClaimsTest
 {
+    use DuringJudging;
+
     protected function setUp(): void
     {
         parent::setUp();

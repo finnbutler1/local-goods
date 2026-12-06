@@ -13,13 +13,14 @@ use App\Services\RedemptionService;
 use App\Support\Money;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\DuringJudging;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\TestCase;
 
 /** The BID admin's participation overview and merchant roster. */
 class ParticipationTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     protected function setUp(): void
     {

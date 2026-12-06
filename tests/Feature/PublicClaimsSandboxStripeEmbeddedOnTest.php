@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use Tests\Concerns\DuringJudging;
+
 /**
  * The public claims checks once more with the sandbox's embedded card form
  * on (ADR 0045 addendum): the sandbox account's publishable key is set too,
@@ -9,6 +11,8 @@ namespace Tests\Feature;
  */
 class PublicClaimsSandboxStripeEmbeddedOnTest extends PublicClaimsSandboxStripeOnTest
 {
+    use DuringJudging;
+
     protected function setUp(): void
     {
         parent::setUp();

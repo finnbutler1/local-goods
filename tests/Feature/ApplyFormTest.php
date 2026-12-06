@@ -8,6 +8,7 @@ use App\Models\MerchantApplication;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\MakesApplications;
 use Tests\TestCase;
 
@@ -19,7 +20,7 @@ use Tests\TestCase;
  */
 class ApplyFormTest extends TestCase
 {
-    use MakesApplications;
+    use DuringJudging, MakesApplications;
     use RefreshDatabase;
 
     protected function setUp(): void

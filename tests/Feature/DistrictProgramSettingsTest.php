@@ -9,6 +9,7 @@ use App\Models\DistrictProgramChange;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use LogicException;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\PaysBidProgramFee;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\TestCase;
@@ -21,7 +22,7 @@ use Tests\TestCase;
  */
 class DistrictProgramSettingsTest extends TestCase
 {
-    use PaysBidProgramFee;
+    use DuringJudging, PaysBidProgramFee;
     use RefreshDatabase;
     use UsesFakeStripe;
 

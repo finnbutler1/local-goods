@@ -7,6 +7,7 @@ use App\Models\Merchant;
 use App\Services\DemoResetter;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\TestCase;
 
@@ -16,7 +17,7 @@ use Tests\TestCase;
  */
 class StripeOnboardingTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
     use UsesFakeStripe;
 
     private Merchant $merchant;

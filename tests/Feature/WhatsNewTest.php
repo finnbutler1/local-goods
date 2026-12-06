@@ -11,11 +11,12 @@ use App\Services\ReviewerLinks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Tests\Concerns\DuringJudging;
 use Tests\TestCase;
 
 class WhatsNewTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     private function feedbackFrom(User $user, string $comment): Feedback
     {

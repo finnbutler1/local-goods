@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\Concerns\UsesSandboxes;
 use Tests\TestCase;
@@ -31,7 +32,7 @@ use Tests\TestCase;
  */
 class PayrollReportTest extends TestCase
 {
-    use RefreshDatabase, SeedsOnAFixedDate, UsesSandboxes;
+    use DuringJudging, RefreshDatabase, SeedsOnAFixedDate, UsesSandboxes;
 
     private function employer(): Employer
     {

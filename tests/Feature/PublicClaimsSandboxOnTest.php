@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Services\Sandbox\SandboxRoutes;
 use Illuminate\Support\Facades\Route;
 use ReflectionClassConstant;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\UsesSandboxes;
 
 /**
@@ -15,7 +16,7 @@ use Tests\Concerns\UsesSandboxes;
  */
 class PublicClaimsSandboxOnTest extends PublicClaimsTest
 {
-    use UsesSandboxes;
+    use DuringJudging, UsesSandboxes;
 
     protected function setUp(): void
     {

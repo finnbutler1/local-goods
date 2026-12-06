@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\SweepsPages;
 use Tests\TestCase;
 
@@ -22,7 +23,7 @@ use Tests\TestCase;
  */
 class PersonalContactAccessTest extends TestCase
 {
-    use RefreshDatabase, SweepsPages;
+    use DuringJudging, RefreshDatabase, SweepsPages;
 
     private User $contact;
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\Sandbox\SandboxCheckoutClient;
+use Tests\Concerns\DuringJudging;
 use Tests\Fakes\FakeSandboxCheckoutClient;
 
 /**
@@ -12,6 +13,8 @@ use Tests\Fakes\FakeSandboxCheckoutClient;
  */
 class PublicClaimsSandboxStripeOnTest extends PublicClaimsSandboxOnTest
 {
+    use DuringJudging;
+
     protected function setUp(): void
     {
         parent::setUp();

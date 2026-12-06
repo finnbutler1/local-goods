@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\DuringJudging;
 use Tests\TestCase;
 
 /**
@@ -14,7 +15,7 @@ use Tests\TestCase;
  */
 class BrandLayoutTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     /** Logo A's outlined wordmark sets this viewBox; nothing else on the site does. */
     private const LOGO = 'viewBox="0 0 290.401 64"';

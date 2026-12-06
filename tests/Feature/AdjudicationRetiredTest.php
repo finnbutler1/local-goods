@@ -14,12 +14,13 @@ use App\Services\Fraud\FraudEvalReport;
 use App\Services\ReviewerLinks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Tests\Concerns\DuringJudging;
 use Tests\TestCase;
 
 /** The blind adjudication was retired with no votes (ADR 0041): closed, out of sight, data intact. */
 class AdjudicationRetiredTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     private const GONE = ['adjudicat', 'help check the ai', 'independent check', 'hidden for now', 'submit your votes'];
 

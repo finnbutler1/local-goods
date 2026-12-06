@@ -11,6 +11,7 @@ use App\Services\RedemptionService;
 use App\Support\MerchantFee;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\SetsMerchantFee;
 use Tests\Concerns\UsesFakeStripe;
@@ -25,7 +26,7 @@ use Tests\TestCase;
  */
 class MerchantFeeDisplayTest extends TestCase
 {
-    use MakesCorrections;
+    use DuringJudging, MakesCorrections;
     use RefreshDatabase;
     use SetsMerchantFee;
     use UsesFakeStripe;

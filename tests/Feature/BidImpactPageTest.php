@@ -11,12 +11,13 @@ use App\Support\Money;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\DuringJudging;
 use Tests\TestCase;
 
 /** The BID impact page (ADR 0017). */
 class BidImpactPageTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     protected function setUp(): void
     {

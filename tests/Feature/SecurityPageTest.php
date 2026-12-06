@@ -6,11 +6,12 @@ use App\Enums\Role;
 use App\Http\Controllers\SecurityController;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\DuringJudging;
 use Tests\TestCase;
 
 class SecurityPageTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
 
     public function test_page_is_public_and_has_every_group_and_the_not_done_list(): void
     {

@@ -20,6 +20,7 @@ use App\Services\RedemptionService;
 use App\Support\StripeEnvironment;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\Fakes\FakeStripeGateway;
@@ -35,7 +36,7 @@ use Tests\TestCase;
  */
 class DemoMerchantStripeSetupTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
     use UsesFakeStripe;
 
     private const LOGINLESS = [

@@ -5,6 +5,7 @@ namespace Tests\Concerns;
 use App\Services\Sandbox\Sandbox;
 use App\Services\Sandbox\SandboxFiles;
 use App\Services\Sandbox\SandboxTemplateBuilder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
@@ -17,6 +18,9 @@ use Illuminate\Testing\TestResponse;
  */
 trait UsesSandboxes
 {
+    /** The day the shared template is seeded on; the same as SeedsOnAFixedDate::SEED_DATE. */
+    private const FIXED_TEMPLATE_DATE = '2026-10-24 12:00';
+
     private static ?string $builtTemplate = null;
 
     protected string $sandboxDir;
@@ -26,6 +30,9 @@ trait UsesSandboxes
 
     protected function setUpSandboxes(bool $withTemplate = true): void
     {
+        // "Today" is the day the shared template was seeded on (see template()), as on live,
+        // where the template is rebuilt each day. A test that sets its own clock afterwards wins.
+        Carbon::setTestNow(Carbon::parse(self::FIXED_TEMPLATE_DATE, 'America/New_York'));
         $this->sandboxDir = sys_get_temp_dir().'/lg-sandboxes-'.bin2hex(random_bytes(5));
         File::ensureDirectoryExists($this->sandboxDir);
         config(['sandbox.enabled' => true, 'sandbox.path' => $this->sandboxDir]);
@@ -44,7 +51,14 @@ trait UsesSandboxes
         });
     }
 
-    /** Built once per run, in its own folder, never on the test's database. */
+    /**
+     * Built once per run, in its own folder, never on the test's database.
+     * Always seeded on SeedsOnAFixedDate::SEED_DATE: the demo seed is relative
+     * to its day, and on about half the days of a month the employer has no
+     * spare credits and Jordan has $270 instead of $120, so tests that give
+     * or spend would pass or fail with the calendar. The copy still goes to
+     * the test's "today" (setUpSandboxes).
+     */
     protected static function template(): string
     {
         if (self::$builtTemplate !== null && is_file(self::$builtTemplate)) {
@@ -54,10 +68,13 @@ trait UsesSandboxes
         $dir = sys_get_temp_dir().'/lg-sandbox-template-'.getmypid().'-'.bin2hex(random_bytes(3));
         File::ensureDirectoryExists($dir);
         $path = config('sandbox.path');
+        $clock = Carbon::getTestNow();
         config(['sandbox.path' => $dir]);
+        Carbon::setTestNow(Carbon::parse(self::FIXED_TEMPLATE_DATE, 'America/New_York'));
         try {
             $built = app(SandboxTemplateBuilder::class)->build(force: true);
         } finally {
+            Carbon::setTestNow($clock);
             config(['sandbox.path' => $path]);
         }
 
@@ -116,7 +133,10 @@ trait UsesSandboxes
             if ($cookie === null) {
                 continue;
             }
-            if ($cookie->getValue() === null || $cookie->isCleared()) {
+            // Expired by the test's clock, not the machine's: Symfony's isCleared() reads time(),
+            // so with the clock frozen days back every new sandbox cookie looked expired.
+            $expires = $cookie->getExpiresTime();
+            if ($cookie->getValue() === null || ($expires !== 0 && $expires < Carbon::now()->getTimestamp())) {
                 unset($this->sandboxJar[$name]);
             } else {
                 $this->sandboxJar[$name] = $response->getCookie($name)->getValue();

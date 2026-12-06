@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\MerchantApplication;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\FakesDcAddresses;
 use Tests\Concerns\MakesApplications;
 use Tests\TestCase;
@@ -17,7 +18,7 @@ use Tests\TestCase;
  */
 class ApplicationQueueTest extends TestCase
 {
-    use FakesDcAddresses;
+    use DuringJudging, FakesDcAddresses;
     use MakesApplications;
     use RefreshDatabase;
 

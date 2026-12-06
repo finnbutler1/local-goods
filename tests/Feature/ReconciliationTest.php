@@ -15,6 +15,7 @@ use App\Services\RedemptionService;
 use App\Support\StripeEnvironment;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\TestCase;
@@ -25,7 +26,7 @@ use Tests\TestCase;
  */
 class ReconciliationTest extends TestCase
 {
-    use RefreshDatabase;
+    use DuringJudging, RefreshDatabase;
     use UsesFakeStripe;
 
     private CreditPurchase $purchase;
