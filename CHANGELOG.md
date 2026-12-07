@@ -3,6 +3,16 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-07: Passkey libraries patched
+
+- **spomky-labs/cbor-php 3.4.3 and spomky-labs/pki-framework 1.6.4** (patch
+  releases, nothing else moved) for 13 advisories reported 2026-12-05 in the
+  libraries under Fortify's passkey code. The app doesn't offer passkeys, so
+  they weren't reachable. Removing passkeys wasn't possible without changing
+  sign-in: every Fortify release since 1.37.0 requires them. Two-step sign-in
+  and the rest of sign-in are unchanged; `composer audit` is clean again.
+  Details in SECURITY.md.
+
 ## 2026-12-06: Security updates
 
 - **Laravel 13.45.0 and Symfony 8.1.12/8.1.13** for advisories published
