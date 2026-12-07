@@ -61,7 +61,7 @@
         @if ($lock)
             <p class="rule-top mt-6 max-w-[46rem] text-sm text-muted lg:col-span-8">
                 <strong class="text-ink">Locked before the AI saw them:</strong> the {{ $lock['row_count'] }} labels were made in commit
-                <a href="{{ config('fraud.eval_repo_url') }}/commit/{{ $lock['labeling_commit'] }}" class="font-mono text-primary underline underline-offset-4">{{ substr($lock['labeling_commit'], 0, 7) }}</a>
+                <code class="font-mono">{{ substr($lock['labeling_commit'], 0, 7) }}</code>
                 and locked on {{ Carbon::parse($lock['locked_at'])->format('M j, Y') }} with a SHA-256 of every row
                 (combined <code class="whitespace-nowrap">{{ substr($lock['combined_sha256'], 0, 12) }}</code>). The eval refuses to run if any label changes.
             </p>

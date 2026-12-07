@@ -303,7 +303,7 @@ class FraudEvalTest extends TestCase
         $this->get('/eval')
             ->assertSee('Caught 1 of 1 suspicious cases; 1 of 2 holds were suspicious.')
             ->assertSee('Locked before the AI saw them:')
-            ->assertSee('/commit/'.str_repeat('ab', 20), false)
+            ->assertSee('<code class="font-mono">'.str_repeat('ab', 3).'a</code>', false)
             ->assertSee('Holdout 3 agreement');
         $this->assertStringContainsString('labeled by hand in commit `ababab', file_get_contents("{$this->dir}/out/fraud-eval-results.md"));
     }

@@ -403,8 +403,8 @@
                 </ul>
             </div>
         </div>
-        <p class="text-sm text-muted">How it works: <a class="tap-target underline" rel="noopener" href="https://github.com/finnbutler1/local-goods/blob/main/docs/adr/0033-customer-funds-and-the-solvency-rule.md">decision record 0033</a>, and the two accounts:
-            <a class="tap-target underline" rel="noopener" href="https://github.com/finnbutler1/local-goods/blob/main/docs/adr/0034-two-separate-stripe-balances.md">decision record 0034</a>.</p>
+        <p class="text-sm text-muted">How it works: decision record 0033 and the two accounts:
+            decision record 0034 (source available on request).</p>
     </section>
 </div>
 </x-app-shell>

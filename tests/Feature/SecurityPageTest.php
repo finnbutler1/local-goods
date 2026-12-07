@@ -25,6 +25,15 @@ class SecurityPageTest extends TestCase
         $r->assertSee('SPF and DMARC');
     }
 
+    public function test_it_gives_the_security_email_and_links_nowhere_to_the_private_repository(): void
+    {
+        $r = $this->get('/security')->assertOk();
+
+        $r->assertSee('href="mailto:security@uselocalgoods.com"', false);
+        $this->assertStringNotContainsString('github.com', $r->getContent());
+        $this->assertStringNotContainsString('butlerf@cua.edu', $r->getContent());
+    }
+
     public function test_two_step_sign_in_is_listed_under_access_not_as_missing(): void
     {
         $this->assertNotContains('No two-factor sign-in.', SecurityController::NOT_DONE);

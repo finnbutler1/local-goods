@@ -13,13 +13,14 @@ class SecurityTxtTest extends TestCase
         $this->assertFileExists($path);
         $text = file_get_contents($path);
 
-        $this->assertStringContainsString('Contact: mailto:butlerf@cua.edu', $text);
+        $this->assertStringContainsString('Contact: mailto:security@uselocalgoods.com', $text);
         $this->assertStringContainsString('Preferred-Languages: en', $text);
-        $this->assertStringContainsString('Policy: https://github.com/finnbutler1/local-goods/blob/main/SECURITY.md', $text);
+        $this->assertStringContainsString('Policy: https://uselocalgoods.com/security', $text);
         $this->assertSame(1, preg_match('/^Expires: (\S+)$/m', $text, $m));
 
         $expires = CarbonImmutable::parse($m[1]);
         $this->assertTrue($expires->isFuture(), 'security.txt has expired: renew its Expires date.');
+        $this->assertStringNotContainsString('github.com', $text);
         $this->assertTrue($expires->lessThanOrEqualTo(now()->addYear()->addDay()), 'Expires should be at most about a year out.');
     }
 
@@ -27,7 +28,7 @@ class SecurityTxtTest extends TestCase
     {
         $md = file_get_contents(base_path('SECURITY.md'));
 
-        foreach (['Report a vulnerability', 'test mode', 'No bug bounty', '5 business days', 'In scope'] as $needle) {
+        foreach (['security@uselocalgoods.com', 'test mode', 'No bug bounty', '5 business days', 'In scope'] as $needle) {
             $this->assertStringContainsString($needle, $md);
         }
     }

@@ -13,16 +13,17 @@ How to read this file: each control names **Where** it lives (a file) and
 
 ## Reporting a problem
 
-Use the **Report a vulnerability** button on the repository's Security tab
-(GitHub private vulnerability reporting) and say what you found and how to
-reproduce it. Please don't open a public GitHub issue for a
-vulnerability. I'll reply within about **5 business days**. If you give me a
+Email **security@uselocalgoods.com** (it forwards to me) and say what you found
+and how to reproduce it. The same address is in
+https://uselocalgoods.com/.well-known/security.txt. The repository is private,
+so there is no GitHub reporting button or public issue tracker for this.
+I'll reply within about **5 business days**. If you give me a
 reasonable time to fix it before sharing it, I'll credit you if you'd like.
 
 - Never include real personal data in a report, and don't access or change
   anyone else's data while testing.
 - **Never include passwords, keys, session cookies or magic links** in a report.
-  Demo passwords are shared with judges privately and are never committed.
+  Demo passwords were shared privately and are never committed.
 - **No bug bounty.** This is an unfunded prototype: thank-yous only.
 
 ## Scope
@@ -30,7 +31,7 @@ reasonable time to fix it before sharing it, I'll credit you if you'd like.
 **In scope**
 
 - The live site at https://uselocalgoods.com
-- The code in this repository
+- The code in this repository (private; access on request)
 
 **Out of scope**
 
@@ -112,11 +113,11 @@ Off unless `SANDBOX_ENABLED` is true (and PHP has SQLite). Each visitor gets a p
 
 ### Repository and supply chain
 
-- **GitHub settings, switched on by hand** (no test checks them): private vulnerability reporting; dependency graph and Dependabot alerts; secret scanning with push protection; CodeQL default setup (JavaScript and workflows; it doesn't cover PHP); a ruleset ("Protect Main") that blocks force pushes and deletion on `main`.
-- **CodeQL's first scan (2026-11-11) found 5 alerts**, all fixed in `1635c34` (CI permissions made read-only; a design mockup no longer builds HTML from strings). **Confirmed closed on GitHub on 2026-11-12** (checked by hand).
+- **The repository is private (from December 2026).** On a private repository, CodeQL and secret-scanning push protection need a paid GitHub plan, so they may stop. The checks that run in our own workflow are unaffected: the secret scan of every commit, `composer audit` and `npm audit`. Before it went private, these GitHub settings were switched on by hand (no test checks them): private vulnerability reporting (replaced by the security email above); dependency graph and Dependabot alerts; secret scanning with push protection; CodeQL default setup (JavaScript and workflows; it doesn't cover PHP); a ruleset ("Protect Main") that blocks force pushes and deletion on `main`. Check what is still active in Settings → Code security and Settings → Rules.
+- **CodeQL's first scan (2026-11-11, while the repository was public) found 5 alerts**, all fixed in `1635c34` (CI permissions made read-only; a design mockup no longer builds HTML from strings). **Confirmed closed on GitHub on 2026-11-12** (checked by hand).
 - **`composer audit` and `npm audit` in CI.** A new PHP advisory fails the build; the npm check covers production packages at "high" and is skipped with a warning if npm's audit endpoint doesn't answer. Where: `.github/workflows/ci.yml`. Proved by: the CI run itself.
 - **Every commit is scanned for secrets** on every push. Where: `scripts/scan-history-for-secrets.sh`. Proved by: `SecretScanScriptTest`.
-- **Dependabot updates are weekly, but PRs aren't merged before the Nov 16 freeze.** Where: `.github/dependabot.yml`. Proved by: `DependabotConfigTest` (the config only; the hold is a decision, not code).
+- **Dependabot updates are weekly.** The Nov 16 freeze has ended; security updates were applied on 2026-12-06 (below). Where: `.github/dependabot.yml`. Proved by: `DependabotConfigTest` (the config only). Whether Dependabot still runs on a private repository depends on the GitHub plan and settings; not checked.
 
 ## Set outside the code
 
@@ -127,8 +128,8 @@ These live in consoles, not in this repository, so no test can check them. Names
 - **Beanstalk environment properties:** `EMPLOYER_PLATFORM_FEE_ENABLED` on, `PLATFORM_FEE_PERCENT` unset, `PUBLIC_JUDGE_URL` set, `LOG_CHANNEL`, `CLOUDFRONT_ORIGIN_SECRET` set. Checked by Finn on 2026-11-12. Check: Elastic Beanstalk → Configuration → Software, then `/where-the-money-is` and the employer page.
 - **CloudFront origin sends the `X-Origin-Verify` header.** Checked by Finn on 2026-11-12. Check: `scripts/security-probes.sh <raw-host>` says the raw address is 403 and the site itself loads.
 - **Stripe Dashboard:** payment methods limited to card, Apple Pay and Google Pay; verified domain. Checked by Finn on 2026-11-12. Check: Stripe Dashboard → Settings → Payment methods and Payment method domains.
-- **SPF and DMARC** on the domain (DNS only; no test or probe checks them). Checked by Finn on 2026-11-12. Check: `dig +short TXT uselocalgoods.com` and `dig +short TXT _dmarc.uselocalgoods.com`. Pass = SPF ending in `-all`, DMARC with `p=reject`.
-- **GitHub settings** listed above. Checked by Finn on 2026-11-12. Check: repository Settings → Code security, and Settings → Rules.
+- **Email routing, SPF and DMARC** on the domain (DNS only; no test or probe checks them). Cloudflare Email Routing forwards `security@uselocalgoods.com`, so the domain has MX records and Cloudflare's SPF record, `v=spf1 include:_spf.mx.cloudflare.net ~all` (it was `v=spf1 -all` before). DMARC is unchanged at `p=reject`. The app itself still sends no email: the mailer is `log` and demo addresses are blocked (`DemoMailGuard`). Check: `dig +short MX uselocalgoods.com`, `dig +short TXT uselocalgoods.com` and `dig +short TXT _dmarc.uselocalgoods.com`. Pass = MX records from Cloudflare, SPF equal to the record above, DMARC with `p=reject`. Not re-checked since the change (2026-12-06, set by Finn).
+- **GitHub settings** listed above. Checked by Finn on 2026-11-12, before the repository went private. Check: repository Settings → Code security, and Settings → Rules.
 
 ## Keys that must never change
 
@@ -142,8 +143,8 @@ These live in consoles, not in this repository, so no test can check them. Names
 | `scripts/security-probes.sh <raw-host>` | Also `PASS raw Beanstalk address is 403`. Ask me for the address; it isn't published. |
 | `composer audit --locked` | "No security vulnerability advisories found". |
 | `php -d memory_limit=2G vendor/bin/phpunit --filter 'SecurityTxtTest\|SecurityHeadersTest\|StripeWebhookTest\|FraudGateTest\|TwoStepSignInTest\|JudgeReadOnlyTest\|BlockJudgeWritesMethodsTest\|RateLimitsTest'` | All tests pass. |
-| GitHub → Settings → Rules → "Protect Main" | Active, with force pushes and deletion blocked. |
-| GitHub → Security tab | Vulnerability reporting on, no open CodeQL alerts. |
+| GitHub → Settings → Rules → "Protect Main" | Active, with force pushes and deletion blocked (may need a paid plan on a private repository). |
+| `dig +short MX uselocalgoods.com` | Cloudflare mail servers (the security address forwards through them). |
 
 ## Decided: not now
 
@@ -180,8 +181,12 @@ These live in consoles, not in this repository, so no test can check them. Names
 | Two-step is optional | See "Decided" | Before real staff accounts | No added cost |
 | No edge firewall (WAF) | See "Decided" | Real traffic or abuse | Cost not checked; AWS lists WAF pricing at https://aws.amazon.com/waf/pricing/ |
 | Changes go straight to `main`; CI passing isn't a required check in the ruleset | One-person project | More contributors, or before live money | Free (a ruleset setting) |
-| Not probed | SPF, DMARC and GitHub settings rest on manual checks | Any DNS or settings change | Free |
+| CodeQL and secret-scanning push protection may stop | The repository is private and they need a paid GitHub plan; our own CI secret scan, `composer audit` and `npm audit` remain | Moving to a paid plan, or a public repository | Paid plan; cost not checked |
+| No GitHub private vulnerability reporting | Replaced by `security@uselocalgoods.com`, a forwarding address | A dedicated mailbox or a reporting form | Free |
+| Dependabot alerts, the dependency graph and the "Protect Main" ruleset may not apply to a private repository | Plan-dependent; not checked | Check Settings after the change | Free to check |
+| Source is available on request only | Public pages no longer link to the repository; they name the file and say so | Making it public again | Free |
+| Not probed | Email routing, SPF, DMARC and GitHub settings rest on manual checks | Any DNS or settings change | Free |
 
 ## Last updated
 
-2026-12-06
+2026-12-06 (repository private; security email, SPF and GitHub notes updated)

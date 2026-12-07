@@ -11,7 +11,6 @@
     $year4 = $years[count($years) - 1];
     $search = $config['break_even_search_months'];
     $link = 'font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4 hover:decoration-primary-hover';
-    $docs = 'https://github.com/finnbutler1/local-goods/blob/main/docs/finance/MODEL.md';
     $monthText = fn (?int $m) => $m === null ? "not within {$search} months" : "month {$m} (year ".(int) ceil($m / 12).')';
     $sections = [
         ['Revenue', BusinessModel::REVENUE_LINES, 'revenue', 'Revenue'],
@@ -337,7 +336,7 @@
     <section aria-labelledby="more-heading" class="rule-heavy flex flex-wrap items-center gap-4 pt-6">
         <h2 id="more-heading" class="sr-only">Download and method</h2>
         <x-button variant="secondary" :href="route('business-model.csv')">Download the yearly figures (CSV)</x-button>
-        <a href="{{ $docs }}" class="tap-target {{ $link }}" rel="noopener">Read the method (docs/finance/MODEL.md)</a>
+        <span class="text-sm text-muted">The method is in docs/finance/MODEL.md (source available on request).</span>
     </section>
 </div>
 </x-app-shell>

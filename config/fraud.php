@@ -32,9 +32,6 @@ return [
     // `php artisan fraud:lock`. fraud:eval refuses to run if a locked row changed.
     'eval_lock_path' => base_path('data/fraud_eval_lock.json'),
 
-    // Public repo, so /eval can link the lock's labeling commit.
-    'eval_repo_url' => 'https://github.com/finnbutler1/local-goods',
-
     // The hand-labeled eval cases. Blind adjudication (ADR 0011) shows their facts.
     'eval_cases_path' => base_path('data/fraud_eval_cases.csv'),
 

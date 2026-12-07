@@ -69,12 +69,12 @@ class SecurityController extends Controller
             'items' => [
                 ['The site is served over HTTPS, and the login cookie is only sent over HTTPS.', 'Production check', 'app/Support/ProductionConfig.php'],
                 ['Only CloudFront can reach the server. A request that skips it is refused.', 'Origin lock', 'app/Http/Middleware/RequireCloudFrontOrigin.php'],
-                ['The domain is set up so others can\'t send email pretending to be uselocalgoods.com (SPF and DMARC records in DNS).', 'Evidence: public DNS records for uselocalgoods.com', null],
+                ['The domain has SPF and DMARC records in DNS (DMARC rejects mail that fails the checks), so others can\'t easily send email pretending to be uselocalgoods.com. The only mail the domain receives is forwarded for the security contact address; the app itself sends no email.', 'Evidence: public DNS records for uselocalgoods.com', null],
                 ['A deploy stops if debug mode is on or the HTTPS and origin settings are missing.', 'Deploy check', 'app/Support/ProductionConfig.php'],
                 ['Every push checks the PHP and JavaScript packages for known problems, and a new one fails the build.', 'CI', '.github/workflows/ci.yml'],
                 ['Browser security headers are on every page. The content policy is in report-only mode: it reports and blocks nothing yet.', 'Headers', 'app/Http/Middleware/SecurityHeaders.php'],
-                ['There is a way to report a problem: a security.txt file and a short policy.', 'Policy', 'SECURITY.md'],
-                ['The code repository has GitHub\'s secret scanning, dependency alerts, private vulnerability reporting and CodeQL turned on, and force pushes to the main branch are blocked. CodeQL doesn\'t cover PHP; the PHP code is covered by our tests and a package audit.', 'Repository protections', 'SECURITY.md'],
+                ['There is a way to report a problem: email security@uselocalgoods.com, listed in a security.txt file and a short policy.', 'Policy', 'SECURITY.md'],
+                ['The code repository is private. Our own build scans every commit for secrets and audits the PHP and JavaScript packages. GitHub\'s CodeQL and secret-scanning push protection were on while the repository was public and may stop on a private one without a paid plan. CodeQL never covered PHP; the PHP code is covered by our tests and a package audit.', 'Repository protections', 'SECURITY.md'],
             ],
         ],
     ];

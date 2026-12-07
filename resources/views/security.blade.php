@@ -28,7 +28,7 @@
                             <li class="border-b border-line py-3">
                                 <p>{{ $what }}</p>
                                 <p class="mt-1 text-sm text-muted">
-                                    {{ $label }}@foreach ((array) $path as $p)@if ($loop->first): @else, @endif<a href="https://github.com/finnbutler1/local-goods/blob/main/{{ $p }}" class="{{ $link }}" rel="noopener"><code class="wrap-anywhere-safe">{{ $p }}</code></a>@endforeach
+                                    {{ $label }}@foreach ((array) $path as $p)@if ($loop->first): @else, @endif<code class="wrap-anywhere-safe">{{ $p }}</code>@endforeach
                                 </p>
                             </li>
                         @endforeach
@@ -48,11 +48,9 @@
         </div>
 
         <p class="max-w-[42rem] pb-12 text-sm text-muted">
-            Found a problem? Email <a href="mailto:butlerf@cua.edu" class="{{ $link }}"><x-breakable value="butlerf@cua.edu" /></a>.
-            See the <a href="https://github.com/finnbutler1/local-goods/blob/main/SECURITY.md" class="{{ $link }}" rel="noopener">security policy</a>
-            and our <a href="{{ url('/.well-known/security.txt') }}" class="{{ $link }}">security.txt</a>. To check these claims yourself, see
-            <a href="https://github.com/finnbutler1/local-goods/blob/main/docs/security-verification.md" class="{{ $link }}" rel="noopener">how to verify</a>, and the
-            <a href="https://github.com/finnbutler1/local-goods/blob/main/docs/money-safety-case.md" class="{{ $link }}" rel="noopener">money safety case</a>.
+            Found a problem? Email <a href="mailto:security@uselocalgoods.com" class="{{ $link }}"><x-breakable value="security@uselocalgoods.com" /></a>.
+            See our <a href="{{ url('/.well-known/security.txt') }}" class="{{ $link }}">security.txt</a>.
+            The code repository is private; the files named above, the security policy, the verification steps and the money safety case are source available on request.
         </p>
     </div>
 @endsection

@@ -1,5 +1,7 @@
 # Local Goods
 
+**Winner, 2026 CUA AI Vibe Coding Competition.** The repository is private; access on request.
+
 Local Goods lets employers in a Business Improvement District give staff credits that can only be spent at independent local shops, so office spending stays in the neighborhood.
 
 **Try it:** https://uselocalgoods.com → **Try it yourself**
@@ -28,7 +30,7 @@ Stripe's test mode with no real money, built and tested in the open.
 
 ## Judges, start here
 
-Scored on the official rubric. A five-minute path through the app is in [JUDGES.md](JUDGES.md). Everything below works until judging closes on November 30, 2026.
+Scored on the official rubric. Judging closed on November 30, 2026, and the judge links ended with it. A five-minute path through the app is in [JUDGES.md](JUDGES.md); **Try it yourself** on the live site is the way to explore it now.
 
 | Category (weight) | Strongest evidence |
 |---|---|
@@ -43,7 +45,7 @@ Scored on the official rubric. A five-minute path through the app is in [JUDGES.
 **How to look around.**
 
 - **Try it yourself** (on [uselocalgoods.com](https://uselocalgoods.com)) gives you a private copy of the demo, with no account or password. Nothing you do there reaches the live demo.
-- **Explore the live demo (read-only)**, the link under that button, signs you in to a read-only reviewer view with the guided tour, the AI evaluation, Where the Money Is and the Feedback button. Named reviewers get a personal link instead, so their feedback carries their name ([ADR 0010](docs/adr/0010-magic-links-for-reviewers.md)).
+- The read-only judge view, with the guided tour, the AI evaluation and Where the Money Is, was for judging only; its links ended on November 30, 2026. The public pages (`/eval`, `/eval/merchants`, `/security`, `/coming-next`, `/projection`) stay open.
 - **Security:** the plain-English [Security & Trust](https://uselocalgoods.com/security) page lists the protections and what isn't done yet; [security verification](docs/security-verification.md) shows how to check it yourself.
 - [What is deployed right now](https://uselocalgoods.com/version): the commit this copy was built from and when.
 
@@ -139,8 +141,6 @@ businesses, so the district your company calls home gets livelier.
 > **Status:** working demo, running on Stripe's test mode with no real money. Employer, employee, merchant and BID dashboards cover the whole money loop in the ledger: buying credits, giving them out, spending, merchants owed and paid, and corrections. Redemption Fraud Detection scores every redemption, and held ones wait for a person to approve or deny with a reason, which gates every Stripe transfer. Shops apply at /apply, a BID admin approves them, and they set up Stripe payouts and go live. Payments and payouts run on **Stripe Connect in test mode** (Checkout for employer purchases, Express accounts for merchants, a Transfer per Stripe-funded cleared redemption); every money page says whether it's Stripe test mode or simulated. Seeded history stays simulated, and without Stripe keys the whole demo falls back to simulated mode. Both AI functions, Redemption Fraud Detection and Merchant Eligibility Matching, flag and explain. Redemption Fraud Detection clears redemptions it doesn't flag; people decide every held redemption and every new merchant.
 
 **Live app:** https://uselocalgoods.com
-
-[![CI](https://github.com/finnbutler1/local-goods/actions/workflows/ci.yml/badge.svg)](https://github.com/finnbutler1/local-goods/actions/workflows/ci.yml)
 
 **Stack:** Laravel 13 · PHP 8.4.1+ (CI on 8.4) · Tailwind CSS 4 (Vite 8) · SQLite (local) / Amazon RDS MySQL (production) · Claude API (`anthropic-ai/sdk`) · AWS Elastic Beanstalk · GitHub Actions · Stripe Connect, test mode (`stripe/stripe-php`)
 
@@ -244,7 +244,7 @@ public source or labelled an assumption to check in customer discovery. On the
 assumptions as of October 2026, the Golden Triangle alone is a pilot rather
 than a business; the model depends on growing to more districts and on the
 employer fee. Method, every assumption and what we still have to learn:
-[docs/finance/MODEL.md](docs/finance/MODEL.md). Signed-in reviewers can explore
+[docs/finance/MODEL.md](docs/finance/MODEL.md). During judging, signed-in reviewers could explore
 low and high cases on the Business model page.
 
 <!-- projection:readme-table:start -->
@@ -408,7 +408,7 @@ The rule: the money paid in, less what has been paid out to merchants and refund
 - **Found two real gaps first.** A refund on a simulated sale that was already paid out left the merchant below zero, and on some seed dates the planted collusion ring overdrew its credits. Both were fixed before the rule was enforced.
 - **What it doesn't cover:** holding the money the way a real deployment would need. Two separate Stripe test-mode balances are a real separation of balances, but the customer funds account is not a bank FBO ("for benefit of") or trust account, and both accounts are controlled by Local Goods through Stripe. A real deployment would hold customer funds at a bank or a regulated payments partner, and money-transmission rules may apply; what exactly is required needs legal advice, which we have not had. It also doesn't cover Stripe's own balance (that is reconciliation), Stripe's card fees (in test mode Stripe takes them from the customer funds balance), and money still in flight between Stripe and its webhook. Simulated money is not real money.
 
-See it on [Where the money is](https://uselocalgoods.com/where-the-money-is) (signed-in reviewers) and in [ADR 0033](docs/adr/0033-customer-funds-and-the-solvency-rule.md) and [ADR 0034](docs/adr/0034-two-separate-stripe-balances.md).
+See it on [Where the money is](https://uselocalgoods.com/where-the-money-is) (it was open to signed-in reviewers during judging) and in [ADR 0033](docs/adr/0033-customer-funds-and-the-solvency-rule.md) and [ADR 0034](docs/adr/0034-two-separate-stripe-balances.md).
 
 ## Safety and privacy from the start
 
@@ -457,7 +457,7 @@ Saying no was part of the design. Each decision below is already in our decision
 | Merchants can't sell gift cards, gift certificates or other cash-like items for credits ([ADR 0023](docs/adr/0023-product-menus-are-display-only.md)). | Buying one with credits would turn credits into cash that could be spent anywhere, which breaks the rule that credits are only spent at local independent shops. The planned employer-funded prepaid card enforces the same principle from the other side, by refusing everywhere except approved shops. |
 | No email sending in the prototype ([ADR 0007](docs/adr/0007-fortify-for-login-and-a-role-column.md), [ADR 0031](docs/adr/0031-districts-partnerships-merchant-joining.md)). | There is no mail service, so we don't promise a reset link that would never arrive. An applicant's private status link is shown once instead. |
 | The Merchant Eligibility Matching AI has no web search ([ADR 0013](docs/adr/0013-merchant-eligibility-matching.md)). | Adding it means a new prompt version and a fresh unseen test set. Until then it says "undetermined" and a person decides. |
-| We don't reset the live demo for convenience ([CLAUDE.md](CLAUDE.md)). | Reset demo would erase real examples judges can see on the live site, such as the in-person payment, taxed orders and a completed correction, so it is for local use only. |
+| We don't reset the live demo for convenience ([CLAUDE.md](CLAUDE.md)). | Reset demo would erase real examples visitors can see on the live site, such as the in-person payment, taxed orders and a completed correction, so it is for local use only. |
 | Nothing in the app refunds the BID program fee. A platform admin can only record a note ([ADR 0044](docs/adr/0044-bid-program-fee-charged-no-pilot-year.md)). | The fee is Local Goods' own money, kept apart from customer funds, and a refund of it would be one more money path. Any refund is decided outside the app. |
 | No business-model figures on public pages, and the local-spending estimate only with its outside-study label and source ([ADR 0024](docs/adr/README.md), [`PublicClaimsTest`](tests/Feature/PublicClaimsTest.php)). | The figures are a projection, not results, and the estimate comes from an outside study that Local Goods has not measured. |
 | A fee charged during a three-minute check that the fee setting worked is kept as earned income, not given back ([ADR 0034](docs/adr/0034-two-separate-stripe-balances.md)). | On Oct 28, from 12:08 to 12:11 (fee audit log), the merchant fee was switched on live to check that it worked, and one sale was charged a few cents. We considered building a way to give it back, and decided that a new money path for so small an amount, this close to the freeze, was the wrong trade. Instead we recorded exactly what happened and treated it as earned. Otherwise Local Goods charges nothing. |
@@ -478,16 +478,16 @@ in [TRANSPARENCY.md](TRANSPARENCY.md).
 
 ## Run it yourself
 
-**Judges don't need to install anything.** The live site and your judge link
-are the way to review Local Goods; this section is for running it on your own
-computer. Checked from a fresh clone: the install and build took about 15
+**You don't need to install anything to look around.** The live site (Try it
+yourself) is the way to see Local Goods; this section is for running it on your
+own computer, once you have access to the repository. Checked from a fresh clone: the install and build took about 15
 seconds with warm caches, and the whole thing is a few minutes on a first run.
 
 You need PHP 8.4.1 or later, Composer, and Node 20.19+ or 22.12+ (CI uses 8.4
 and 22). SQLite is the local database, so there is nothing else to install.
 
 ```sh
-git clone https://github.com/finnbutler1/local-goods.git
+# The repository is private; access on request. Once you have it:
 cd local-goods
 composer setup          # installs packages, creates .env and a SQLite database, migrates, builds the assets
 php artisan db:seed     # loads the synthetic demo data (a fraction of a second)
@@ -610,7 +610,7 @@ Target dates, not promises. Nothing handles real money until the legal and secur
 
 | When (target) | What | Why it matters |
 |---|---|---|
-| Dec 2026 (after judging) | Enforce the Content-Security-Policy; update `laravel/tinker` and the other held framework updates; turn on Dependabot security updates; make passing CI a required check; add the refund cap at the ledger layer too; a full screen-reader pass | The free items marked "Still open" in [SECURITY.md](SECURITY.md); the updates were held back during the freeze. Accessibility so far: automated checks, a keyboard pass, and three fixes made from VoiceOver notes ([docs/accessibility.md](docs/accessibility.md)) |
+| Dec 2026 (after judging) | **Done 2026-12-06:** the held security updates (Laravel framework, Symfony, WebAuthn library, npm `ws`). **Still open:** enforce the Content-Security-Policy; update `laravel/tinker`; turn on Dependabot security updates; make passing CI a required check; add the refund cap at the ledger layer too; a full screen-reader pass | The free items marked "Still open" in [SECURITY.md](SECURITY.md); the security updates were held back during the freeze and are now applied. Accessibility so far: automated checks, a keyboard pass, and three fixes made from VoiceOver notes ([docs/accessibility.md](docs/accessibility.md)) |
 | Q1 2027 | Employer self sign-up; ask one Business Improvement District to run a test pilot with fictional money; collect feedback from employers and merchants | Employers are set up by Local Goods today. A pilot shows what people actually do, not a projection |
 | Q2 2027 | Legal and tax review (gift-card and unclaimed-property rules, payroll treatment); an independent security review; required two-step sign-in for real staff accounts; handling of card disputes and returned payments; a database guard against negative balances and real two-connection race tests on MySQL; and only then the steps needed before real money (Stripe live mode) | These are the "before real money" gaps in [SECURITY.md](SECURITY.md) and the legal questions in [Where the money is](#where-the-money-is) |
 | Q3 2027 | A first real-money pilot in one district, if the reviews allow; decide on the merchant fee only after merchants see new sales; new fraud signals and web search for Merchant Eligibility Matching, each with a fresh unseen test set | The merchant fee stays at zero until merchants have seen new sales ([ADR 0029](docs/adr/0029-merchant-fee-ready-but-at-zero.md)). The planted collusion rings need new signals ([How the AI was measured](#how-the-ai-was-measured)) |
