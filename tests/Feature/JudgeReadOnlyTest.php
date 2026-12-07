@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Http\Middleware\BlockJudgeWrites;
 use App\Http\Middleware\KeepPersonalContactsToAdjudication;
 use App\Models\BidProgramFeePayment;
+use App\Models\ContactMessage;
 use App\Models\CreditPurchase;
 use App\Models\District;
 use App\Models\Employee;
@@ -91,6 +92,9 @@ class JudgeReadOnlyTest extends TestCase
             'status' => BidProgramFeePayment::STATUS_PENDING, 'fee_key' => District::default()->id.':1', 'payment_token' => (string) Str::uuid(),
         ]);
 
+        // A Contact page message, so the inbox's mark read route has one to change.
+        ContactMessage::create(['name' => 'Sam Example', 'email' => 'sam@example.com', 'sender_type' => 'employer', 'message' => 'Fake message for the judge sweep.']);
+
         $this->judge = $this->signIn(Role::Judge);
     }
 
@@ -152,7 +156,7 @@ class JudgeReadOnlyTest extends TestCase
 
     public function test_policies_and_gates_refuse_a_judge_on_their_own(): void
     {
-        foreach (['reset-demo', 'decide-merchant-eligibility', 'decide-merchant-applications', 'change-partnership', 'pay-bid-program-fee', 'set-district-program', 'note-bid-program-fee', 'redeem', 'manage-reviewers', 'manage-feedback', 'manage-changelog', 'manage-adjudication', 'adjudicate'] as $ability) {
+        foreach (['reset-demo', 'decide-merchant-eligibility', 'decide-merchant-applications', 'change-partnership', 'pay-bid-program-fee', 'set-district-program', 'note-bid-program-fee', 'redeem', 'manage-reviewers', 'manage-feedback', 'manage-contact-messages', 'manage-changelog', 'manage-adjudication', 'adjudicate'] as $ability) {
             $this->assertTrue(Gate::forUser($this->judge)->denies($ability), "Gate {$ability} let a judge through.");
         }
 

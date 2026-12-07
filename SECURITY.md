@@ -92,6 +92,7 @@ Off unless `SANDBOX_ENABLED` is true (and PHP has SQLite). Each visitor gets a p
 - **Demo addresses can't receive mail.** Where: `app/Support/DemoMailGuard.php`. Proved by: `DemoMailGuardTest`.
 - **No mail service is set up.** The mailer defaults to `log` (`config/mail.php`); the app sends no email today. Proved by: no test (the Beanstalk mail settings are outside the code).
 - **Merchant records are public business information only.** Proved by: `MerchantOutputPrivacyTest`.
+- **Contact page messages (new stored data).** `/contact` stores what a visitor types: name, email, organisation (optional), "I'm a…" (BID, employer, merchant, other), the message, and any `utm_source`/`utm_medium`/`utm_campaign` from the page's URL, in `contact_messages`. Why: so Local Goods can reply. No IP address or browser details are stored, nothing is emailed, and only the platform admin can read them (`/admin/contact`; judges, the public judge link and every other role are refused; not reachable in a sandbox). Spam guards: honeypot, a timing check, 5 messages per visitor per 10 minutes, validation. Deleted after 12 months with `php artisan contact:purge` (run by hand, `--dry-run` first; prints a count only). Where: `app/Http/Controllers/ContactController.php`, `app/Console/Commands/PurgeContactMessages.php`. Proved by: `ContactPageTest`, `ContactInboxTest`, `PurgeContactMessagesTest`.
 - **No file uploads.** A search of `app/`, `resources/` and `routes/` found no upload handling. Proved by: no test.
 - **Logs:** Stripe failures log the call, error type and code, not payloads (`StripeSdkGateway.php`); the pay code is never flashed back to a form (`bootstrap/app.php`). Proved by: no test. Not verified beyond these two places.
 
@@ -195,4 +196,4 @@ These live in consoles, not in this repository, so no test can check them. Names
 
 ## Last updated
 
-2026-12-06 (repository private; security email, SPF and GitHub notes updated)
+2026-12-07 (Contact page messages: new stored data and their retention)

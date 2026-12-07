@@ -75,6 +75,10 @@ class UseSandbox
                 if ($request->is('feedback') || $request->is('feedback/*')) {
                     return response()->view('sandbox.feedback-here', [], 404);
                 }
+                // So is Contact: nothing sent from a sandbox would reach us.
+                if (in_array($route, ['contact', 'contact.store'], true)) {
+                    return response()->view('sandbox.contact-here', [], 404);
+                }
 
                 return response()->view('sandbox.not-here', [], 404);
             }

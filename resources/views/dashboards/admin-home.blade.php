@@ -80,6 +80,12 @@
                 <p class="mt-2 text-sm text-muted">{{ $unreadFeedback === 0 ? 'No new feedback.' : $unreadFeedback.' new '.Str::plural('item', $unreadFeedback).' from reviewers.' }}</p>
                 <p class="mt-auto pt-3"><a href="{{ route('admin.feedback.index') }}" class="{{ $link }}">Feedback <span aria-hidden="true">→</span></a></p>
             </section>
+            <section aria-labelledby="home-contact-heading" class="rule-top flex flex-col" data-home-card="contact">
+                <h2 id="home-contact-heading" class="figure-label">Contact messages</h2>
+                <p class="mt-2"><span class="{{ $status(null) }}" data-unread-contact>{{ $unreadContact }}</span></p>
+                <p class="mt-2 text-sm text-muted">{{ $unreadContact === 0 ? 'No unread messages.' : $unreadContact.' unread '.Str::plural('message', $unreadContact).' from the Contact page.' }}</p>
+                <p class="mt-auto pt-3"><a href="{{ route('admin.contact.index') }}" class="{{ $link }}">Contact messages <span aria-hidden="true">→</span></a></p>
+            </section>
         @endif
     </div>
 

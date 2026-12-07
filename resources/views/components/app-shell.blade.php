@@ -229,6 +229,9 @@
              button and the home indicator. --}}
         <footer class="wrap pb-[calc(10rem+env(safe-area-inset-bottom))] text-sm text-muted lg:pb-8">
             Demonstration project. All businesses, people and transactions are fictional.
+            @unless ($inSandbox)
+                <a href="{{ route('contact') }}" class="tap-target ml-1 font-semibold text-primary underline underline-offset-4">Contact</a>
+            @endunless
         </footer>
     </div>
 

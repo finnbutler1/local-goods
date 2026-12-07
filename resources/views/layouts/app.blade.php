@@ -25,6 +25,7 @@
                     <li><a href="{{ route('home') }}#how-it-works" class="inline-flex min-h-11 items-center rounded-lg px-3 text-on-night decoration-2 underline-offset-4 hover:underline">How it works</a></li>
                     <li><a href="{{ route('home') }}#why-it-matters" class="inline-flex min-h-11 items-center rounded-lg px-3 text-on-night decoration-2 underline-offset-4 hover:underline">Who it's for</a></li>
                     <li><a href="{{ route('home') }}#trust" class="inline-flex min-h-11 items-center rounded-lg px-3 text-on-night decoration-2 underline-offset-4 hover:underline">Trust &amp; AI</a></li>
+                    <li><a href="{{ route('contact') }}" class="inline-flex min-h-11 items-center rounded-lg px-3 text-on-night decoration-2 underline-offset-4 hover:underline" @if (request()->routeIs('contact')) aria-current="page" @endif>Contact</a></li>
                 </ul>
                 {{-- On phones the three section links live in a menu (ADR 0025). --}}
                 <x-menu id="site-menu" class="md:hidden" button-class="grid size-11 place-items-center rounded-lg border-2 border-night-muted text-on-night hover:bg-night-soft aria-expanded:bg-night-soft active:translate-y-px">
@@ -36,6 +37,7 @@
                         <li><a href="{{ route('home') }}#how-it-works" class="menu-item">How it works</a></li>
                         <li><a href="{{ route('home') }}#why-it-matters" class="menu-item">Who it's for</a></li>
                         <li><a href="{{ route('home') }}#trust" class="menu-item">Trust &amp; AI</a></li>
+                        <li><a href="{{ route('contact') }}" class="menu-item" @if (request()->routeIs('contact')) aria-current="page" @endif>Contact</a></li>
                     </ul>
                 </x-menu>
                 <x-theme-toggle :on-dark="true" />
@@ -62,7 +64,10 @@
                 <p>Demonstration project for the CUA Busch School AI Vibe Coding Contest.</p>
                 <p>All businesses, people, and transactions are fictional.</p>
                 <p>Not affiliated with the Golden Triangle BID.</p>
-                <p><a href="{{ route('security') }}" class="tap-target font-semibold text-on-night underline underline-offset-4">Security &amp; Trust</a></p>
+                <p class="flex flex-wrap gap-x-6">
+                    <a href="{{ route('security') }}" class="tap-target font-semibold text-on-night underline underline-offset-4">Security &amp; Trust</a>
+                    <a href="{{ route('contact') }}" class="tap-target font-semibold text-on-night underline underline-offset-4">Contact</a>
+                </p>
             </div>
         </div>
     </footer>

@@ -101,6 +101,7 @@ enum Role: string
                 'reviewers' => $item('Reviewers', 'Reviewers', 'admin.reviewers.index', $i['people']),
                 'accounts' => $item('Accounts', 'Accounts', 'admin.accounts', $i['people']),
                 'feedback' => $item('Feedback', 'Feedback', 'admin.feedback.index', $i['inbox']),
+                'contact' => $item('Contact Messages', 'Contact', 'admin.contact.index', $i['inbox']),
                 'changelog' => $item('Changelog', 'Changelog', 'admin.changelog.index', $i['inbox']),
             ]];
         }

@@ -3,6 +3,21 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-07: Contact page
+
+- **`/contact`**, linked in the header and footer of every public page (and
+  the footer of signed-in pages): name, email, organisation (optional), "I'm
+  a…" and a message. Stored in a new `contact_messages` table with any UTM
+  values from the page's URL; never emailed. Honeypot, a timing check, 5
+  messages per visitor per 10 minutes and validation keep spam out. Errors
+  show by each field and in a summary at the top.
+- **Contact Messages inbox** for the platform admin only (newest first,
+  read/unread), with an unread count on admin Home.
+- Inside a "Try it yourself" sandbox, Contact explains it isn't available
+  there and offers the way back to the live site.
+- **`php artisan contact:purge`** deletes messages older than 12 months.
+  Migration `2026_12_08_000001_create_contact_messages_table` (additive).
+
 ## 2026-12-07: Passkey libraries patched
 
 - **spomky-labs/cbor-php 3.4.3 and spomky-labs/pki-framework 1.6.4** (patch

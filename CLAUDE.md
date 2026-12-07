@@ -5,6 +5,30 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**Contact page and inbox — code done (2026-12-07), not deployed.** One
+additive migration (`2026_12_08_000001_create_contact_messages_table`,
+snapshot `before-contact-messages`). No money, Stripe, fraud prompt, AI
+input, eval data, lock or mail change.
+
+- `/contact` (`ContactController`, `contact` / `contact.store`,
+  `throttle:5,10,contact.store`): name, email, organisation (optional),
+  `ContactSenderType`, message; UTM values from the page URL (pattern-checked,
+  else dropped). Honeypot `website` and a too-fast timing token (under
+  `MIN_SECONDS`) answer with the same success and store nothing; a missing,
+  tampered or 2-hour-old token is a `form` error. **Never sends email**; the
+  page shows one address only, the mailto `config('localgoods.contact_email')`
+  under the form. Judges see it read-only (`BlockJudgeWrites` refuses the POST).
+  Linked from `layouts/app` header + footer, `guest-shell` and `app-shell`
+  footers.
+- Inbox `/admin/contact` (`admin.contact.*`, gate `manage-contact-messages`,
+  platform admin only; People & Access menu), unread count card on admin Home.
+  `contact_messages` is **not** a demo table (Reset demo keeps it), stores no
+  IP or browser details. Sandbox: `UseSandbox` shows `sandbox.contact-here`.
+- `contact:purge [--dry-run]` deletes messages older than 12 months
+  (`localgoods.contact_retention_months`), counts only; run by hand.
+- Tests: `ContactPageTest`, `ContactInboxTest`, `PurgeContactMessagesTest`,
+  `ContactMessagesMigrationSafetyTest`.
+
 **Payroll report, Taxes and a CRA note for banks — code done (2026-11-14),
 not deployed.** Reads and wording only: no migration, money, fee, ledger,
 Stripe, fraud prompt, AI input, eval data or lock change.

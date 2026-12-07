@@ -622,7 +622,7 @@ The ideas with no dates, some drawn as sketches, are on the [Coming next page](h
 
 ### Get involved
 
-Click **Request a demo** on [uselocalgoods.com](https://uselocalgoods.com), which opens your own email program. To report a security problem, use **Report a vulnerability** on this repository's Security tab ([SECURITY.md](SECURITY.md)).
+Click **Request a demo** on [uselocalgoods.com](https://uselocalgoods.com), which opens your own email program, or send a note from the [Contact page](https://uselocalgoods.com/contact) (linked in the header and footer of every public page). Contact messages are stored for the platform admin's inbox (Contact Messages, with an unread count on admin Home), never emailed, and deleted after 12 months with `php artisan contact:purge` (run by hand; `--dry-run` first). What is stored and why is in [SECURITY.md](SECURITY.md#data-and-privacy). To report a security problem, use **Report a vulnerability** on this repository's Security tab ([SECURITY.md](SECURITY.md)).
 
 ---
 

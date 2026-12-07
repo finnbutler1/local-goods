@@ -4,6 +4,7 @@ use App\Http\Controllers\AdjudicateController;
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\AdjudicationController;
 use App\Http\Controllers\Admin\ChangelogController;
+use App\Http\Controllers\Admin\ContactInboxController;
 use App\Http\Controllers\Admin\FeedbackInboxController;
 use App\Http\Controllers\Admin\HomeController as AdminHomeController;
 use App\Http\Controllers\Admin\ReconciliationController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\BidAdmin\PartnershipController;
 use App\Http\Controllers\BidAdmin\ProgramFeeController;
 use App\Http\Controllers\BidAdmin\ResetDemoController;
 use App\Http\Controllers\BidAdmin\ReviewRedemptionController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CorrectionRequestController;
 use App\Http\Controllers\Districts\ApplyController;
 use App\Http\Controllers\Districts\DistrictMapController;
@@ -75,6 +77,10 @@ Route::post('/apply', [ApplyController::class, 'store'])->middleware('throttle:'
 Route::get('/apply/status', [ApplyController::class, 'status'])->name('apply.status');
 Route::post('/apply/status', [ApplyController::class, 'open'])->middleware('throttle:10,1,apply.status.open')->name('apply.status.open');
 Route::post('/apply/status/sign-in', [ApplyController::class, 'signIn'])->middleware('throttle:10,1,apply.status.sign-in')->name('apply.status.sign-in');
+// Contact: stored for the platform admin's inbox, never emailed. Honeypot,
+// timing check and 5 messages per visitor per 10 minutes (ContactController).
+Route::get('/contact', [ContactController::class, 'create'])->name('contact');
+Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,10,contact.store')->name('contact.store');
 
 // The pre-login demo pages now live behind login. Old links go to Log in.
 Route::redirect('/demo/{any?}', '/login')->where('any', '.*');
@@ -282,6 +288,9 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/admin/feedback', [FeedbackInboxController::class, 'index'])->name('admin.feedback.index');
         Route::patch('/admin/feedback/{feedback}', [FeedbackInboxController::class, 'update'])->name('admin.feedback.update');
+        // Messages from the public Contact page: read and mark read/unread only.
+        Route::get('/admin/contact', [ContactInboxController::class, 'index'])->name('admin.contact.index');
+        Route::patch('/admin/contact/{contactMessage}', [ContactInboxController::class, 'update'])->middleware('throttle:60,1,admin.contact.update')->name('admin.contact.update');
         Route::get('/admin/changelog', [ChangelogController::class, 'index'])->name('admin.changelog.index');
         Route::post('/admin/changelog', [ChangelogController::class, 'store'])->name('admin.changelog.store');
 

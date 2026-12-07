@@ -112,6 +112,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('change-partnership', fn (User $user) => $user->hasRole(Role::BidAdmin, Role::PlatformAdmin));
         Gate::define('manage-reviewers', fn (User $user) => $user->hasRole(Role::PlatformAdmin));
         Gate::define('manage-feedback', fn (User $user) => $user->hasRole(Role::PlatformAdmin));
+        Gate::define('manage-contact-messages', fn (User $user) => $user->hasRole(Role::PlatformAdmin));
         Gate::define('manage-changelog', fn (User $user) => $user->hasRole(Role::PlatformAdmin));
         Gate::define('manage-adjudication', fn (User $user) => $user->hasRole(Role::PlatformAdmin));
         // The one write some judges may make: blind votes on eval cases (ADR 0011).

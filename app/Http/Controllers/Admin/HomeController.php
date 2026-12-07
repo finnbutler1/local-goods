@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\FeedbackStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
+use App\Models\ContactMessage;
 use App\Models\Feedback;
 use App\Models\SolvencyCheckRun;
 use App\Services\DemoActivity\ActivityStatus;
@@ -33,6 +34,7 @@ class HomeController extends Controller
             'activity' => $summary,
             'recent' => RecentActivity::for($platform, ShowMore::CAP),
             'unreadFeedback' => $platform ? Feedback::where('status', FeedbackStatus::New)->count() : 0,
+            'unreadContact' => $platform ? ContactMessage::unread()->count() : 0,
             'publicJudgeUrl' => $platform ? $publicJudgeLink->url() : null,
         ]);
     }

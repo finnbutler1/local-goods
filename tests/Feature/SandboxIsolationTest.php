@@ -127,7 +127,9 @@ class SandboxIsolationTest extends TestCase
                 || in_array($name, ['home', 'dashboard', 'storage.local', 'storage.local.upload'], true) || ! in_array('web', $route->gatherMiddleware(), true)) {
                 continue;
             }
-            $this->sandboxGet('/'.ltrim($route->uri(), '/'))->assertNotFound()->assertSee("That page isn't part of the sandbox", false);
+            // Contact explains itself (sandbox.contact-here), as feedback does.
+            $this->sandboxGet('/'.ltrim($route->uri(), '/'))->assertNotFound()
+                ->assertSee($name === 'contact' ? "Contact isn't available in the sandbox" : "That page isn't part of the sandbox", false);
             $refused++;
         }
         $this->assertGreaterThan(20, $refused);
