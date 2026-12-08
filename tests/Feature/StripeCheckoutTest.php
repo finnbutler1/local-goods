@@ -67,7 +67,7 @@ class StripeCheckoutTest extends TestCase
     public function test_the_paying_state_shows_the_test_card_and_stripes_form(): void
     {
         $this->get('/employer?pay='.$this->purchase->reference)->assertOk()
-            ->assertSee('Paying for <span id="buy-ref-'.$this->purchase->id.'" class="font-semibold">'.$this->purchase->reference.'</span>', false)
+            ->assertSee('Paying for <span class="whitespace-nowrap"><span id="buy-ref-'.$this->purchase->id.'" class="font-semibold">'.$this->purchase->reference.'</span>', false)
             ->assertSee('data-copy="#buy-ref-'.$this->purchase->id.'"', false)
             ->assertSee('Test mode:</strong> use card <span class="tabular font-mono">4000 0000 0000 0077</span>, any future date, any CVC.', false)
             ->assertSee('data-embedded-checkout', false)

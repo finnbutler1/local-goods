@@ -80,7 +80,7 @@
                                 <dd class="mt-0.5">
                                     @if ($c->type === Correction::TYPE_REDEMPTION_REFUND)
                                         {{ Money::format($c->redemption->amount_cents) }} at {{ $c->redemption->merchant->name }} by {{ $c->redemption->employee->initials() }},
-                                        {{ $c->redemption->created_at->setTimezone('America/New_York')->format('M j') }} (<span id="correction-{{ $c->id }}-ref">{{ $c->redemption->reference() }}</span> <x-copy-button :target="'correction-'.$c->id.'-ref'" what="redemption reference" />)
+                                        {{ $c->redemption->created_at->setTimezone('America/New_York')->format('M j') }} (<span class="whitespace-nowrap"><span id="correction-{{ $c->id }}-ref">{{ $c->redemption->reference() }}</span> <x-copy-button :target="'correction-'.$c->id.'-ref'" what="redemption reference" /></span>)
                                         @if ($c->redemption->isGeneratedDemoActivity()) <x-demo-activity-badge /> @endif
                                         @if ($for = $c->redemption->itemsSummary())
                                             <span class="block break-words">{{ $for }}</span>
@@ -113,7 +113,7 @@
                                         <span @class(['text-hold' => $row['path']['path'] === 'blocked'])>{{ $row['path']['text'] }}</span>
                                     @elseif (isset($row['plan']))
                                         @forelse ($row['plan'] as [$purchase, $take])
-                                            <span class="block">{{ Money::format($take) }} on <span id="correction-{{ $c->id }}-purchase-{{ $purchase->id }}">{{ $purchase->reference }}</span> <x-copy-button :target="'correction-'.$c->id.'-purchase-'.$purchase->id" what="purchase reference" /> ({{ $purchase->isStripe() ? 'Stripe refund to the card' : 'simulated' }})</span>
+                                            <span class="block">{{ Money::format($take) }} on <span class="whitespace-nowrap"><span id="correction-{{ $c->id }}-purchase-{{ $purchase->id }}">{{ $purchase->reference }}</span> <x-copy-button :target="'correction-'.$c->id.'-purchase-'.$purchase->id" what="purchase reference" /></span> ({{ $purchase->isStripe() ? 'Stripe refund to the card' : 'simulated' }})</span>
                                         @empty
                                             <span class="text-hold">Nothing is unspent to refund.</span>
                                         @endforelse
@@ -221,7 +221,7 @@
                         @foreach ($done as $c)
                             <tr id="correction-{{ $c->id }}" data-correction-row="{{ $c->status }}">
                                 <th scope="row" data-primary class="px-5 py-3 font-semibold">{{ $c->typeLabel() }} #{{ $c->id }}
-                                    <span class="block font-normal text-muted">@if ($c->redemption){{ $c->redemption->merchant->name }} · <span id="correction-{{ $c->id }}-done-ref">{{ $c->redemption->reference() }}</span> <x-copy-button :target="'correction-'.$c->id.'-done-ref'" what="redemption reference" />@else{{ $c->payout ? $c->payout->merchant->name : $c->employer?->name }}@endif</span>
+                                    <span class="block font-normal text-muted">@if ($c->redemption){{ $c->redemption->merchant->name }} · <span class="whitespace-nowrap"><span id="correction-{{ $c->id }}-done-ref">{{ $c->redemption->reference() }}</span> <x-copy-button :target="'correction-'.$c->id.'-done-ref'" what="redemption reference" /></span>@else{{ $c->payout ? $c->payout->merchant->name : $c->employer?->name }}@endif</span>
                                 </th>
                                 <td data-label="Asked by" class="px-5 py-3">{{ $who($c) }}<span class="block text-muted">{{ $c->reasonLabel() }}</span></td>
                                 <td data-label="Amount" class="tabular px-5 py-3 text-right">{{ $c->amountLabel() }}
