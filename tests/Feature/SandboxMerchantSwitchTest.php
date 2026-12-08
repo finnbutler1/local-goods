@@ -132,6 +132,29 @@ class SandboxMerchantSwitchTest extends TestCase
         $this->assertSame($liveLinks, Merchant::orderBy('id')->pluck('user_id', 'id')->all(), 'Live merchant logins were changed');
     }
 
+    public function test_the_new_order_alert_sees_a_sandbox_payment_and_nothing_is_written_live(): void
+    {
+        $this->seed();
+        $this->watchMainConnection();
+        $this->startWithCredits();
+        $other = $this->otherMerchant();
+
+        // The merchant's tab is open on that merchant first, and notes where the list stands.
+        $this->sandboxPost(route('sandbox.role'), ['role' => 'merchant', 'merchant_id' => $other->id])->assertRedirect(route('merchant.dashboard'));
+        $this->sandboxGet(route('merchant.dashboard'))->assertOk()->assertSee('data-order-alert', false);
+        $before = (int) $this->sandboxGet(route('merchant.orders.new'))->assertOk()->json('latest');
+
+        // The employee tab pays as Jordan's sandbox twin.
+        $this->switchRole('employee');
+        $this->sandboxPost(route('employee.redeem'), ['merchant_id' => $other->id, 'amount' => '12.40'])->assertSessionHasNoErrors();
+
+        $this->switchRole('merchant');
+        $json = $this->sandboxGet(route('merchant.orders.new', ['after' => $before]))->assertOk()->json();
+        $this->assertCount(1, $json['orders']);
+        $this->assertSame('$12.40', $json['orders'][0]['amount']);
+        $this->assertSame([], $this->mainWrites, 'A sandbox request wrote to the live database');
+    }
+
     public function test_the_picker_opens_any_merchant_and_each_sees_only_its_own_sales(): void
     {
         $this->watchMainConnection();

@@ -1,4 +1,5 @@
 import './checkout.js';
+import './order-alert.js';
 
 // Light/dark toggle: [data-theme-toggle], pressed = dark. With no saved
 // choice the page follows the system setting (CSS media query); pressing the

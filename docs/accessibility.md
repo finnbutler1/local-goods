@@ -928,3 +928,24 @@ announcement are JavaScript that no test runs.
   it), the employee's confirmation number, redemption and purchase references in the
   corrections queue, and the judge and reviewer links.
 - Never on passwords, recovery codes or pay codes (a test checks the views).
+
+### New-order alert (2026-12-08)
+
+Checks that ran: `MerchantNewOrdersTest` (the endpoint returns only this merchant's
+orders as initials and amount, nothing for other roles, the limit, the dashboard's alert
+markup with a polite status line), `SandboxMerchantSwitchTest` (a sandbox payment shows
+up for the sandbox merchant, no live write), and the existing `AccessibilityTest` sweep.
+Not tried in a real browser, with a screen reader or on a phone: the polling, the
+announcement, the pause when the tab is hidden and the beep are JavaScript that no test
+runs.
+
+- The banner is not a toast: it has no `data-flash` and no `tabindex`, so focus never
+  moves. A separate visually hidden `role="status"` line (`aria-live="polite"`) is set
+  once per batch of orders.
+- The Dismiss button is a real button, 44px, named "Dismiss new order alert". The
+  link inside says who and how much, so it makes sense out of context.
+- The sound checkbox is a labelled 44px row, off by default. Only shown with
+  JavaScript; without it nothing is added to the page.
+- The banner's fade-in is only under `prefers-reduced-motion: no-preference`.
+- Colours are existing tokens (`border-accent`, `bg-surface`, `text-primary`).
+

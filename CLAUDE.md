@@ -5,6 +5,18 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**New-order alert on the merchant dashboard — code done (2026-12-08), not
+deployed.** No migration, money, Stripe, fraud prompt, AI input, eval data or lock
+change.
+
+- `merchant.orders.new` (`Merchant\NewOrdersController`, GET JSON,
+  `throttle:60,1,merchant.orders.new`, in `SandboxRoutes::ALLOWED`): this merchant's
+  approved and held orders newer than `?after=<id>` (initials, amount, status, link;
+  max 5 + `more`). Without `after` it only returns `latest`. `resources/js/order-alert.js`
+  polls every 10 s only while the tab is visible; banner without `data-flash` (no focus
+  move), own polite status line; sound off by default (`lg-order-sound`, Web Audio).
+  Hidden without JS. Tests: `MerchantNewOrdersTest`, `SandboxMerchantSwitchTest`.
+
 **Employees can stop receiving credits — code done (2026-12-08, ADR 0046), not
 deployed.** One additive migration
 (`2026_12_09_000001_add_credit_opt_out_to_employees`, snapshot

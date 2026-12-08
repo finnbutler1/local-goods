@@ -39,6 +39,7 @@ final class SandboxRoutes
         'employee.credits.update',
         // Merchant
         'merchant.dashboard',
+        'merchant.orders.new',
         'merchant.menu',
         'merchant.menu.store',
         'merchant.menu.update',

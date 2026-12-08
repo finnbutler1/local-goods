@@ -40,6 +40,7 @@ use App\Http\Controllers\JudgeLinkController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Merchant\MenuController;
 use App\Http\Controllers\Merchant\MerchantDashboardController;
+use App\Http\Controllers\Merchant\NewOrdersController;
 use App\Http\Controllers\Merchant\PayCodeController as MerchantPayCodeController;
 use App\Http\Controllers\Merchant\RedemptionsExportController;
 use App\Http\Controllers\Merchant\StripeOnboardingController;
@@ -222,6 +223,8 @@ Route::middleware('auth')->group(function () {
     });
     Route::middleware('role:merchant')->group(function () {
         Route::get('/merchant', MerchantDashboardController::class)->name('merchant.dashboard');
+        // New-order alert: what this merchant received since the open dashboard last looked. JSON, reads only.
+        Route::get('/merchant/orders/new', NewOrdersController::class)->middleware('throttle:60,1,merchant.orders.new')->name('merchant.orders.new');
         // Redemptions with subtotal, DC sales tax and total, for the merchant's records (ADR 0027). Reads only.
         Route::get('/merchant/redemptions.csv', RedemptionsExportController::class)->middleware('throttle:30,1,merchant.redemptions.csv')->name('merchant.redemptions.csv');
         // The merchant's own product menu (ADR 0023). Display only; never sent to the fraud AI.

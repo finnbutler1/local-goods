@@ -21,6 +21,19 @@
     @if (\App\Services\Sandbox\Sandbox::active())
         @include('sandbox.merchant-picker')
     @endif
+    {{-- New-order alert: shown by resources/js/order-alert.js only; without JavaScript, refresh to see new orders. --}}
+    <div data-order-alert data-order-alert-url="{{ route('merchant.orders.new') }}" data-order-alert-after="{{ (int) $merchant->redemptions()->whereIn('status', [\App\Models\Redemption::STATUS_APPROVED, \App\Models\Redemption::STATUS_UNDER_REVIEW])->max('id') }}" class="order-alert space-y-2">
+        <div data-order-alert-banner hidden class="order-alert-banner flex items-center justify-between gap-3 rounded-2xl border-2 border-accent bg-surface px-4 py-2">
+            <a data-order-alert-link href="#received" class="min-w-0 py-2 font-semibold text-primary underline decoration-accent decoration-2 underline-offset-4 hover:decoration-primary"><span data-order-alert-text>New order</span></a>
+            <button type="button" data-order-alert-dismiss aria-label="Dismiss new order alert" class="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink">
+                <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg>
+            </button>
+        </div>
+        <p data-order-alert-live role="status" aria-live="polite" aria-atomic="true" class="sr-only"></p>
+        <label class="inline-flex min-h-11 items-center gap-2 text-sm text-muted">
+            <input type="checkbox" data-order-alert-sound class="size-5"> Play a short sound for new orders
+        </label>
+    </div>
     <header>
         <x-station-sign as="p">Merchant dashboard · {{ $merchant->name }}</x-station-sign>
         <h1 class="page-title">Your Local Goods sales</h1>
@@ -70,7 +83,7 @@
                 <p class="text-sm text-muted">Not completed yet: no money moves until a BID admin decides. If the customer paid another way, cancel it here.</p>
                 <ul class="ruled-rows mt-3">
                     @foreach ($heldAtCounter as $held)
-                        <li class="flex flex-wrap items-center justify-between gap-3">
+                        <li id="held-{{ $held->id }}" class="flex flex-wrap items-center justify-between gap-3 scroll-mt-24">
                             <div class="min-w-0">
                                 <p class="font-semibold"><span class="ledger-num">{{ Money::format($held->amount_cents) }}</span> · {{ $held->employee->initials() }}</p>
                                 @if ($for = $held->itemsSummary()) <p class="text-sm break-words" data-items>{{ $for }}</p> @endif
@@ -240,7 +253,7 @@
                     </thead>
                     <tbody id="received-rows">
                         @foreach ($received as $redemption)
-                            <tr class="border-b border-line align-top" data-received-row @if ($loop->index >= \App\Support\ShowMore::RECEIVED) data-more @endif>
+                            <tr id="order-{{ $redemption->id }}" class="border-b border-line align-top scroll-mt-24" data-received-row @if ($loop->index >= \App\Support\ShowMore::RECEIVED) data-more @endif>
                                 <th scope="row" data-primary class="py-3 pr-4 font-bold whitespace-nowrap">{{ $redemption->employee->initials() }} @if ($redemption->isGeneratedDemoActivity()) <x-demo-activity-badge /> @endif</th>
                                 <td data-label="When" class="py-3 pr-4 whitespace-nowrap text-muted">{{ $redemption->created_at->setTimezone('America/New_York')->format('M j, g:i A') }} <span data-channel>· {{ $redemption->channelLabel() }}</span></td>
                                 <td data-label="Order" class="stack-block min-w-64 py-3 pr-4">

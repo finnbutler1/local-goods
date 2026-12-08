@@ -58,7 +58,7 @@ class PublicClaimsSandboxOnTest extends PublicClaimsTest
             $this->switchRole($role);
             foreach ($pages as $uri) {
                 $response = $this->sandboxGet($uri);
-                if ($response->status() !== 200) {
+                if ($response->status() !== 200 || ! str_contains((string) $response->headers->get('Content-Type'), 'text/html')) {
                     continue;
                 }
                 $html = $response->getContent();

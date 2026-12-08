@@ -3,6 +3,24 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-08: New-order alert on the merchant dashboard
+
+- **A banner when a new order arrives.** While the merchant's dashboard is open in a
+  visible tab, it checks every 10 seconds for Order to go and pay-code payments newer
+  than the last one it knew about. A banner at the top says "New order from J.R. ·
+  $12.40" (initials only; several at once say "3 new orders · latest from …"; a held
+  payment says "held for review") and links to the order. It can be dismissed, and
+  screen readers hear it once, politely, without focus moving.
+- **Optional sound.** "Play a short sound for new orders" is off by default and
+  remembered in that browser. The beep is made in the browser; no sound file.
+- **Light and safe.** One read-only endpoint (`merchant.orders.new`, 60 a minute) that
+  returns only the signed-in merchant's own new orders (initials, amount, status,
+  link), nothing for other roles. Polling pauses when the tab is hidden, backs off on
+  errors and stops if the login no longer has access. No websockets, no new service.
+- **Works in "Try it yourself"** (the route is on the sandbox list). Without
+  JavaScript the dashboard is as before: refresh to see new orders.
+- No migration. Nothing sent to the fraud check, no money, Stripe or lock change.
+
 ## 2026-12-08: Employees can stop receiving credits
 
 - **"Receiving credits" in the employee's account** (Account menu, and a link on
