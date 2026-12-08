@@ -127,6 +127,33 @@ document.addEventListener('click', (event) => {
     if (closer) closer.closest('dialog')?.close();
 });
 
+// "Are you sure?" dialogs (<x-confirm>). A submit button with
+// data-confirm="dialog-id" opens that dialog instead of sending the form; the
+// dialog's own button (name="confirmed", form="…") sends it. Listens in the
+// capture phase so the data-busy handler below never sees the stopped submit.
+// Without JavaScript the form is sent as it is and the server asks on a page.
+let confirmOpener = null;
+document.addEventListener('submit', (event) => {
+    const trigger = event.submitter;
+    const dialog = trigger?.dataset.confirm ? document.getElementById(trigger.dataset.confirm) : null;
+    if (!dialog || dialog.open) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    confirmOpener = trigger;
+    dialog.showModal();
+}, true);
+// Escape or "Keep it": focus goes back to the button that opened it, or to
+// its menu's button when that menu has closed meanwhile.
+document.querySelectorAll('dialog[data-confirm-dialog]').forEach((dialog) => {
+    dialog.addEventListener('close', () => {
+        const opener = confirmOpener;
+        confirmOpener = null;
+        if (!opener || opener.form?.hasAttribute('aria-busy')) return;
+        const visible = opener.getClientRects().length > 0;
+        (visible ? opener : opener.closest('[data-menu]')?.querySelector('[data-menu-button]'))?.focus();
+    });
+});
+
 // Reopen a dialog whose form came back with errors.
 document.querySelectorAll('dialog[data-open-on-load]').forEach((dialog) => dialog.showModal());
 

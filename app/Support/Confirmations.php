@@ -1,0 +1,254 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\AdjudicationCase;
+use App\Models\AdjudicationSet;
+use App\Models\Correction;
+use App\Models\CreditPurchase;
+use App\Models\MerchantApplication;
+use App\Models\Redemption;
+use App\Models\User;
+
+/**
+ * Every action that asks "are you sure?" first, with its wording. Views pass
+ * the result to <x-confirm>; controllers call ->unconfirmed($request) on the
+ * same object (see Confirmation). Keys are what the `confirmed` field must say.
+ */
+final class Confirmations
+{
+    public const CANCEL_PURCHASE = 'cancel-purchase';
+
+    public const CANCEL_HELD_PAYMENT = 'cancel-held-payment';
+
+    public const DENY_HELD_PAYMENT = 'deny-held-payment';
+
+    public const DECLINE_APPLICATION = 'decline-application';
+
+    public const REJECT_CORRECTION = 'reject-correction';
+
+    public const CLOSE_CORRECTION = 'close-correction';
+
+    public const TURN_OFF_TWO_STEP = 'turn-off-two-step';
+
+    public const NEW_RECOVERY_CODES = 'new-recovery-codes';
+
+    public const REMOVE_ADJUDICATION_CASE = 'remove-adjudication-case';
+
+    public const PUBLISH_ADJUDICATION = 'publish-adjudication';
+
+    public const CLOSE_VOTING = 'close-voting';
+
+    public const RESET_DEMO = 'reset-demo';
+
+    public const NEW_REVIEWER_LINK = 'new-reviewer-link';
+
+    public const REVOKE_REVIEWER = 'revoke-reviewer';
+
+    public const START_SANDBOX_OVER = 'start-sandbox-over';
+
+    public const EXIT_SANDBOX = 'exit-sandbox';
+
+    private const CANT_UNDO = "This can't be undone.";
+
+    public static function cancelPurchase(CreditPurchase $purchase): Confirmation
+    {
+        return new Confirmation(
+            self::CANCEL_PURCHASE,
+            "Cancel purchase {$purchase->reference}?",
+            "Cancel purchase {$purchase->reference} for ".Money::format($purchase->totalCents()).'? Nothing has been charged, and to buy credits you would start a new purchase. '.self::CANT_UNDO,
+            'Cancel purchase',
+            $purchase->id,
+        );
+    }
+
+    public static function cancelHeldPayment(Redemption $redemption): Confirmation
+    {
+        $redemption->loadMissing('employee');
+
+        return new Confirmation(
+            self::CANCEL_HELD_PAYMENT,
+            'Cancel this payment?',
+            'Cancel the '.Money::format($redemption->amount_cents)." payment from {$redemption->employee->initials()}? The credits go back to the customer, who will need to pay another way. ".self::CANT_UNDO,
+            'Cancel payment',
+            $redemption->id,
+        );
+    }
+
+    public static function denyHeldPayment(Redemption $redemption): Confirmation
+    {
+        $redemption->loadMissing('merchant');
+
+        return new Confirmation(
+            self::DENY_HELD_PAYMENT,
+            'Deny this payment?',
+            'Deny '.Money::format($redemption->amount_cents)." at {$redemption->merchant->name}? No money goes to the merchant, ever, and the credit goes where you chose above. ".self::CANT_UNDO,
+            'Deny payment',
+            $redemption->id,
+        );
+    }
+
+    public static function declineApplication(MerchantApplication $application): Confirmation
+    {
+        return new Confirmation(
+            self::DECLINE_APPLICATION,
+            "Decline {$application->business_name}?",
+            "Decline the application from {$application->business_name}? The shop sees your reason, and the application can't be reopened. ".self::CANT_UNDO,
+            'Decline application',
+            $application->id,
+        );
+    }
+
+    public static function rejectCorrection(Correction $correction): Confirmation
+    {
+        return new Confirmation(
+            self::REJECT_CORRECTION,
+            "Reject correction #{$correction->id}?",
+            "Reject correction #{$correction->id} ({$correction->typeLabel()}, {$correction->amountLabel()})? No money moves, and the person who asked sees your reason. ".self::CANT_UNDO,
+            'Reject correction',
+            $correction->id,
+        );
+    }
+
+    public static function closeCorrection(Correction $correction): Confirmation
+    {
+        return new Confirmation(
+            self::CLOSE_CORRECTION,
+            "Close correction #{$correction->id}?",
+            "Close correction #{$correction->id} ({$correction->typeLabel()}, {$correction->amountLabel()}) without a refund? Any credits held for it are released, and the person who asked sees your reason. ".self::CANT_UNDO,
+            'Close correction',
+            $correction->id,
+        );
+    }
+
+    public static function turnOffTwoStep(): Confirmation
+    {
+        return new Confirmation(
+            self::TURN_OFF_TWO_STEP,
+            'Turn off two-step sign-in?',
+            'Turn off two-step sign-in? You will sign in with your password alone, and your authenticator app and recovery codes stop working for this account. You can set it up again later, from the start.',
+            'Turn off two-step sign-in',
+        );
+    }
+
+    public static function newRecoveryCodes(): Confirmation
+    {
+        return new Confirmation(
+            self::NEW_RECOVERY_CODES,
+            'Make new recovery codes?',
+            'Make new recovery codes? Your current recovery codes stop working at once. '.self::CANT_UNDO,
+            'Make new codes',
+        );
+    }
+
+    public static function removeAdjudicationCase(AdjudicationCase $case): Confirmation
+    {
+        return new Confirmation(
+            self::REMOVE_ADJUDICATION_CASE,
+            "Remove {$case->case_id}?",
+            "Remove {$case->case_id} from this draft? To bring it back you would add it again by its id.",
+            'Remove case',
+            $case->id,
+        );
+    }
+
+    public static function publishAdjudication(AdjudicationSet $draft): Confirmation
+    {
+        return new Confirmation(
+            self::PUBLISH_ADJUDICATION,
+            "Publish version {$draft->version}?",
+            "Publish version {$draft->version}? Its cases are locked once published; changing them needs a new version. ".self::CANT_UNDO,
+            'Publish and lock',
+        );
+    }
+
+    public static function closeVoting(): Confirmation
+    {
+        return new Confirmation(
+            self::CLOSE_VOTING,
+            'Close voting?',
+            'Close voting? Nobody can vote after this, and every vote and reason appears on /eval without names. '.self::CANT_UNDO,
+            'Close voting',
+        );
+    }
+
+    public static function resetDemo(): Confirmation
+    {
+        return new Confirmation(
+            self::RESET_DEMO,
+            'Reset the demo?',
+            'Reset the demo? This removes every redemption made since the last deploy and restores the seeded data. '.self::CANT_UNDO,
+            'Reset demo',
+        );
+    }
+
+    public static function newReviewerLink(User $reviewer): Confirmation
+    {
+        if ($reviewer->isRevoked()) {
+            $who = $reviewer->isPublicReviewer() ? 'public judge access' : $reviewer->adminLabel();
+
+            return new Confirmation(
+                self::NEW_REVIEWER_LINK,
+                "Restore {$who}?",
+                "Restore {$who} with a new link? Old links stay switched off; only the new link works.",
+                'Restore with a new link',
+                $reviewer->id,
+            );
+        }
+
+        return $reviewer->isPublicReviewer()
+            ? new Confirmation(
+                self::NEW_REVIEWER_LINK,
+                'Make a new public link?',
+                'Make a new public link? The current one, including the link in the README, stops working at once. '.self::CANT_UNDO,
+                'Make a new public link',
+                $reviewer->id,
+            )
+            : new Confirmation(
+                self::NEW_REVIEWER_LINK,
+                "Make a new link for {$reviewer->adminLabel()}?",
+                "Make a new link for {$reviewer->adminLabel()}? Their current link stops working at once, and any open session ends. ".self::CANT_UNDO,
+                'Make a new link',
+                $reviewer->id,
+            );
+    }
+
+    public static function revokeReviewer(User $reviewer): Confirmation
+    {
+        return $reviewer->isPublicReviewer()
+            ? new Confirmation(
+                self::REVOKE_REVIEWER,
+                'Switch off public judge access?',
+                'Switch off public judge access? The README link stops working and open sessions end. Restoring it makes a new link.',
+                'Switch off',
+                $reviewer->id,
+            )
+            : new Confirmation(
+                self::REVOKE_REVIEWER,
+                "Revoke {$reviewer->adminLabel()}?",
+                "Revoke {$reviewer->adminLabel()}? Their link stops working and any open session ends. Restoring them makes a new link.",
+                'Revoke access',
+                $reviewer->id,
+            );
+    }
+
+    public static function startSandboxOver(): Confirmation
+    {
+        return new Confirmation(
+            self::START_SANDBOX_OVER,
+            'Start over?',
+            'Start over with a fresh copy of the demo? Everything you did in this sandbox is deleted. '.self::CANT_UNDO,
+            'Start over',
+        );
+    }
+
+    public static function exitSandbox(): Confirmation
+    {
+        return new Confirmation(
+            self::EXIT_SANDBOX,
+            'Exit and delete this sandbox?',
+            'Exit and delete this sandbox? Everything you did in it is deleted. You can start a new one from the Try it yourself page.',
+            'Exit and delete',
+        );
+    }
+}
