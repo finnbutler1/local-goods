@@ -39,7 +39,7 @@
                     <label for="reviewer-link" class="sr-only">Magic link</label>
                     <input id="reviewer-link" type="text" readonly value="{{ session('new_reviewer_link')['url'] }}"
                            class="{{ $input }} border-muted font-mono text-sm" onfocus="this.select()">
-                    <x-copy-button target="reviewer-link" what="magic link" />
+                    <x-copy-button target="reviewer-link" what="magic link" class="copy-wrap-field" />
                 </div>
             </x-card>
         @endif

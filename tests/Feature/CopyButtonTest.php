@@ -25,7 +25,11 @@ class CopyButtonTest extends TestCase
         $this->assertStringContainsString('data-copy-status="#ref-1-copy-status"', $html);
         $this->assertStringContainsString('type="button"', $html);
         $this->assertStringNotContainsString('aria-label', $html);
-        $this->assertMatchesRegularExpression('/<span data-copy-word>Copy<\/span><span class="sr-only"> purchase reference<\/span>/', $html);
+        $this->assertStringContainsString('<span class="sr-only">Copy purchase reference</span>', $html);
+        $this->assertStringNotContainsString('title=', $html);
+        $this->assertSame(2, substr_count($html, '<svg'));
+        $this->assertSame(2, substr_count($html, 'aria-hidden="true" focusable="false"'), 'both icons are hidden from screen readers');
+        $this->assertStringContainsString('<span class="copy-tip" aria-hidden="true" data-copy-tip>Copy</span>', $html);
         $this->assertMatchesRegularExpression('/id="ref-1-copy-status" role="status" aria-live="polite"/', $html);
         $this->assertStringContainsString('copy-wrap', $html, 'the class that hides it without JavaScript');
         $this->assertSame([], array_values(array_filter(AccessibilityAudit::problems('<html lang="en"><body>'.$html.'</body></html>'), fn ($p) => str_contains($p, 'copy'))));
@@ -40,6 +44,8 @@ class CopyButtonTest extends TestCase
         $this->assertTrue($has($page('<p id="t">x</p><button type="button" data-copy="#t" data-copy-status="#s" aria-label="Copy x">Copy x</button><p id="s" role="status" aria-live="polite"></p>'), 'visible text'));
         $this->assertTrue($has($page('<p id="t">x</p><button type="button" data-copy="#t">Copy x</button>'), 'no polite status'));
         $this->assertTrue($has($page('<p id="t">x</p><button type="button" data-copy="#t" data-copy-status="#s">Copy</button><p id="s" role="status" aria-live="polite"></p>'), 'visible text'));
+        $this->assertTrue($has($page('<p id="t">x</p><button type="button" data-copy="#t" data-copy-status="#s"><svg aria-hidden="true"></svg><span aria-hidden="true">Copy</span></button><p id="s" role="status" aria-live="polite"></p>'), 'visible text'), 'an icon and tooltip alone are not a name');
+        $this->assertFalse($has($page('<p id="t">x</p><button type="button" data-copy="#t" data-copy-status="#s"><svg aria-hidden="true"></svg><span class="sr-only">Copy x</span><span aria-hidden="true">Copy</span></button><p id="s" role="status" aria-live="polite"></p>'), 'copy button'));
         $this->assertTrue($has($page('<p data-recovery-codes id="t">x</p><button type="button" data-copy="#t" data-copy-status="#s">Copy x</button><p id="s" role="status" aria-live="polite"></p>'), 'never copy'));
     }
 
@@ -96,5 +102,17 @@ class CopyButtonTest extends TestCase
         sort($used);
         sort($allowed);
         $this->assertSame($allowed, $used, 'A new copy button needs a reason: say so in CopyButtonTest and never use it on a secret.');
+    }
+
+    public function test_the_icon_keeps_a_44px_tap_area_without_growing_the_line(): void
+    {
+        $css = file_get_contents(base_path('resources/css/app.css'));
+
+        // The icon button is small; its tap area is a 44px (2.75rem) pseudo-element.
+        $this->assertMatchesRegularExpression('/\.copy-button::after\s*\{[^}]*width:\s*2\.75rem;[^}]*height:\s*2\.75rem;/', $css);
+        // Beside an input it is a real 44px box.
+        $this->assertMatchesRegularExpression('/\.copy-wrap-field \.copy-button\s*\{[^}]*width:\s*2\.75rem;[^}]*height:\s*2\.75rem;/', $css);
+        $this->assertMatchesRegularExpression('/\.js \.copy-wrap\s*\{[^}]*display:\s*inline-flex;/', $css, 'shown only once JavaScript runs');
+        $this->assertMatchesRegularExpression('/\.copy-wrap\s*\{\s*display:\s*none;/', $css, 'hidden without JavaScript');
     }
 }

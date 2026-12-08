@@ -167,10 +167,16 @@ class AccessibilityAudit
             if ($target === '' || ! $this->first('//*[@id="'.$target.'"]')) {
                 $add('copy button points at an id that is not on the page', $button);
             }
-            $visible = trim(preg_replace('/\s+/', ' ', $button->textContent));
+            // The name is the text a screen reader reads: aria-hidden parts (icons, the
+            // "Copy"/"Copied" tooltip) don't count, so a hidden "Copy x" span must be there.
+            $name = '';
+            foreach ($this->xpath->query('.//text()[not(ancestor::*[@aria-hidden="true"])]', $button) as $text) {
+                $name .= $text->nodeValue;
+            }
+            $visible = trim(preg_replace('/\s+/', ' ', $name));
             if ($button->nodeName !== 'button' || $button->getAttribute('type') !== 'button'
                 || $button->hasAttribute('aria-label') || ! str_starts_with($visible, 'Copy ')) {
-                $add('copy button must be <button type="button"> named by its visible text ("Copy <what>"), with no aria-label', $button);
+                $add('copy button must be <button type="button"> named by its visible text ("Copy <what>", visually hidden is fine; aria-hidden icons and tooltips do not count), with no aria-label', $button);
             }
             $status = ltrim($button->getAttribute('data-copy-status'), '#');
             if ($status === '' || ! $this->first('//*[@id="'.$status.'"][@role="status"][@aria-live="polite"]')) {

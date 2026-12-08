@@ -98,8 +98,9 @@ document.addEventListener('click', (event) => {
 // Copy buttons: <x-copy-button target="id" what="…"> renders
 // <button data-copy="#id" data-copy-status="#id-copy-status">. The target is an
 // input (its value is copied) or any element (its text is copied). Only the
-// visible word [data-copy-word] changes ("Copy" -> "Copied"), and the polite
-// status element says "Copied." so screen readers hear it too.
+// icon swaps to a checkmark and the tooltip [data-copy-tip] says "Copied" (via
+// data-copied on the button), and the polite status element says "Copied." so
+// screen readers hear it too.
 const copyTimers = new WeakMap();
 document.addEventListener('click', async (event) => {
     const button = event.target.closest('[data-copy]');
@@ -108,8 +109,8 @@ document.addEventListener('click', async (event) => {
     const target = document.querySelector(button.dataset.copy);
     if (!target) return;
     const status = button.dataset.copyStatus ? document.querySelector(button.dataset.copyStatus) : null;
-    const word = button.querySelector('[data-copy-word]');
-    const idle = word ? (word.dataset.idle ??= word.textContent) : null;
+    const tip = button.querySelector('[data-copy-tip]');
+    const idle = tip ? (tip.dataset.idle ??= tip.textContent) : null;
     const isField = 'value' in target;
     const text = isField ? target.value : target.textContent.trim();
 
@@ -129,11 +130,13 @@ document.addEventListener('click', async (event) => {
         }
     }
     const shown = copied ? 'Copied' : 'Press Ctrl+C or ⌘C';
-    if (word) word.textContent = shown;
+    if (tip) tip.textContent = shown;
+    button.toggleAttribute('data-copied', true);
     if (status) status.textContent = copied ? 'Copied.' : 'Press Control C or Command C to copy.';
     clearTimeout(copyTimers.get(button));
     copyTimers.set(button, setTimeout(() => {
-        if (word) word.textContent = idle;
+        if (tip) tip.textContent = idle;
+        button.removeAttribute('data-copied');
         if (status) status.textContent = '';
     }, 2000));
 });

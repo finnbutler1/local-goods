@@ -900,18 +900,29 @@ runs.
 Checks that ran: `CopyButtonTest` (the component's markup, the new `AccessibilityAudit`
 rule on every page the sweeps visit, the reviewer-link page, the status-link page, a scan
 that recovery-code, pay-code and sign-in views have no copy button, and a list of the only
-views allowed to use one), the existing `AccessibilityTest` sweep and the full suite. Not
-tried in a real browser, with a screen reader, or on a real phone; the copying itself,
-the "Copied" word and the announcement are JavaScript that no test runs.
+views allowed to use one), the existing `AccessibilityTest` sweep and the full suite. Also tried
+once in headless Chrome against a scratch SQLite (2026-12-08): employer Purchases rows,
+the wallet confirmation and the reviewer-link row, in light and dark at 1280px and 375px,
+with a script that checks each 44px tap area overlaps no other link, button or field (none
+did). Not tried with a screen reader or on a real phone; the copying itself and the
+announcement are JavaScript that no test runs.
 
 - One component, `<x-copy-button target="id" what="…">`: a real `<button type="button">`
-  named by its visible text, "Copy" plus a visually hidden " purchase reference" (or "magic
-  link", "status link", "confirmation number", "redemption reference"). No `aria-label`.
-- A visually hidden polite status line sits beside it. Pressing the button changes the
-  visible word to "Copied" and the line says "Copied." If the browser refuses the clipboard,
-  the text is selected and the button says "Press Ctrl+C or ⌘C".
-- 44px tap target (it is an `x-button`); hidden without JavaScript (`.js` on `<html>`), where
-  the value is still on the page to select.
+  that shows only a copy icon (two overlapping squares, drawn inline, `aria-hidden`). Its
+  name is visually hidden text, "Copy purchase reference" (or "magic link", "status link",
+  "confirmation number", "redemption reference"). No `aria-label` and no `title`. It sits
+  right after the text it copies; the old " · " after it in the Purchases rows is gone (the
+  date is on its own line).
+- A small tooltip ("Copy", then "Copied") appears on hover and keyboard focus. It is
+  `aria-hidden`, so the name and the live region are what a screen reader uses. A visually
+  hidden polite status line sits beside the button. Pressing it swaps the icon to a check
+  mark for 2 seconds and the line says "Copied." If the browser refuses the clipboard, the
+  text is selected and the tooltip and status line say to press Ctrl+C or ⌘C.
+- Tap area: the icon is 18px inside a 24px button, with a 44px tap area made by a
+  pseudo-element, so lines do not grow. Beside an input (`class="copy-wrap-field"`) it is a
+  real 44px bordered box. A visible focus ring comes from the site-wide `:focus-visible`
+  rule; colors are theme tokens, so light and dark both work. Hidden without JavaScript
+  (`.js` on `<html>`), where the value is still on the page to select.
 - Where: purchase references (employer Purchases and "Paying for"), the applicant's status
   link (with "Keep this link private. Anyone who has it can see your application." beside
   it), the employee's confirmation number, redemption and purchase references in the
