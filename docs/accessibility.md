@@ -804,3 +804,34 @@ or on a real phone yet.**
 - "Use a recovery code instead" is a native `<details>`, opened automatically when the
   recovery code was the one that failed.
 - Buttons are `x-button` (44px); forms have `data-busy`.
+
+### Confirmation dialogs (2026-12-07)
+
+Checks that ran: automated tests only (`ConfirmActionsTest`, `SandboxConfirmTest`,
+`ConfirmationTest`, `NoNativeConfirmTest`, the confirmation checks in
+`CorrectionQueueTest`, `ApplicationQueueTest`, `TwoStepSignInTest` and
+`AdjudicationAdminTest`, plus the page sweeps in `AccessibilityTest`, whose audit now
+checks every `<x-confirm>` it finds). **Not tried in a real browser, with a screen reader
+or on a phone yet.**
+
+- One component, `<x-confirm>`, for every action that can't be undone. The browser's
+  `confirm()` is gone, and `NoNativeConfirmTest` fails if it comes back.
+- Native `<dialog>` opened with `showModal()`, so the browser traps focus and Escape
+  closes it. `aria-labelledby` points at the title and `aria-describedby` at the one
+  sentence that says what will happen.
+- Focus starts on "Keep it" (`autofocus`), the safe choice. Escape and "Keep it" close it
+  and focus goes back to the button that opened it. When that button was in a menu that
+  has closed, focus goes to the menu's button.
+- The confirm button names the action ("Cancel purchase", "Deny payment"). It sends the
+  form with `data-busy`, so it shows the spinner and busy text and can't be pressed twice.
+- On phones the two buttons stack full width with "Keep it" on top. Both are `x-button`
+  (44px).
+- Without JavaScript the button sends the form as it is, and the server answers with a
+  page (`confirm.blade.php`) that has the same title, sentence and buttons. The server
+  refuses the action without the confirmation either way.
+- The audit checks every page it sweeps:
+  - each `data-confirm` points at a dialog that exists;
+  - the dialog is named and described;
+  - it starts on a "Keep it" button;
+  - its confirm button sends that same form (with `data-busy`);
+  - it is never inside a menu panel, which hides it.

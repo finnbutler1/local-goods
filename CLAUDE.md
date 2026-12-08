@@ -5,6 +5,37 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**"Are you sure?" before actions that can't be undone — code done
+(2026-12-07), not deployed.** No migration, money, Stripe, fraud prompt, AI
+input, eval data or lock change.
+
+- `App\Support\Confirmations` holds one factory per action (title, one
+  sentence with the specifics, confirm label, key). The same object feeds
+  `<x-confirm>` and the controller check: `if ($ask =
+  Confirmations::x(...)->unconfirmed($request)) return $ask;`. The check runs
+  after validation and authorization and before any change. Without
+  `confirmed=<exact key>` the request gets `confirm.blade.php`, and nothing
+  changes.
+- The page never re-posts `Confirmation::NEVER_REPOSTED` or any field
+  containing password, secret or token.
+- Two-step sign-in is checked in `GuardTwoStepSignIn` (new codes; turning it
+  off once it is confirmed). Sandbox Start over is asked only when a sandbox
+  exists.
+- **A new action that can't be undone uses this, never `confirm()`**
+  (`NoNativeConfirmTest`). In views:
+  - the form gets `id="{{ $c->formId() }}"`;
+  - its submit button gets `data-confirm="{{ $c->dialogId() }}"`;
+  - `<x-confirm :confirmation="$c">` goes outside any menu panel;
+  - use `:id` and `:form` suffixes when one action appears twice on a page;
+  - use `:formaction` for Deny and Reject.
+
+  `AccessibilityAudit` checks the markup on every page it sweeps.
+- Tests: `ConfirmActionsTest`, `SandboxConfirmTest`, `ConfirmationTest`,
+  `NoNativeConfirmTest`, plus confirmation tests in `CorrectionQueueTest`,
+  `ApplicationQueueTest`, `TwoStepSignInTest` and `AdjudicationAdminTest`.
+  Test posts to covered routes send `['confirmed' => Confirmations::KEY]`.
+  `UsesSandboxes::startSandbox()` always does.
+
 **Contact page and inbox — code done (2026-12-07), not deployed.** One
 additive migration (`2026_12_08_000001_create_contact_messages_table`,
 snapshot `before-contact-messages`). No money, Stripe, fraud prompt, AI

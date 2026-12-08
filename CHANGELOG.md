@@ -3,6 +3,41 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-07: "Are you sure?" before actions that can't be undone
+
+- **One confirmation dialog** for every action that can't be undone, instead of
+  a single click or the browser's own `confirm()`. It names the details ("Cancel
+  purchase MPG-1042 for $250.00? … This can't be undone."). The button names
+  the action, the other says "Keep it" and has focus first, and Escape closes
+  it. Focus then returns to the button you pressed. Works with a keyboard and a
+  screen reader, and on phones.
+- **The server checks it too.** Each covered action needs its own confirmation
+  in the request. Without it (JavaScript off, or a stray request) you get a page
+  with the same words and nothing changes. That page never repeats a password,
+  code, token or secret.
+- **Covered:**
+  - Cancel a purchase (employer), cancel a held payment (merchant).
+  - Deny a held payment, decline a merchant application, reject or close a
+    correction.
+  - Turn off two-step sign-in, make new recovery codes.
+  - Reset demo; remove an adjudication case, publish a case set, close voting.
+  - New, restore, switch-off and revoke on reviewer links.
+  - Start over and Exit in a "Try it yourself" sandbox.
+- **Existing safety steps are unchanged:** reasons on decisions, password
+  confirmation for two-step sign-in, Review → Confirm for fees and sweeps.
+  "Cancel setup" for an unfinished two-step setup stays one click.
+- **Not covered, on purpose:**
+  - Approving a held payment or a correction (it moves money, but asking every
+    time would slow review).
+  - Declining a pay code at the counter (the customer makes a new one).
+  - Giving credits to employees, merchant eligibility decisions, approving an
+    application, and setting up the Operating account or demo merchants in
+    Stripe.
+  - Fee changes and sweeps, which already have Review → Confirm.
+  - Reversible actions (log out, mark as read, menu edits, switching role).
+- No migration, money, Stripe, fraud prompt, AI input, eval data or lock
+  change.
+
 ## 2026-12-07: Contact page
 
 - **`/contact`**, linked in the header and footer of every public page (and
