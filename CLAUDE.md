@@ -5,6 +5,30 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**Employees can stop receiving credits — code done (2026-12-08, ADR 0046), not
+deployed.** One additive migration
+(`2026_12_09_000001_add_credit_opt_out_to_employees`, snapshot
+`before-credit-opt-out`). No money rule, Stripe, fraud prompt, AI input, eval
+data or fee rule change. One lock change: `CreditLedger::allocate` and
+`allocateMany` now lock the employee row(s) after the employer.
+
+- `employees.credits_opted_out_at` + append-only `credit_opt_out_changes`
+  (who, when, which way; **never a reason**). Only `CreditOptOut::stop/start`
+  change them (employee row lock).
+- **Every allocation goes through `CreditLedger::allocate`**, which refuses an
+  opted-out employee (`EmployeeOptedOut`, an `InvalidArgumentException`);
+  `allocateMany` checks all of them first. A new allocation path must use the
+  ledger. "Everyone enrolled" and the demo activity generator leave opted-out
+  employees out (`Employee::receivingCredits()`).
+- `/account/credits` (`employee.credits`, `employee.credits.update`, in
+  `SandboxRoutes::ALLOWED`), Account menu "Receiving Credits"; stopping uses
+  `Confirmations::stopReceivingCredits`. HR: "Opted out" by initials only,
+  option/checkbox disabled. Both tables in `DEMO_TABLES`; the log in
+  `EMPTY_AFTER_SEED`.
+- Tests: `CreditOptOutTest`, `MysqlCreditOptOutLockTest`,
+  `CreditOptOutDemoActivityTest`, `SandboxCreditOptOutTest`,
+  `FraudInputCreditOptOutTest`, `CreditOptOutMigrationSafetyTest`.
+
 **Password show/hide — code done (2026-12-08), not deployed.** Views, JS, CSS and
 tests only: no migration, money, Stripe, fraud prompt, AI input, eval data or lock
 change.

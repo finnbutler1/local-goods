@@ -3,6 +3,29 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-08: Employees can stop receiving credits
+
+- **"Receiving credits" in the employee's account** (Account menu, and a link on
+  Your account). "Stop receiving credits" asks first, in the same "are you sure?"
+  dialog as other actions; "Start receiving credits again" undoes it. No reason is
+  asked for. Credits already in the wallet stay theirs and can still be spent: they
+  never expire.
+- **HR sees "Opted out"** next to that person's initials and staff number, with no
+  reason. They can't be chosen in Give credits, and "Everyone enrolled" leaves them
+  out (the page says how many).
+- **The server refuses it too.** Every way credits are given (one person, several
+  people, every occasion, the live demo activity, the "Try it yourself" sandbox)
+  goes through one place in the ledger, which refuses an opted-out employee with
+  "… has chosen not to receive credits, so nothing was given or charged." An opt-out
+  and a gift at the same moment can't cross: one waits for the other.
+- **Each stop and start is recorded** (who, when) in a log that is never edited.
+- The employer platform fee still counts only employees who actually received
+  credits, so someone who opted out and got nothing isn't counted. The payroll
+  report is unchanged for credits already given.
+
+One additive migration (`2026_12_09_000001_add_credit_opt_out_to_employees`).
+Nothing sent to the fraud check changed.
+
 ## 2026-12-08: Copy buttons that say "Copied"
 
 - **One shared "Copy" button** for anything you would paste somewhere else. A screen
