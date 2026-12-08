@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,6 +10,29 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Employee extends Model
 {
     protected $fillable = ['employer_id', 'display_name', 'user_id'];
+
+    protected function casts(): array
+    {
+        // Set and cleared only by CreditOptOut (ADR 0046), never mass-assigned.
+        return ['credits_opted_out_at' => 'datetime'];
+    }
+
+    /** True when the employee chose to stop receiving credits (ADR 0046). Credits already given stay theirs. */
+    public function hasOptedOutOfCredits(): bool
+    {
+        return $this->credits_opted_out_at !== null;
+    }
+
+    /** Employees who receive credits: everyone who hasn't opted out. */
+    public function scopeReceivingCredits(Builder $query): void
+    {
+        $query->whereNull('credits_opted_out_at');
+    }
+
+    public function creditOptOutChanges(): HasMany
+    {
+        return $this->hasMany(CreditOptOutChange::class);
+    }
 
     public function employer(): BelongsTo
     {

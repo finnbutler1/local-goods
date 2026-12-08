@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Employer;
 
 use App\Enums\Occasion;
+use App\Exceptions\EmployeeOptedOut;
 use App\Http\Controllers\Controller;
 use App\Models\CreditAllocation;
 use App\Models\CreditLedgerEntry;
@@ -553,7 +554,9 @@ class EmployerDashboardController extends Controller
 
         $employees = match (true) {
             $data['mode'] === 'individual' => $employer->employees()->whereKey($data['employee_id'])->get(),
-            $data['recipients'] === 'all' => $employer->employees()->orderBy('id')->get(),
+            // "Everyone enrolled" means everyone who receives credits: anyone who opted out is left out (ADR 0046).
+            // Choosing an opted-out person directly is refused by CreditLedger, with nothing given or charged.
+            $data['recipients'] === 'all' => $employer->employees()->receivingCredits()->orderBy('id')->get(),
             default => $employer->employees()->whereKey($data['employee_ids'])->orderBy('id')->get(),
         };
 
@@ -566,6 +569,10 @@ class EmployerDashboardController extends Controller
 
         try {
             $ledger->allocateMany($employer, $employees, $cents, $occasion);
+        } catch (EmployeeOptedOut $e) {
+            $field = $data['mode'] === 'individual' ? 'employee_id' : 'employee_ids';
+
+            return redirect()->to(route('employer.dashboard').'#allocate')->withInput()->withErrors([$field => $e->getMessage()]);
         } catch (InvalidArgumentException $e) {
             return redirect()->to(route('employer.dashboard').'#allocate')->withInput()->withErrors(['amount' => $e->getMessage()]);
         }

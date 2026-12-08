@@ -49,6 +49,8 @@ final class Confirmations
 
     public const EXIT_SANDBOX = 'exit-sandbox';
 
+    public const STOP_RECEIVING_CREDITS = 'stop-receiving-credits';
+
     private const CANT_UNDO = "This can't be undone.";
 
     public static function cancelPurchase(CreditPurchase $purchase): Confirmation
@@ -249,6 +251,17 @@ final class Confirmations
             'Exit and delete this sandbox?',
             'Exit and delete this sandbox? Everything you did in it is deleted. You can start a new one from the Try it yourself page.',
             'Exit and delete',
+        );
+    }
+
+    /** Undone by "Start receiving credits again", so it doesn't say it can't be undone (ADR 0046). */
+    public static function stopReceivingCredits(): Confirmation
+    {
+        return new Confirmation(
+            self::STOP_RECEIVING_CREDITS,
+            'Stop receiving credits?',
+            "Stop receiving credits? Your employer won't be able to give you any. Credits already in your wallet stay yours and you can still spend them: they never expire. You can start receiving credits again at any time.",
+            'Stop receiving credits',
         );
     }
 }

@@ -5,6 +5,9 @@
 <header class="pb-6">
     <x-station-sign as="p">Employee</x-station-sign>
     <h1 class="page-title">My wallet</h1>
+    @if ($employee->hasOptedOutOfCredits())
+        <p class="mt-2 text-muted" data-opted-out-notice>You have stopped receiving credits. The credits here are still yours to spend. <a href="{{ route('employee.credits') }}" class="font-semibold text-primary underline">Receiving credits</a></p>
+    @endif
 </header>
 <div class="wallet-desk max-w-2xl space-y-6">
     {{-- Confirmation of the redemption just made, announced to screen readers. Show it at the counter. --}}

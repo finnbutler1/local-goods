@@ -275,7 +275,8 @@ class ActivityGenerator
             ->where(fn ($q) => $q->whereNull('occasion')->orWhere('occasion', Occasion::Monthly->value))
             ->pluck('employee_id');
 
-        return Employee::where('employer_id', $employer->id)->whereNotIn('id', $had)->orderBy('id')->get();
+        // Anyone who chose to stop receiving credits is left out (ADR 0046); CreditLedger would refuse the whole batch.
+        return Employee::where('employer_id', $employer->id)->receivingCredits()->whereNotIn('id', $had)->orderBy('id')->get();
     }
 
     private function dueSlots(DemoActivityDay $day, Employer $employer, CarbonImmutable $now): void
@@ -401,7 +402,10 @@ class ActivityGenerator
                 return $this->skip($action, 'Recognition is off for this employer.');
             }
 
-            $people = Employee::where('employer_id', $employer->id)->whereNotIn('display_name', config('demo_activity.excluded_employees'))->orderBy('id')->get();
+            $people = Employee::where('employer_id', $employer->id)->receivingCredits()->whereNotIn('display_name', config('demo_activity.excluded_employees'))->orderBy('id')->get();
+            if ($people->isEmpty()) {
+                return $this->skip($action, 'Nobody can receive a recognition award today.');
+            }
             $random = new Randomizer(new Mt19937(crc32($day->date->toDateString().':recognition') & 0x7FFFFFFF));
             $employee = $people[$random->getInt(0, $people->count() - 1)];
 

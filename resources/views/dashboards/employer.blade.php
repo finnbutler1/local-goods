@@ -531,6 +531,11 @@
         <div>
             <h2 id="allocate-heading" class="stop-subtitle text-2xl">Give credits to your team</h2>
             <p class="mt-1.5 text-muted">Employees are shown by initials and staff number: names stay in your HR system, not here.</p>
+            @php $optedOutCount = $employees->filter->hasOptedOutOfCredits()->count(); @endphp
+            @if ($optedOutCount > 0)
+                {{-- ADR 0046: no reason is asked for or shown. --}}
+                <p id="opted-out-note" class="mt-1.5 text-muted" data-opted-out-note><strong class="text-ink">Opted out</strong> means the employee has chosen not to receive credits, so you can't give them any. Credits they already have stay theirs.</p>
+            @endif
         </div>
 
         @if ($employees->isEmpty())
@@ -567,8 +572,8 @@
                                     <select id="individual-employee" name="employee_id" required class="{{ $input }} border-muted" {!! $invalid('employee_id') !!}>
                                         <option value="">Choose an employee</option>
                                         @foreach ($employees as $employee)
-                                            <option value="{{ $employee->id }}" @selected((string) old('employee_id') === (string) $employee->id)>
-                                                {{ $employee->publicLabel() }}@if (($sandboxPlayerId ?? null) === $employee->id) · The employee you'll pay @endif · balance {{ Money::format((int) $employee->balance_cents) }}
+                                            <option value="{{ $employee->id }}" @selected((string) old('employee_id') === (string) $employee->id) @disabled($employee->hasOptedOutOfCredits()) @if ($employee->hasOptedOutOfCredits()) data-opted-out @endif>
+                                                {{ $employee->publicLabel() }}@if (($sandboxPlayerId ?? null) === $employee->id) · The employee you'll pay @endif · balance {{ Money::format((int) $employee->balance_cents) }}@if ($employee->hasOptedOutOfCredits()) · Opted out @endif
                                             </option>
                                         @endforeach
                                     </select>
@@ -578,8 +583,11 @@
                                     <legend class="font-semibold">Who</legend>
                                     <label class="flex items-center gap-2">
                                         <input type="radio" name="recipients" value="all" class="size-5 accent-primary" @checked(old('recipients', 'all') === 'all')>
-                                        Everyone enrolled ({{ $employees->count() }} people)
+                                        Everyone enrolled ({{ $employees->count() - $optedOutCount }} {{ $employees->count() - $optedOutCount === 1 ? 'person' : 'people' }})
                                     </label>
+                                    @if ($optedOutCount > 0)
+                                        <p class="pl-7 text-sm text-muted">{{ $optedOutCount === 1 ? '1 person has' : $optedOutCount.' people have' }} opted out and won't be included.</p>
+                                    @endif
                                     <label class="flex items-center gap-2">
                                         <input type="radio" name="recipients" value="selected" class="size-5 accent-primary" @checked(old('recipients') === 'selected')>
                                         Only the people I tick
@@ -590,10 +598,14 @@
                                         <ul class="grid max-h-56 grid-cols-1 gap-1 overflow-y-auto px-3 pb-3 sm:grid-cols-2" aria-label="Employees" @if ($readOnly) tabindex="0" @endif>
                                             @foreach ($employees as $employee)
                                                 <li>
-                                                    <label class="flex items-center gap-2 text-sm">
+                                                    <label class="flex items-center gap-2 text-sm @if ($employee->hasOptedOutOfCredits()) text-muted @endif">
                                                         <input type="checkbox" name="employee_ids[]" value="{{ $employee->id }}" class="size-4 accent-primary"
-                                                               @checked(in_array((string) $employee->id, array_map('strval', old('employee_ids', [])), true))>
+                                                               @checked(! $employee->hasOptedOutOfCredits() && in_array((string) $employee->id, array_map('strval', old('employee_ids', [])), true))
+                                                               @disabled($employee->hasOptedOutOfCredits()) @if ($employee->hasOptedOutOfCredits()) data-opted-out aria-describedby="opted-out-note" @endif>
                                                         <span class="tabular">{{ $employee->publicLabel() }}@if (($sandboxPlayerId ?? null) === $employee->id) · The employee you'll pay @endif</span>
+                                                        @if ($employee->hasOptedOutOfCredits())
+                                                            <x-badge>Opted out</x-badge>
+                                                        @endif
                                                     </label>
                                                 </li>
                                             @endforeach

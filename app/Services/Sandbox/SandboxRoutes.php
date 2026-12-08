@@ -35,6 +35,8 @@ final class SandboxRoutes
         'employee.redeem',
         'employee.pay-code.*',
         'employee.correction.store',
+        'employee.credits',
+        'employee.credits.update',
         // Merchant
         'merchant.dashboard',
         'merchant.menu',

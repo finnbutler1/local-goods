@@ -56,6 +56,7 @@
                 <li>Each credit you were given and each payment you made: the amount, the shop, the date and the items you chose.</li>
                 <li>Pay codes you asked for, for ten minutes each. The code is stored encrypted, plus a scrambled copy used to look it up.</li>
                 <li>Any refund request you sent, and the answer.</li>
+                <li>Whether you have chosen to stop receiving credits, and each time you stopped or started again (when, and that it was you). No reason is asked for or kept.</li>
             </ul>
             <p class="mt-3">Other people see only your initials and a staff number, never your full name.</p>
         </x-card>

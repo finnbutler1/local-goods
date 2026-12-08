@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Occasion;
+use App\Exceptions\EmployeeOptedOut;
 use App\Models\Correction;
 use App\Models\CreditAllocation;
 use App\Models\CreditLedgerEntry;
@@ -279,6 +280,14 @@ class CreditLedger
         return $this->solvency->transaction('giving credits to employees', function () use ($employer, $employees, $amountCents, $occasion, $at, $total) {
             $employer = Employer::whereKey($employer->id)->lockForUpdate()->firstOrFail();
 
+            // Lock order: employer, then employees (by id). Anyone who chose to stop
+            // receiving credits (ADR 0046) refuses the whole gift before anything is written.
+            $optedOut = Employee::whereKey($employees->pluck('id'))->orderBy('id')->lockForUpdate()->get()
+                ->first(fn (Employee $e) => $e->hasOptedOutOfCredits());
+            if ($optedOut !== null) {
+                throw EmployeeOptedOut::for($optedOut);
+            }
+
             if ($total > $employer->balanceCents()) {
                 throw new InvalidArgumentException('That needs '.Money::format($total).' but only '
                     .Money::format($employer->balanceCents()).' of paid credits is available. Buy more credits first.');
@@ -311,6 +320,13 @@ class CreditLedger
 
         return $this->solvency->transaction('giving credits to an employee', function () use ($employer, $employee, $amountCents, $at, $occasion) {
             Employer::whereKey($employer->id)->lockForUpdate()->first();
+
+            // Every allocation passes here (dashboard, demo activity, seeders). The
+            // employee row is locked after the employer's, as CreditOptOut locks it,
+            // so an opt-out and a gift at the same moment never cross (ADR 0046).
+            if (Employee::whereKey($employee->id)->lockForUpdate()->firstOrFail()->hasOptedOutOfCredits()) {
+                throw EmployeeOptedOut::for($employee);
+            }
 
             if ($amountCents > $employer->balanceCents()) {
                 throw new InvalidArgumentException('The employer has not bought enough credits for that.');

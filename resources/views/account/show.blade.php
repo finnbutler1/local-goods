@@ -8,6 +8,14 @@
         <p class="page-lede text-muted"><x-breakable :value="auth()->user()->email" /></p>
     </header>
 
+    @if (auth()->user()->role === \App\Enums\Role::Employee && ($ownEmployee = auth()->user()->employee) !== null)
+        <x-card as="section" aria-labelledby="receiving-credits-heading" class="max-w-xl">
+            <h2 id="receiving-credits-heading" class="text-2xl font-semibold text-primary">Receiving credits</h2>
+            <p class="mt-2">{{ $ownEmployee->hasOptedOutOfCredits() ? 'You have stopped receiving credits.' : 'You receive credits from your employer.' }}</p>
+            <a href="{{ route('employee.credits') }}" class="tap-target mt-2 inline-flex font-semibold text-primary underline">Change whether you receive credits</a>
+        </x-card>
+    @endif
+
     {{-- Reviewers have no password: they sign in with their magic link. --}}
     {{-- Shared demo logins keep their password, so one judge can't lock out the rest. --}}
     @if (\App\Support\DemoLogins::isSharedLogin(auth()->user()))

@@ -30,6 +30,7 @@ use App\Http\Controllers\Districts\DistrictMapController;
 use App\Http\Controllers\Districts\WhoDoesWhatController;
 use App\Http\Controllers\Employee\EmployeeWalletController;
 use App\Http\Controllers\Employee\PayCodeController;
+use App\Http\Controllers\Employee\ReceivingCreditsController;
 use App\Http\Controllers\Employer\EmployerDashboardController;
 use App\Http\Controllers\Employer\PayrollReportController;
 use App\Http\Controllers\FeedbackController;
@@ -132,6 +133,9 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:employee')->group(function () {
         Route::get('/employee', [EmployeeWalletController::class, 'show'])->name('employee.wallet');
+        // Receiving credits (ADR 0046): stop (asks first) or start again. Credits already given stay theirs.
+        Route::get('/account/credits', [ReceivingCreditsController::class, 'show'])->name('employee.credits');
+        Route::post('/account/credits', [ReceivingCreditsController::class, 'update'])->middleware('throttle:10,1,employee.credits.update')->name('employee.credits.update');
         // Demo controls kept off the wallet (ADR 0038 batch): the suspicious-redemption button.
         Route::get('/employee/demo-tools', fn () => view('employee.demo-tools'))->name('employee.demo-tools');
         // One Redemption Fraud Detection call to Claude each, so rate-limited (AppServiceProvider).
