@@ -27,6 +27,7 @@ class FieldControlTest extends TestCase
             'hand-written attributes are replaced' => ['<input id="email" aria-invalid="true" aria-describedby="email-hint email-error" name="email">', true, 'Bad.'],
             'stale hand-written invalid is removed' => ['<input id="email" aria-invalid=\'true\' aria-describedby="email-error" name="email">', false, null],
             'custom ids are kept' => ['<input id="email" aria-describedby="note-1 email-hint" name="email">', true, 'Bad.'],
+            'password input with its Show/Hide button' => ['<div data-password-field><input id="email" name="email" type="password"><button type="button" data-password-toggle aria-controls="email"><svg aria-hidden="true"></svg><span>Show</span></button><span id="email-visibility" role="status"></span></div>', true, 'Bad.'],
             'user data in the error is not written to the tag' => ['<input id="email" name="email">', true, '"><script>alert(1)</script>'],
         ];
     }

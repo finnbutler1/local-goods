@@ -281,6 +281,40 @@ window.addEventListener('pageshow', (event) => {
     busyStatus.textContent = '';
 });
 
+// Password show/hide: <x-password-input>. The button flips the field between
+// password and text and says so in its polite status line. Only the type
+// changes: never the name, value or autocomplete. It hides again after a
+// submit (one tick later, so password managers still see the value) and when
+// the page is left or restored from the browser's back/forward cache.
+const hidePassword = (toggle) => {
+    const field = toggle.closest('[data-password-field]');
+    const input = field?.querySelector('input');
+    if (!input) return;
+    input.type = 'password';
+    toggle.removeAttribute('data-shown');
+    toggle.querySelector('[data-password-word]').textContent = 'Show';
+    field.querySelector('[data-password-status]').textContent = '';
+};
+const hideAllPasswords = () => document.querySelectorAll('[data-password-toggle]').forEach(hidePassword);
+document.addEventListener('click', (event) => {
+    const toggle = event.target.closest('[data-password-toggle]');
+    if (!toggle) return;
+    const field = toggle.closest('[data-password-field]');
+    const input = field.querySelector('input');
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    toggle.toggleAttribute('data-shown', show);
+    toggle.querySelector('[data-password-word]').textContent = show ? 'Hide' : 'Show';
+    field.querySelector('[data-password-status]').textContent = show ? 'Your password is shown.' : 'Your password is hidden.';
+});
+document.addEventListener('submit', (event) => {
+    if (event.target.querySelector('[data-password-toggle]')) setTimeout(() => event.target.querySelectorAll('[data-password-toggle]').forEach(hidePassword));
+});
+window.addEventListener('pagehide', hideAllPasswords);
+window.addEventListener('pageshow', (event) => {
+    if (event.persisted) hideAllPasswords();
+});
+
 // Reviewer magic links: /judge-access#<id>.<token>. The part after # never
 // reaches the server's logs. Move it into the form body, clear it from the
 // address bar (and history), then sign in.

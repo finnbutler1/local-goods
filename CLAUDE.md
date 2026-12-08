@@ -5,6 +5,20 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**Password show/hide — code done (2026-12-08), not deployed.** Views, JS, CSS and
+tests only: no migration, money, Stripe, fraud prompt, AI input, eval data or lock
+change.
+
+- **Every password input goes through `<x-password-input id autocomplete …>`**
+  inside `<x-field>` (never a bare `type="password"`; `PasswordToggleTest` scans
+  the views). Its button is named by its visible text ("Show"/"Hide" + sr-only
+  " password"), has `aria-controls`, **no `aria-pressed` and no `aria-label`**
+  (Finn's decision), and a polite status line `{id}-visibility`. Hidden without
+  JS (`.js` on `<html>`); `app.js` resets it on submit, `pagehide` and bfcache
+  restore. Only `type` changes. Do not pass `@error` blocks inside the component
+  tag: use `{{ }}`.
+- Tests: `PasswordToggleTest`, a rule in `AccessibilityAudit`, `FieldControlTest`.
+
 **Form errors announced and linked — code done (2026-12-07), not deployed.**
 Views, one helper and tests only: no migration, money, Stripe, fraud prompt, AI
 input, eval data or lock change. The approve/decline application forms now use

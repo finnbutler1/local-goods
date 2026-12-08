@@ -22,16 +22,16 @@
             <input type="hidden" name="email" value="{{ auth()->user()->email }}" autocomplete="username">
 
             <x-field name="current_password" label="Current password" :error="$errors->updatePassword->first('current_password') ?: null">
-                <input id="current_password" name="current_password" type="password" autocomplete="current-password" required
-                       class="{{ $input }} {{ $errors->updatePassword->has('current_password') ? 'border-hold' : 'border-muted' }}">
+                <x-password-input id="current_password" autocomplete="current-password" required
+                       class="{{ $input }} {{ $errors->updatePassword->has('current_password') ? 'border-hold' : 'border-muted' }}" />
             </x-field>
             <x-field name="password" label="New password" hint="At least 8 characters." :error="$errors->updatePassword->first('password') ?: null">
-                <input id="password" name="password" type="password" autocomplete="new-password" required
-                       class="{{ $input }} {{ $errors->updatePassword->has('password') ? 'border-hold' : 'border-muted' }}">
+                <x-password-input id="password" autocomplete="new-password" required
+                       class="{{ $input }} {{ $errors->updatePassword->has('password') ? 'border-hold' : 'border-muted' }}" />
             </x-field>
             <x-field name="password_confirmation" label="Confirm new password">
-                <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required
-                       class="{{ $input }} border-muted">
+                <x-password-input id="password_confirmation" autocomplete="new-password" required
+                       class="{{ $input }} border-muted" />
             </x-field>
             <x-button type="submit">Change password</x-button>
         </form>

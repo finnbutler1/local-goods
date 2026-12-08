@@ -3,6 +3,24 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-08: Show or hide a password
+
+- **Every password box now has a Show / Hide button** (log in, confirm your
+  password, choose a new password, change your password, and the password step
+  before turning two-step sign-in on or off). Press it to check what you typed.
+  A screen reader hears "Show password" or "Hide password", then "Your password
+  is shown." or "Your password is hidden."
+- **It hides itself again** after you send the form, and when you come back to
+  the page with the Back button. Password managers work as before: the box keeps
+  its name and its saved-password hint, and only its display changes.
+- **Without JavaScript nothing changes**: the button is not shown and the box is
+  a normal password box.
+- One shared piece (`<x-password-input>`) does this. A test fails if a page uses
+  a bare password box, and the accessibility sweep checks every password box
+  has its button.
+
+Nothing about money, sign-in rules, the database or the fraud check changed.
+
 ## 2026-12-07: Form errors are announced and linked
 
 - **Every form that can say "this is wrong" now starts with a short summary**:

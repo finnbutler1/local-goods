@@ -137,6 +137,28 @@ class AccessibilityAudit
             }
         }
 
+        // Every password input has its Show/Hide button (<x-password-input>): a real
+        // button that controls it, named by its own visible text plus " password"
+        // (no aria-label, no aria-pressed), and a polite status line in the same field.
+        foreach ($this->xpath->query('//input[@type="password"]') as $input) {
+            $id = $input->getAttribute('id');
+            $toggle = $id === '' ? null : $this->first('//button[@data-password-toggle][@aria-controls="'.$id.'"]');
+            if (! $toggle) {
+                $add('password field has no Show/Hide button', $input);
+
+                continue;
+            }
+            $visible = trim(preg_replace('/\s+/', ' ', $toggle->textContent));
+            if ($toggle->getAttribute('type') !== 'button'
+                || $toggle->hasAttribute('aria-pressed') || $toggle->hasAttribute('aria-label')
+                || ! preg_match('/^(Show|Hide) password$/', $visible)) {
+                $add('password toggle must be type="button", named by its visible text ("Show password" / "Hide password"), with no aria-label or aria-pressed', $toggle);
+            }
+            if (! $this->first('ancestor::*[@data-password-field]//*[@role="status"][@aria-live="polite"][@data-password-status]', $toggle)) {
+                $add('password toggle has no polite status line', $toggle);
+            }
+        }
+
         // x-field writes "{id}-hint" and "{id}-error" next to control #{id}; the control must point at them.
         foreach ($this->xpath->query('//*[@id]') as $el) {
             if (! preg_match('/^(.+)-(hint|error)$/', $el->getAttribute('id'), $m)) {

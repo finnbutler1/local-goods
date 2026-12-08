@@ -22,8 +22,8 @@
         </x-field>
 
         <x-field name="password" label="Password">
-            <input id="password" name="password" type="password" autocomplete="current-password" required
-                   class="block w-full rounded-xl border-2 bg-surface px-3 py-3 focus-visible:border-primary @error('password') border-hold @else border-edge @enderror">
+            <x-password-input id="password" autocomplete="current-password" required
+                   class="block w-full rounded-xl border-2 bg-surface px-3 py-3 focus-visible:border-primary {{ $errors->has('password') ? 'border-hold' : 'border-edge' }}" />
         </x-field>
 
         <label class="flex items-center gap-2">

@@ -1926,3 +1926,23 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
 [data-more][hidden] {
     display: none !important;
 }
+
+/* Password show/hide (<x-password-input>): the button only exists for people
+   with JavaScript (.js is set on <html> by brand-head); without it the field
+   is a plain password field with no empty gap on its right. */
+.password-toggle {
+  display: none;
+}
+.js .password-toggle {
+  display: inline-flex;
+}
+.js .password-field input {
+  padding-right: 6rem;
+}
+.password-icon-hide,
+.password-toggle[data-shown] .password-icon-show {
+  display: none;
+}
+.password-toggle[data-shown] .password-icon-hide {
+  display: block;
+}

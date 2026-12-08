@@ -13,13 +13,13 @@
         </x-field>
 
         <x-field name="password" label="New password" hint="At least 8 characters.">
-            <input id="password" name="password" type="password" autocomplete="new-password" required autofocus
-                   class="block w-full rounded-xl border-2 bg-surface px-3 py-3 focus-visible:border-primary @error('password') border-hold @else border-muted @enderror">
+            <x-password-input id="password" autocomplete="new-password" required autofocus
+                   class="block w-full rounded-xl border-2 bg-surface px-3 py-3 focus-visible:border-primary {{ $errors->has('password') ? 'border-hold' : 'border-muted' }}" />
         </x-field>
 
         <x-field name="password_confirmation" label="Confirm new password">
-            <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required
-                   class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-3 focus-visible:border-primary">
+            <x-password-input id="password_confirmation" autocomplete="new-password" required
+                   class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-3 focus-visible:border-primary" />
         </x-field>
 
         <x-button type="submit" size="lg" class="w-full">Save new password</x-button>

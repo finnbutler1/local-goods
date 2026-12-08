@@ -119,6 +119,7 @@ push, and a one-off browser audit run locally for this pass.
 | [`AccessibilityTest`](../tests/Feature/AccessibilityTest.php) | Opens every page whose address has no parameter, signed out and as each of the six roles, plus a judge viewing as each role, the reset-password page, the old invite link, an adjudication case and `/styleguide`. Each page goes through [`AccessibilityAudit`](../tests/Support/AccessibilityAudit.php): `<html lang>`, a `<title>`, exactly one `<main>` and one `<h1>`; every `<img>` has `alt`; every input, select and textarea has a label; every button, link and `<summary>` has a name; every `aria-describedby`/`aria-labelledby` points at an id that exists; no duplicate ids; no positive `tabindex`; every `<svg>` is either hidden or a named image; every table has a caption; radio groups sit in a `<fieldset>` with a `<legend>`; a field with a hint or error points at it; an invalid field points at its message; a box that scrolls sideways can be focused and has a name. |
 | Same file, forms with errors | Sends ten forms with bad input (log in, buy credits, give credits to one person and to several, program setup, redeem, deny without a reason, feedback, change password, invite a reviewer), checks a field is marked invalid, and runs the same audit on the page that comes back. |
 | Same file, other rules | `prefers-reduced-motion` turns off animations and transitions in `app.css`, and every animation in a view is `motion-safe:`; every form that posts has a "working…" label (`data-busy`); both charts keep their summary sentence and their table. |
+| [`PasswordToggleTest`](../tests/Feature/PasswordToggleTest.php), plus a rule in `AccessibilityAudit` | Every password input (login, confirm password, reset password, change password) has one Show/Hide button that controls it, is a real `type="button"`, has no `aria-label` or `aria-pressed`, is named by its visible text ("Show password"), and has a polite status line; the input keeps its `name` and `autocomplete`; no view writes a bare password input; the button is hidden by CSS until `.js` is set. |
 | [`ToastTest`](../tests/Feature/ToastTest.php), [`ActionConfirmationsTest`](../tests/Feature/ActionConfirmationsTest.php) | The confirmation toast (`x-flash`): status and notice are `role="status"` (polite), errors `role="alert"`; each has a "Dismiss message" button; only status and notice may fade; the error comes first so it gets focus; it appears once, before `<main>`. Every action (give credits, buy and pay, Checkout return, redeem approved or held, approve and deny, merchant decision, feedback, adjudication, Stripe onboarding) shows its toast with the amount and the employee's initials, never a full name. |
 | [`EmptyStatesTest`](../tests/Feature/EmptyStatesTest.php) | With only the BID in the database (no employer, merchants or redemptions), every page as every role either opens or refuses politely (never a server error), and every page that opens passes the audit above. |
 | [`ErrorPagesTest`](../tests/Feature/ErrorPagesTest.php) | 403, 404, 419, 429, 500 and 503 each get a plain-English page that passes the audit; our own reasons ("Your account is read-only.") are shown, framework messages are not. |
@@ -871,3 +872,25 @@ the new summary, or checked that its links and the move of focus feel right.
 - Left as they were, because they are not `<x-field>`: radio groups, the amount field
   in the menu basket, and the retired adjudication voting pages (a single message at the
   top of the page).
+
+### Password show/hide (2026-12-08)
+
+Checks that ran: `PasswordToggleTest`, the new `AccessibilityAudit` rule (every page, every
+role), `FieldControlTest` with the button inside a field, and a rebuilt-assets run of the
+existing suite. Not tried in a real browser, with a screen reader, a password manager or on
+a real phone, and the reset-on-submit and Back-button behaviour is JavaScript that no test
+runs.
+
+- One button per password field, a real `<button type="button">` with `aria-controls`
+  pointing at the input. Its name is its visible text: "Show" or "Hide" plus a visually
+  hidden " password". There is no separate `aria-label` and no `aria-pressed`, so the
+  name always matches what a sighted person reads and a screen reader does not say
+  "pressed" on top of "Hide password".
+- A visually hidden polite status line in each field says "Your password is shown." or
+  "Your password is hidden." when the button is pressed.
+- 44px high and wide (`min-h-11 min-w-11`); the input's right padding leaves room for it.
+- Only the input's `type` changes. Name, value and `autocomplete` are untouched. It goes
+  back to hidden one tick after a submit, when the page is left, and when the browser
+  restores it from the back/forward cache.
+- Without JavaScript the button is not shown (`.js` is set on `<html>` by `brand-head`) and
+  the field is an ordinary password field.
