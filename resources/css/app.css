@@ -1946,3 +1946,12 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
 .password-toggle[data-shown] .password-icon-hide {
   display: block;
 }
+
+/* Copy buttons (<x-copy-button>): only shown once JavaScript runs, because
+   copying needs it. Without JS the value is still on the page to select. */
+.copy-wrap {
+  display: none;
+}
+.js .copy-wrap {
+  display: inline-flex;
+}

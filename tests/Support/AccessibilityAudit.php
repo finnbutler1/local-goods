@@ -159,6 +159,28 @@ class AccessibilityAudit
             }
         }
 
+        // Every copy button (<x-copy-button>) copies something that is on the page, is
+        // named by its visible text ("Copy …", no aria-label), and has a polite status
+        // line to say "Copied." It never sits next to a secret (password, recovery or pay code).
+        foreach ($this->xpath->query('//*[@data-copy]') as $button) {
+            $target = ltrim($button->getAttribute('data-copy'), '#');
+            if ($target === '' || ! $this->first('//*[@id="'.$target.'"]')) {
+                $add('copy button points at an id that is not on the page', $button);
+            }
+            $visible = trim(preg_replace('/\s+/', ' ', $button->textContent));
+            if ($button->nodeName !== 'button' || $button->getAttribute('type') !== 'button'
+                || $button->hasAttribute('aria-label') || ! str_starts_with($visible, 'Copy ')) {
+                $add('copy button must be <button type="button"> named by its visible text ("Copy <what>"), with no aria-label', $button);
+            }
+            $status = ltrim($button->getAttribute('data-copy-status'), '#');
+            if ($status === '' || ! $this->first('//*[@id="'.$status.'"][@role="status"][@aria-live="polite"]')) {
+                $add('copy button has no polite status line to announce "Copied."', $button);
+            }
+            if ($this->first('//*[@id="'.$target.'"][@type="password"] | //*[@id="'.$target.'"]/ancestor-or-self::*[@data-pay-code or @data-recovery-codes]')) {
+                $add('copy button must never copy a password, recovery code or pay code', $button);
+            }
+        }
+
         // x-field writes "{id}-hint" and "{id}-error" next to control #{id}; the control must point at them.
         foreach ($this->xpath->query('//*[@id]') as $el) {
             if (! preg_match('/^(.+)-(hint|error)$/', $el->getAttribute('id'), $m)) {

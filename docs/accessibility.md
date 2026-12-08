@@ -894,3 +894,26 @@ runs.
   restores it from the back/forward cache.
 - Without JavaScript the button is not shown (`.js` is set on `<html>` by `brand-head`) and
   the field is an ordinary password field.
+
+### Copy buttons (2026-12-08)
+
+Checks that ran: `CopyButtonTest` (the component's markup, the new `AccessibilityAudit`
+rule on every page the sweeps visit, the reviewer-link page, the status-link page, a scan
+that recovery-code, pay-code and sign-in views have no copy button, and a list of the only
+views allowed to use one), the existing `AccessibilityTest` sweep and the full suite. Not
+tried in a real browser, with a screen reader, or on a real phone; the copying itself,
+the "Copied" word and the announcement are JavaScript that no test runs.
+
+- One component, `<x-copy-button target="id" what="…">`: a real `<button type="button">`
+  named by its visible text, "Copy" plus a visually hidden " purchase reference" (or "magic
+  link", "status link", "confirmation number", "redemption reference"). No `aria-label`.
+- A visually hidden polite status line sits beside it. Pressing the button changes the
+  visible word to "Copied" and the line says "Copied." If the browser refuses the clipboard,
+  the text is selected and the button says "Press Ctrl+C or ⌘C".
+- 44px tap target (it is an `x-button`); hidden without JavaScript (`.js` on `<html>`), where
+  the value is still on the page to select.
+- Where: purchase references (employer Purchases and "Paying for"), the applicant's status
+  link (with "Keep this link private. Anyone who has it can see your application." beside
+  it), the employee's confirmation number, redemption and purchase references in the
+  corrections queue, and the judge and reviewer links.
+- Never on passwords, recovery codes or pay codes (a test checks the views).

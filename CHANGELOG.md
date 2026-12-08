@@ -3,6 +3,22 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-08: Copy buttons that say "Copied"
+
+- **One shared "Copy" button** for anything you would paste somewhere else. A screen
+  reader hears "Copy purchase reference", and after you press it, "Copied." Everyone
+  sees the button change to "Copied" for two seconds.
+- **Where it is now:** purchase references on the employer page, the applicant's status
+  link (with a note beside it: "Keep this link private. Anyone who has it can see your
+  application."), the confirmation number on an employee's receipt, the references in
+  the corrections queue, and the judge and reviewer links. The reviewer link used to
+  copy silently; now it announces.
+- **Not on** passwords, recovery codes or pay codes, on purpose: a copied secret can
+  linger in a clipboard history.
+- Without JavaScript the button is not shown and the text is still there to select.
+
+Nothing about money, sign-in, the database or the fraud check changed.
+
 ## 2026-12-08: Show or hide a password
 
 - **Every password box now has a Show / Hide button** (log in, confirm your

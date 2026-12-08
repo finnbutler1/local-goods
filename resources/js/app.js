@@ -95,27 +95,47 @@ document.addEventListener('click', (event) => {
     head.setAttribute('aria-expanded', String(head.getAttribute('aria-expanded') !== 'true'));
 });
 
-// Copy buttons: <button data-copy="#input-id"> copies that input's value.
-// An optional data-copy-status="#id" also tells screen readers, through a role="status" element.
+// Copy buttons: <x-copy-button target="id" what="…"> renders
+// <button data-copy="#id" data-copy-status="#id-copy-status">. The target is an
+// input (its value is copied) or any element (its text is copied). Only the
+// visible word [data-copy-word] changes ("Copy" -> "Copied"), and the polite
+// status element says "Copied." so screen readers hear it too.
+const copyTimers = new WeakMap();
 document.addEventListener('click', async (event) => {
     const button = event.target.closest('[data-copy]');
     if (!button) return;
 
-    const input = document.querySelector(button.dataset.copy);
+    const target = document.querySelector(button.dataset.copy);
+    if (!target) return;
     const status = button.dataset.copyStatus ? document.querySelector(button.dataset.copyStatus) : null;
-    const label = button.textContent;
+    const word = button.querySelector('[data-copy-word]');
+    const idle = word ? (word.dataset.idle ??= word.textContent) : null;
+    const isField = 'value' in target;
+    const text = isField ? target.value : target.textContent.trim();
+
+    let copied = true;
     try {
-        await navigator.clipboard.writeText(input.value);
-        button.textContent = 'Copied';
+        await navigator.clipboard.writeText(text);
     } catch {
-        input.select();
-        button.textContent = 'Press Ctrl+C or ⌘C';
+        copied = false;
+        if (isField) {
+            target.select();
+        } else {
+            const range = document.createRange();
+            range.selectNodeContents(target);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
     }
-    if (status) status.textContent = button.textContent;
-    setTimeout(() => {
-        button.textContent = label;
+    const shown = copied ? 'Copied' : 'Press Ctrl+C or ⌘C';
+    if (word) word.textContent = shown;
+    if (status) status.textContent = copied ? 'Copied.' : 'Press Control C or Command C to copy.';
+    clearTimeout(copyTimers.get(button));
+    copyTimers.set(button, setTimeout(() => {
+        if (word) word.textContent = idle;
         if (status) status.textContent = '';
-    }, 2000);
+    }, 2000));
 });
 
 // Dialogs: <button data-dialog-open="id"> opens <dialog id="id">; [data-dialog-close] closes it.

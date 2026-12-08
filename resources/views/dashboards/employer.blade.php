@@ -239,7 +239,7 @@
                     {{-- Stripe's embedded Checkout (resources/js/checkout.js). Live: the credits unlock only when Stripe's webhook confirms.
                          Sandbox (ADR 0045 addendum): its own Stripe test account; recorded on return (sandbox-return), no webhook. --}}
                     <p class="mt-2">
-                        Paying for <span class="font-semibold">{{ $buying->reference }}</span>:
+                        Paying for <span id="buy-ref-{{ $buying->id }}" class="font-semibold">{{ $buying->reference }}</span> <x-copy-button :target="'buy-ref-'.$buying->id" what="purchase reference" class="align-middle" />:
                         <span class="tabular font-semibold">{{ Money::format($buying->amount_cents) }}</span> in credits.
                     </p>
                     @if ($line = $feeLine($buying))
@@ -447,7 +447,7 @@
                                     <tr class="border-b border-line align-top" @if ($folded) data-more @endif>
                                         <th scope="row" data-primary class="tabular py-3 pr-4 text-right text-base font-semibold whitespace-nowrap">{{ Money::format($purchase->amount_cents) }} @if ($purchase->isGeneratedDemoActivity()) <x-demo-activity-badge /> @endif</th>
                                         <td data-label="Details" class="stack-block py-3 pr-4">
-                                            <p class="text-muted">{{ $purchase->reference }} · {{ $purchase->purchased_at->setTimezone('America/New_York')->format('M j, Y') }}</p>
+                                            <p class="text-muted"><span id="purchase-ref-{{ $purchase->id }}">{{ $purchase->reference }}</span> <x-copy-button :target="'purchase-ref-'.$purchase->id" what="purchase reference" class="align-middle" /> · {{ $purchase->purchased_at->setTimezone('America/New_York')->format('M j, Y') }}</p>
                                             @if ($purchase->platform_fee_cents > 0)
                                                 <p class="ledger-num text-muted">+ {{ Money::format($purchase->platform_fee_cents) }} platform fee</p>
                                             @endif
