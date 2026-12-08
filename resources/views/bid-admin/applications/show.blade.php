@@ -101,13 +101,15 @@
                             </form>
                         @endif
                         @if ($canDecline)
-                            <form method="POST" action="{{ route('bid-admin.applications.decline', $a) }}" data-busy="Declining…" class="space-y-3">
+                            @php $declineThis = \App\Support\Confirmations::declineApplication($a); @endphp
+                            <form method="POST" action="{{ route('bid-admin.applications.decline', $a) }}" data-busy="Declining…" class="space-y-3" id="{{ $declineThis->formId() }}">
                                 @csrf
                                 <x-field name="reason" id="decline-reason" label="Reason to decline" hint="The shop sees this.">
                                     <textarea id="decline-reason" name="reason" rows="2" required minlength="5" maxlength="1000" class="{{ $input }}" aria-describedby="decline-reason-hint"></textarea>
                                 </x-field>
-                                <x-button type="submit" variant="secondary" :disabled="! $decide">Decline</x-button>
+                                <x-button type="submit" variant="secondary" :disabled="! $decide" data-confirm="{{ $declineThis->dialogId() }}">Decline</x-button>
                             </form>
+                            <x-confirm :confirmation="$declineThis" />
                         @endif
                     </div>
                 @endif

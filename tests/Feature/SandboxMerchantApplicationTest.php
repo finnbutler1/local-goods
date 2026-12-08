@@ -16,6 +16,7 @@ use App\Services\Sandbox\Sandbox;
 use App\Services\Sandbox\SandboxAddressBudget;
 use App\Services\Sandbox\SandboxAiBudget;
 use App\Services\Sandbox\SandboxRoutes;
+use App\Support\Confirmations;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -185,7 +186,7 @@ class SandboxMerchantApplicationTest extends TestCase
             ->assertSessionHas('error', MerchantApplications::NEEDS_INSIDE);
         $this->assertSame(MerchantApplication::ELIGIBILITY_CHECKED, $this->insideSandbox(fn () => $application->fresh()->status));
 
-        $this->sandboxPost(route('bid-admin.applications.decline', $application->id), ['reason' => 'Outside the district.'])
+        $this->sandboxPost(route('bid-admin.applications.decline', $application->id), ['reason' => 'Outside the district.', 'confirmed' => Confirmations::DECLINE_APPLICATION])
             ->assertSessionHas('status');
         $declined = $this->insideSandbox(fn () => $application->fresh());
         $this->assertSame(MerchantApplication::DECLINED, $declined->status);
@@ -205,7 +206,7 @@ class SandboxMerchantApplicationTest extends TestCase
         $this->assertSame([], $this->claude->calls);
         $this->assertSame(MerchantApplication::APPLIED, $this->insideSandbox(fn () => $application->fresh()->status));
 
-        $this->sandboxPost(route('bid-admin.applications.decline', $application->id), ['reason' => 'Could not check the address.'])
+        $this->sandboxPost(route('bid-admin.applications.decline', $application->id), ['reason' => 'Could not check the address.', 'confirmed' => Confirmations::DECLINE_APPLICATION])
             ->assertSessionHas('status');
         $this->assertSame(MerchantApplication::DECLINED, $this->insideSandbox(fn () => $application->fresh()->status));
     }

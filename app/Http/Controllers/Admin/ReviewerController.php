@@ -7,11 +7,13 @@ use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\ReviewerLinks;
+use App\Support\Confirmations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Platform admin only: invite reviewers, make a new magic link, revoke access.
@@ -54,19 +56,27 @@ class ReviewerController extends Controller
             ->with('new_reviewer_link', ['name' => $user->adminLabel(), 'url' => $link]);
     }
 
-    public function link(User $user): RedirectResponse
+    public function link(Request $request, User $user): Response
     {
         Gate::authorize('manage-reviewers');
         abort_unless($user->role === Role::Judge, 404);
+
+        if ($ask = Confirmations::newReviewerLink($user)->unconfirmed($request)) {
+            return $ask;
+        }
 
         return redirect()->route('admin.reviewers.index')
             ->with('new_reviewer_link', ['name' => $user->adminLabel(), 'url' => $this->links->newLink($user)]);
     }
 
-    public function revoke(User $user): RedirectResponse
+    public function revoke(Request $request, User $user): Response
     {
         Gate::authorize('manage-reviewers');
         abort_unless($user->role === Role::Judge, 404);
+
+        if (! $user->isRevoked() && ($ask = Confirmations::revokeReviewer($user)->unconfirmed($request))) {
+            return $ask;
+        }
 
         $this->links->revoke($user);
 

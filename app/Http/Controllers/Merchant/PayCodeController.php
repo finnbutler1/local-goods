@@ -9,6 +9,7 @@ use App\Models\Redemption;
 use App\Models\RedemptionDecision;
 use App\Services\PayCodes;
 use App\Services\RedemptionReviewService;
+use App\Support\Confirmations;
 use App\Support\MerchantFee;
 use App\Support\Money;
 use App\Support\PayoutOutcome;
@@ -16,6 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The merchant's side of paying in person (ADR 0026): type the customer's
@@ -99,10 +101,14 @@ class PayCodeController extends Controller
      * through the same path as a "no purchase happened" denial; no transfer
      * ever, and it can't be approved later.
      */
-    public function cancelHeld(Request $request, Redemption $redemption, RedemptionReviewService $reviews): RedirectResponse
+    public function cancelHeld(Request $request, Redemption $redemption, RedemptionReviewService $reviews): Response
     {
         Gate::authorize('take-payments');
         abort_unless(RedemptionDecision::mayCancel($request->user(), $redemption), 404);
+
+        if ($redemption->isUnderReview() && ($ask = Confirmations::cancelHeldPayment($redemption)->unconfirmed($request))) {
+            return $ask;
+        }
 
         try {
             $reviews->cancel($redemption, $request->user());

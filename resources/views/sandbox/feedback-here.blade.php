@@ -12,10 +12,12 @@
             and use the Feedback button on any page of the live demo. Exiting deletes this sandbox.
         </p>
         <div class="mt-8 flex flex-wrap gap-3">
-            <form method="POST" action="{{ route('sandbox.exit') }}" data-busy="Leaving…">
+            @php $exitSandbox = \App\Support\Confirmations::exitSandbox(); @endphp
+            <form method="POST" action="{{ route('sandbox.exit') }}" data-busy="Leaving…" id="{{ $exitSandbox->formId() }}-page">
                 @csrf
-                <x-button type="submit">Exit to the live demo</x-button>
+                <x-button type="submit" data-confirm="{{ $exitSandbox->dialogId() }}-page">Exit to the live demo</x-button>
             </form>
+            <x-confirm :confirmation="$exitSandbox" :id="$exitSandbox->dialogId().'-page'" :form="$exitSandbox->formId().'-page'" />
             <x-button :href="route('sandbox.home')" variant="secondary">Back to my sandbox</x-button>
         </div>
     </section>

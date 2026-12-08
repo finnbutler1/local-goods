@@ -18,6 +18,7 @@ use App\Services\Sandbox\SandboxRoutes;
 use App\Services\Sandbox\SandboxStripe;
 use App\Services\Sandbox\SandboxStripeClient;
 use App\Services\Solvency\SolvencyCheck;
+use App\Support\Confirmations;
 use App\Support\ProductionConfig;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\Events\QueryExecuted;
@@ -243,7 +244,7 @@ class SandboxStripeCheckoutTest extends TestCase
         $this->sandboxPost(route('employer.purchases.pay', $purchase))->assertRedirect('https://checkout.stripe.com/c/pay/'.$id);
         $this->assertSame(1, $this->checkout->count('create'));
 
-        $this->sandboxPost(route('employer.purchases.cancel', $purchase))->assertRedirect();
+        $this->sandboxPost(route('employer.purchases.cancel', $purchase), ['confirmed' => Confirmations::CANCEL_PURCHASE])->assertRedirect();
         $this->assertSame('expired', $this->checkout->sessions[$id]['status']);
         $this->assertTrue($this->sandboxPurchase()->isCancelled());
 
@@ -251,7 +252,7 @@ class SandboxStripeCheckoutTest extends TestCase
         $this->buy('100');
         $second = $this->sandboxPurchase();
         $this->checkout->pay($this->checkout->latestId());
-        $this->sandboxPost(route('employer.purchases.cancel', $second))->assertSessionHas('status');
+        $this->sandboxPost(route('employer.purchases.cancel', $second), ['confirmed' => Confirmations::CANCEL_PURCHASE])->assertSessionHas('status');
         $this->assertSame(1, $this->purchaseLines($second));
         $this->assertNoLiveStripeOrWrites();
     }

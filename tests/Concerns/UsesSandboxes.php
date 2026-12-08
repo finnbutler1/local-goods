@@ -5,6 +5,7 @@ namespace Tests\Concerns;
 use App\Services\Sandbox\Sandbox;
 use App\Services\Sandbox\SandboxFiles;
 use App\Services\Sandbox\SandboxTemplateBuilder;
+use App\Support\Confirmations;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -83,7 +84,8 @@ trait UsesSandboxes
 
     protected function startSandbox(): TestResponse
     {
-        return $this->sandboxPost(route('sandbox.start'))->assertRedirect(route('sandbox.home'));
+        // Confirmed, so the same helper also starts over (the first start isn't asked).
+        return $this->sandboxPost(route('sandbox.start'), ['confirmed' => Confirmations::START_SANDBOX_OVER])->assertRedirect(route('sandbox.home'));
     }
 
     protected function sandboxId(): ?string

@@ -40,17 +40,23 @@
         <x-card as="section" aria-labelledby="two-step-manage-heading">
             <h2 id="two-step-manage-heading" class="text-2xl font-semibold text-primary">Recovery codes and turning it off</h2>
             <p class="mt-2">New recovery codes replace the old ones, which stop working.</p>
+            @php
+                $newCodes = \App\Support\Confirmations::newRecoveryCodes();
+                $turnOff = \App\Support\Confirmations::turnOffTwoStep();
+            @endphp
             <div class="mt-4 flex flex-wrap gap-3">
-                <form method="POST" action="{{ route('two-factor.regenerate-recovery-codes') }}" data-busy="Making new codes…">
+                <form method="POST" action="{{ route('two-factor.regenerate-recovery-codes') }}" data-busy="Making new codes…" id="{{ $newCodes->formId() }}">
                     @csrf
-                    <x-button type="submit" variant="secondary">Get new recovery codes</x-button>
+                    <x-button type="submit" variant="secondary" data-confirm="{{ $newCodes->dialogId() }}">Get new recovery codes</x-button>
                 </form>
-                <form method="POST" action="{{ route('two-factor.disable') }}" data-busy="Turning off…">
+                <form method="POST" action="{{ route('two-factor.disable') }}" data-busy="Turning off…" id="{{ $turnOff->formId() }}">
                     @csrf
                     @method('DELETE')
-                    <x-button type="submit" variant="secondary">Turn off two-step sign-in</x-button>
+                    <x-button type="submit" variant="secondary" data-confirm="{{ $turnOff->dialogId() }}">Turn off two-step sign-in</x-button>
                 </form>
             </div>
+            <x-confirm :confirmation="$newCodes" />
+            <x-confirm :confirmation="$turnOff" />
         </x-card>
     @elseif ($settingUp)
         <x-card as="section" aria-labelledby="two-step-setup-heading">

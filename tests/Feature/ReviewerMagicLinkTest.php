@@ -6,6 +6,7 @@ use App\Enums\ReviewerType;
 use App\Enums\Role;
 use App\Models\User;
 use App\Services\ReviewerLinks;
+use App\Support\Confirmations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Carbon;
@@ -178,7 +179,7 @@ class ReviewerMagicLinkTest extends TestCase
         $user = $this->reviewer();
 
         $this->signIn(Role::PlatformAdmin);
-        $this->post("/admin/reviewers/{$user->id}/revoke")->assertSessionHas('status');
+        $this->post("/admin/reviewers/{$user->id}/revoke", ['confirmed' => Confirmations::REVOKE_REVIEWER])->assertSessionHas('status');
         $this->assertNotNull($user->fresh()->revoked_at);
         $this->assertNull($user->fresh()->invite_token_hash);
         $this->get('/admin/reviewers')->assertSee('Revoked');
@@ -201,7 +202,7 @@ class ReviewerMagicLinkTest extends TestCase
         $user = $this->reviewer();
 
         $this->signIn(Role::PlatformAdmin);
-        $this->post("/admin/reviewers/{$user->id}/link")->assertSessionHas('new_reviewer_link');
+        $this->post("/admin/reviewers/{$user->id}/link", ['confirmed' => Confirmations::NEW_REVIEWER_LINK])->assertSessionHas('new_reviewer_link');
         $new = session('new_reviewer_link')['url'];
         $this->assertNotSame($old, $new);
 
@@ -275,7 +276,7 @@ class ReviewerMagicLinkTest extends TestCase
         // A link can't be made for them, by code or from the admin page.
         $this->assertThrows(fn () => app(ReviewerLinks::class)->newLink($user), InvalidArgumentException::class);
         $this->signIn(Role::PlatformAdmin);
-        $this->post("/admin/reviewers/{$user->id}/link")->assertNotFound();
+        $this->post("/admin/reviewers/{$user->id}/link", ['confirmed' => Confirmations::NEW_REVIEWER_LINK])->assertNotFound();
     }
 
     public function test_reviewers_cannot_log_in_with_a_password(): void
@@ -307,7 +308,7 @@ class ReviewerMagicLinkTest extends TestCase
         $oldSession = session()->all();
 
         $this->signIn(Role::PlatformAdmin);
-        $this->post('/admin/reviewers/'.$this->reviewer()->id.'/link');
+        $this->post('/admin/reviewers/'.$this->reviewer()->id.'/link', ['confirmed' => Confirmations::NEW_REVIEWER_LINK]);
         $new = session('new_reviewer_link')['url'];
 
         // Same browser, still signed in with the old link's session.

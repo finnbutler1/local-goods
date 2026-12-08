@@ -9,6 +9,7 @@ use App\Services\Sandbox\Sandbox;
 use App\Services\Sandbox\SandboxCheckout;
 use App\Services\Sandbox\SandboxCheckoutClient;
 use App\Services\Sandbox\SandboxStripe;
+use App\Support\Confirmations;
 use App\Support\ProductionConfig;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\Events\QueryExecuted;
@@ -214,7 +215,7 @@ class SandboxStripeEmbeddedCheckoutTest extends TestCase
         $purchase = $this->sandboxPurchase();
         $id = $this->checkout->latestId();
 
-        $this->sandboxPost(route('employer.purchases.cancel', $purchase))->assertRedirect();
+        $this->sandboxPost(route('employer.purchases.cancel', $purchase), ['confirmed' => Confirmations::CANCEL_PURCHASE])->assertRedirect();
         $this->assertSame('expired', $this->checkout->sessions[$id]['status']);
         $this->assertTrue($this->sandboxPurchase()->isCancelled());
         $this->assertNoLiveStripeOrWrites();

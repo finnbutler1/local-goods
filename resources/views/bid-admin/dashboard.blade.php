@@ -62,12 +62,13 @@
             </form>
         @endcan
         @can('reset-demo')
-            <form method="POST" action="{{ route('bid-admin.reset') }}" data-busy="Resetting the demo…"
-                  onsubmit="return confirm('Reset the demo? This removes every redemption made since the last deploy and restores the seeded data.');">
+            @php $resetDemo = \App\Support\Confirmations::resetDemo(); @endphp
+            <form method="POST" action="{{ route('bid-admin.reset') }}" data-busy="Resetting the demo…" id="{{ $resetDemo->formId() }}">
                 @csrf
-                <x-button type="submit" variant="secondary" aria-describedby="reset-help">Reset demo</x-button>
+                <x-button type="submit" variant="secondary" aria-describedby="reset-help" data-confirm="{{ $resetDemo->dialogId() }}">Reset demo</x-button>
                 <p id="reset-help" class="mt-1.5 text-sm text-muted">Restores the seeded demo data only.</p>
             </form>
+            <x-confirm :confirmation="$resetDemo" />
         @endcan
         </div>
     </div>
@@ -149,7 +150,8 @@
                         </div>
                         @can('review', $redemption)
                             @php $bag = $errors->getBag("review{$redemption->id}"); @endphp
-                            <form method="POST" action="{{ route('bid-admin.approve', $redemption) }}" data-busy="Saving your decision…" class="space-y-4 p-4 sm:p-5">
+                            @php $denyThis = \App\Support\Confirmations::denyHeldPayment($redemption); @endphp
+                            <form method="POST" action="{{ route('bid-admin.approve', $redemption) }}" data-busy="Saving your decision…" class="space-y-4 p-4 sm:p-5" id="{{ $denyThis->formId() }}">
                                 @csrf
                                 <div class="space-y-1.5">
                                     <label for="reason-{{ $redemption->id }}" class="block font-semibold">Reason for your decision <span class="font-normal text-muted">(required, kept with the decision)</span></label>
@@ -177,10 +179,11 @@
                                 {{-- Phones: two equal buttons with room between them. --}}
                                 <div class="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:gap-2">
                                     <x-button type="submit" size="sm" aria-label="Approve {{ Money::format($redemption->amount_cents) }} at {{ $redemption->merchant->name }}">Approve</x-button>
-                                    <x-button type="submit" size="sm" variant="danger" class="bg-surface" formaction="{{ route('bid-admin.deny', $redemption) }}" aria-label="Deny {{ Money::format($redemption->amount_cents) }} at {{ $redemption->merchant->name }}">Deny</x-button>
+                                    <x-button type="submit" size="sm" variant="danger" class="bg-surface" formaction="{{ route('bid-admin.deny', $redemption) }}" aria-label="Deny {{ Money::format($redemption->amount_cents) }} at {{ $redemption->merchant->name }}" data-confirm="{{ $denyThis->dialogId() }}">Deny</x-button>
                                 </div>
                                 <p class="text-sm text-muted">Approve pays the merchant (one transfer, never two). Deny means no transfer, ever.</p>
                             </form>
+                            <x-confirm :confirmation="$denyThis" :formaction="route('bid-admin.deny', $redemption)" />
                         @endcan
                         </div>
                     @elseif ($redemption->reviewed_by)

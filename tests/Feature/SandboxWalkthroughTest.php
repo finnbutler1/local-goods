@@ -11,6 +11,7 @@ use App\Services\Fraud\SignalCalculator;
 use App\Services\Sandbox\Sandbox;
 use App\Services\Sandbox\SandboxFiles;
 use App\Services\Solvency\SolvencyCheck;
+use App\Support\Confirmations;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -123,13 +124,13 @@ class SandboxWalkthroughTest extends TestCase
 
         // Start over: a fresh copy, the old file gone.
         $first = $this->sandboxId();
-        $this->sandboxPost(route('sandbox.start'))->assertRedirect(route('sandbox.home'));
+        $this->sandboxPost(route('sandbox.start'), ['confirmed' => Confirmations::START_SANDBOX_OVER])->assertRedirect(route('sandbox.home'));
         $this->assertNotSame($first, $this->sandboxId());
         $this->assertFileDoesNotExist($this->sandboxDir."/sb-{$first}.sqlite");
 
         // Exit: the file is deleted and the cookie cleared.
         $last = $this->sandboxId();
-        $this->sandboxPost(route('sandbox.exit'))->assertRedirect(route('home'));
+        $this->sandboxPost(route('sandbox.exit'), ['confirmed' => Confirmations::EXIT_SANDBOX])->assertRedirect(route('home'));
         $this->assertFileDoesNotExist($this->sandboxDir."/sb-{$last}.sqlite");
         $this->assertArrayNotHasKey(Sandbox::COOKIE, $this->sandboxJar);
 

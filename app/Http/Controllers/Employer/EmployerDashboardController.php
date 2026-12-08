@@ -18,6 +18,7 @@ use App\Services\Sandbox\SandboxCheckout;
 use App\Services\Sandbox\SandboxCheckoutUnavailable;
 use App\Services\Sandbox\SandboxMerchant;
 use App\Services\Sandbox\SandboxStripe;
+use App\Support\Confirmations;
 use App\Support\DemoLogins;
 use App\Support\EmployerPlatformFee;
 use App\Support\Money;
@@ -34,6 +35,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The employer/HR dashboard: program setup, buying credits in one step
@@ -480,12 +482,16 @@ class EmployerDashboardController extends Controller
      * its Checkout can't take a payment any more; if Stripe already has the
      * payment, it is confirmed instead. Never touches the ledger.
      */
-    public function cancelPurchase(CreditPurchase $purchase, StripeCheckout $checkout): RedirectResponse
+    public function cancelPurchase(Request $request, CreditPurchase $purchase, StripeCheckout $checkout): Response
     {
         $this->authorizeOwn($purchase);
 
         if (! $purchase->isPending()) {
             return redirect()->to(route('employer.dashboard').'#credits')->with('error', "Nothing changed: {$purchase->reference} is ".($purchase->isCancelled() ? 'already cancelled' : 'already paid').'.');
+        }
+
+        if ($ask = Confirmations::cancelPurchase($purchase)->unconfirmed($request)) {
+            return $ask;
         }
 
         if (StripeMode::active()) {

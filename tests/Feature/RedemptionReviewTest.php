@@ -13,6 +13,7 @@ use App\Models\RedemptionDecision;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
 use App\Services\RedemptionReviewService;
+use App\Support\Confirmations;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -273,7 +274,7 @@ class RedemptionReviewTest extends TestCase
         $before = $employee->balanceCents();
         $held = $this->heldRedemption();
 
-        $this->post(route('bid-admin.deny', $held), ['reason' => 'Tapped by mistake.', 'denial' => 'no_purchase'])
+        $this->post(route('bid-admin.deny', $held), ['reason' => 'Tapped by mistake.', 'denial' => 'no_purchase', 'confirmed' => Confirmations::DENY_HELD_PAYMENT])
             ->assertSessionHas('status', 'Denied $20.00 at Press Room Deli for J.R. No transfer; the credit is back with the employee.');
 
         $this->assertSame(Redemption::STATUS_REJECTED, $held->fresh()->status);
@@ -345,7 +346,7 @@ class RedemptionReviewTest extends TestCase
         $held = $this->heldRedemption();
         $admin = $this->signIn(Role::PlatformAdmin);
 
-        $this->post(route('bid-admin.deny', $held), ['reason' => 'Tapped by mistake.', 'denial' => 'no_purchase'])->assertSessionHas('status');
+        $this->post(route('bid-admin.deny', $held), ['reason' => 'Tapped by mistake.', 'denial' => 'no_purchase', 'confirmed' => Confirmations::DENY_HELD_PAYMENT])->assertSessionHas('status');
 
         $this->assertSame($admin->name, $held->fresh()->reviewed_by);
         $this->assertSame($admin->id, $held->fresh()->reviewed_by_user_id);

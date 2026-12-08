@@ -7,12 +7,14 @@ use App\Models\Correction;
 use App\Models\CreditPurchase;
 use App\Services\Corrections\CorrectionDecisions;
 use App\Services\Corrections\CorrectionLimits;
+use App\Support\Confirmations;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The Corrections queue (ADR 0028): requests to fix money mistakes and the
@@ -90,9 +92,14 @@ class CorrectionsController extends Controller
         });
     }
 
-    public function reject(Request $request, Correction $correction): RedirectResponse
+    public function reject(Request $request, Correction $correction): Response
     {
         $data = $request->validateWithBag('correction'.$correction->id, ['reason' => ['required', 'string', 'min:5', 'max:500']]);
+        Gate::authorize('decide-corrections');
+
+        if ($correction->status === Correction::STATUS_REQUESTED && ($ask = Confirmations::rejectCorrection($correction)->unconfirmed($request))) {
+            return $ask;
+        }
 
         return $this->decide($correction, fn () => $this->decisions->reject($correction, $request->user(), $data['reason']));
     }
@@ -102,9 +109,14 @@ class CorrectionsController extends Controller
         return $this->decide($correction, fn () => $this->decisions->retry($correction, $request->user()));
     }
 
-    public function close(Request $request, Correction $correction): RedirectResponse
+    public function close(Request $request, Correction $correction): Response
     {
         $data = $request->validateWithBag('correction'.$correction->id, ['reason' => ['required', 'string', 'min:5', 'max:500']]);
+        Gate::authorize('decide-corrections');
+
+        if ($correction->status === Correction::STATUS_FAILED && ($ask = Confirmations::closeCorrection($correction)->unconfirmed($request))) {
+            return $ask;
+        }
 
         return $this->decide($correction, fn () => $this->decisions->close($correction, $request->user(), $data['reason']));
     }

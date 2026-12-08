@@ -13,6 +13,7 @@ use App\Services\Ai\ClaudeClient;
 use App\Services\CreditLedger;
 use App\Services\PayCodes;
 use App\Services\Payments\StripeOnboarding;
+use App\Support\Confirmations;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -143,7 +144,7 @@ class ActionConfirmationsTest extends TestCase
         $this->post('/employer/purchases', ['purchase_amount' => '500']);
         $purchase = CreditPurchase::latest('id')->firstOrFail();
 
-        $toast = $this->toast($this->followingRedirects()->post("/employer/purchases/{$purchase->id}/cancel"), 'notice');
+        $toast = $this->toast($this->followingRedirects()->post("/employer/purchases/{$purchase->id}/cancel", ['confirmed' => Confirmations::CANCEL_PURCHASE]), 'notice');
 
         $this->assertStringContainsString("Payment cancelled. Nothing was charged for {$purchase->reference} (\$500.00 in credits).", $toast);
     }
@@ -212,7 +213,7 @@ class ActionConfirmationsTest extends TestCase
     {
         $held = $this->heldAtGrind();
 
-        $toast = $this->toast($this->followingRedirects()->post(route('bid-admin.deny', $held), ['reason' => 'Tapped by mistake.', 'denial' => 'no_purchase']));
+        $toast = $this->toast($this->followingRedirects()->post(route('bid-admin.deny', $held), ['reason' => 'Tapped by mistake.', 'denial' => 'no_purchase', 'confirmed' => Confirmations::DENY_HELD_PAYMENT]));
 
         $this->assertStringContainsString('Denied $8.00 at Farragut Grind for J.R. No transfer; the credit is back with the employee.', $toast);
         $this->assertNoFullNames($toast);

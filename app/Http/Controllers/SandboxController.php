@@ -10,6 +10,7 @@ use App\Services\Sandbox\SandboxFiles;
 use App\Services\Sandbox\SandboxMerchant;
 use App\Services\Sandbox\SandboxRoutes;
 use App\Services\Sandbox\SandboxUserProvider;
+use App\Support\Confirmations;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * "Try it yourself" (ADR 0045): start a private copy of the demo, switch
@@ -45,8 +47,13 @@ class SandboxController extends Controller
     }
 
     /** Start a sandbox, or start over (the old one is deleted: one per browser). */
-    public function start(Request $request): RedirectResponse
+    public function start(Request $request): Response
     {
+        // Starting over deletes the sandbox this browser has: ask first (no limits used yet).
+        if ($this->sandbox->id() !== null && ($ask = Confirmations::startSandboxOver()->unconfirmed($request))) {
+            return $ask;
+        }
+
         // Counted in the live cache store, per visitor IP, so starting over inside a sandbox counts too.
         $limiter = new RateLimiter(Cache::store($this->sandbox->mainCacheStore()));
         $key = 'sandbox-create:'.$request->ip();
@@ -143,8 +150,12 @@ class SandboxController extends Controller
     }
 
     /** Delete this sandbox and go back to the live site, signed in (or not) as before. */
-    public function exit(Request $request): RedirectResponse
+    public function exit(Request $request): Response
     {
+        if ($ask = Confirmations::exitSandbox()->unconfirmed($request)) {
+            return $ask;
+        }
+
         Auth::guard(Sandbox::GUARD)->logout();
         $request->session()->invalidate();
         // Deleted as soon as this request is finished with it (UseSandbox).

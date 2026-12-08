@@ -15,14 +15,20 @@
             @endif
         </p>
         <div class="flex flex-wrap gap-2">
-            <form method="POST" action="{{ route('sandbox.start') }}" data-busy="Starting over…">
+            @php
+                $startOver = \App\Support\Confirmations::startSandboxOver();
+                $exitSandbox = \App\Support\Confirmations::exitSandbox();
+            @endphp
+            <form method="POST" action="{{ route('sandbox.start') }}" data-busy="Starting over…" id="{{ $startOver->formId() }}">
                 @csrf
-                <x-button type="submit" variant="secondary" size="sm">Start over</x-button>
+                <x-button type="submit" variant="secondary" size="sm" data-confirm="{{ $startOver->dialogId() }}">Start over</x-button>
             </form>
-            <form method="POST" action="{{ route('sandbox.exit') }}" data-busy="Leaving…">
+            <form method="POST" action="{{ route('sandbox.exit') }}" data-busy="Leaving…" id="{{ $exitSandbox->formId() }}-bar">
                 @csrf
-                <x-button type="submit" variant="secondary" size="sm">Exit</x-button>
+                <x-button type="submit" variant="secondary" size="sm" data-confirm="{{ $exitSandbox->dialogId() }}-bar">Exit</x-button>
             </form>
+            <x-confirm :confirmation="$startOver" />
+            <x-confirm :confirmation="$exitSandbox" :id="$exitSandbox->dialogId().'-bar'" :form="$exitSandbox->formId().'-bar'" />
         </div>
     </div>
     <nav aria-label="Sandbox roles" class="wrap pb-3">

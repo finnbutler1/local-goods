@@ -39,11 +39,12 @@
                     </p>
                 </div>
                 @unless ($retired)
-                    <form method="POST" action="{{ route('admin.adjudication.publish') }}" data-busy="Publishing…"
-                          onsubmit="return confirm('Publish version {{ $draft->version }}? Its cases are locked once published; changing them needs a new version.');">
+                    @php $publish = \App\Support\Confirmations::publishAdjudication($draft); @endphp
+                    <form method="POST" action="{{ route('admin.adjudication.publish') }}" data-busy="Publishing…" id="{{ $publish->formId() }}">
                         @csrf
-                        <x-button type="submit" variant="accent">Publish and lock</x-button>
+                        <x-button type="submit" variant="accent" data-confirm="{{ $publish->dialogId() }}">Publish and lock</x-button>
                     </form>
+                    <x-confirm :confirmation="$publish" />
                 @endunless
             </div>
 
@@ -78,10 +79,12 @@
                                             <td data-label="AI" class="px-4 py-2">{{ $case->ai_label }}</td>
                                             <td data-label="" class="px-4 py-2 text-right">
                                                 @unless ($retired)
-                                                    <form method="POST" action="{{ route('admin.adjudication.cases.destroy', $case) }}" data-busy="Removing…">
+                                                    @php $removeCase = \App\Support\Confirmations::removeAdjudicationCase($case); @endphp
+                                                    <form method="POST" action="{{ route('admin.adjudication.cases.destroy', $case) }}" data-busy="Removing…" id="{{ $removeCase->formId() }}">
                                                         @csrf @method('DELETE')
-                                                        <x-button type="submit" variant="ghost" size="sm">Remove<span class="sr-only"> {{ $case->case_id }}</span></x-button>
+                                                        <x-button type="submit" variant="ghost" size="sm" data-confirm="{{ $removeCase->dialogId() }}">Remove<span class="sr-only"> {{ $case->case_id }}</span></x-button>
                                                     </form>
+                                                    <x-confirm :confirmation="$removeCase" />
                                                 @endunless
                                             </td>
                                         </tr>
@@ -138,11 +141,12 @@
                 </div>
                 <div class="flex flex-wrap gap-2">
                     @if ($current->isOpen())
-                        <form method="POST" action="{{ route('admin.adjudication.close') }}" data-busy="Closing voting…"
-                              onsubmit="return confirm('Close voting? Nobody can vote after this, and every vote and reason appears on /eval without names.');">
+                        @php $closeVoting = \App\Support\Confirmations::closeVoting(); @endphp
+                        <form method="POST" action="{{ route('admin.adjudication.close') }}" data-busy="Closing voting…" id="{{ $closeVoting->formId() }}">
                             @csrf
-                            <x-button type="submit" variant="danger">Close voting</x-button>
+                            <x-button type="submit" variant="danger" data-confirm="{{ $closeVoting->dialogId() }}">Close voting</x-button>
                         </form>
+                        <x-confirm :confirmation="$closeVoting" />
                     @endif
                     @unless ($draft || $retired)
                         <form method="POST" action="{{ route('admin.adjudication.store') }}" data-busy="Building the set…">

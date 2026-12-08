@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Providers\AppServiceProvider;
 use App\Services\Ai\ClaudeClient;
 use App\Services\ReviewerLinks;
+use App\Support\Confirmations;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoAccountSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -119,7 +120,7 @@ class PublicJudgeAccessTest extends TestCase
             ->assertSeeInOrder(['Public judge access', 'No link yet', 'New public link', 'Invite a reviewer', 'Named reviewers'])
             ->assertDontSee('<option value="public"', false);
 
-        $this->post("/admin/reviewers/{$this->public->id}/link")->assertSessionHas('new_reviewer_link');
+        $this->post("/admin/reviewers/{$this->public->id}/link", ['confirmed' => Confirmations::NEW_REVIEWER_LINK])->assertSessionHas('new_reviewer_link');
         $this->assertStringContainsString('/judge-access#'.$this->public->id.'.', session('new_reviewer_link')['url']);
     }
 

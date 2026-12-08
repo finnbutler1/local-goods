@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MerchantApplication;
 use App\Services\Districts\MerchantApplications;
 use App\Services\Sandbox\Sandbox;
+use App\Support\Confirmations;
 use App\Support\Districts\DistrictMap;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Merchant applications for the BID admin (ADR 0031): the queue, and for
@@ -75,10 +77,14 @@ class ApplicationController extends Controller
             $application->business_name.' approved for the district. They can now sign in from their status link and set up Stripe payouts.');
     }
 
-    public function decline(Request $request, MerchantApplication $application, MerchantApplications $applications): RedirectResponse
+    public function decline(Request $request, MerchantApplication $application, MerchantApplications $applications): Response
     {
         Gate::authorize('decide-merchant-applications');
         $reason = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:1000']])['reason'];
+
+        if (in_array($application->status, [MerchantApplication::APPLIED, MerchantApplication::ELIGIBILITY_CHECKED], true) && ($ask = Confirmations::declineApplication($application)->unconfirmed($request))) {
+            return $ask;
+        }
 
         return $this->attempt($application, fn () => $applications->decline($application, $request->user(), $reason),
             $application->business_name.' declined. The applicant sees your reason on their status page.');

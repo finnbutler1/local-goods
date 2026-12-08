@@ -63,19 +63,21 @@
         @if ($public)
             <p class="mt-3 text-sm text-muted">Last seen {{ $when($public->last_seen_at) }}.</p>
             <div class="mt-4 flex flex-wrap gap-2">
-                <form method="POST" action="{{ route('admin.reviewers.link', $public) }}" data-busy="Making a new link…"
-                      onsubmit="return confirm('Make a new public link? The current one, including the link in the README, stops working at once.');">
+                @php $publicLink = \App\Support\Confirmations::newReviewerLink($public); @endphp
+                <form method="POST" action="{{ route('admin.reviewers.link', $public) }}" data-busy="Making a new link…" id="{{ $publicLink->formId() }}">
                     @csrf
-                    <x-button type="submit" size="sm" variant="secondary">
+                    <x-button type="submit" size="sm" variant="secondary" data-confirm="{{ $publicLink->dialogId() }}">
                         {{ $public->isRevoked() ? 'Restore with new public link' : 'New public link' }}
                     </x-button>
                 </form>
+                <x-confirm :confirmation="$publicLink" />
                 @unless ($public->isRevoked())
-                    <form method="POST" action="{{ route('admin.reviewers.revoke', $public) }}" data-busy="Switching off…"
-                          onsubmit="return confirm('Switch off public judge access? The README link stops working and open sessions end.');">
+                    @php $publicOff = \App\Support\Confirmations::revokeReviewer($public); @endphp
+                    <form method="POST" action="{{ route('admin.reviewers.revoke', $public) }}" data-busy="Switching off…" id="{{ $publicOff->formId() }}">
                         @csrf
-                        <x-button type="submit" size="sm" variant="danger">Switch off</x-button>
+                        <x-button type="submit" size="sm" variant="danger" data-confirm="{{ $publicOff->dialogId() }}">Switch off</x-button>
                     </form>
+                    <x-confirm :confirmation="$publicOff" />
                 @endunless
             </div>
         @else
@@ -147,17 +149,20 @@
                                 <td data-label="Last seen" class="px-4 py-3 whitespace-nowrap">{{ $when($reviewer->last_seen_at) }}</td>
                                 <td data-label="" class="px-4 py-3">
                                     <div class="flex flex-wrap gap-3 sm:justify-end sm:gap-2">
-                                        <form method="POST" action="{{ route('admin.reviewers.link', $reviewer) }}" data-busy="Making a new link…">
+                                        @php $newLink = \App\Support\Confirmations::newReviewerLink($reviewer); @endphp
+                                        <form method="POST" action="{{ route('admin.reviewers.link', $reviewer) }}" data-busy="Making a new link…" id="{{ $newLink->formId() }}">
                                             @csrf
                                             @php $linkLabel = $reviewer->isRevoked() ? 'Restore with new link' : 'New link'; @endphp
-                                            <x-button type="submit" size="sm" variant="secondary" aria-label="{{ $linkLabel }} for {{ $reviewer->adminLabel() }} (the old one stops working)">{{ $linkLabel }}</x-button>
+                                            <x-button type="submit" size="sm" variant="secondary" aria-label="{{ $linkLabel }} for {{ $reviewer->adminLabel() }} (the old one stops working)" data-confirm="{{ $newLink->dialogId() }}">{{ $linkLabel }}</x-button>
                                         </form>
+                                        <x-confirm :confirmation="$newLink" />
                                         @unless ($reviewer->isRevoked())
-                                            <form method="POST" action="{{ route('admin.reviewers.revoke', $reviewer) }}" data-busy="Revoking…"
-                                                  onsubmit="return confirm('Revoke {{ e(addslashes($reviewer->adminLabel())) }}? Their link stops working and any open session ends.');">
+                                            @php $revoke = \App\Support\Confirmations::revokeReviewer($reviewer); @endphp
+                                            <form method="POST" action="{{ route('admin.reviewers.revoke', $reviewer) }}" data-busy="Revoking…" id="{{ $revoke->formId() }}">
                                                 @csrf
-                                                <x-button type="submit" size="sm" variant="danger" aria-label="Revoke access for {{ $reviewer->adminLabel() }}">Revoke</x-button>
+                                                <x-button type="submit" size="sm" variant="danger" aria-label="Revoke access for {{ $reviewer->adminLabel() }}" data-confirm="{{ $revoke->dialogId() }}">Revoke</x-button>
                                             </form>
+                                            <x-confirm :confirmation="$revoke" />
                                         @endunless
                                     </div>
                                 </td>

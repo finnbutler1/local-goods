@@ -78,10 +78,12 @@
                                 <p class="text-sm text-muted">{{ $held->created_at->setTimezone('America/New_York')->format('M j, g:i A') }} · <x-badge tone="hold">Under review</x-badge></p>
                             </div>
                             @if ($held->mayBeCancelledBy(auth()->user()))
-                                <form method="POST" action="{{ route('merchant.redemption.cancel', $held) }}" data-busy="Cancelling the payment…">
+                                @php $cancelHeld = \App\Support\Confirmations::cancelHeldPayment($held); @endphp
+                                <form method="POST" action="{{ route('merchant.redemption.cancel', $held) }}" data-busy="Cancelling the payment…" id="{{ $cancelHeld->formId() }}">
                                     @csrf
-                                    <x-button type="submit" variant="secondary" size="sm" aria-label="Cancel this payment: {{ Money::format($held->amount_cents) }} from {{ $held->employee->initials() }}">Cancel this payment</x-button>
+                                    <x-button type="submit" variant="secondary" size="sm" aria-label="Cancel this payment: {{ Money::format($held->amount_cents) }} from {{ $held->employee->initials() }}" data-confirm="{{ $cancelHeld->dialogId() }}">Cancel this payment</x-button>
                                 </form>
+                                <x-confirm :confirmation="$cancelHeld" />
                             @endif
                         </li>
                     @endforeach

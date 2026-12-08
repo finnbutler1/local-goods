@@ -184,9 +184,10 @@
                                         <li><a href="{{ route('employee.demo-tools') }}" class="menu-item" @if ($active === 'demo-tools') aria-current="page" @endif>Demo Tools</a></li>
                                     @endif
                                     <li>
-                                        <form method="POST" action="{{ route('sandbox.exit') }}" data-busy="Leaving…">
+                                        {{-- Its "are you sure?" dialog sits after the menu: a closed menu hides everything inside it. --}}
+                                        <form method="POST" action="{{ route('sandbox.exit') }}" data-busy="Leaving…" id="{{ \App\Support\Confirmations::exitSandbox()->formId() }}-menu">
                                             @csrf
-                                            <button type="submit" class="menu-item">Exit Sandbox</button>
+                                            <button type="submit" class="menu-item" data-confirm="{{ \App\Support\Confirmations::exitSandbox()->dialogId() }}-menu">Exit Sandbox</button>
                                         </form>
                                     </li>
                                 @else
@@ -204,6 +205,10 @@
                                 @endif
                             </ul>
                         </x-menu>
+                        @if ($inSandbox)
+                            @php $exitSandbox = \App\Support\Confirmations::exitSandbox(); @endphp
+                            <x-confirm :confirmation="$exitSandbox" :id="$exitSandbox->dialogId().'-menu'" :form="$exitSandbox->formId().'-menu'" />
+                        @endif
                     @else
                         <div class="min-w-0 text-right">
                             <p class="truncate text-sm font-semibold">{{ $userName }}</p>

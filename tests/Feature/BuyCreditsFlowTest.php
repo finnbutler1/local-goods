@@ -10,6 +10,7 @@ use App\Services\CreditLedger;
 use App\Services\EmployerProgram;
 use App\Services\Payments\StripeCheckout;
 use App\Services\Payments\StripeReconciliation;
+use App\Support\Confirmations;
 use App\Support\Money;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -189,7 +190,7 @@ class BuyCreditsFlowTest extends TestCase
         $pending = EmployerProgram::pendingCents($this->employer);
         $entries = CreditLedgerEntry::count();
 
-        $this->post("/employer/purchases/{$purchase->id}/cancel")
+        $this->post("/employer/purchases/{$purchase->id}/cancel", ['confirmed' => Confirmations::CANCEL_PURCHASE])
             ->assertRedirect(route('employer.dashboard', ['cancelled' => $purchase->reference]).'#buy')
             ->assertSessionHas('notice');
 
@@ -219,7 +220,7 @@ class BuyCreditsFlowTest extends TestCase
         $this->postJson("/employer/purchases/{$purchase->id}/checkout");
         $this->stripe->completeSession('cs_test_0001');
 
-        $this->post("/employer/purchases/{$purchase->id}/cancel")
+        $this->post("/employer/purchases/{$purchase->id}/cancel", ['confirmed' => Confirmations::CANCEL_PURCHASE])
             ->assertRedirect(route('employer.dashboard', ['checkout' => 'returned', 'purchase' => $purchase->reference]).'#buy')
             ->assertSessionHas('notice', "Stripe already has the payment for {$purchase->reference}, so it can't be cancelled. The credits arrive once Stripe confirms it.");
 
@@ -233,7 +234,7 @@ class BuyCreditsFlowTest extends TestCase
         $this->postJson("/employer/purchases/{$purchase->id}/checkout");
         $this->stripe->sessionFailure = 'Stripe could not be reached.';
 
-        $this->post("/employer/purchases/{$purchase->id}/cancel")->assertSessionHas('error');
+        $this->post("/employer/purchases/{$purchase->id}/cancel", ['confirmed' => Confirmations::CANCEL_PURCHASE])->assertSessionHas('error');
 
         $this->assertTrue($purchase->fresh()->isPending());
         $this->assertSame('open', $this->stripe->sessions['cs_test_0001']['status']);
@@ -269,7 +270,7 @@ class BuyCreditsFlowTest extends TestCase
     public function test_a_cancelled_purchase_cannot_be_paid_or_opened(): void
     {
         $purchase = $this->buy();
-        $this->post("/employer/purchases/{$purchase->id}/cancel");
+        $this->post("/employer/purchases/{$purchase->id}/cancel", ['confirmed' => Confirmations::CANCEL_PURCHASE]);
 
         $this->post("/employer/purchases/{$purchase->id}/pay")->assertSessionHas('error', "Nothing changed: {$purchase->reference} is cancelled.");
         $this->postJson("/employer/purchases/{$purchase->id}/checkout")->assertStatus(422)->assertJson(['message' => "Payment didn't start: That purchase was cancelled. No new charge was made."]);

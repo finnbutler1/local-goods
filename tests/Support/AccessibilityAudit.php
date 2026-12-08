@@ -154,6 +154,64 @@ class AccessibilityAudit
             }
         }
 
+        foreach ($this->confirmDialogProblems() as [$message, $node]) {
+            $add($message, $node);
+        }
+
+        return $problems;
+    }
+
+    /**
+     * <x-confirm>: every button with data-confirm opens a dialog that exists, is
+     * named and described, starts on "Keep it", and whose confirm button sends
+     * that same form (with data-busy) with confirmed=<key>. Never inside a menu
+     * panel, which hides everything in it when closed.
+     *
+     * @return list<array{string, ?DOMNode}>
+     */
+    private function confirmDialogProblems(): array
+    {
+        $problems = [];
+        foreach ($this->xpath->query('//*[@data-confirm]') as $trigger) {
+            $dialogId = $trigger->getAttribute('data-confirm');
+            $dialog = $this->first('//dialog[@data-confirm-dialog][@id="'.$dialogId.'"]');
+            if (! $dialog) {
+                $problems[] = ["data-confirm points at no confirmation dialog \"{$dialogId}\"", $trigger];
+
+                continue;
+            }
+            $form = $trigger->hasAttribute('form')
+                ? $this->first('//form[@id="'.$trigger->getAttribute('form').'"]')
+                : $this->first('ancestor::form', $trigger);
+            if (! $form || $form->getAttribute('id') === '') {
+                $problems[] = ['confirmation trigger is not in a form with an id', $trigger];
+
+                continue;
+            }
+            if ($trigger->getAttribute('type') !== 'submit') {
+                $problems[] = ['confirmation trigger must be a submit button (it is the no-JavaScript path)', $trigger];
+            }
+            if (! $form->hasAttribute('data-busy')) {
+                $problems[] = ['confirmed form has no data-busy', $form];
+            }
+            if (! $dialog->hasAttribute('aria-labelledby') || ! $dialog->hasAttribute('aria-describedby')) {
+                $problems[] = ['confirmation dialog needs aria-labelledby and aria-describedby', $dialog];
+            }
+            if ($this->first('ancestor::*[@data-menu-panel]', $dialog)) {
+                $problems[] = ['confirmation dialog is inside a menu panel, which hides it', $dialog];
+            }
+            $keep = $this->first('.//button[@data-dialog-close]', $dialog);
+            if (! $keep || $keep->getAttribute('type') !== 'button' || ! $keep->hasAttribute('autofocus') || trim($keep->textContent) !== 'Keep it') {
+                $problems[] = ['confirmation dialog must start on a "Keep it" button (type="button", autofocus, data-dialog-close)', $dialog];
+            }
+            $confirm = $this->first('.//button[@type="submit"][@name="confirmed"]', $dialog);
+            if (! $confirm || $confirm->getAttribute('value') === '' || $confirm->getAttribute('form') !== $form->getAttribute('id')) {
+                $problems[] = ['confirmation dialog\'s button must send its form with confirmed=<key>', $dialog];
+            } elseif ($trigger->hasAttribute('formaction') && $confirm->getAttribute('formaction') !== $trigger->getAttribute('formaction')) {
+                $problems[] = ['confirmation dialog\'s button must post where its trigger does (formaction)', $dialog];
+            }
+        }
+
         return $problems;
     }
 

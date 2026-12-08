@@ -8,11 +8,13 @@ use App\Models\AdjudicationSet;
 use App\Services\Adjudication\AdjudicationResults;
 use App\Services\Adjudication\AdjudicationSetBuilder;
 use App\Services\Fraud\FraudEvalRunner;
+use App\Support\Confirmations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Platform admin only: build, publish and close the blind adjudication set
@@ -58,7 +60,7 @@ class AdjudicationController extends Controller
         return $this->attempt(fn () => $this->builder->add($draft, $data['case_id']), "Added {$data['case_id']}.");
     }
 
-    public function removeCase(AdjudicationCase $adjudicationCase): RedirectResponse
+    public function removeCase(Request $request, AdjudicationCase $adjudicationCase): Response
     {
         Gate::authorize('manage-adjudication');
 
@@ -68,20 +70,33 @@ class AdjudicationController extends Controller
 
         abort_unless($adjudicationCase->set->isDraft(), 409, 'This set is published and locked. Start a new version to change it.');
 
+        if ($ask = Confirmations::removeAdjudicationCase($adjudicationCase)->unconfirmed($request)) {
+            return $ask;
+        }
+
         $this->builder->remove($adjudicationCase);
 
         return back()->with('status', "Removed {$adjudicationCase->case_id}.");
     }
 
-    public function publish(): RedirectResponse
+    public function publish(Request $request): Response
     {
         Gate::authorize('manage-adjudication');
-        $draft = AdjudicationSet::draft() ?? (AdjudicationSet::retired() ? null : abort(404));
+
+        if (AdjudicationSet::retired()) {
+            return $this->refuseRetired();
+        }
+
+        $draft = AdjudicationSet::draft() ?? abort(404);
+
+        if ($ask = Confirmations::publishAdjudication($draft)->unconfirmed($request)) {
+            return $ask;
+        }
 
         return $this->attempt(fn () => $this->builder->publish($draft), "Version {$draft?->version} is published and locked. Reviewers can start voting.");
     }
 
-    public function close(): RedirectResponse
+    public function close(Request $request): Response
     {
         Gate::authorize('manage-adjudication');
         $current = AdjudicationSet::current();
@@ -91,6 +106,10 @@ class AdjudicationController extends Controller
         }
 
         abort_unless($current?->isOpen(), 404);
+
+        if ($ask = Confirmations::closeVoting()->unconfirmed($request)) {
+            return $ask;
+        }
 
         return $this->attempt(fn () => $this->builder->close($current), 'Voting is closed. Every vote and reason now shows on /eval, without names.');
     }

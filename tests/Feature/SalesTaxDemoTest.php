@@ -9,6 +9,7 @@ use App\Models\Merchant;
 use App\Models\MerchantProduct;
 use App\Models\Redemption;
 use App\Services\MerchantTaxSummary;
+use App\Support\Confirmations;
 use App\Support\TaxBreakdown;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoHistorySeeder;
@@ -65,7 +66,7 @@ class SalesTaxDemoTest extends TestCase
 
         MerchantProduct::query()->update(['tax_category' => 'general']);
         $this->signIn(Role::BidAdmin);
-        $this->post('/bid-admin/reset')->assertRedirect();
+        $this->post('/bid-admin/reset', ['confirmed' => Confirmations::RESET_DEMO])->assertRedirect();
         $this->assertEquals($seeded, $this->categories());
 
         DB::table('merchant_products')->delete();

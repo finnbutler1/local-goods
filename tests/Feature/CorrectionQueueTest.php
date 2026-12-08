@@ -6,10 +6,12 @@ use App\Enums\Role;
 use App\Http\Controllers\JudgeController;
 use App\Models\Correction;
 use App\Models\CreditLedgerEntry;
+use App\Support\Confirmations;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\DuringJudging;
 use Tests\Concerns\MakesCorrections;
+use Tests\Support\AccessibilityAudit;
 use Tests\TestCase;
 
 /**
@@ -72,9 +74,37 @@ class CorrectionQueueTest extends TestCase
             ->assertSessionHas('error', 'Nothing changed: Only $12.50 of this redemption can still be refunded.');
         $this->assertSame(Correction::STATUS_REQUESTED, $request->fresh()->status);
 
-        $this->post(route('bid-admin.corrections.reject', $request), ['reason' => 'The receipt matches what was charged.'])
+        $this->post(route('bid-admin.corrections.reject', $request), ['reason' => 'The receipt matches what was charged.', 'confirmed' => Confirmations::REJECT_CORRECTION])
             ->assertSessionHas('status', fn ($s) => str_starts_with($s, 'Not approved:'));
         $this->assertSame(Correction::STATUS_REJECTED, $request->fresh()->status);
+    }
+
+    public function test_reject_and_close_ask_first(): void
+    {
+        $request = $this->refundRequest($this->cleared(1250));
+        $this->actingAs($this->admin());
+        $page = $this->get(route('bid-admin.corrections'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-confirm="'.Confirmations::rejectCorrection($request)->dialogId().'"', $page);
+        $this->assertSame([], AccessibilityAudit::problems($page));
+
+        $this->post(route('bid-admin.corrections.reject', $request), ['reason' => 'The receipt matches what was charged.'])
+            ->assertOk()->assertSee('data-confirm-page', false)->assertSee("Reject correction #{$request->id}")
+            ->assertSee('value="The receipt matches what was charged."', false);
+        $this->assertSame(Correction::STATUS_REQUESTED, $request->fresh()->status);
+
+        // A failed one can be closed without a refund: asked too.
+        $request->update(['status' => Correction::STATUS_FAILED]);
+        $page = $this->get(route('bid-admin.corrections'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-confirm="'.Confirmations::closeCorrection($request)->dialogId().'"', $page);
+        $this->assertSame([], AccessibilityAudit::problems($page));
+
+        $this->post(route('bid-admin.corrections.close', $request), ['reason' => 'Paid another way.'])
+            ->assertOk()->assertSee('data-confirm-page', false)->assertSee("Close correction #{$request->id}");
+        $this->assertSame(Correction::STATUS_FAILED, $request->fresh()->status);
+
+        $this->post(route('bid-admin.corrections.close', $request), ['reason' => 'Paid another way.', 'confirmed' => Confirmations::CLOSE_CORRECTION])
+            ->assertSessionHas('status');
+        $this->assertSame(Correction::STATUS_CLOSED, $request->fresh()->status);
     }
 
     public function test_the_bid_admin_and_judges_see_the_queue_read_only(): void

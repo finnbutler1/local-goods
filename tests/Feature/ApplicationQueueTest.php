@@ -4,11 +4,13 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\MerchantApplication;
+use App\Support\Confirmations;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\DuringJudging;
 use Tests\Concerns\FakesDcAddresses;
 use Tests\Concerns\MakesApplications;
+use Tests\Support\AccessibilityAudit;
 use Tests\TestCase;
 
 /**
@@ -62,7 +64,15 @@ class ApplicationQueueTest extends TestCase
         $this->signIn(Role::BidAdmin);
 
         $this->post("/bid-admin/applications/{$application->id}/decline", ['reason' => ''])->assertSessionHasErrors('reason');
-        $this->post("/bid-admin/applications/{$application->id}/decline", ['reason' => 'A residence, not a shop.'])->assertSessionHas('status');
+        // Asked first: the page names the shop and sends the reason again; nothing changes yet.
+        $page = $this->get("/bid-admin/applications/{$application->id}")->assertOk()->getContent();
+        $this->assertStringContainsString('data-confirm="'.Confirmations::declineApplication($application)->dialogId().'"', $page);
+        $this->assertSame([], AccessibilityAudit::problems($page));
+        $this->post("/bid-admin/applications/{$application->id}/decline", ['reason' => 'A residence, not a shop.'])
+            ->assertOk()->assertSee('data-confirm-page', false)->assertSee("Decline the application from {$application->business_name}?")
+            ->assertSee('value="A residence, not a shop."', false);
+        $this->assertNotSame(MerchantApplication::DECLINED, $application->fresh()->status);
+        $this->post("/bid-admin/applications/{$application->id}/decline", ['reason' => 'A residence, not a shop.', 'confirmed' => Confirmations::DECLINE_APPLICATION])->assertSessionHas('status');
         $this->assertSame(MerchantApplication::DECLINED, $application->fresh()->status);
     }
 

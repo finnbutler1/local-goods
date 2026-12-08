@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Models\User;
 use App\Providers\FortifyServiceProvider;
 use App\Services\ReviewerLinks;
+use App\Support\Confirmations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -14,6 +15,7 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\Concerns\DuringJudging;
+use Tests\Support\AccessibilityAudit;
 use Tests\TestCase;
 
 /**
@@ -226,21 +228,59 @@ class TwoStepSignInTest extends TestCase
 
     // Turning it off and new recovery codes
 
+    public function test_turning_it_off_and_new_codes_ask_first_and_never_echo_the_password(): void
+    {
+        [$user] = $this->staffWithTwoStep();
+        $this->actingAs($user);
+        $this->passwordConfirmed();
+
+        $page = $this->get('/account/two-step-sign-in')->assertOk()->getContent();
+        foreach ([Confirmations::turnOffTwoStep(), Confirmations::newRecoveryCodes()] as $confirmation) {
+            $this->assertStringContainsString('data-confirm="'.$confirmation->dialogId().'"', $page);
+        }
+        $this->assertSame([], AccessibilityAudit::problems($page));
+
+        $this->from('/account/two-step-sign-in')->delete('/user/two-factor-authentication', ['password' => self::PASSWORD])
+            ->assertOk()->assertSee('data-confirm-page', false)->assertSee('Turn off two-step sign-in?')
+            ->assertSee('name="_method" value="DELETE"', false)
+            ->assertDontSee(self::PASSWORD)->assertDontSee('name="password"', false);
+        $this->from('/account/two-step-sign-in')->post('/user/two-factor-recovery-codes', ['confirmed' => Confirmations::TURN_OFF_TWO_STEP])
+            ->assertOk()->assertSee('data-confirm-page', false)->assertSee('Make new recovery codes?');
+
+        $this->assertTrue($user->fresh()->hasEnabledTwoFactorAuthentication());
+        $this->assertSame(self::RECOVERY_CODES, $user->fresh()->recoveryCodes());
+    }
+
+    public function test_cancelling_an_unfinished_setup_is_not_asked(): void
+    {
+        $user = $this->staff();
+        $user->forceFill([
+            'two_factor_secret' => encrypt((new Google2FA)->generateSecretKey()),
+            'two_factor_recovery_codes' => encrypt(json_encode(self::RECOVERY_CODES)),
+        ])->save();
+        $this->actingAs($user);
+        $this->passwordConfirmed();
+
+        $this->from('/account/two-step-sign-in')->delete('/user/two-factor-authentication')
+            ->assertSessionHas('status', 'two-factor-authentication-disabled');
+        $this->assertNull($user->fresh()->two_factor_secret);
+    }
+
     public function test_turning_it_off_and_new_codes_need_the_password(): void
     {
         [$user] = $this->staffWithTwoStep();
         $this->actingAs($user);
 
-        $this->delete('/user/two-factor-authentication')->assertRedirect(route('password.confirm'));
-        $this->post('/user/two-factor-recovery-codes')->assertRedirect(route('password.confirm'));
+        $this->delete('/user/two-factor-authentication', ['confirmed' => Confirmations::TURN_OFF_TWO_STEP])->assertRedirect(route('password.confirm'));
+        $this->post('/user/two-factor-recovery-codes', ['confirmed' => Confirmations::NEW_RECOVERY_CODES])->assertRedirect(route('password.confirm'));
         $this->assertTrue($user->fresh()->hasEnabledTwoFactorAuthentication());
         $this->assertSame(self::RECOVERY_CODES, $user->fresh()->recoveryCodes());
 
         $this->passwordConfirmed();
-        $this->from('/account/two-step-sign-in')->post('/user/two-factor-recovery-codes')->assertSessionHas('status', 'recovery-codes-generated');
+        $this->from('/account/two-step-sign-in')->post('/user/two-factor-recovery-codes', ['confirmed' => Confirmations::NEW_RECOVERY_CODES])->assertSessionHas('status', 'recovery-codes-generated');
         $this->assertNotSame(self::RECOVERY_CODES, $user->fresh()->recoveryCodes());
 
-        $this->from('/account/two-step-sign-in')->delete('/user/two-factor-authentication')->assertSessionHas('status', 'two-factor-authentication-disabled');
+        $this->from('/account/two-step-sign-in')->delete('/user/two-factor-authentication', ['confirmed' => Confirmations::TURN_OFF_TWO_STEP])->assertSessionHas('status', 'two-factor-authentication-disabled');
         $user->refresh();
         $this->assertNull($user->two_factor_secret);
         $this->assertNull($user->two_factor_confirmed_at);

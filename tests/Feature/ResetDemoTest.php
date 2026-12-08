@@ -10,6 +10,7 @@ use App\Models\Redemption;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
 use App\Services\DemoResetter;
+use App\Support\Confirmations;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -55,7 +56,7 @@ class ResetDemoTest extends TestCase
 
         $this->signIn(Role::BidAdmin);
         $this->followingRedirects()
-            ->post('/bid-admin/reset')
+            ->post('/bid-admin/reset', ['confirmed' => Confirmations::RESET_DEMO])
             ->assertOk()
             ->assertSee('Demo data has been reset')
             ->assertDontSee('Full balance.');

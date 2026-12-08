@@ -23,6 +23,7 @@ use App\Services\Payments\StripeOnboarding;
 use App\Services\Payments\TransferGate;
 use App\Services\RedemptionReviewService;
 use App\Services\RedemptionService;
+use App\Support\Confirmations;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
@@ -104,7 +105,7 @@ class HeldPaymentCancelTest extends TestCase
         $balance = $this->jordan->balanceCents();
         $entries = CreditLedgerEntry::count();
 
-        $this->actingAs($this->merchantUser)->post(route('merchant.redemption.cancel', $held))
+        $this->actingAs($this->merchantUser)->post(route('merchant.redemption.cancel', $held), ['confirmed' => Confirmations::CANCEL_HELD_PAYMENT])
             ->assertRedirect(route('merchant.dashboard').'#take-payment')
             ->assertSessionHas('status', "Payment cancelled: \$40.00 back to J.R.'s credits at Farragut Grind. You aren't owed it.");
         // A second press, or a second tab, changes nothing.
@@ -285,7 +286,7 @@ class HeldPaymentCancelTest extends TestCase
     public function test_the_held_screens_with_cancel_buttons_pass_the_accessibility_checks(): void
     {
         $held = $this->heldInPerson();
-        $payCode = \App\Models\PayCode::where('redemption_id', $held->id)->sole();
+        $payCode = PayCode::where('redemption_id', $held->id)->sole();
 
         $problems = array_filter([
             'merchant, held at the counter' => AccessibilityAudit::problems($this->actingAs($this->merchantUser)->get('/merchant')->assertOk()->assertSee('Held at the counter')->getContent()),

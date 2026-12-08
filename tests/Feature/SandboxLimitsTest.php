@@ -10,6 +10,7 @@ use App\Services\Fraud\FraudVerdict;
 use App\Services\Fraud\RedemptionFraudDetector;
 use App\Services\Sandbox\CappedClaudeClient;
 use App\Services\Sandbox\SandboxFiles;
+use App\Support\Confirmations;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -60,7 +61,7 @@ class SandboxLimitsTest extends TestCase
         $this->startSandbox();
         $this->assertSame(1, $this->liveFiles(), 'One sandbox per browser');
 
-        $this->sandboxPost(route('sandbox.start'))->assertRedirect(route('sandbox.home'))->assertSessionHas('error');
+        $this->sandboxPost(route('sandbox.start'), ['confirmed' => Confirmations::START_SANDBOX_OVER])->assertRedirect(route('sandbox.home'))->assertSessionHas('error');
         $this->assertSame(1, $this->liveFiles());
 
         // Another visitor (IP) is not affected; an hour later the first can start again.

@@ -14,10 +14,12 @@
         <li>The Feedback button: feedback is left from the live demo.</li>
     </ul>
     @if ($inSandbox)
-        <form method="POST" action="{{ route('sandbox.exit') }}" data-busy="Leaving…" class="mt-4">
+        @php $exitSandbox = \App\Support\Confirmations::exitSandbox(); @endphp
+        <form method="POST" action="{{ route('sandbox.exit') }}" data-busy="Leaving…" class="mt-4" id="{{ $exitSandbox->formId() }}-judges">
             @csrf
-            <x-button type="submit" variant="secondary">Exit to the live demo</x-button>
+            <x-button type="submit" variant="secondary" data-confirm="{{ $exitSandbox->dialogId() }}-judges">Exit to the live demo</x-button>
         </form>
+        <x-confirm :confirmation="$exitSandbox" :id="$exitSandbox->dialogId().'-judges'" :form="$exitSandbox->formId().'-judges'" />
         <p class="mt-2 text-sm text-muted">Exiting deletes this sandbox.</p>
     @else
         @php $liveDemo = app(\App\Support\PublicJudgeLink::class)->url(); @endphp

@@ -140,7 +140,8 @@
                         @endif
 
                         @if ($decide && $c->status === Correction::STATUS_REQUESTED)
-                            <form method="POST" action="{{ route('bid-admin.corrections.approve', $c) }}" data-busy="Saving your decision…" class="decision-panel mt-5 space-y-4 p-4 sm:p-5">
+                            @php $rejectThis = \App\Support\Confirmations::rejectCorrection($c); @endphp
+                            <form method="POST" action="{{ route('bid-admin.corrections.approve', $c) }}" data-busy="Saving your decision…" class="decision-panel mt-5 space-y-4 p-4 sm:p-5" id="{{ $rejectThis->formId() }}">
                                 @csrf
                                 @if ($c->type === Correction::TYPE_REDEMPTION_REFUND && $row['items']->isNotEmpty())
                                     <fieldset class="space-y-2" @if ($bag->has('items')) aria-invalid="true" aria-describedby="{{ $id }}-items-error" @endif>
@@ -169,9 +170,10 @@
                                 </x-field>
                                 <div class="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:gap-2">
                                     <x-button type="submit" size="sm" aria-label="Approve correction {{ $c->id }}">Approve</x-button>
-                                    <x-button type="submit" size="sm" variant="danger" class="bg-surface" formaction="{{ route('bid-admin.corrections.reject', $c) }}" aria-label="Reject correction {{ $c->id }}">Reject</x-button>
+                                    <x-button type="submit" size="sm" variant="danger" class="bg-surface" formaction="{{ route('bid-admin.corrections.reject', $c) }}" aria-label="Reject correction {{ $c->id }}" data-confirm="{{ $rejectThis->dialogId() }}">Reject</x-button>
                                 </div>
                             </form>
+                            <x-confirm :confirmation="$rejectThis" :formaction="route('bid-admin.corrections.reject', $c)" />
                         @elseif ($decide && in_array($c->status, [Correction::STATUS_FAILED, Correction::STATUS_PROCESSING], true))
                             <div class="mt-4 flex flex-wrap items-start gap-3">
                                 <form method="POST" action="{{ route('bid-admin.corrections.retry', $c) }}" data-busy="Asking Stripe again…">
@@ -179,13 +181,15 @@
                                     <x-button type="submit" size="sm">{{ $c->status === Correction::STATUS_FAILED ? 'Retry safely' : 'Check with Stripe again' }}</x-button>
                                 </form>
                                 @if ($c->status === Correction::STATUS_FAILED)
-                                    <form method="POST" action="{{ route('bid-admin.corrections.close', $c) }}" data-busy="Closing…" class="grow space-y-2">
+                                    @php $closeThis = \App\Support\Confirmations::closeCorrection($c); @endphp
+                                    <form method="POST" action="{{ route('bid-admin.corrections.close', $c) }}" data-busy="Closing…" class="grow space-y-2" id="{{ $closeThis->formId() }}">
                                         @csrf
                                         <x-field name="reason" :id="$id.'-close-reason'" label="Or close it without a refund (reason required)" :error="$bag->first('reason') ?: null">
                                             <input id="{{ $id }}-close-reason" name="reason" type="text" required minlength="5" maxlength="500" class="{{ $input }} border-edge" @if ($bag->has('reason')) aria-invalid="true" aria-describedby="{{ $id }}-close-reason-error" @endif>
                                         </x-field>
-                                        <x-button type="submit" size="sm" variant="danger" class="bg-surface">Close without a refund</x-button>
+                                        <x-button type="submit" size="sm" variant="danger" class="bg-surface" data-confirm="{{ $closeThis->dialogId() }}">Close without a refund</x-button>
                                     </form>
+                                    <x-confirm :confirmation="$closeThis" />
                                 @endif
                             </div>
                             <p class="mt-2 text-sm text-muted">Retrying never acts twice: a step whose answer was lost asks Stripe again with the same idempotency key.</p>

@@ -14,6 +14,7 @@ use App\Services\Payments\OperatingSweeps;
 use App\Services\Payments\StripeCheckout;
 use App\Services\Payments\StripeReconciliation;
 use App\Services\Solvency\SolvencyCheck;
+use App\Support\Confirmations;
 use App\Support\StripeEnvironment;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -190,7 +191,7 @@ class EmployerPlatformFeeChargeTest extends TestCase
         $first = CreditPurchase::latest('id')->firstOrFail();
         $this->assertSame(self::FEE, $first->employer_fee_cents);
 
-        $this->post("/employer/purchases/{$first->id}/cancel")->assertRedirect();
+        $this->post("/employer/purchases/{$first->id}/cancel", ['confirmed' => Confirmations::CANCEL_PURCHASE])->assertRedirect();
 
         $this->assertTrue($first->fresh()->isCancelled());
         $this->assertNull($first->fresh()->employer_fee_key);

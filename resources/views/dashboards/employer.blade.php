@@ -287,10 +287,12 @@
                             @endif
                         </div>
                     </div>
-                    <form method="POST" action="{{ route('employer.purchases.cancel', $buying) }}" data-busy="Cancelling…" class="mt-4">
+                    @php $cancelBuying = \App\Support\Confirmations::cancelPurchase($buying); @endphp
+                    <form method="POST" action="{{ route('employer.purchases.cancel', $buying) }}" data-busy="Cancelling…" class="mt-4" id="{{ $cancelBuying->formId() }}-buy">
                         @csrf
-                        <x-button type="submit" variant="secondary" size="sm">Cancel payment</x-button>
+                        <x-button type="submit" variant="secondary" size="sm" data-confirm="{{ $cancelBuying->dialogId() }}-buy">Cancel payment</x-button>
                     </form>
+                    <x-confirm :confirmation="$cancelBuying" :id="$cancelBuying->dialogId().'-buy'" :form="$cancelBuying->formId().'-buy'" />
                     <script src="https://js.stripe.com/endive/stripe.js"></script>
                 @elseif ($buy['state'] === 'confirming')
                     {{-- Paid at Stripe; waiting for the signed webhook, which is the only thing that adds the credits. --}}
@@ -471,10 +473,12 @@
                                                             @endif
                                                         </form>
                                                         @if ($sandboxStripe)
-                                                            <form method="POST" action="{{ route('employer.purchases.cancel', $purchase) }}" data-busy="Cancelling…">
+                                                            @php $cancelThis = \App\Support\Confirmations::cancelPurchase($purchase); @endphp
+                                                            <form method="POST" action="{{ route('employer.purchases.cancel', $purchase) }}" data-busy="Cancelling…" id="{{ $cancelThis->formId() }}">
                                                                 @csrf
-                                                                <x-button type="submit" size="sm" variant="secondary" aria-label="Cancel payment for {{ $purchase->reference }}">Cancel</x-button>
+                                                                <x-button type="submit" size="sm" variant="secondary" aria-label="Cancel payment for {{ $purchase->reference }}" data-confirm="{{ $cancelThis->dialogId() }}">Cancel</x-button>
                                                             </form>
+                                                            <x-confirm :confirmation="$cancelThis" />
                                                         @endif
                                                     @endif
                                                 </div>

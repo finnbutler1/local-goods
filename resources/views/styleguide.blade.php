@@ -231,6 +231,16 @@
         </x-card>
 
         <x-card class="space-y-3">
+            <h3 class="text-xl font-semibold">Before something that can't be undone</h3>
+            <p class="text-sm text-muted">Never the browser's <code>confirm()</code> (a test checks). Words come from <code>App\Support\Confirmations</code>: a title, one sentence with the specifics, and a button that names the action; the other button is always "Keep it" and has focus first. The form gets <code>id="formId()"</code>, its button <code>data-confirm="dialogId()"</code>, and <code>&lt;x-confirm :confirmation&gt;</code> goes anywhere outside a menu. The controller calls <code>-&gt;unconfirmed($request)</code>, so a request without <code>confirmed=&lt;key&gt;</code> gets the same words on a page and nothing changes, with or without JavaScript.</p>
+            @php $sample = new \App\Support\Confirmation('styleguide-sample', 'Cancel purchase MPG-1042?', "Cancel purchase MPG-1042 for $250.00? Nothing has been charged, and to buy credits you would start a new purchase. This can't be undone.", 'Cancel purchase'); @endphp
+            <form method="GET" action="#states" id="{{ $sample->formId() }}" data-busy="Cancelling… (a sample: nothing happens)">
+                <x-button type="submit" variant="secondary" data-confirm="{{ $sample->dialogId() }}">Cancel purchase (sample)</x-button>
+            </form>
+            <x-confirm :confirmation="$sample" />
+        </x-card>
+
+        <x-card class="space-y-3">
             <h3 class="text-xl font-semibold">Working</h3>
             <p class="text-sm text-muted">Every form that posts has <code>data-busy="…"</code>. When it is sent, the pressed button shows that text, can't be pressed again, and a screen reader hears it. Say what is happening: "Checking with Redemption Fraud Detection…", not "Loading".</p>
             <p class="text-sm text-muted">Every button: pointer, a hover color, pressed (darker and 1px down), loading (spinner, only when motion is allowed, plus the busy text) and unavailable (grey, never see-through). A second press is cancelled and the form's submit buttons are disabled a moment later.</p>

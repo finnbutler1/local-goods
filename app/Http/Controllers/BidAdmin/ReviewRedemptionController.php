@@ -7,12 +7,14 @@ use App\Exceptions\RedemptionAlreadyReviewed;
 use App\Http\Controllers\Controller;
 use App\Models\Redemption;
 use App\Services\RedemptionReviewService;
+use App\Support\Confirmations;
 use App\Support\Money;
 use App\Support\PayoutOutcome;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Approve and Deny for redemptions held by Redemption Fraud Detection
@@ -33,13 +35,17 @@ class ReviewRedemptionController extends Controller
             fn ($r) => 'Approved '.Money::format($r->amount_cents)." at {$r->merchant->name} for {$r->employee->initials()} ".PayoutOutcome::sentence($r));
     }
 
-    public function deny(Request $request, Redemption $redemption): RedirectResponse
+    public function deny(Request $request, Redemption $redemption): Response
     {
         Gate::authorize('review', $redemption);
         $data = $request->validateWithBag("review{$redemption->id}", $this->reasonRules() + [
             'denial' => ['required', Rule::enum(DenialReason::class)],
         ], ['denial.required' => 'Choose why it is denied: that decides where the credit goes.']);
         $why = DenialReason::from($data['denial']);
+
+        if ($redemption->isUnderReview() && ($ask = Confirmations::denyHeldPayment($redemption)->unconfirmed($request))) {
+            return $ask;
+        }
 
         return $this->decide($redemption, fn () => $this->reviews->deny($redemption, $request->user(), $data['reason'], $why),
             fn ($r) => 'Denied '.Money::format($r->amount_cents)." at {$r->merchant->name} for {$r->employee->initials()} No transfer; the credit is back with the {$why->returnsTo()}.");
