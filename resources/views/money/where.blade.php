@@ -217,6 +217,7 @@
             @elseif ($sweepReview === null)
                 <form method="POST" action="{{ route('admin.operating.sweep.review') }}" data-busy="Reviewing…" class="space-y-3">
                     @csrf
+                    <x-error-summary :fields="['amount' => 'Amount in dollars', 'reason' => 'Reason']" />
                     <x-field name="amount" label="Amount in dollars" hint="At most the amount earned and not yet swept.">
                         <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" required value="{{ old('amount', Money::toDollars($sweepable)) }}"
                                class="w-40 rounded-lg border-2 border-edge bg-surface px-3 py-2 text-base tabular">

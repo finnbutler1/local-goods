@@ -18,6 +18,7 @@
         <form method="POST" action="{{ route('user-password.update') }}" data-busy="Saving…" class="mt-4 space-y-5">
             @csrf
             @method('PUT')
+            <x-error-summary bag="updatePassword" :fields="['current_password' => 'Current password', 'password' => 'New password', 'password_confirmation' => 'Confirm new password']" />
             <input type="hidden" name="email" value="{{ auth()->user()->email }}" autocomplete="username">
 
             <x-field name="current_password" label="Current password" :error="$errors->updatePassword->first('current_password') ?: null">

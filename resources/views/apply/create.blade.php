@@ -53,6 +53,7 @@
             <x-station-sign heading-id="form-heading">Your shop</x-station-sign>
             <form method="POST" action="{{ route('apply.store') }}" data-busy="Sending your application…" class="mt-6 grid gap-6" novalidate>
                 @csrf
+                <x-error-summary prefix="apply-" :others="true" :fields="['business_name' => 'Business name', 'address' => 'Shop address in DC', 'category' => 'Category', 'contact_email' => 'Contact email', 'independence_answer' => 'What makes you independent?', 'prototype' => 'Prototype acknowledgement']" />
                 <fieldset class="contents" @disabled($readOnly)>
                     <x-field name="business_name" id="apply-business_name" label="Business name" hint="The name on your door.">
                         <input id="apply-business_name" name="business_name" type="text" required maxlength="120" autocomplete="organization" value="{{ old('business_name') }}" class="{{ $input }}">
@@ -93,7 +94,7 @@
 
                     <div>
                         <label class="flex min-h-11 items-center gap-3 font-semibold">
-                            <input type="checkbox" name="prototype" value="1" required class="size-5 accent-primary" @checked(old('prototype'))
+                            <input id="apply-prototype" type="checkbox" name="prototype" value="1" required class="size-5 accent-primary" @checked(old('prototype'))
                                    @error('prototype') aria-invalid="true" aria-describedby="apply-prototype-error" @enderror>
                             {{ ApplyController::ACKNOWLEDGEMENT }}
                         </label>

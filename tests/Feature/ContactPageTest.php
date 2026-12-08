@@ -181,7 +181,7 @@ class ContactPageTest extends TestCase
 
         $html = $this->from(route('contact'))->followingRedirects()->post(route('contact.store'), $bad)->assertOk()
             ->assertSee('data-error-summary', false)
-            ->assertSee("Your message wasn't sent. Please fix these 5 things", false)
+            ->assertSee('Your message wasn&#039;t sent. Please fix these 5 things', false)
             ->assertSee('href="#contact-email"', false)
             ->assertSee('id="contact-email-error"', false)
             ->getContent();

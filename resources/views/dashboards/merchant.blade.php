@@ -127,6 +127,7 @@
             @can('take-payments')
                 <form method="POST" action="{{ route('merchant.pay-code.lookup') }}" data-busy="Checking the code…" class="max-w-xl space-y-3 xl:col-span-6 xl:col-start-1">
                     @csrf
+                    <x-error-summary :fields="['pay_code' => ['Pay code', 'pay_code']]" />
                     @include('dashboards.partials.pay-code-field', ['disabled' => false])
                     <x-button type="submit" size="lg" class="w-full">Check code</x-button>
                 </form>

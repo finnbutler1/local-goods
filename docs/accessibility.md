@@ -835,3 +835,39 @@ or on a phone yet.**
   - it starts on a "Keep it" button;
   - its confirm button sends that same form (with `data-busy`);
   - it is never inside a menu panel, which hides it.
+
+### Form errors at the source (2026-12-07)
+
+Checks that ran: automated tests only (`FieldControlTest`, `AccessibilityTest` with the
+new audit rules and 23 forms sent with bad input, `ApplicationQueueTest`,
+`ContactPageTest`, and the page sweeps in `AccessibilityTest`). **Not tried in a real
+browser, with a screen reader or on a phone yet.** In particular nobody has listened to
+the new summary, or checked that its links and the move of focus feel right.
+
+- `<x-field>` now wires its control itself (`App\Support\FieldControl`): with an error it
+  sets `aria-invalid="true"`, and it sets `aria-describedby` to the hint id and the error
+  id. Forms no longer write these by hand inside `<x-field>`. It changes only those two
+  attributes of the one control in the slot, escapes what it writes, and fails loudly
+  (an exception outside production) if the slot has more than one control, the control's
+  id is not the field's id, or the tag can't be read. `FieldControlTest` checks each of
+  these, including that nothing else in the tag changes.
+- `<x-error-summary>` is the first thing in every form that can come back with
+  validation errors: "Please fix this" or "Please fix these N things", then one link per
+  field to its control. It has `role="alert"`. Each form lists only its own fields, so a
+  page with several forms on one error bag does not show one form's error in another.
+- Focus is unchanged: after a failed post the page still focuses the first
+  `aria-invalid` field (the summary is where focus falls back to when no field is
+  marked).
+- Checked by the audit on every page it sweeps and every form it sends with errors:
+  - each `aria-invalid` field points at ids that exist, and at least one is an error
+    message, not only a hint;
+  - each form that shows an error message has an error summary, with `role="alert"`;
+  - each link in a summary lands on an element on the page.
+- The two fixes from the audit: the approve and decline forms on a merchant application
+  now have their own error bags, so an error shows on the form that was sent and
+  marks its field invalid; the "Other amount" field's focus ring (drawn on its
+  wrapper) now uses the same colour as the site's focus ring instead of the coral
+  accent. The quantity inputs already used the site's focus ring; nothing removes it.
+- Left as they were, because they are not `<x-field>`: radio groups, the amount field
+  in the menu basket, and the retired adjudication voting pages (a single message at the
+  top of the page).

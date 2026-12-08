@@ -35,6 +35,7 @@
                 <x-card as="li" id="{{ $id }}" padding="p-5" @class(['scroll-mt-24', 'opacity-75' => ! $product->is_available])>
                     <form method="POST" action="{{ route('merchant.menu.update', $product) }}" data-busy="Saving…" class="space-y-4">
                         @csrf
+                        <x-error-summary :bag="'product'.$product->id" :fields="['name' => ['Name', $id.'-name'], 'price' => ['Price', $id.'-price'], 'description' => ['Short description', $id.'-description'], 'tax_category' => ['Tax category', $id.'-tax']]" />
                         <div class="flex flex-wrap items-baseline justify-between gap-2">
                             <h2 class="text-lg font-semibold">{{ $product->name }} <span class="tabular font-normal text-muted">· {{ Money::format($product->price_cents) }}</span></h2>
                             @unless ($product->is_available)
@@ -73,6 +74,7 @@
             <h2 id="add-heading" class="text-xl font-semibold text-primary">Add a product</h2>
             <form method="POST" action="{{ route('merchant.menu.store') }}" data-busy="Adding…" class="mt-4 space-y-4">
                 @csrf
+                <x-error-summary bag="add" :fields="['name' => ['Name', 'add-name'], 'price' => ['Price', 'add-price'], 'description' => ['Short description', 'add-description'], 'tax_category' => ['Tax category', 'add-tax']]" />
                 <div class="grid gap-4 sm:grid-cols-[1fr_9rem]">
                     <x-field name="name" id="add-name" label="Name" :error="$add->first('name') ?: null">
                         <input id="add-name" name="name" type="text" required maxlength="80" value="{{ $add->any() ? old('name') : '' }}"

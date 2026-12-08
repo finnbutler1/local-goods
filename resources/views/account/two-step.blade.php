@@ -79,6 +79,7 @@
             <h3 class="mt-6 text-lg font-bold">2. Enter the code the app shows</h3>
             <form method="POST" action="{{ route('two-factor.confirm') }}" data-busy="Checking…" class="mt-3 max-w-sm space-y-5">
                 @csrf
+                <x-error-summary bag="confirmTwoFactorAuthentication" :fields="['code' => 'Code from your app']" />
                 <x-field name="code" label="Code from your app" hint="Six digits. It changes every 30 seconds." :error="$codeError">
                     <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus
                            class="{{ $input }} {{ $codeError ? 'border-hold' : 'border-muted' }}">

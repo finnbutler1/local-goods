@@ -151,6 +151,39 @@ class AccessibilityAudit
         foreach ($this->xpath->query('//*[@aria-invalid="true"]') as $el) {
             if (! $el->hasAttribute('aria-describedby')) {
                 $add('invalid field does not point at its error message', $el);
+
+                continue;
+            }
+
+            // Every id it points at exists (checked above), and at least one is a message
+            // that says what is wrong.
+            $ids = preg_split('/\s+/', trim($el->getAttribute('aria-describedby')));
+            $saysWhatIsWrong = false;
+            foreach ($ids as $id) {
+                if (preg_match('/-error$/', $id) || $id === 'adjudicate-error') {
+                    $saysWhatIsWrong = true;
+                }
+            }
+            if (! $saysWhatIsWrong) {
+                $add('invalid field points only at hints, none at an error message', $el);
+            }
+        }
+
+        // A form that shows an error says so at its top: "Please fix N things" with a
+        // link to each field (<x-error-summary>), and every link lands on an element.
+        $messageInForm = './/*[@id and substring(@id, string-length(@id) - 5) = "-error"]';
+        foreach ($this->xpath->query('//form['.$messageInForm.'][not(.//*[@data-error-summary])]') as $form) {
+            $add('form shows an error but has no error summary (<x-error-summary>)', $form);
+        }
+        foreach ($this->xpath->query('//*[@data-error-summary]') as $summary) {
+            if ($summary->getAttribute('role') !== 'alert') {
+                $add('error summary is not role="alert"', $summary);
+            }
+            foreach ($this->xpath->query('.//a[@href]', $summary) as $link) {
+                $target = ltrim($link->getAttribute('href'), '#');
+                if ($target === '' || ! $this->first('//*[@id="'.$target.'"]')) {
+                    $add("error summary links to \"{$target}\", which is not on the page", $link);
+                }
             }
         }
 

@@ -89,6 +89,7 @@
         <h2 id="invite-heading" class="text-2xl font-semibold text-primary">Invite a reviewer</h2>
         <form method="POST" action="{{ route('admin.reviewers.store') }}" data-busy="Creating…" class="mt-4 grid gap-4 md:grid-cols-3">
             @csrf
+            <x-error-summary class="md:col-span-3" :fields="['name' => 'Name', 'email' => 'Email', 'reviewer_type' => 'Reviewer type']" />
             <x-field name="name" label="Name">
                 <input id="name" name="name" type="text" required maxlength="100" value="{{ old('name') }}" autocomplete="off"
                        class="{{ $input }} @error('name') border-hold @else border-muted @enderror">

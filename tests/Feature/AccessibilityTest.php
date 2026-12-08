@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\Employee;
 use App\Models\Merchant;
+use App\Models\PayCode;
 use App\Models\Redemption;
 use App\Services\Ai\ClaudeClient;
 use App\Services\RedemptionService;
@@ -95,7 +96,7 @@ class AccessibilityTest extends TestCase
 
         // The cashier's review card for that code.
         $merchant = $this->signIn(Role::Merchant);
-        $this->actingAs($merchant)->post('/merchant/pay-code', ['pay_code' => \App\Models\PayCode::latest('id')->firstOrFail()->code])->assertSessionHasNoErrors();
+        $this->actingAs($merchant)->post('/merchant/pay-code', ['pay_code' => PayCode::latest('id')->firstOrFail()->code])->assertSessionHasNoErrors();
         $found += array_filter(['pay code review' => AccessibilityAudit::problems($this->actingAs($merchant)->get('/merchant')->assertOk()->assertSee('Confirm payment')->getContent())]);
 
         $this->assertNoProblems($found);
@@ -128,6 +129,12 @@ class AccessibilityTest extends TestCase
             'menu, add a product badly' => [Role::Merchant, '/merchant/menu', 'post', '/merchant/menu', ['name' => '', 'price' => '0']],
             'feedback, empty' => [Role::Employee, '/employee', 'post', '/feedback', ['page_url' => 'http://localhost/employee']],
             'change password, wrong current one' => [Role::Employee, '/account', 'put', '/user/password', ['current_password' => 'wrong', 'password' => 'x', 'password_confirmation' => 'y']],
+            'apply to join, empty' => [null, '/apply', 'post', '/apply', []],
+            'merchant fee review, bad' => [Role::PlatformAdmin, '/bid-admin/fees', 'post', '/bid-admin/fees/review', ['percent' => 'abc', 'fixed' => 'x', 'reason' => '']],
+            'partnership review, empty' => [Role::PlatformAdmin, '/bid-admin/partnership', 'post', '/bid-admin/partnership/review', ['reason' => '']],
+            'district program settings, empty' => [Role::PlatformAdmin, '/bid-admin/program-fee', 'post', '/bid-admin/program-fee/district', ['reason' => '']],
+            'changelog entry, empty' => [Role::PlatformAdmin, '/admin/changelog', 'post', '/admin/changelog', []],
+            'forgot password, empty' => [null, '/forgot-password', 'post', '/forgot-password', []],
             'invite reviewer, empty' => [Role::PlatformAdmin, '/admin/reviewers', 'post', '/admin/reviewers', []],
         ];
     }
@@ -160,6 +167,7 @@ class AccessibilityTest extends TestCase
         $html = $this->from($page)->followingRedirects()->{$method}($action, $data)->assertOk()->getContent();
 
         $this->assertStringContainsString('aria-invalid="true"', $html, 'No field is marked invalid.');
+        $this->assertStringContainsString('data-error-summary', $html, 'The form shows an error but no summary.');
         $this->assertNoProblems(array_filter([$page => AccessibilityAudit::problems($html)]));
     }
 

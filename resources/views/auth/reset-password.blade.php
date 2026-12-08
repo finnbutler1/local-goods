@@ -3,6 +3,7 @@
 
     <form method="POST" action="{{ route('password.update') }}" data-busy="Saving…" class="mt-6 space-y-5">
         @csrf
+        <x-error-summary :fields="['email' => 'Email', 'password' => 'New password', 'password_confirmation' => 'Confirm new password']" />
         <input type="hidden" name="token" value="{{ $request->route('token') }}">
 
         <x-field name="email" label="Email">

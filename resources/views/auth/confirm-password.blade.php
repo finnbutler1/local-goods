@@ -4,6 +4,7 @@
 
     <form method="POST" action="{{ route('password.confirm') }}" data-busy="Checking…" class="mt-6 space-y-5">
         @csrf
+        <x-error-summary :fields="['password' => 'Password']" />
         <x-field name="password" label="Password">
             <input id="password" name="password" type="password" autocomplete="current-password" required autofocus
                    class="block w-full rounded-xl border-2 bg-surface px-3 py-3 focus-visible:border-primary @error('password') border-hold @else border-muted @enderror">

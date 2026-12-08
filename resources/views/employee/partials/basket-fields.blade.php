@@ -14,7 +14,7 @@
     $amountError = $errors->first('amount');
 @endphp
 @if ($menu->isNotEmpty())
-    <fieldset @if ($itemsError) aria-invalid="true" aria-describedby="{{ $prefix }}items-error" @endif>
+    <fieldset id="{{ $prefix }}items" @if ($itemsError) aria-invalid="true" aria-describedby="{{ $prefix }}items-error" @endif>
         <legend class="font-semibold">Menu</legend>
         <p class="text-sm text-muted">Choose how many of each. Leave the rest at 0.</p>
         <ul class="mt-2 divide-y divide-line/70 rounded-xl border-2 border-line">
@@ -54,7 +54,7 @@
 
 <div>
     <label for="{{ $prefix }}amount" class="block font-semibold">{{ $menu->isNotEmpty() ? 'Other amount (optional)' : 'Amount' }}</label>
-    <div class="mt-1.5 flex items-center rounded-xl border-2 border-muted bg-surface focus-within:border-primary focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accent">
+    <div class="mt-1.5 flex items-center rounded-xl border-2 border-muted bg-surface focus-within:border-primary focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus">
         <span class="pl-3 font-display text-lg text-muted" aria-hidden="true">$</span>
         <input id="{{ $prefix }}amount" name="amount" type="text" inputmode="decimal" autocomplete="off" @if ($menu->isEmpty()) required @endif
                value="{{ $amount }}" placeholder="0.00" data-basket-other

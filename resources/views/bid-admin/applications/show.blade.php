@@ -93,7 +93,8 @@
                         @if ($a->status === MerchantApplication::ELIGIBILITY_CHECKED)
                             <form method="POST" action="{{ route('bid-admin.applications.approve', $a) }}" data-busy="Approving…" class="space-y-3">
                                 @csrf
-                                <x-field name="reason" id="approve-reason" label="Reason to approve" hint="The shop sees this.">
+                                <x-error-summary bag="approve" :fields="['reason' => ['Reason to approve', 'approve-reason']]" />
+                                <x-field name="reason" id="approve-reason" label="Reason to approve" hint="The shop sees this." :error="$errors->approve->first('reason') ?: null">
                                     <textarea id="approve-reason" name="reason" rows="2" required minlength="5" maxlength="1000" class="{{ $input }}" @disabled(! $canApprove)></textarea>
                                 </x-field>
                                 <x-button type="submit" :disabled="! $decide || ! $canApprove">Approve for the district</x-button>
@@ -104,7 +105,8 @@
                             @php $declineThis = \App\Support\Confirmations::declineApplication($a); @endphp
                             <form method="POST" action="{{ route('bid-admin.applications.decline', $a) }}" data-busy="Declining…" class="space-y-3" id="{{ $declineThis->formId() }}">
                                 @csrf
-                                <x-field name="reason" id="decline-reason" label="Reason to decline" hint="The shop sees this.">
+                                <x-error-summary bag="decline" :fields="['reason' => ['Reason to decline', 'decline-reason']]" />
+                                <x-field name="reason" id="decline-reason" label="Reason to decline" hint="The shop sees this." :error="$errors->decline->first('reason') ?: null">
                                     <textarea id="decline-reason" name="reason" rows="2" required minlength="5" maxlength="1000" class="{{ $input }}"></textarea>
                                 </x-field>
                                 <x-button type="submit" variant="secondary" :disabled="! $decide" data-confirm="{{ $declineThis->dialogId() }}">Decline</x-button>

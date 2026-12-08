@@ -58,12 +58,30 @@ class ApplicationQueueTest extends TestCase
         $this->assertSame(MerchantApplication::BID_APPROVED, $application->fresh()->status);
     }
 
+    public function test_a_missing_reason_is_shown_on_the_form_that_was_sent_and_on_no_other(): void
+    {
+        [$application] = $this->apply();
+        $this->signIn(Role::BidAdmin);
+        $this->post("/bid-admin/applications/{$application->id}/check");
+
+        foreach (['approve' => 'decline', 'decline' => 'approve'] as $sent => $other) {
+            $page = $this->from("/bid-admin/applications/{$application->id}")->followingRedirects()
+                ->post("/bid-admin/applications/{$application->id}/{$sent}", ['reason' => ''])->assertOk()->getContent();
+
+            $this->assertSame([], AccessibilityAudit::problems($page));
+            $this->assertSame(1, substr_count($page, 'data-error-summary'), "only the {$sent} form shows a summary");
+            $this->assertStringContainsString("{$sent}-reason-error", $page);
+            $this->assertStringNotContainsString("{$other}-reason-error", $page);
+            $this->assertStringContainsString('href="#'.$sent.'-reason"', $page);
+        }
+    }
+
     public function test_a_decline_needs_a_reason(): void
     {
         [$application] = $this->apply();
         $this->signIn(Role::BidAdmin);
 
-        $this->post("/bid-admin/applications/{$application->id}/decline", ['reason' => ''])->assertSessionHasErrors('reason');
+        $this->post("/bid-admin/applications/{$application->id}/decline", ['reason' => ''])->assertSessionHasErrors('reason', null, 'decline');
         // Asked first: the page names the shop and sends the reason again; nothing changes yet.
         $page = $this->get("/bid-admin/applications/{$application->id}")->assertOk()->getContent();
         $this->assertStringContainsString('data-confirm="'.Confirmations::declineApplication($application)->dialogId().'"', $page);

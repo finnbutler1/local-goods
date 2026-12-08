@@ -146,6 +146,7 @@
             @if ($menuMerchant === null)
                 {{-- Step 1: choose where. "Redeem here" on a merchant card skips straight to step 2. --}}
                 <form method="GET" action="{{ route('employee.wallet') }}#redeem" class="mt-5 space-y-4">
+                    <x-error-summary :fields="['merchant_id' => ['Merchant', 'merchant_id']]" />
                     <div>
                         <label for="merchant_id" class="block font-semibold">Merchant</label>
                         <select id="merchant_id" name="merchant" required
@@ -168,6 +169,7 @@
                 {{-- Step 2: pick from the menu (display only: Redemption Fraud Detection sees just the total, ADR 0023). --}}
                 <form method="POST" action="{{ route('employee.redeem') }}" data-busy="Checking with Redemption Fraud Detection…" data-basket class="mt-5 space-y-5">
                     @csrf
+                    <x-error-summary :others="true" :fields="['items' => ['Menu', 'items'], 'amount' => ['Amount', 'amount']]" />
                     <input type="hidden" name="merchant_id" value="{{ $menuMerchant->id }}">
                     <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                         <p class="text-lg font-semibold">At {{ $menuMerchant->name }}</p>

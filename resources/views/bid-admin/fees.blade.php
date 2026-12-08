@@ -80,6 +80,7 @@
                 @error('confirm')<p class="mt-2 text-sm font-semibold text-hold"><span aria-hidden="true">⚑</span> {{ $message }}</p>@enderror
                 <form method="POST" action="{{ route('bid-admin.fees.review') }}" data-busy="Checking…" class="mt-4 grid gap-4 sm:max-w-lg">
                     @csrf
+                    <x-error-summary :fields="['percent' => ['Percent of each sale', 'fee-percent'], 'fixed' => ['Fixed amount per sale', 'fee-fixed'], 'reason' => ['Reason', 'fee-reason']]" />
                     <x-field name="percent" id="fee-percent" label="Percent of each sale" hint="0 to {{ rtrim(MerchantFee::percent(MerchantFee::MAX_BPS), '%') }}, up to two decimals, like 2.5. 0 for none.">
                         <input id="fee-percent" name="percent" type="text" inputmode="decimal" required value="{{ old('percent', rtrim(MerchantFee::percent($current->bps), '%')) }}" class="{{ $input }}">
                     </x-field>

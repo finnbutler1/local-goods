@@ -153,6 +153,7 @@
                             @php $denyThis = \App\Support\Confirmations::denyHeldPayment($redemption); @endphp
                             <form method="POST" action="{{ route('bid-admin.approve', $redemption) }}" data-busy="Saving your decision…" class="space-y-4 p-4 sm:p-5" id="{{ $denyThis->formId() }}">
                                 @csrf
+                                <x-error-summary :bag="'review'.$redemption->id" :fields="['reason' => ['Reason for your decision', 'reason-'.$redemption->id], 'denial' => ['Where the credit goes if denied', 'denial-'.$redemption->id]]" />
                                 <div class="space-y-1.5">
                                     <label for="reason-{{ $redemption->id }}" class="block font-semibold">Reason for your decision <span class="font-normal text-muted">(required, kept with the decision)</span></label>
                                     <textarea id="reason-{{ $redemption->id }}" name="reason" rows="2" required minlength="5" maxlength="500"
@@ -164,7 +165,7 @@
                                         <p id="reason-{{ $redemption->id }}-error" class="text-sm font-semibold text-hold"><span aria-hidden="true">⚑</span> {{ $bag->first('reason') }}</p>
                                     @endif
                                 </div>
-                                <fieldset class="space-y-1.5" @if ($bag->has('denial')) role="radiogroup" aria-invalid="true" aria-describedby="denial-{{ $redemption->id }}-error" @endif>
+                                <fieldset id="denial-{{ $redemption->id }}" class="space-y-1.5" @if ($bag->has('denial')) role="radiogroup" aria-invalid="true" aria-describedby="denial-{{ $redemption->id }}-error" @endif>
                                     <legend class="font-semibold">If you deny it, where does the credit go?</legend>
                                     @foreach (\App\Enums\DenialReason::cases() as $why)
                                         <label class="flex items-start gap-2 text-sm">

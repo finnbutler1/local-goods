@@ -16,6 +16,7 @@
         <h2 id="new-heading" class="text-2xl font-semibold text-primary">New entry</h2>
         <form method="POST" action="{{ route('admin.changelog.store') }}" data-busy="Saving…" class="mt-4 space-y-4">
             @csrf
+            <x-error-summary :fields="['title' => 'Title', 'body' => ['What changed', 'body']]" />
             <x-field name="title" label="Title">
                 <input id="title" name="title" type="text" required maxlength="150" value="{{ old('title') }}"
                        class="{{ $input }} @error('title') border-hold @else border-muted @enderror">

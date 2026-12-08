@@ -10,6 +10,8 @@
 
 <input type="hidden" name="page_url" value="{{ $feedback?->page_url ?? $pageUrl }}">
 
+<x-error-summary :bag="$bag" :fields="['category' => ['Rubric category', $prefix.'-category'], 'rating' => ['Rating', $prefix.'-rating'], 'severity' => ['How important is it?', $prefix.'-severity'], 'comment' => ['Comment', $prefix.'-comment']]" />
+
 <x-field name="category" :id="$prefix.'-category'" label="Rubric category" :error="$errs->first('category') ?: null">
     <select id="{{ $prefix }}-category" name="category" required class="{{ $input }} {{ $errs->has('category') ? 'border-hold' : 'border-muted' }}">
         <option value="">Choose one</option>
@@ -19,7 +21,7 @@
     </select>
 </x-field>
 
-<fieldset class="space-y-1.5" @if ($errs->has('rating')) role="radiogroup" aria-invalid="true" aria-describedby="{{ $prefix }}-rating-error" @endif>
+<fieldset id="{{ $prefix }}-rating" class="space-y-1.5" @if ($errs->has('rating')) role="radiogroup" aria-invalid="true" aria-describedby="{{ $prefix }}-rating-error" @endif>
     <legend class="font-semibold">Rating <span class="font-normal text-muted">(1 = poor, 5 = excellent)</span></legend>
     <div class="flex gap-2">
         @foreach (range(1, 5) as $n)

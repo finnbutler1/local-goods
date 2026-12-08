@@ -155,6 +155,7 @@
                     @endforeach
                     <form method="POST" action="{{ route('bid-admin.partnership.review') }}" data-busy="Checking…" class="mt-4 grid gap-4 sm:max-w-xl">
                         @csrf
+                        <x-error-summary :fields="['status' => ['Status', 'p-status'], 'starts_on' => ['Start date', 'p-starts'], 'ends_on' => ['End date', 'p-ends'], 'revenue_share' => ['Revenue share', 'p-share'], 'data_terms' => ['Data terms', 'p-data'], 'reason' => ['Reason', 'p-reason']]" />
                         @if ($starting)
                             <p class="text-sm text-muted">It starts as a draft. Change its status to active once the BID and Local Goods agree; it never goes back.</p>
                         @else

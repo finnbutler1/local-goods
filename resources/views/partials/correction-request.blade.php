@@ -41,6 +41,7 @@
             @else
             <form method="POST" action="{{ $action }}" data-busy="Sending…" class="mt-2 space-y-3">
                 @csrf
+                <x-error-summary :bag="\App\Http\Controllers\CorrectionRequestController::ERRORS" :fields="$mine ? ['reason' => ['What went wrong?', $prefix.'-reason'], 'note' => ['Note', $prefix.'-note']] : []" />
                 <input type="hidden" name="correction_for" value="{{ $for }}">
             @endif
                 <fieldset @disabled($readOnly) class="space-y-3">

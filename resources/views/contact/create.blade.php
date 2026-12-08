@@ -9,7 +9,6 @@
     $input = 'block w-full rounded-xl border-2 border-edge bg-surface px-3 py-2.5 focus-visible:border-primary';
     $link = 'font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4 hover:decoration-primary-hover';
     $readOnly = auth()->user()?->isReadOnly() ?? false;
-    $described = fn (string $field, bool $hint = true) => trim(($hint ? "contact-{$field}-hint" : '').($errors->has($field) ? " contact-{$field}-error" : '')) ?: null;
     $fields = ['name' => 'Your name', 'email' => 'Email', 'organisation' => 'Organisation', 'sender_type' => 'I\'m a…', 'message' => 'Message'];
     $contactEmail = config('localgoods.contact_email');
 @endphp
@@ -37,25 +36,9 @@
                 </p>
             @endif
 
-            @if ($errors->any())
-                <div class="mt-4 rounded-2xl border-2 border-hold bg-hold-bg p-4 text-hold" role="alert" data-error-summary data-flash tabindex="-1">
-                    <p class="font-bold">Your message wasn't sent. Please fix {{ $errors->count() === 1 ? 'this' : 'these '.$errors->count().' things' }}:</p>
-                    <ul class="mt-2 list-disc space-y-1 pl-5">
-                        @foreach ($errors->messages() as $field => $messages)
-                            <li>
-                                @if (array_key_exists($field, $fields))
-                                    <a href="#contact-{{ $field }}" class="font-semibold underline underline-offset-4">{{ $fields[$field] }}: {{ $messages[0] }}</a>
-                                @else
-                                    {{ $messages[0] }}
-                                @endif
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
             <form method="POST" action="{{ route('contact.store') }}" data-busy="Sending your message…" class="mt-6 grid gap-6" novalidate>
                 @csrf
+                <x-error-summary :fields="$fields" prefix="contact-" :others="true" lead="Your message wasn't sent." />
                 <input type="hidden" name="{{ ContactController::STARTED }}" value="{{ $started }}">
                 @foreach ($utm as $field => $value)
                     @if ($value !== null)

@@ -37,6 +37,7 @@
             <h2 id="form-heading" class="font-display text-xl font-extrabold">The shop</h2>
             <form method="POST" action="{{ route('sandbox.apply.store') }}" data-busy="Sending the application…" class="mt-6 grid gap-6" novalidate>
                 @csrf
+                <x-error-summary prefix="apply-" :others="true" :fields="['business_name' => 'Business name', 'address' => 'Shop address in DC', 'category' => 'Category', 'independence_answer' => 'What makes you independent?']" />
                 <x-field name="business_name" id="apply-business_name" label="Business name" hint="A made-up name.">
                     <input id="apply-business_name" name="business_name" type="text" required maxlength="120" autocomplete="off" value="{{ old('business_name') }}" class="{{ $input }}">
                 </x-field>

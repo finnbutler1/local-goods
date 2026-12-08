@@ -64,7 +64,7 @@ class ApplicationController extends Controller
     public function approve(Request $request, MerchantApplication $application, MerchantApplications $applications): RedirectResponse
     {
         Gate::authorize('decide-merchant-applications');
-        $reason = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:1000']])['reason'];
+        $reason = $request->validateWithBag('approve', ['reason' => ['required', 'string', 'min:5', 'max:1000']])['reason'];
 
         // Inside a sandbox the shop goes live at once (ADR 0045 addendum); on the live site nothing else happens here.
         if (Sandbox::active()) {
@@ -80,7 +80,7 @@ class ApplicationController extends Controller
     public function decline(Request $request, MerchantApplication $application, MerchantApplications $applications): Response
     {
         Gate::authorize('decide-merchant-applications');
-        $reason = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:1000']])['reason'];
+        $reason = $request->validateWithBag('decline', ['reason' => ['required', 'string', 'min:5', 'max:1000']])['reason'];
 
         if (in_array($application->status, [MerchantApplication::APPLIED, MerchantApplication::ELIGIBILITY_CHECKED], true) && ($ask = Confirmations::declineApplication($application)->unconfirmed($request))) {
             return $ask;

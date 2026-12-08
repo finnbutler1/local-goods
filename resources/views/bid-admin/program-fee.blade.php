@@ -130,6 +130,7 @@
             <p class="mt-2 max-w-prose text-sm text-muted">The member count sets the tier; the start date sets the program years. Every change is logged below with who, when, old and new values and the reason. The start date can't change once a year is paid.</p>
             <form method="POST" action="{{ route('bid-admin.program-fee.district') }}" data-busy="Saving…" class="mt-4 grid gap-4 sm:max-w-xl">
                 @csrf
+                <x-error-summary :fields="['member_businesses' => ['Member businesses', 'd-members'], 'program_starts_on' => ['Program start date', 'd-starts'], 'reason' => ['Reason', 'd-reason']]" />
                 <x-field name="member_businesses" id="d-members" label="Member businesses">
                     <input id="d-members" name="member_businesses" type="number" inputmode="numeric" min="1" required value="{{ old('member_businesses', $district->member_businesses) }}" class="{{ $input }}">
                 </x-field>

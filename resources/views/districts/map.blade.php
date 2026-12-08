@@ -52,6 +52,7 @@
                 <x-stop-number n="2" />
                 <x-station-sign heading-id="check-heading">Check an address</x-station-sign>
                 <form method="GET" action="{{ route('district') }}#check-result" data-busy="Checking…" class="mt-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start lg:col-span-7">
+                    <x-error-summary class="sm:col-span-full" :fields="['address' => 'DC street address']" />
                     <x-field name="address" id="address" label="DC street address" hint="Like 1700 K St NW. We ask DC's Master Address Repository where it is; the address you type is not stored.">
                         <input id="address" name="address" type="text" required maxlength="200" autocomplete="street-address" value="{{ $address }}" class="{{ $input }}">
                     </x-field>

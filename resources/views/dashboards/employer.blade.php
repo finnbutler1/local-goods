@@ -347,6 +347,7 @@
                     @endphp
                     <form method="POST" action="{{ route('employer.purchases.store') }}" data-busy="{{ $stripe || $sandboxEmbedded ? 'Opening the payment form…' : ($sandboxStripe ? 'Opening Stripe…' : 'Buying…') }}" class="mt-4">
                         @csrf
+                        <x-error-summary :fields="['purchase_amount' => 'Amount in dollars']" />
                         <fieldset @disabled($readOnly) class="space-y-4">
                             <legend class="sr-only">Buy credits</legend>
                             <x-field name="purchase_amount" label="Amount in dollars" :hint="'For example 6000 covers a $150 allowance for 40 people.'.$feeHint">
@@ -532,19 +533,13 @@
             <p class="mt-1.5 text-muted">Employees are shown by initials and staff number: names stay in your HR system, not here.</p>
         </div>
 
-        @if ($errors->hasAny(['amount', 'employee_id', 'employee_ids', 'occasion', 'recipients']))
-            <p id="allocate-error" role="alert" class="border-t-[3px] border-hold bg-hold-bg p-4 font-semibold text-hold">
-                <span aria-hidden="true">⚑</span> {{ $errors->first('amount') ?: $errors->first('employee_id') ?: $errors->first('employee_ids') ?: $errors->first('occasion') ?: $errors->first('recipients') }}
-            </p>
-        @endif
-
         @if ($employees->isEmpty())
             <p class="ledger-note border-dashed text-muted">Nobody is enrolled yet. Once employees join, you can give them credits here.</p>
         @else
         <div class="grid gap-6 lg:grid-cols-2">
             @foreach (['individual' => 'One person', 'bulk' => 'Several people at once'] as $mode => $title)
                 @php
-                    // The one error above both forms belongs to the field that caused it, in the form that was sent.
+                    // An error belongs to the field that caused it, in the form that was sent (its summary has the id allocate-error).
                     $invalid = fn (string ...$fields) => old('mode') === $mode && $errors->hasAny($fields)
                         ? 'aria-invalid="true" aria-describedby="allocate-error"' : '';
                 @endphp
@@ -553,6 +548,7 @@
                     <form method="POST" action="{{ route('employer.allocations.store') }}" data-busy="Giving credits…" class="mt-4">
                         @csrf
                         <input type="hidden" name="mode" value="{{ $mode }}">
+                        <x-error-summary id="allocate-error" class="mb-4" :fields="old('mode') === $mode ? ['occasion' => ['Occasion', $mode.'-occasion'], 'employee_id' => ['Employee', 'individual-employee'], 'recipients' => ['Who', 'bulk-who'], 'employee_ids' => ['Who', 'bulk-who'], 'amount' => ['Amount each', $mode.'-amount']] : []" />
                         <fieldset @disabled($readOnly) class="space-y-4">
                             <legend class="sr-only">Give credits to {{ strtolower($title) }}</legend>
                             <x-field name="occasion" id="{{ $mode }}-occasion" label="Occasion" :error="false">
@@ -578,7 +574,7 @@
                                     </select>
                                 </x-field>
                             @else
-                                <fieldset class="space-y-2" @if ($invalid('recipients', 'employee_ids', 'employee_id')) role="radiogroup" @endif {!! $invalid('recipients', 'employee_ids', 'employee_id') !!}>
+                                <fieldset id="bulk-who" class="space-y-2" @if ($invalid('recipients', 'employee_ids', 'employee_id')) role="radiogroup" @endif {!! $invalid('recipients', 'employee_ids', 'employee_id') !!}>
                                     <legend class="font-semibold">Who</legend>
                                     <label class="flex items-center gap-2">
                                         <input type="radio" name="recipients" value="all" class="size-5 accent-primary" @checked(old('recipients', 'all') === 'all')>
@@ -681,6 +677,7 @@
                 bought and not yet given.
             </p>
             <form method="GET" action="{{ route('employer.payroll.csv') }}" class="mt-5 flex flex-wrap items-end gap-4">
+                <x-error-summary class="basis-full" :bag="\App\Http\Controllers\Employer\PayrollReportController::ERRORS" :fields="['from' => ['First day', 'payroll-from'], 'to' => ['Last day', 'payroll-to']]" />
                 <x-field name="from" id="payroll-from" label="First day" :error="$payrollErrors->first('from') ?: false">
                     <input id="payroll-from" name="from" type="date" required value="{{ old('from', $dcToday->copy()->startOfMonth()->format('Y-m-d')) }}"
                            class="{{ $input }} border-muted">
@@ -711,6 +708,7 @@
             <p class="mt-1.5 text-muted">Your monthly budget caps how much can be given out each calendar month, across allowances and occasions.</p>
             <form method="POST" action="{{ route('employer.program.update') }}" data-busy="Saving…" class="mt-5">
                 @csrf
+                <x-error-summary :fields="['monthly_budget' => 'Monthly budget', 'monthly_allowance' => 'Allowance per employee'] + collect(Occasion::optional())->mapWithKeys(fn ($o) => ['occasions.'.$o->value.'.amount' => [$o->label().' amount', 'occasion-'.$o->value.'-amount']])->all()" />
                 <fieldset @disabled($readOnly) class="space-y-6">
                     <legend class="sr-only">Program setup</legend>
                     <div class="grid gap-4 sm:grid-cols-2">

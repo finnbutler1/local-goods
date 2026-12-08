@@ -99,8 +99,9 @@
             @endforeach
 
             @if ($addable !== [] && ! $retired)
-                <form method="POST" action="{{ route('admin.adjudication.cases.store') }}" data-busy="Adding…" class="flex max-w-xl flex-col gap-3 sm:flex-row sm:items-end">
+                <form method="POST" action="{{ route('admin.adjudication.cases.store') }}" data-busy="Adding…" class="flex max-w-xl flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
                     @csrf
+                    <x-error-summary class="sm:basis-full" :fields="['case_id' => 'Add a case']" />
                     <x-field name="case_id" label="Add a case" class="grow">
                         <select id="case_id" name="case_id" class="{{ $select }}">
                             @foreach ($addable as $c)

@@ -5,6 +5,23 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**Form errors announced and linked — code done (2026-12-07), not deployed.**
+Views, one helper and tests only: no migration, money, Stripe, fraud prompt, AI
+input, eval data or lock change. The approve/decline application forms now use
+named error bags (`approve`, `decline`).
+
+- `<x-field>` sets `aria-invalid` and `aria-describedby` (`{id}-hint`,
+  `{id}-error`) on its one control through `App\Support\FieldControl`: it
+  writes only those two attributes, escapes with `e()`, and throws outside
+  production (reports in production) for more than one control, an id that is
+  not the field's, or an unreadable tag. **Never hand-write them inside
+  `<x-field>`**; `:error="false"` skips the helper (employer allocation).
+- `<x-error-summary :fields="[key => label | [label, control id]]" bag prefix
+  :others>` is the first child of every form that can show errors (`role="alert"`,
+  `data-error-summary`, `data-flash`). List only that form's own fields.
+  `AccessibilityAudit` fails a form with an `-error` message and no summary.
+- Tests: `FieldControlTest`, `AccessibilityTest` (error forms), `ApplicationQueueTest`.
+
 **"Are you sure?" before actions that can't be undone — code done
 (2026-12-07), not deployed.** No migration, money, Stripe, fraud prompt, AI
 input, eval data or lock change.

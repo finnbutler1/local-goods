@@ -3,6 +3,24 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-07: Form errors are announced and linked
+
+- **Every form that can say "this is wrong" now starts with a short summary**:
+  "Please fix these 3 things", with a link to each field. The page still jumps to
+  the first field with a problem, as before. Screen readers hear the summary and
+  each field's own message.
+- **Fields tell assistive technology they are wrong on their own.** The shared
+  field component now marks a field invalid and ties it to its hint and error
+  message, so about 80 hand-written copies of that wiring are gone and a new form
+  gets it for free. If a field is built in a way it can't safely wire (two controls
+  in one field, a mismatched id), it fails loudly in development and in tests
+  instead of silently leaving the field unlabelled.
+- **Fixes along the way:** approving or declining a merchant application now shows
+  a missing reason on the form you sent and marks that field, and the "Other
+  amount" box's focus ring matches the rest of the site.
+- Nothing about money, sign-in, fraud checks or the database changed. The
+  accessibility tests now check all of this on every page they sweep.
+
 ## 2026-12-07: "Are you sure?" before actions that can't be undone
 
 - **One confirmation dialog** for every action that can't be undone, instead of

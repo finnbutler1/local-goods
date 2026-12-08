@@ -143,8 +143,9 @@
                             @php $rejectThis = \App\Support\Confirmations::rejectCorrection($c); @endphp
                             <form method="POST" action="{{ route('bid-admin.corrections.approve', $c) }}" data-busy="Saving your decision…" class="decision-panel mt-5 space-y-4 p-4 sm:p-5" id="{{ $rejectThis->formId() }}">
                                 @csrf
+                                <x-error-summary :bag="'correction'.$c->id" :fields="['items' => ['Items to refund', $id.'-items'], 'amount' => ['Amount to refund', $id.'-amount'], 'reason' => ['Reason', $id.'-reason']]" />
                                 @if ($c->type === Correction::TYPE_REDEMPTION_REFUND && $row['items']->isNotEmpty())
-                                    <fieldset class="space-y-2" @if ($bag->has('items')) aria-invalid="true" aria-describedby="{{ $id }}-items-error" @endif>
+                                    <fieldset id="{{ $id }}-items" class="space-y-2" @if ($bag->has('items')) aria-invalid="true" aria-describedby="{{ $id }}-items-error" @endif>
                                         <legend class="font-semibold">Items to refund (tax comes from the order's own snapshot)</legend>
                                         @foreach ($row['items'] as ['item' => $item, 'left' => $left])
                                             <div class="flex flex-wrap items-center gap-3">
@@ -182,6 +183,7 @@
                                     @php $closeThis = \App\Support\Confirmations::closeCorrection($c); @endphp
                                     <form method="POST" action="{{ route('bid-admin.corrections.close', $c) }}" data-busy="Closing…" class="grow space-y-2" id="{{ $closeThis->formId() }}">
                                         @csrf
+                                        <x-error-summary :bag="'correction'.$c->id" :fields="['reason' => ['Reason', $id.'-close-reason']]" />
                                         <x-field name="reason" :id="$id.'-close-reason'" label="Or close it without a refund (reason required)" :error="$bag->first('reason') ?: null">
                                             <input id="{{ $id }}-close-reason" name="reason" type="text" required minlength="5" maxlength="500" class="{{ $input }} border-edge">
                                         </x-field>

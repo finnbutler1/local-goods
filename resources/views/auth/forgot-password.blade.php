@@ -12,6 +12,7 @@
 
         <form method="POST" action="{{ route('password.email') }}" data-busy="Sending…" class="mt-6 space-y-5">
             @csrf
+            <x-error-summary :fields="['email' => 'Email']" />
             <x-field name="email" label="Email">
                 <input id="email" name="email" type="email" autocomplete="username" required autofocus
                        value="{{ old('email') }}"
