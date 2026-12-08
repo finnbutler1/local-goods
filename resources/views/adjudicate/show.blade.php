@@ -193,7 +193,6 @@
                             </fieldset>
                             <x-field name="reason" label="Why? (a sentence is enough)">
                                 <textarea id="reason" name="reason" rows="3" required maxlength="{{ AdjudicateController::REASON_MAX }}"
-                                          @if ($errors->has('reason')) aria-invalid="true" aria-describedby="reason-error" @endif
                                           class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2.5 focus-visible:border-primary">{{ old('reason', $vote?->reason) }}</textarea>
                             </x-field>
                             <div class="flex flex-wrap items-center gap-3">

@@ -131,16 +131,13 @@
             <form method="POST" action="{{ route('bid-admin.program-fee.district') }}" data-busy="Saving…" class="mt-4 grid gap-4 sm:max-w-xl">
                 @csrf
                 <x-field name="member_businesses" id="d-members" label="Member businesses">
-                    <input id="d-members" name="member_businesses" type="number" inputmode="numeric" min="1" required value="{{ old('member_businesses', $district->member_businesses) }}" class="{{ $input }}"
-                           @error('member_businesses') aria-invalid="true" aria-describedby="d-members-error" @enderror>
+                    <input id="d-members" name="member_businesses" type="number" inputmode="numeric" min="1" required value="{{ old('member_businesses', $district->member_businesses) }}" class="{{ $input }}">
                 </x-field>
                 <x-field name="program_starts_on" id="d-starts" label="Program start date">
-                    <input id="d-starts" name="program_starts_on" type="date" required value="{{ old('program_starts_on', $district->program_starts_on?->format('Y-m-d')) }}" class="{{ $input }}"
-                           @error('program_starts_on') aria-invalid="true" aria-describedby="d-starts-error" @enderror>
+                    <input id="d-starts" name="program_starts_on" type="date" required value="{{ old('program_starts_on', $district->program_starts_on?->format('Y-m-d')) }}" class="{{ $input }}">
                 </x-field>
                 <x-field name="reason" id="d-reason" label="Reason" hint="Kept in the log below with your initials.">
-                    <input id="d-reason" name="reason" type="text" required minlength="5" maxlength="500" value="{{ old('reason') }}" class="{{ $input }}"
-                           aria-describedby="d-reason-hint{{ $errors->has('reason') ? ' d-reason-error' : '' }}" @error('reason') aria-invalid="true" @enderror>
+                    <input id="d-reason" name="reason" type="text" required minlength="5" maxlength="500" value="{{ old('reason') }}" class="{{ $input }}">
                 </x-field>
                 <div><x-button type="submit">Save district details</x-button></div>
             </form>

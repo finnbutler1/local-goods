@@ -159,7 +159,7 @@
                             <p class="text-sm text-muted">It starts as a draft. Change its status to active once the BID and Local Goods agree; it never goes back.</p>
                         @else
                             <x-field name="status" id="p-status" label="Status" hint="Draft, then active, then ended. It never goes back.">
-                                <select id="p-status" name="status" class="{{ $input }}" aria-describedby="p-status-hint{{ $errors->has('status') ? ' p-status-error' : '' }}" @error('status') aria-invalid="true" @enderror>
+                                <select id="p-status" name="status" class="{{ $input }}">
                                     @foreach (Partnership::STATUSES as $status)
                                         <option value="{{ $status }}" @selected(old('status', $t['status']) === $status)>{{ ucfirst($status) }}</option>
                                     @endforeach
@@ -174,24 +174,19 @@
                             </label>
                         </div>
                         <x-field name="starts_on" id="p-starts" label="Start date">
-                            <input id="p-starts" name="starts_on" type="date" required value="{{ old('starts_on', $t['starts_on']) }}" class="{{ $input }}"
-                                   @error('starts_on') aria-invalid="true" aria-describedby="p-starts-error" @enderror>
+                            <input id="p-starts" name="starts_on" type="date" required value="{{ old('starts_on', $t['starts_on']) }}" class="{{ $input }}">
                         </x-field>
                         <x-field name="ends_on" id="p-ends" label="End date" hint="Leave empty for no end date.">
-                            <input id="p-ends" name="ends_on" type="date" value="{{ old('ends_on', $t['ends_on']) }}" class="{{ $input }}"
-                                   aria-describedby="p-ends-hint{{ $errors->has('ends_on') ? ' p-ends-error' : '' }}" @error('ends_on') aria-invalid="true" @enderror>
+                            <input id="p-ends" name="ends_on" type="date" value="{{ old('ends_on', $t['ends_on']) }}" class="{{ $input }}">
                         </x-field>
                         <x-field name="revenue_share" id="p-share" label="Revenue share, percent of what Local Goods earns in the district" hint="0 to {{ rtrim(Partnership::percent(Partnership::MAX_REVENUE_SHARE_BPS), '%') }}, like 10 or 12.5. 0 for none.">
-                            <input id="p-share" name="revenue_share" type="text" inputmode="decimal" required value="{{ old('revenue_share', rtrim(Partnership::percent($t['revenue_share_bps']), '%')) }}" class="{{ $input }}"
-                                   aria-describedby="p-share-hint{{ $errors->has('revenue_share') ? ' p-share-error' : '' }}" @error('revenue_share') aria-invalid="true" @enderror>
+                            <input id="p-share" name="revenue_share" type="text" inputmode="decimal" required value="{{ old('revenue_share', rtrim(Partnership::percent($t['revenue_share_bps']), '%')) }}" class="{{ $input }}">
                         </x-field>
                         <x-field name="data_terms" id="p-data" label="Data terms">
-                            <textarea id="p-data" name="data_terms" rows="3" required maxlength="2000" class="{{ $input }}"
-                                      @error('data_terms') aria-invalid="true" aria-describedby="p-data-error" @enderror>{{ old('data_terms', $t['data_terms']) }}</textarea>
+                            <textarea id="p-data" name="data_terms" rows="3" required maxlength="2000" class="{{ $input }}">{{ old('data_terms', $t['data_terms']) }}</textarea>
                         </x-field>
                         <x-field name="reason" id="p-reason" label="Reason" hint="Kept in the log below with your initials.">
-                            <input id="p-reason" name="reason" type="text" required minlength="5" maxlength="500" value="{{ old('reason') }}" class="{{ $input }}"
-                                   aria-describedby="p-reason-hint{{ $errors->has('reason') ? ' p-reason-error' : '' }}" @error('reason') aria-invalid="true" @enderror>
+                            <input id="p-reason" name="reason" type="text" required minlength="5" maxlength="500" value="{{ old('reason') }}" class="{{ $input }}">
                         </x-field>
                         <div><x-button type="submit">{{ $starting ? 'Review the new partnership' : 'Review the change' }}</x-button></div>
                     </form>

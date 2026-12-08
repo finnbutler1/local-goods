@@ -45,8 +45,7 @@
             @endif
                 <fieldset @disabled($readOnly) class="space-y-3">
                     <x-field name="reason" :id="$prefix.'-reason'" label="What went wrong?" :error="$mine ? ($errs->first('reason') ?: null) : null">
-                        <select id="{{ $prefix }}-reason" name="reason" required class="{{ $input }} {{ $mine && $errs->has('reason') ? 'border-hold' : 'border-muted' }}"
-                                @if ($mine && $errs->has('reason')) aria-invalid="true" aria-describedby="{{ $prefix }}-reason-error" @endif>
+                        <select id="{{ $prefix }}-reason" name="reason" required class="{{ $input }} {{ $mine && $errs->has('reason') ? 'border-hold' : 'border-muted' }}">
                             <option value="">Choose one</option>
                             @foreach (\App\Support\CorrectionReasons::for($context) as $key => $label)
                                 <option value="{{ $key }}" @selected($mine && old('reason') === $key)>{{ $label }}</option>
@@ -54,9 +53,7 @@
                         </select>
                     </x-field>
                     <x-field name="note" :id="$prefix.'-note'" label="Note (optional)" hint="Don't include names or card details." :error="$mine ? ($errs->first('note') ?: null) : null">
-                        <textarea id="{{ $prefix }}-note" name="note" rows="2" maxlength="500" class="{{ $input }} {{ $mine && $errs->has('note') ? 'border-hold' : 'border-muted' }}"
-                                  aria-describedby="{{ $prefix }}-note-hint{{ $mine && $errs->has('note') ? ' '.$prefix.'-note-error' : '' }}"
-                                  @if ($mine && $errs->has('note')) aria-invalid="true" @endif>{{ $mine ? old('note') : '' }}</textarea>
+                        <textarea id="{{ $prefix }}-note" name="note" rows="2" maxlength="500" class="{{ $input }} {{ $mine && $errs->has('note') ? 'border-hold' : 'border-muted' }}">{{ $mine ? old('note') : '' }}</textarea>
                     </x-field>
                     <x-button type="submit" size="sm" :aria-describedby="$readOnly ? $prefix.'-read-only' : null">Send request</x-button>
                 </fieldset>

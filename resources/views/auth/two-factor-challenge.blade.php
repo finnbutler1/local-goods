@@ -13,7 +13,6 @@
         <x-field name="code" label="Code from your app" hint="Six digits. It changes every 30 seconds." :error="$codeError">
             <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required
                    @unless ($recoveryError) autofocus @endunless
-                   aria-describedby="code-hint{{ $codeError ? ' code-error' : '' }}" @if ($codeError) aria-invalid="true" @endif
                    class="{{ $input }} {{ $codeError ? 'border-hold' : 'border-edge' }}">
         </x-field>
         <x-button type="submit" size="lg" class="w-full">Log in</x-button>
@@ -25,8 +24,7 @@
             @csrf
             <x-field name="recovery_code" label="Recovery code" hint="One of the codes you saved when you turned on two-step sign-in. Each works once." :error="$recoveryError">
                 <input id="recovery_code" name="recovery_code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required
-                       @if ($recoveryError) autofocus aria-invalid="true" @endif
-                       aria-describedby="recovery_code-hint{{ $recoveryError ? ' recovery_code-error' : '' }}"
+                       @if ($recoveryError) autofocus @endif
                        class="{{ $input }} {{ $recoveryError ? 'border-hold' : 'border-edge' }}">
             </x-field>
             <x-button type="submit" variant="secondary" class="w-full">Log in with a recovery code</x-button>

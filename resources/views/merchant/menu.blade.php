@@ -44,19 +44,16 @@
                         <div class="grid gap-4 sm:grid-cols-[1fr_9rem]">
                             <x-field name="name" :id="$id.'-name'" label="Name" :error="$bag->first('name') ?: null">
                                 <input id="{{ $id }}-name" name="name" type="text" required maxlength="80" value="{{ $value('name', $product->name) }}"
-                                       class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2.5 focus-visible:border-primary"
-                                       @if ($bag->has('name')) aria-invalid="true" aria-describedby="{{ $id }}-name-error" @endif>
+                                       class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2.5 focus-visible:border-primary">
                             </x-field>
                             <x-field name="price" :id="$id.'-price'" label="Price ($)" :error="$bag->first('price') ?: null">
                                 <input id="{{ $id }}-price" name="price" type="text" inputmode="decimal" required value="{{ $value('price', Money::toDollars($product->price_cents)) }}"
-                                       class="tabular block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2.5 focus-visible:border-primary"
-                                       @if ($bag->has('price')) aria-invalid="true" aria-describedby="{{ $id }}-price-error" @endif>
+                                       class="tabular block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2.5 focus-visible:border-primary">
                             </x-field>
                         </div>
                         <x-field name="description" :id="$id.'-description'" label="Short description (optional)" :error="$bag->first('description') ?: null">
                             <input id="{{ $id }}-description" name="description" type="text" maxlength="160" value="{{ $value('description', $product->description) }}"
-                                   class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2.5 focus-visible:border-primary"
-                                   @if ($bag->has('description')) aria-invalid="true" aria-describedby="{{ $id }}-description-error" @endif>
+                                   class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2.5 focus-visible:border-primary">
                         </x-field>
                         @include('merchant.partials.tax-category', ['id' => $id.'-tax', 'bag' => $bag, 'selected' => $value('tax_category', $product->taxCategory())])
                         <label class="flex items-center gap-2">
@@ -79,19 +76,16 @@
                 <div class="grid gap-4 sm:grid-cols-[1fr_9rem]">
                     <x-field name="name" id="add-name" label="Name" :error="$add->first('name') ?: null">
                         <input id="add-name" name="name" type="text" required maxlength="80" value="{{ $add->any() ? old('name') : '' }}"
-                               class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2.5 focus-visible:border-primary"
-                               @if ($add->has('name')) aria-invalid="true" aria-describedby="add-name-error" @endif>
+                               class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2.5 focus-visible:border-primary">
                     </x-field>
                     <x-field name="price" id="add-price" label="Price ($)" :error="$add->first('price') ?: null">
                         <input id="add-price" name="price" type="text" inputmode="decimal" required value="{{ $add->any() ? old('price') : '' }}" placeholder="0.00"
-                               class="tabular block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2.5 focus-visible:border-primary"
-                               @if ($add->has('price')) aria-invalid="true" aria-describedby="add-price-error" @endif>
+                               class="tabular block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2.5 focus-visible:border-primary">
                     </x-field>
                 </div>
                 <x-field name="description" id="add-description" label="Short description (optional)" :error="$add->first('description') ?: null">
                     <input id="add-description" name="description" type="text" maxlength="160" value="{{ $add->any() ? old('description') : '' }}"
-                           class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2.5 focus-visible:border-primary"
-                           @if ($add->has('description')) aria-invalid="true" aria-describedby="add-description-error" @endif>
+                           class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2.5 focus-visible:border-primary">
                 </x-field>
                 @include('merchant.partials.tax-category', ['id' => 'add-tax', 'bag' => $add, 'selected' => $add->any() ? old('tax_category', $defaultTax) : $defaultTax])
                 <x-button type="submit" size="sm" class="max-sm:w-full" :disabled="$readOnly">Add to the menu</x-button>

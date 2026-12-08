@@ -91,15 +91,15 @@
             @csrf
             <x-field name="name" label="Name">
                 <input id="name" name="name" type="text" required maxlength="100" value="{{ old('name') }}" autocomplete="off"
-                       class="{{ $input }} @error('name') border-hold @else border-muted @enderror" @error('name') aria-invalid="true" aria-describedby="name-error" @enderror>
+                       class="{{ $input }} @error('name') border-hold @else border-muted @enderror">
             </x-field>
             <x-field name="email" label="Email">
                 <input id="email" name="email" type="email" required value="{{ old('email') }}" autocomplete="off"
-                       class="{{ $input }} @error('email') border-hold @else border-muted @enderror" @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
+                       class="{{ $input }} @error('email') border-hold @else border-muted @enderror">
             </x-field>
             <x-field name="reviewer_type" label="Reviewer type" hint="A personal contact (someone who knows Finn) can only open the voting page, which has closed. They appear here by initials only.">
                 <select id="reviewer_type" name="reviewer_type" required
-                        class="{{ $input }} @error('reviewer_type') border-hold @else border-muted @enderror" @error('reviewer_type') aria-invalid="true" aria-describedby="reviewer_type-hint reviewer_type-error" @else aria-describedby="reviewer_type-hint" @enderror>
+                        class="{{ $input }} @error('reviewer_type') border-hold @else border-muted @enderror">
                     @foreach ($types as $type)
                         <option value="{{ $type->value }}" @selected(old('reviewer_type') === $type->value)>{{ $type->label() }}</option>
                     @endforeach

@@ -159,13 +159,11 @@
                                 @elseif ($c->type !== Correction::TYPE_MERCHANT_ADJUSTMENT)
                                     <x-field name="amount" :id="$id.'-amount'" label="Amount to refund ($)" :hint="'Up to '.Money::format(max(0, $row['left_cents'])).'.'" :error="$bag->first('amount') ?: null">
                                         <input id="{{ $id }}-amount" name="amount" type="text" inputmode="decimal" required value="{{ $bag->any() ? old('amount') : Money::toDollars(max(0, $row['left_cents'])) }}"
-                                               aria-describedby="{{ $id }}-amount-hint{{ $bag->has('amount') ? ' '.$id.'-amount-error' : '' }}" @if ($bag->has('amount')) aria-invalid="true" @endif
                                                class="{{ $input }} max-w-40 {{ $bag->has('amount') ? 'border-hold' : 'border-edge' }}">
                                     </x-field>
                                 @endif
                                 <x-field name="reason" :id="$id.'-reason'" label="Reason (required; the person who asked sees it)" hint="5 to 500 characters. No names or card details." :error="$bag->first('reason') ?: null">
                                     <textarea id="{{ $id }}-reason" name="reason" rows="2" required minlength="5" maxlength="500"
-                                              aria-describedby="{{ $id }}-reason-hint{{ $bag->has('reason') ? ' '.$id.'-reason-error' : '' }}" @if ($bag->has('reason')) aria-invalid="true" @endif
                                               class="{{ $input }} {{ $bag->has('reason') ? 'border-hold' : 'border-edge' }}">{{ $bag->any() ? old('reason') : '' }}</textarea>
                                 </x-field>
                                 <div class="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:gap-2">
@@ -185,7 +183,7 @@
                                     <form method="POST" action="{{ route('bid-admin.corrections.close', $c) }}" data-busy="Closing…" class="grow space-y-2" id="{{ $closeThis->formId() }}">
                                         @csrf
                                         <x-field name="reason" :id="$id.'-close-reason'" label="Or close it without a refund (reason required)" :error="$bag->first('reason') ?: null">
-                                            <input id="{{ $id }}-close-reason" name="reason" type="text" required minlength="5" maxlength="500" class="{{ $input }} border-edge" @if ($bag->has('reason')) aria-invalid="true" aria-describedby="{{ $id }}-close-reason-error" @endif>
+                                            <input id="{{ $id }}-close-reason" name="reason" type="text" required minlength="5" maxlength="500" class="{{ $input }} border-edge">
                                         </x-field>
                                         <x-button type="submit" size="sm" variant="danger" class="bg-surface" data-confirm="{{ $closeThis->dialogId() }}">Close without a refund</x-button>
                                     </form>

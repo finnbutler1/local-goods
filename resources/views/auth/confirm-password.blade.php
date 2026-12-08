@@ -6,8 +6,7 @@
         @csrf
         <x-field name="password" label="Password">
             <input id="password" name="password" type="password" autocomplete="current-password" required autofocus
-                   class="block w-full rounded-xl border-2 bg-surface px-3 py-3 focus-visible:border-primary @error('password') border-hold @else border-muted @enderror"
-                   @error('password') aria-invalid="true" aria-describedby="password-error" @enderror>
+                   class="block w-full rounded-xl border-2 bg-surface px-3 py-3 focus-visible:border-primary @error('password') border-hold @else border-muted @enderror">
         </x-field>
         <x-button type="submit" size="lg" class="w-full">Confirm</x-button>
     </form>

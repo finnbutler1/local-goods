@@ -15,8 +15,7 @@
             <x-field name="email" label="Email">
                 <input id="email" name="email" type="email" autocomplete="username" required autofocus
                        value="{{ old('email') }}"
-                       class="block w-full rounded-xl border-2 bg-surface px-3 py-3 focus-visible:border-primary @error('email') border-hold @else border-muted @enderror"
-                       @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
+                       class="block w-full rounded-xl border-2 bg-surface px-3 py-3 focus-visible:border-primary @error('email') border-hold @else border-muted @enderror">
             </x-field>
             <x-button type="submit" size="lg" class="w-full">Email me a reset link</x-button>
         </form>

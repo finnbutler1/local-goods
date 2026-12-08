@@ -18,11 +18,11 @@
             @csrf
             <x-field name="title" label="Title">
                 <input id="title" name="title" type="text" required maxlength="150" value="{{ old('title') }}"
-                       class="{{ $input }} @error('title') border-hold @else border-muted @enderror" @error('title') aria-invalid="true" aria-describedby="title-error" @enderror>
+                       class="{{ $input }} @error('title') border-hold @else border-muted @enderror">
             </x-field>
             <x-field name="body" label="What changed">
                 <textarea id="body" name="body" rows="4" required maxlength="5000"
-                          class="{{ $input }} @error('body') border-hold @else border-muted @enderror" @error('body') aria-invalid="true" aria-describedby="body-error" @enderror>{{ old('body') }}</textarea>
+                          class="{{ $input }} @error('body') border-hold @else border-muted @enderror">{{ old('body') }}</textarea>
             </x-field>
             <x-button type="submit">Publish</x-button>
         </form>

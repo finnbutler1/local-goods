@@ -38,16 +38,14 @@
             <form method="POST" action="{{ route('sandbox.apply.store') }}" data-busy="Sending the application…" class="mt-6 grid gap-6" novalidate>
                 @csrf
                 <x-field name="business_name" id="apply-business_name" label="Business name" hint="A made-up name.">
-                    <input id="apply-business_name" name="business_name" type="text" required maxlength="120" autocomplete="off" value="{{ old('business_name') }}" class="{{ $input }}"
-                           aria-describedby="{{ $described('apply-business_name') }}" @error('business_name') aria-invalid="true" @enderror>
+                    <input id="apply-business_name" name="business_name" type="text" required maxlength="120" autocomplete="off" value="{{ old('business_name') }}" class="{{ $input }}">
                 </x-field>
                 <x-field name="address" id="apply-address" label="Shop address in DC"
                          hint="A real DC street address inside the district, like 1700 K St NW. It is looked up in DC's Master Address Repository ({{ config('sandbox.address_lookups_per_sandbox') }} lookups per sandbox). An address outside the district can't be approved.">
-                    <input id="apply-address" name="address" type="text" required maxlength="200" autocomplete="off" value="{{ old('address') }}" class="{{ $input }}"
-                           aria-describedby="{{ $described('apply-address') }}" @error('address') aria-invalid="true" @enderror>
+                    <input id="apply-address" name="address" type="text" required maxlength="200" autocomplete="off" value="{{ old('address') }}" class="{{ $input }}">
                 </x-field>
                 <x-field name="category" id="apply-category" label="Category" hint="The closest fit.">
-                    <select id="apply-category" name="category" required class="{{ $input }}" aria-describedby="{{ $described('apply-category') }}" @error('category') aria-invalid="true" @enderror>
+                    <select id="apply-category" name="category" required class="{{ $input }}">
                         <option value="">Choose one</option>
                         @foreach (MerchantApplication::CATEGORIES as $value => $label)
                             <option value="{{ $value }}" @selected(old('category') === $value)>{{ $label }}</option>
@@ -55,8 +53,7 @@
                     </select>
                 </x-field>
                 <x-field name="independence_answer" id="apply-independence_answer" label="What makes you independent?" hint="Who owns it, how many locations, any franchise or parent company. 20 to 1,000 characters.">
-                    <textarea id="apply-independence_answer" name="independence_answer" rows="4" required minlength="20" maxlength="1000" class="{{ $input }}"
-                              aria-describedby="{{ $described('apply-independence_answer') }}" @error('independence_answer') aria-invalid="true" @enderror>{{ old('independence_answer') }}</textarea>
+                    <textarea id="apply-independence_answer" name="independence_answer" rows="4" required minlength="20" maxlength="1000" class="{{ $input }}">{{ old('independence_answer') }}</textarea>
                 </x-field>
 
                 {{-- Honeypot: hidden from people and screen readers; only a bot fills it in. --}}

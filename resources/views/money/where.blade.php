@@ -219,11 +219,10 @@
                     @csrf
                     <x-field name="amount" label="Amount in dollars" hint="At most the amount earned and not yet swept.">
                         <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" required value="{{ old('amount', Money::toDollars($sweepable)) }}"
-                               class="w-40 rounded-lg border-2 border-edge bg-surface px-3 py-2 text-base tabular" aria-describedby="amount-hint @error('amount') amount-error @enderror" @error('amount') aria-invalid="true" @enderror>
+                               class="w-40 rounded-lg border-2 border-edge bg-surface px-3 py-2 text-base tabular">
                     </x-field>
                     <x-field name="reason" label="Reason" hint="Kept with the sweep for good. 5 to 500 characters.">
-                        <textarea id="reason" name="reason" rows="2" required maxlength="500" class="w-full max-w-3xl rounded-lg border-2 border-edge bg-surface px-3 py-2 text-base"
-                                  aria-describedby="reason-hint @error('reason') reason-error @enderror" @error('reason') aria-invalid="true" @enderror>{{ old('reason') }}</textarea>
+                        <textarea id="reason" name="reason" rows="2" required maxlength="500" class="w-full max-w-3xl rounded-lg border-2 border-edge bg-surface px-3 py-2 text-base">{{ old('reason') }}</textarea>
                     </x-field>
                     <x-button type="submit">Review the sweep</x-button>
                 </form>

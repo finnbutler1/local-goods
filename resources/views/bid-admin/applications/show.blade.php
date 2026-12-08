@@ -94,7 +94,7 @@
                             <form method="POST" action="{{ route('bid-admin.applications.approve', $a) }}" data-busy="Approving…" class="space-y-3">
                                 @csrf
                                 <x-field name="reason" id="approve-reason" label="Reason to approve" hint="The shop sees this.">
-                                    <textarea id="approve-reason" name="reason" rows="2" required minlength="5" maxlength="1000" class="{{ $input }}" aria-describedby="approve-reason-hint" @disabled(! $canApprove)></textarea>
+                                    <textarea id="approve-reason" name="reason" rows="2" required minlength="5" maxlength="1000" class="{{ $input }}" @disabled(! $canApprove)></textarea>
                                 </x-field>
                                 <x-button type="submit" :disabled="! $decide || ! $canApprove">Approve for the district</x-button>
                                 @unless ($canApprove)<p class="text-sm text-muted">{{ MerchantApplications::NEEDS_INSIDE }}</p>@endunless
@@ -105,7 +105,7 @@
                             <form method="POST" action="{{ route('bid-admin.applications.decline', $a) }}" data-busy="Declining…" class="space-y-3" id="{{ $declineThis->formId() }}">
                                 @csrf
                                 <x-field name="reason" id="decline-reason" label="Reason to decline" hint="The shop sees this.">
-                                    <textarea id="decline-reason" name="reason" rows="2" required minlength="5" maxlength="1000" class="{{ $input }}" aria-describedby="decline-reason-hint"></textarea>
+                                    <textarea id="decline-reason" name="reason" rows="2" required minlength="5" maxlength="1000" class="{{ $input }}"></textarea>
                                 </x-field>
                                 <x-button type="submit" variant="secondary" :disabled="! $decide" data-confirm="{{ $declineThis->dialogId() }}">Decline</x-button>
                             </form>

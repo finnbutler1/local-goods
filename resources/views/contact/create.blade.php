@@ -65,19 +65,16 @@
 
                 <fieldset class="contents" @disabled($readOnly)>
                     <x-field name="name" id="contact-name" label="Your name">
-                        <input id="contact-name" name="name" type="text" required maxlength="100" autocomplete="name" value="{{ old('name') }}" class="{{ $input }}"
-                               @if ($described('name', false)) aria-describedby="{{ $described('name', false) }}" @endif @error('name') aria-invalid="true" @enderror>
+                        <input id="contact-name" name="name" type="text" required maxlength="100" autocomplete="name" value="{{ old('name') }}" class="{{ $input }}">
                     </x-field>
                     <x-field name="email" id="contact-email" label="Email" hint="We'll only use it to reply to you.">
-                        <input id="contact-email" name="email" type="email" required maxlength="254" autocomplete="email" value="{{ old('email') }}" class="{{ $input }}"
-                               aria-describedby="{{ $described('email') }}" @error('email') aria-invalid="true" @enderror>
+                        <input id="contact-email" name="email" type="email" required maxlength="254" autocomplete="email" value="{{ old('email') }}" class="{{ $input }}">
                     </x-field>
                     <x-field name="organisation" id="contact-organisation" label="Organisation (optional)" hint="Your company, shop or district.">
-                        <input id="contact-organisation" name="organisation" type="text" maxlength="150" autocomplete="organization" value="{{ old('organisation') }}" class="{{ $input }}"
-                               aria-describedby="{{ $described('organisation') }}" @error('organisation') aria-invalid="true" @enderror>
+                        <input id="contact-organisation" name="organisation" type="text" maxlength="150" autocomplete="organization" value="{{ old('organisation') }}" class="{{ $input }}">
                     </x-field>
                     <x-field name="sender_type" id="contact-sender_type" label="I'm a…" hint="The closest fit.">
-                        <select id="contact-sender_type" name="sender_type" required class="{{ $input }}" aria-describedby="{{ $described('sender_type') }}" @error('sender_type') aria-invalid="true" @enderror>
+                        <select id="contact-sender_type" name="sender_type" required class="{{ $input }}">
                             <option value="">Choose one</option>
                             @foreach (ContactSenderType::cases() as $type)
                                 <option value="{{ $type->value }}" @selected(old('sender_type') === $type->value)>{{ $type->label() }}</option>
@@ -85,8 +82,7 @@
                         </select>
                     </x-field>
                     <x-field name="message" id="contact-message" label="Message" hint="Plain text, 10 to 2,000 characters.">
-                        <textarea id="contact-message" name="message" rows="6" required minlength="10" maxlength="2000" class="{{ $input }}"
-                                  aria-describedby="{{ $described('message') }}" @error('message') aria-invalid="true" @enderror>{{ old('message') }}</textarea>
+                        <textarea id="contact-message" name="message" rows="6" required minlength="10" maxlength="2000" class="{{ $input }}">{{ old('message') }}</textarea>
                     </x-field>
 
                     {{-- Honeypot: hidden from people and screen readers; only a bot fills it in. --}}

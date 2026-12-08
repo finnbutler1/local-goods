@@ -81,16 +81,13 @@
                 <form method="POST" action="{{ route('bid-admin.fees.review') }}" data-busy="Checking…" class="mt-4 grid gap-4 sm:max-w-lg">
                     @csrf
                     <x-field name="percent" id="fee-percent" label="Percent of each sale" hint="0 to {{ rtrim(MerchantFee::percent(MerchantFee::MAX_BPS), '%') }}, up to two decimals, like 2.5. 0 for none.">
-                        <input id="fee-percent" name="percent" type="text" inputmode="decimal" required value="{{ old('percent', rtrim(MerchantFee::percent($current->bps), '%')) }}" class="{{ $input }}"
-                               aria-describedby="fee-percent-hint{{ $errors->has('percent') ? ' fee-percent-error' : '' }}" @error('percent') aria-invalid="true" @enderror>
+                        <input id="fee-percent" name="percent" type="text" inputmode="decimal" required value="{{ old('percent', rtrim(MerchantFee::percent($current->bps), '%')) }}" class="{{ $input }}">
                     </x-field>
                     <x-field name="fixed" id="fee-fixed" label="Fixed amount per sale, in dollars" hint="0 to 1.00, like 0.10. 0 for none.">
-                        <input id="fee-fixed" name="fixed" type="text" inputmode="decimal" required value="{{ old('fixed', Money::toDollars($current->fixedCents)) }}" class="{{ $input }}"
-                               aria-describedby="fee-fixed-hint{{ $errors->has('fixed') ? ' fee-fixed-error' : '' }}" @error('fixed') aria-invalid="true" @enderror>
+                        <input id="fee-fixed" name="fixed" type="text" inputmode="decimal" required value="{{ old('fixed', Money::toDollars($current->fixedCents)) }}" class="{{ $input }}">
                     </x-field>
                     <x-field name="reason" id="fee-reason" label="Reason" hint="Kept in the log below with your initials.">
-                        <input id="fee-reason" name="reason" type="text" required minlength="5" maxlength="500" value="{{ old('reason') }}" class="{{ $input }}"
-                               aria-describedby="fee-reason-hint{{ $errors->has('reason') ? ' fee-reason-error' : '' }}" @error('reason') aria-invalid="true" @enderror>
+                        <input id="fee-reason" name="reason" type="text" required minlength="5" maxlength="500" value="{{ old('reason') }}" class="{{ $input }}">
                     </x-field>
                     <div><x-button type="submit">Review the change</x-button></div>
                 </form>

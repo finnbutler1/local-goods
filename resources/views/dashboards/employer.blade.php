@@ -352,8 +352,7 @@
                             <x-field name="purchase_amount" label="Amount in dollars" :hint="'For example 6000 covers a $150 allowance for 40 people.'.$feeHint">
                                 <input id="purchase_amount" name="purchase_amount" type="text" inputmode="decimal" autocomplete="off" required placeholder="6000"
                                        value="{{ $prefill }}"
-                                       class="{{ $input }} tabular @error('purchase_amount') border-hold @else border-muted @enderror"
-                                       aria-describedby="purchase_amount-hint @error('purchase_amount') purchase_amount-error @enderror" @error('purchase_amount') aria-invalid="true" @enderror>
+                                       class="{{ $input }} tabular @error('purchase_amount') border-hold @else border-muted @enderror">
                             </x-field>
                             @if (PlatformFee::enabled())
                                 <p class="tabular text-sm font-semibold" aria-live="polite" data-fee-preview data-fee-basis-points="{{ PlatformFee::basisPoints() }}"></p>
@@ -684,11 +683,11 @@
             <form method="GET" action="{{ route('employer.payroll.csv') }}" class="mt-5 flex flex-wrap items-end gap-4">
                 <x-field name="from" id="payroll-from" label="First day" :error="$payrollErrors->first('from') ?: false">
                     <input id="payroll-from" name="from" type="date" required value="{{ old('from', $dcToday->copy()->startOfMonth()->format('Y-m-d')) }}"
-                           class="{{ $input }} border-muted" @if ($payrollErrors->has('from')) aria-invalid="true" aria-describedby="payroll-from-error" @endif>
+                           class="{{ $input }} border-muted">
                 </x-field>
                 <x-field name="to" id="payroll-to" label="Last day" :error="$payrollErrors->first('to') ?: false">
                     <input id="payroll-to" name="to" type="date" required value="{{ old('to', $dcToday->copy()->endOfMonth()->format('Y-m-d')) }}"
-                           class="{{ $input }} border-muted" @if ($payrollErrors->has('to')) aria-invalid="true" aria-describedby="payroll-to-error" @endif>
+                           class="{{ $input }} border-muted">
                 </x-field>
                 <x-button type="submit" variant="secondary">Download the payroll report (CSV)</x-button>
             </form>
@@ -718,14 +717,12 @@
                         <x-field name="monthly_budget" label="Monthly budget, in dollars" hint="Leave empty for no cap.">
                             <input id="monthly_budget" name="monthly_budget" type="text" inputmode="decimal" autocomplete="off"
                                    value="{{ old('monthly_budget', $employer->monthly_budget_cents === null ? '' : Money::toDollars($employer->monthly_budget_cents)) }}"
-                                   class="{{ $input }} tabular @error('monthly_budget') border-hold @else border-muted @enderror"
-                                   aria-describedby="monthly_budget-hint @error('monthly_budget') monthly_budget-error @enderror" @error('monthly_budget') aria-invalid="true" @enderror>
+                                   class="{{ $input }} tabular @error('monthly_budget') border-hold @else border-muted @enderror">
                         </x-field>
                         <x-field name="monthly_allowance" label="Allowance per employee each month, in dollars">
                             <input id="monthly_allowance" name="monthly_allowance" type="text" inputmode="decimal" autocomplete="off" required
                                    value="{{ old('monthly_allowance', Money::toDollars($employer->monthly_allowance_cents)) }}"
-                                   class="{{ $input }} tabular @error('monthly_allowance') border-hold @else border-muted @enderror"
-                                   @error('monthly_allowance') aria-invalid="true" aria-describedby="monthly_allowance-error" @enderror>
+                                   class="{{ $input }} tabular @error('monthly_allowance') border-hold @else border-muted @enderror">
                         </x-field>
                     </div>
 
@@ -749,8 +746,7 @@
                                     <x-field :name="$key.'.amount'" :id="$fieldId" label="Amount, in dollars" class="mt-2">
                                         <input id="{{ $fieldId }}" name="occasions[{{ $occasion->value }}][amount]" type="text" inputmode="decimal" autocomplete="off"
                                                value="{{ old("{$key}.amount", $cents === null ? '' : Money::toDollars($cents)) }}"
-                                               class="{{ $input }} tabular @error($key.'.amount') border-hold @else border-muted @enderror"
-                                               @error($key.'.amount') aria-invalid="true" aria-describedby="{{ $fieldId }}-error" @enderror>
+                                               class="{{ $input }} tabular @error($key.'.amount') border-hold @else border-muted @enderror">
                                     </x-field>
                                 </div>
                             @endforeach

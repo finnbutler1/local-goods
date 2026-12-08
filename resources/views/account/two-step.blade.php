@@ -81,7 +81,6 @@
                 @csrf
                 <x-field name="code" label="Code from your app" hint="Six digits. It changes every 30 seconds." :error="$codeError">
                     <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus
-                           aria-describedby="code-hint{{ $codeError ? ' code-error' : '' }}" @if ($codeError) aria-invalid="true" @endif
                            class="{{ $input }} {{ $codeError ? 'border-hold' : 'border-muted' }}">
                 </x-field>
                 <x-button type="submit">Turn on two-step sign-in</x-button>

@@ -5,7 +5,7 @@
     $error = $bag->first('tax_category') ?: null;
 @endphp
 <x-field name="tax_category" :id="$id" label="Tax category" hint="Sets the DC tax added at checkout. Confirm this with your accountant." :error="$error">
-    <select id="{{ $id }}" name="tax_category" aria-describedby="{{ $id }}-hint @if ($error) {{ $id }}-error @endif" @if ($error) aria-invalid="true" @endif
+    <select id="{{ $id }}" name="tax_category"
             class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2.5 focus-visible:border-primary">
         @foreach (SalesTax::categories() as $category)
             @php $rate = SalesTax::rateBps($category); @endphp
