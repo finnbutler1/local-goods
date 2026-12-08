@@ -19,6 +19,9 @@ commit history.
   "… has chosen not to receive credits, so nothing was given or charged." An opt-out
   and a gift at the same moment can't cross: one waits for the other.
 - **Each stop and start is recorded** (who, when) in a log that is never edited.
+- **Not on the shared demo employee login** on the live site, like its password:
+  the setting is shown with "Not available on the shared demo account — try it in
+  Try it yourself", and the server refuses it. In Try it yourself it works fully.
 - The employer platform fee still counts only employees who actually received
   credits, so someone who opted out and got nothing isn't counted. The payroll
   report is unchanged for credits already given.

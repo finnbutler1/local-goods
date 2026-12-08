@@ -54,9 +54,11 @@ employer row but not the employee row.
 
 - The choice is demo data like the rest of `employees`: both tables are in
   `DemoResetter::DEMO_TABLES`, and the log is in `EMPTY_AFTER_SEED`.
-- The shared demo employee login can opt Jordan out on the live site. It is
-  undone with one press, and the demo activity generator never gives Jordan
-  credits anyway.
+- The shared demo employee login can't stop or start receiving credits on the
+  live site, the same rule as its password (`DemoLogins::mayChangeCreditSetting`):
+  the page shows the setting with "Not available on the shared demo account —
+  try it in Try it yourself", and the server refuses the POST with nothing
+  changed. Inside a sandbox it works fully, so visitors can still try it.
 - Tests: `CreditOptOutTest`, `MysqlCreditOptOutLockTest`,
   `CreditOptOutDemoActivityTest`, `SandboxCreditOptOutTest`,
   `FraudInputCreditOptOutTest`, `CreditOptOutMigrationSafetyTest`.

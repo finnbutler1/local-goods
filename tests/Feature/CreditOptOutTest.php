@@ -16,6 +16,7 @@ use App\Services\Ai\ClaudeClient;
 use App\Services\CreditLedger;
 use App\Services\CreditOptOut;
 use App\Support\Confirmations;
+use App\Support\DemoLogins;
 use App\Support\ParticipatingEmployees;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -285,6 +286,40 @@ class CreditOptOutTest extends TestCase
 
         $this->assertFalse($employee->fresh()->hasOptedOutOfCredits());
         $this->assertSame(0, CreditOptOutChange::count());
+    }
+
+    public function test_the_shared_demo_employee_login_sees_the_setting_but_cannot_change_it_on_the_live_site(): void
+    {
+        $shared = User::factory()->role(Role::Employee)->create(['email' => config('demo.accounts.employee.email')]);
+        $employee = Employee::orderBy('id')->firstOrFail();
+        $employee->update(['user_id' => $shared->id]);
+        $this->assertTrue(DemoLogins::isSharedLogin($shared));
+        $this->actingAs($shared);
+
+        $this->get(route('employee.credits'))->assertOk()
+            ->assertSee('Stop receiving credits')
+            ->assertSee('data-shared-login-note', false)
+            ->assertSee('Not available on the shared demo account — try it in', false)
+            ->assertSee('aria-describedby="shared-login-note"', false)
+            ->assertSee('disabled', false);
+
+        $this->post(route('employee.credits.update'), ['receive' => '0', 'confirmed' => Confirmations::STOP_RECEIVING_CREDITS])
+            ->assertRedirect(route('employee.credits'))
+            ->assertSessionHas('error', DemoLogins::CREDITS_SETTING_LOCKED);
+        $this->assertFalse($employee->fresh()->hasOptedOutOfCredits());
+
+        // Starting again is refused too (opted out some other way, e.g. by an earlier build).
+        app(CreditOptOut::class)->stop($employee, User::factory()->create());
+        $this->post(route('employee.credits.update'), ['receive' => '1'])
+            ->assertSessionHas('error', DemoLogins::CREDITS_SETTING_LOCKED);
+        $this->assertTrue($employee->fresh()->hasOptedOutOfCredits());
+        $this->assertSame(1, CreditOptOutChange::count(), 'Only the change made outside the shared login');
+    }
+
+    public function test_other_employee_logins_see_no_shared_login_note(): void
+    {
+        $this->signInAsEmployee();
+        $this->get(route('employee.credits'))->assertOk()->assertDontSee('data-shared-login-note', false)->assertDontSee('shared-login-note', false);
     }
 
     public function test_the_payroll_report_still_lists_credits_given_before_the_opt_out(): void

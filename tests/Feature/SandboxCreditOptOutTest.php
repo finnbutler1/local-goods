@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\CreditAllocation;
 use App\Models\CreditOptOutChange;
 use App\Models\Employee;
+use App\Models\User;
 use App\Support\Confirmations;
+use App\Support\DemoLogins;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\UsesSandboxes;
 use Tests\TestCase;
@@ -33,7 +35,8 @@ class SandboxCreditOptOutTest extends TestCase
 
         $this->switchRole('employee');
         $this->sandboxGet(route('employee.wallet'))->assertOk()->assertSee(route('employee.credits'), false);
-        $this->sandboxGet(route('employee.credits'))->assertOk()->assertSee('Stop receiving credits');
+        $this->sandboxGet(route('employee.credits'))->assertOk()->assertSee('Stop receiving credits')
+            ->assertDontSee('data-shared-login-note', false);
         $this->sandboxPost(route('employee.credits.update'), ['receive' => '0', 'confirmed' => Confirmations::STOP_RECEIVING_CREDITS])
             ->assertRedirect(route('employee.credits'));
         $this->assertTrue($this->insideSandbox(fn () => $jordan->fresh()->hasOptedOutOfCredits()));
@@ -56,5 +59,15 @@ class SandboxCreditOptOutTest extends TestCase
         $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'occasion' => 'recognition', 'amount' => '100', 'employee_id' => $jordan->id])
             ->assertSessionHasNoErrors();
         $this->assertSame($balance + 10000, $this->insideSandbox(fn () => $jordan->balanceCents()));
+    }
+
+    public function test_the_shared_login_rule_never_applies_inside_a_sandbox(): void
+    {
+        $shared = new User(['email' => config('demo.accounts.employee.email')]);
+        $this->assertFalse(DemoLogins::mayChangeCreditSetting($shared), 'Live site: refused');
+
+        $this->startSandbox();
+        $this->assertTrue($this->insideSandbox(fn () => DemoLogins::mayChangeCreditSetting($shared)), 'Inside a sandbox: allowed');
+        $this->assertFalse(DemoLogins::mayChangeCreditSetting($shared), 'Live again once the sandbox request ends');
     }
 }

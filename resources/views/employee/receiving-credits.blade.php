@@ -1,6 +1,10 @@
 {{-- Receiving credits (ADR 0046): the employee's own choice. No reason is asked for. --}}
 @php
     $readOnly = auth()->user()->isReadOnly();
+    // The shared demo employee login, on the live site: shown, but can't be changed (works in a sandbox).
+    $sharedLocked = ! $readOnly && ! \App\Support\DemoLogins::mayChangeCreditSetting(auth()->user());
+    $locked = $readOnly || $sharedLocked;
+    $lockedNote = $readOnly ? 'read-only-note' : ($sharedLocked ? 'shared-login-note' : null);
     $optedOut = $employee->hasOptedOutOfCredits();
     $stop = \App\Support\Confirmations::stopReceivingCredits();
 @endphp
@@ -27,6 +31,8 @@
 
         @if ($readOnly)
             <p id="read-only-note" class="mt-4 text-sm text-muted">Read-only: judges can't change anyone's setting.</p>
+        @elseif ($sharedLocked)
+            <p id="shared-login-note" class="mt-4 text-sm text-muted" data-shared-login-note>Not available on the shared demo account — try it in @if (\App\Services\Sandbox\Sandbox::enabled())<a href="{{ route('sandbox.show') }}" class="font-semibold text-primary underline">Try it yourself</a>@else Try it yourself @endif.</p>
         @endif
 
         <form method="POST" action="{{ route('employee.credits.update') }}" class="mt-5"
@@ -35,9 +41,9 @@
             @csrf
             <input type="hidden" name="receive" value="{{ $optedOut ? '1' : '0' }}">
             @if ($optedOut)
-                <x-button type="submit" class="max-sm:w-full" :disabled="$readOnly" :aria-describedby="$readOnly ? 'read-only-note' : null">Start receiving credits again</x-button>
+                <x-button type="submit" class="max-sm:w-full" :disabled="$locked" :aria-describedby="$lockedNote">Start receiving credits again</x-button>
             @else
-                <x-button type="submit" variant="secondary" class="max-sm:w-full" data-confirm="{{ $stop->dialogId() }}" :disabled="$readOnly" :aria-describedby="$readOnly ? 'read-only-note' : null">Stop receiving credits</x-button>
+                <x-button type="submit" variant="secondary" class="max-sm:w-full" data-confirm="{{ $stop->dialogId() }}" :disabled="$locked" :aria-describedby="$lockedNote">Stop receiving credits</x-button>
             @endif
         </form>
     </x-card>

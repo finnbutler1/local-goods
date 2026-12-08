@@ -25,6 +25,9 @@ data or fee rule change. One lock change: `CreditLedger::allocate` and
   `Confirmations::stopReceivingCredits`. HR: "Opted out" by initials only,
   option/checkbox disabled. Both tables in `DEMO_TABLES`; the log in
   `EMPTY_AFTER_SEED`.
+- Shared demo logins can't stop or start it on the live site
+  (`DemoLogins::mayChangeCreditSetting`: shown with a note, POST refused with
+  `CREDITS_SETTING_LOCKED`, nothing changes); always allowed inside a sandbox.
 - Tests: `CreditOptOutTest`, `MysqlCreditOptOutLockTest`,
   `CreditOptOutDemoActivityTest`, `SandboxCreditOptOutTest`,
   `FraudInputCreditOptOutTest`, `CreditOptOutMigrationSafetyTest`.

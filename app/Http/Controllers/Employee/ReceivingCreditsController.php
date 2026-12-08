@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Services\CreditOptOut;
 use App\Support\Confirmations;
+use App\Support\DemoLogins;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -14,7 +15,9 @@ use Symfony\Component\HttpFoundation\Response;
  * "Receiving credits" in the employee's account (ADR 0046): stop receiving
  * credits (asks first) or start again. Credits already in the wallet stay
  * theirs and can still be spent. An employee changes only their own setting;
- * judges see it read-only (BlockJudgeWrites refuses the POST too).
+ * judges see it read-only (BlockJudgeWrites refuses the POST too), and the
+ * shared demo employee login can't change it on the live site (it can in a
+ * sandbox), like its password.
  */
 class ReceivingCreditsController extends Controller
 {
@@ -29,6 +32,11 @@ class ReceivingCreditsController extends Controller
     {
         abort_if($request->user()->isReadOnly(), 403);
         $employee = $this->employee($request);
+
+        // A shared demo login, on the live site: refused before anything else, nothing changes.
+        if (! DemoLogins::mayChangeCreditSetting($request->user())) {
+            return redirect()->route('employee.credits')->with('error', DemoLogins::CREDITS_SETTING_LOCKED);
+        }
 
         $data = $request->validate(['receive' => ['required', Rule::in(['0', '1'])]]);
         $back = redirect()->route('employee.credits');
