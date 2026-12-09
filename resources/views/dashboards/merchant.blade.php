@@ -22,7 +22,7 @@
         @include('sandbox.merchant-picker')
     @endif
     {{-- New-order alert: shown by resources/js/order-alert.js only; without JavaScript, refresh to see new orders. --}}
-    <div data-order-alert data-order-alert-url="{{ route('merchant.orders.new') }}" data-order-alert-after="{{ (int) $merchant->redemptions()->whereIn('status', [\App\Models\Redemption::STATUS_APPROVED, \App\Models\Redemption::STATUS_UNDER_REVIEW])->max('id') }}" class="order-alert space-y-2">
+    <div data-order-alert data-order-alert-url="{{ route('merchant.orders.new') }}" data-order-alert-after="{{ $orderAlert['after'] }}" data-order-alert-scope="{{ $orderAlert['scope'] }}" data-order-alert-since="{{ $orderAlert['since'] }}" @if ($orderAlert['own']) data-order-alert-own="{{ $orderAlert['own'] }}" @endif class="order-alert space-y-2">
         <div data-order-alert-banner hidden class="order-alert-banner flex items-center justify-between gap-3 rounded-2xl border-2 border-accent bg-surface px-4 py-2">
             <a data-order-alert-link href="#received" class="min-w-0 py-2 font-semibold text-primary underline decoration-accent decoration-2 underline-offset-4 hover:decoration-primary"><span data-order-alert-text>New order</span></a>
             <button type="button" data-order-alert-dismiss aria-label="Dismiss new order alert" class="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink">

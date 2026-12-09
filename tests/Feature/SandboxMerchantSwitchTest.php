@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\Employee;
 use App\Models\Merchant;
+use App\Models\PayCode;
 use App\Models\Redemption;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
@@ -14,6 +15,7 @@ use App\Services\Sandbox\SandboxRoutes;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use LogicException;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\Concerns\UsesSandboxes;
@@ -153,6 +155,122 @@ class SandboxMerchantSwitchTest extends TestCase
         $this->assertCount(1, $json['orders']);
         $this->assertSame('$12.40', $json['orders'][0]['amount']);
         $this->assertSame([], $this->mainWrites, 'A sandbox request wrote to the live database');
+    }
+
+    /**
+     * What an open merchant dashboard polls with (data-order-alert-after, -scope, -since).
+     *
+     * @return array{after: int, scope: string, since: int}
+     */
+    private function alertCursor(TestResponse $dashboard): array
+    {
+        $html = $dashboard->getContent();
+        $this->assertSame(1, preg_match('/data-order-alert-after="(\d+)" data-order-alert-scope="([a-z0-9-]+)" data-order-alert-since="(\d+)"/', $html, $m), 'The dashboard carries the alert cursor');
+
+        return ['after' => (int) $m[1], 'scope' => $m[2], 'since' => (int) $m[3]];
+    }
+
+    private function noodleBar(): Merchant
+    {
+        return $this->insideSandbox(fn () => Merchant::with('products')->where('name', 'Connecticut Noodle Bar')->firstOrFail());
+    }
+
+    /** Finn's run (2026-12-08): one sandbox, tab open on the merchant, the session goes Employee and back. */
+    public function test_one_sandbox_a_tab_open_through_a_role_switch_sees_the_to_go_order(): void
+    {
+        $this->startWithCredits();
+        $this->switchRole('merchant');
+        $after = $this->alertCursor($this->sandboxGet(route('merchant.dashboard'))->assertOk());
+
+        // The session (shared by every tab) is now the employee: the merchant tab's poll is refused.
+        $this->switchRole('employee');
+        $this->sandboxGet(route('merchant.orders.new', $after))->assertForbidden();
+
+        $noodle = $this->noodleBar();
+        $product = $noodle->products->firstOrFail();
+        $this->sandboxPost(route('employee.redeem'), ['merchant_id' => $noodle->id, 'items' => [$product->id => 2]])->assertSessionHasNoErrors();
+
+        // Back to Merchant with the role bar's button (no merchant_id): it follows the money.
+        $this->switchRole('merchant')->assertSessionHas('status', "You're now the Merchant ({$noodle->name}).");
+        $json = $this->sandboxGet(route('merchant.orders.new', $after))->assertOk()->json();
+        $this->assertCount(1, $json['orders'], 'The open tab finds the to-go order');
+        $this->assertSame('to_go_order', $json['orders'][0]['kind']);
+        $this->assertSame("2× {$product->name}", $json['orders'][0]['summary']);
+        $this->assertSame($after['scope'], $json['scope'], 'Switching role or merchant keeps the same database, so the same cursor');
+    }
+
+    public function test_a_pay_code_payment_in_the_sandbox_alerts_other_tabs_not_the_one_that_took_it(): void
+    {
+        $this->watchMainConnection();
+        $this->startWithCredits();
+        $this->switchRole('merchant');
+        $otherTab = $this->alertCursor($this->sandboxGet(route('merchant.dashboard'))->assertOk());
+
+        $this->switchRole('employee');
+        $this->sandboxPost(route('employee.pay-code.store'), ['pay_merchant_id' => $this->grindId(), 'amount' => '8.50'])->assertSessionHasNoErrors();
+        $code = $this->insideSandbox(fn () => PayCode::orderByDesc('id')->firstOrFail());
+
+        $this->switchRole('merchant');
+        $this->sandboxPost(route('merchant.pay-code.lookup'), ['pay_code' => $code->code])->assertSessionHasNoErrors();
+        $this->sandboxPost(route('merchant.pay-code.confirm', $code->id))->assertRedirect(route('merchant.dashboard').'#take-payment');
+        $sale = $this->insideSandbox(fn () => Redemption::orderByDesc('id')->firstOrFail());
+
+        $ownPage = $this->sandboxGet(route('merchant.dashboard'))->assertOk()->assertSee('data-order-alert-own="'.$sale->id.'"', false);
+        $this->assertSame([], $this->sandboxGet(route('merchant.orders.new', $this->alertCursor($ownPage)))->json('orders'));
+
+        $json = $this->sandboxGet(route('merchant.orders.new', $otherTab))->assertOk()->json();
+        $this->assertSame([$sale->id], array_column($json['orders'], 'id'));
+        $this->assertSame('Payment received: $8.50 from '.$this->insideSandbox(fn () => $sale->employee->initials()), $json['orders'][0]['message']);
+        $this->assertSame([], $this->mainWrites, 'A sandbox request wrote to the live database');
+    }
+
+    public function test_the_alert_route_opens_in_a_sandbox(): void
+    {
+        $this->assertTrue(SandboxRoutes::allows('merchant.orders.new'));
+    }
+
+    /** A dashboard opened on the live site before the sandbox started: its cursor is a live id. */
+    public function test_a_tab_opened_on_the_live_site_then_a_sandbox_sees_the_sandbox_order(): void
+    {
+        $this->seed();
+        // The live site has more activity than the template (demo activity, real use).
+        $grind = Merchant::where('name', 'Farragut Grind')->firstOrFail();
+        foreach (range(1, 40) as $i) {
+            Redemption::create(['employee_id' => Employee::orderBy('id')->value('id'), 'merchant_id' => $grind->id, 'amount_cents' => 500,
+                'status' => Redemption::STATUS_APPROVED, 'scored_by' => 'test', 'signals' => []]);
+        }
+        $this->signIn(Role::Merchant);
+        $after = $this->alertCursor($this->get(route('merchant.dashboard'))->assertOk());
+        $this->app['auth']->forgetGuards();
+
+        $this->startWithCredits();
+        $this->switchRole('employee');
+        $noodle = $this->noodleBar();
+        $this->sandboxPost(route('employee.redeem'), ['merchant_id' => $noodle->id, 'amount' => '12.40'])->assertSessionHasNoErrors();
+        $this->switchRole('merchant');
+
+        $json = $this->sandboxGet(route('merchant.orders.new', $after))->assertOk()->json();
+        $this->assertCount(1, $json['orders'], 'The tab opened on the live site finds the sandbox order');
+    }
+
+    /** A dashboard opened before Start over: the new sandbox's ids start again from the template's. */
+    public function test_a_tab_opened_before_start_over_sees_the_new_sandboxs_order(): void
+    {
+        $this->startWithCredits();
+        $this->switchRole('employee');
+        foreach (range(1, 5) as $i) {
+            $this->sandboxPost(route('employee.redeem'), ['merchant_id' => $this->grindId(), 'amount' => '3.00'])->assertSessionHasNoErrors();
+        }
+        $this->switchRole('merchant');
+        $after = $this->alertCursor($this->sandboxGet(route('merchant.dashboard'))->assertOk());
+
+        $this->startWithCredits();
+        $this->switchRole('employee');
+        $this->sandboxPost(route('employee.redeem'), ['merchant_id' => $this->grindId(), 'amount' => '12.40'])->assertSessionHasNoErrors();
+        $this->switchRole('merchant');
+
+        $json = $this->sandboxGet(route('merchant.orders.new', $after))->assertOk()->json();
+        $this->assertCount(1, $json['orders'], 'The tab opened before Start over finds the new order');
     }
 
     public function test_the_picker_opens_any_merchant_and_each_sees_only_its_own_sales(): void
