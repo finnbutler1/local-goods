@@ -187,12 +187,14 @@ class CreditOptOutTest extends TestCase
             ->assertSee("1 person has opted out and won't be included.", false);
 
         $before = CreditAllocation::count();
+        // Ids, not the count: on MySQL a rolled-back test never resets AUTO_INCREMENT, so ids run ahead of the count.
+        $lastId = (int) CreditAllocation::max('id');
         $this->post(route('employer.allocations.store'), ['mode' => 'bulk', 'recipients' => 'all', 'occasion' => 'recognition', 'amount' => '5'])
             ->assertSessionHasNoErrors()
             ->assertSessionHas('status', fn (string $s) => str_contains($s, "sent to each of {$receiving} employees"));
 
         $this->assertSame($before + $receiving, CreditAllocation::count());
-        $this->assertSame(0, CreditAllocation::where('employee_id', $employee->id)->where('id', '>', $before)->count());
+        $this->assertSame(0, CreditAllocation::where('employee_id', $employee->id)->where('id', '>', $lastId)->count());
     }
 
     public function test_an_opt_out_that_lands_between_choosing_and_giving_refuses_the_gift(): void
@@ -201,11 +203,13 @@ class CreditOptOutTest extends TestCase
         $this->signIn(Role::EmployerAdmin);
         $before = $this->money();
 
-        // A second request opts the employee out just before the gift locks the employee row.
-        // On SQLite the hook runs on the same connection; MysqlCreditOptOutLockTest checks real locking.
+        // A second request opts the employee out just before the gift locks the employee row:
+        // after the controller has chosen them (RefreshDatabase's own transaction, level 1) and
+        // inside the ledger's transaction (level 2), whichever way the driver quotes the table.
+        // The hook runs on the same connection; MysqlCreditOptOutLockTest checks real locking.
         $done = false;
         DB::beforeExecuting(function (string $sql) use (&$done, $employee) {
-            if (! $done && str_contains($sql, 'from "employees"') && DB::transactionLevel() > 0) {
+            if (! $done && preg_match('/from [`"]employees[`"]/', $sql) && DB::transactionLevel() > 1) {
                 $done = true;
                 DB::table('employees')->where('id', $employee->id)->update(['credits_opted_out_at' => now()]);
             }

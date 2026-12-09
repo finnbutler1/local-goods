@@ -120,11 +120,15 @@ class MysqlCreditOptOutLockTest extends TestCase
     {
         $transactions = 0;
         $sql = [];
-        Event::listen(TransactionBeginning::class, function () use (&$transactions) {
-            $transactions++;
+        // Count outermost transactions only: allocateMany gives each employee through allocate,
+        // whose nested transaction (a savepoint) holds every insert and must be captured too.
+        Event::listen(TransactionBeginning::class, function (TransactionBeginning $event) use (&$transactions) {
+            if ($event->connection->transactionLevel() === 1) {
+                $transactions++;
+            }
         });
         DB::beforeExecuting(function (string $query) use (&$transactions, &$sql) {
-            if ($transactions === 1) {
+            if ($transactions === 1 && DB::transactionLevel() > 0) {
                 $sql[] = $query;
             }
         });
