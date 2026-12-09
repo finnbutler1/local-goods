@@ -3,6 +3,28 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-08: New-order alert: both kinds of sale, and a fix for tabs that missed orders
+
+- **Fixed: an open merchant tab could miss every new order.** The alert remembered the
+  last order number it had seen, but order numbers only line up within one database. A
+  dashboard opened on the live site keeps polling after a "Try it yourself" sandbox
+  starts in another tab, and Start over gives the sandbox a fresh copy whose numbers
+  begin lower; in both, the tab kept asking for "orders after 475", got none, and never
+  alerted. Each tab now also remembers which database its number came from; from a
+  different one it asks by time instead (at most an hour back).
+- **Fixed: a tab stopped checking for good** if one check was refused, which happens in
+  the sandbox while the shared session is another role. It now slows to once a minute
+  and carries on when it is the merchant again; only a signed-out session stops it.
+- **The banner says which kind of sale.** "New to-go order from J.R.: 2× Cold brew ·
+  $12.40" or "Payment received: $8.50 from J.R."; a payment held by Redemption Fraud
+  Detection says "Waiting for review: payment of $20.00 from J.R.", never "paid".
+  Several at once say "3 new sales · latest: …".
+- **No alert for your own payment.** The tab that pressed Confirm payment moves its own
+  cursor past that sale (also when you come back to an older page with Back); other
+  tabs and devices for the same merchant still get the alert.
+- No migration. Fraud prompt, its inputs and its logic unchanged; no money, Stripe or
+  lock change.
+
 ## 2026-12-08: New-order alert on the merchant dashboard
 
 - **A banner when a new order arrives.** While the merchant's dashboard is open in a

@@ -949,3 +949,12 @@ runs.
 - The banner's fade-in is only under `prefers-reduced-motion: no-preference`.
 - Colours are existing tokens (`border-accent`, `bg-surface`, `text-primary`).
 
+Update (2026-12-08, both kinds of sale): the banner and the polite line now say which
+kind of sale it was ("New to-go order from J.R.: 2× Cold brew · $12.40", "Payment
+received: $8.50 from J.R.", "Waiting for review: payment of $20.00 from J.R."; several
+say "3 new sales · latest: …"). The wording is built on the server, so the link and the
+announcement say the same thing. The script now has a test: `OrderAlertScriptTest` runs
+the real `order-alert.js` with node against a fake page, fetch and clock (banner text,
+polite line, cursor, a refused poll, the tab's own payment). Still not tried in a real
+browser, with a screen reader or on a phone.
+

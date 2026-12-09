@@ -15,7 +15,19 @@ change.
   max 5 + `more`). Without `after` it only returns `latest`. `resources/js/order-alert.js`
   polls every 10 s only while the tab is visible; banner without `data-flash` (no focus
   move), own polite status line; sound off by default (`lg-order-sound`, Web Audio).
-  Hidden without JS. Tests: `MerchantNewOrdersTest`, `SandboxMerchantSwitchTest`.
+  Hidden without JS.
+- Both kinds of sale (to-go and pay-code `in_person`), one cursor:
+  `App\Support\OrderAlertCursor` (highest id seen, **never a count**, plus `scope`:
+  `live` or a keyed hash of the sandbox id). Ids only line up within one database: a
+  live tab polling into a sandbox, or a tab from before Start over, missed every order
+  (fixed 2026-12-08). Another scope → by `created_at >= since` (the tab's last answer,
+  max `LOOKBACK_MINUTES` 60). The server builds each `message` (initials, amount,
+  items only; held = "Waiting for review", never "paid"). 403/404 slow polling to 60 s,
+  only 401 stops it. The page after Confirm payment carries `data-order-alert-own`; the
+  tab keeps it in `sessionStorage` (`lg-order-alert-own`) so it never alerts for its
+  own sale; a form submit silences a poll that answers mid-POST.
+- Tests: `MerchantNewOrdersTest`, `SandboxMerchantSwitchTest`, `OrderAlertScriptTest`
+  (runs the real script with node via `tests/js/order-alert-harness.mjs`).
 
 **Employees can stop receiving credits — code done (2026-12-08, ADR 0046), not
 deployed.** One additive migration
