@@ -1,0 +1,138 @@
+// Scratch app for the browser tests. Everything lives in a new folder under
+// the OS temp directory: the SQLite database, the sandbox folder and the
+// server log. Every setting that could reach a real database, a real key or
+// a real inbox is set here explicitly, so nothing is read from .env (Laravel
+// never overwrites a variable that is already set, even to ""). The demo
+// passwords are random per run and never printed.
+import { spawn, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdtempSync, openSync, statSync, writeFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { PORT } from '../../playwright.config.mjs';
+
+const ROOT = resolve(import.meta.dirname, '../..');
+
+const newest = (dir) => readdirSync(dir, { recursive: true }).reduce((max, file) => {
+    const s = statSync(join(dir, String(file)));
+    return s.isFile() ? Math.max(max, s.mtimeMs) : max;
+}, 0);
+
+function artisan(env, ...args) {
+    const run = spawnSync('php', ['artisan', ...args], { cwd: ROOT, env, encoding: 'utf8' });
+    if (run.status !== 0) {
+        throw new Error(`php artisan ${args.join(' ')} failed:\n${run.stdout}\n${run.stderr}`);
+    }
+
+    return run.stdout;
+}
+
+export default async function globalSetup() {
+    if (existsSync(join(ROOT, 'bootstrap/cache/config.php'))) {
+        throw new Error('Config is cached (bootstrap/cache/config.php): the scratch settings would be ignored. Stopping.');
+    }
+
+    const dir = mkdtempSync(join(tmpdir(), 'local-goods-e2e-'));
+    const database = join(dir, 'db.sqlite');
+    writeFileSync(database, '');
+
+    const password = () => randomBytes(18).toString('base64url');
+    const passwords = {
+        employee: password(),
+        merchant: password(),
+    };
+
+    const env = {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME,
+        APP_ENV: 'local',
+        APP_DEBUG: 'true',
+        APP_KEY: 'base64:' + randomBytes(32).toString('base64'),
+        APP_URL: `http://127.0.0.1:${PORT}`,
+        DB_CONNECTION: 'sqlite',
+        DB_DATABASE: database,
+        DB_HOST: '', DB_PORT: '', DB_USERNAME: '', DB_PASSWORD: '',
+        SESSION_DRIVER: 'database',
+        SESSION_SECURE_COOKIE: 'false',
+        SESSION_DOMAIN: '',
+        CACHE_STORE: 'database',
+        QUEUE_CONNECTION: 'sync',
+        BROADCAST_CONNECTION: 'log',
+        FILESYSTEM_DISK: 'local',
+        MAIL_MAILER: 'array',
+        MAIL_HOST: '', MAIL_USERNAME: '', MAIL_PASSWORD: '',
+        LOG_CHANNEL: 'single',
+        LOG_STACK: 'single',
+        REDIS_PASSWORD: '', REDIS_HOST: '',
+        AWS_ACCESS_KEY_ID: '', AWS_SECRET_ACCESS_KEY: '', AWS_BUCKET: '',
+        // No AI key: Redemption Fraud Detection fails closed, so every sale is held.
+        ANTHROPIC_API_KEY: '',
+        STRIPE_KEY: '', STRIPE_SECRET: '', STRIPE_WEBHOOK_SECRET: '',
+        SANDBOX_STRIPE_ENABLED: 'false', SANDBOX_STRIPE_SECRET: '', SANDBOX_STRIPE_PUBLISHABLE: '',
+        PUBLIC_JUDGE_URL: '',
+        PLATFORM_ADMIN_NAME: 'E2E Admin',
+        PLATFORM_ADMIN_EMAIL: 'e2e.admin@example.com',
+        DEMO_PASSWORD_PLATFORM_ADMIN: password(),
+        DEMO_PASSWORD_BID_ADMIN: password(),
+        DEMO_PASSWORD_EMPLOYER_ADMIN: password(),
+        DEMO_PASSWORD_EMPLOYEE: passwords.employee,
+        DEMO_PASSWORD_MERCHANT: passwords.merchant,
+        DEMO_PASSWORD_JUDGE: password(),
+        DEMO_ACTIVITY_ENABLED: 'false',
+        SANDBOX_ENABLED: 'true',
+        SANDBOX_PATH: join(dir, 'sandboxes'),
+        ORIGIN_VERIFY_ENFORCE: 'false',
+    };
+
+    // Guard: before anything writes, the app must resolve the scratch database.
+    const resolved = artisan(env, 'config:show', 'database.default') + artisan(env, 'config:show', 'database.connections.sqlite.database');
+    if (!resolved.includes('sqlite') || !resolved.includes(database)) {
+        throw new Error('The app did not resolve the scratch database. Stopping before any write.');
+    }
+
+    artisan(env, 'migrate', '--force');
+    artisan(env, 'demo:seed-accounts');
+    artisan(env, 'demo:seed-if-empty');
+    artisan(env, 'sandbox:build-template');
+
+    if (newest(join(ROOT, 'resources/js')) > newest(join(ROOT, 'public/build'))) {
+        const build = spawnSync('npm', ['run', 'build'], { cwd: ROOT, encoding: 'utf8' });
+        if (build.status !== 0) throw new Error(`npm run build failed:\n${build.stderr}`);
+    }
+
+    const log = openSync(join(dir, 'server.log'), 'a');
+    // Laravel's router script serves from the current directory, so it runs from public/.
+    const server = spawn('php', ['-S', `127.0.0.1:${PORT}`, join(ROOT, 'vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php')], {
+        cwd: join(ROOT, 'public'),
+        env: { ...env, PHP_CLI_SERVER_WORKERS: '4' },
+        stdio: ['ignore', log, log],
+        // Its own process group, so stopping it also stops the PHP_CLI_SERVER_WORKERS children.
+        detached: true,
+    });
+    const stop = () => { try { process.kill(-server.pid, 'SIGTERM'); } catch { /* already gone */ } };
+    process.on('exit', stop);
+
+    let ready = false;
+    for (let i = 0; i < 50 && !ready; i++) {
+        try {
+            const response = await fetch(`http://127.0.0.1:${PORT}/login`);
+            ready = response.ok && (await response.text()).includes('name="email"');
+        } catch {
+            // Not listening yet.
+        }
+        if (!ready) await new Promise((r) => setTimeout(r, 200));
+    }
+    if (!ready) {
+        stop();
+        throw new Error(`The scratch app did not answer /login. Log: ${join(dir, 'server.log')}`);
+    }
+
+    process.env.E2E_EMPLOYEE_PASSWORD = passwords.employee;
+    process.env.E2E_MERCHANT_PASSWORD = passwords.merchant;
+    process.env.E2E_SCRATCH_DIR = dir;
+    console.log(`E2E scratch folder: ${dir}`);
+
+    return async () => {
+        stop();
+    };
+}

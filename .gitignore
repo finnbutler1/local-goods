@@ -37,3 +37,6 @@ Thumbs.db
 !.impeccable/design.json
 !.impeccable/surfaces/
 !.impeccable/critique/
+# Playwright browser tests (npm run test:e2e)
+/test-results
+/playwright-report
