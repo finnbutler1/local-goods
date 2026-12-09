@@ -3,6 +3,28 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-09: A pop-up on every merchant page when an employee buys
+
+- **The new-order banner is now the app's own toast,** on every page a merchant has open
+  (dashboard, menu, account), not only the dashboard. It says who (initials), what they
+  bought, the amount, and to go or in person: "J.R. just bought 1× Drip coffee · $4.13
+  (to go)". A held sale says "Waiting for review: …", never "paid"; a cancelled or
+  denied one says so, "not owed", as the Redemptions received list does.
+- **One rule with the list.** The pop-up reads the same query as Redemptions received
+  (`MerchantSales::received`), so a new row there is a pop-up, and only this merchant's.
+- **Fixed: Try it yourself never popped up.** One visitor plays every role in one shared
+  session, so while they were the employee buying, the merchant tab's check was refused
+  and slowed to once a minute. Inside a sandbox the check now answers for the merchant
+  being viewed (Change merchant moves it), whatever role the session has.
+- **Fixed: moving between pages could lose a sale.** Each page started from the latest
+  sale when it loaded; the tab now carries on from where it got to.
+- The held pay-code confirmation now starts "Waiting for review: payment of …".
+- A browser test (Playwright, local only: `npm run test:e2e`) runs both browsers against
+  a scratch copy of the app: employee buys to go and with a pay code, merchant sees the
+  toast within 15 seconds; on the demo logins and in Try it yourself.
+- No migration. Fraud prompt, its inputs and its logic unchanged; no money, Stripe or
+  lock change.
+
 ## 2026-12-08: New-order alert: both kinds of sale, and a fix for tabs that missed orders
 
 - **Fixed: an open merchant tab could miss every new order.** The alert remembered the

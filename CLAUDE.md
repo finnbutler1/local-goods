@@ -5,29 +5,35 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
-**New-order alert on the merchant dashboard — code done (2026-12-08), not
-deployed.** No migration, money, Stripe, fraud prompt, AI input, eval data or lock
-change.
+**Merchant sale pop-up on every merchant page — code done (2026-12-09), not
+deployed.** Replaces the dashboard new-order banner. No migration, money, Stripe,
+fraud prompt, AI input, eval data or lock change.
 
-- `merchant.orders.new` (`Merchant\NewOrdersController`, GET JSON,
-  `throttle:60,1,merchant.orders.new`, in `SandboxRoutes::ALLOWED`): this merchant's
-  approved and held orders newer than `?after=<id>` (initials, amount, status, link;
-  max 5 + `more`). Without `after` it only returns `latest`. `resources/js/order-alert.js`
-  polls every 10 s only while the tab is visible; banner without `data-flash` (no focus
-  move), own polite status line; sound off by default (`lg-order-sound`, Web Audio).
-  Hidden without JS.
-- Both kinds of sale (to-go and pay-code `in_person`), one cursor:
-  `App\Support\OrderAlertCursor` (highest id seen, **never a count**, plus `scope`:
-  `live` or a keyed hash of the sandbox id). Ids only line up within one database: a
-  live tab polling into a sandbox, or a tab from before Start over, missed every order
-  (fixed 2026-12-08). Another scope → by `created_at >= since` (the tab's last answer,
-  max `LOOKBACK_MINUTES` 60). The server builds each `message` (initials, amount,
-  items only; held = "Waiting for review", never "paid"). 403/404 slow polling to 60 s,
-  only 401 stops it. The page after Confirm payment carries `data-order-alert-own`; the
-  tab keeps it in `sessionStorage` (`lg-order-alert-own`) so it never alerts for its
-  own sale; a form submit silences a poll that answers mid-POST.
-- Tests: `MerchantNewOrdersTest`, `SandboxMerchantSwitchTest`, `OrderAlertScriptTest`
-  (runs the real script with node via `tests/js/order-alert-harness.mjs`).
+- Same query as Redemptions received: `App\Support\MerchantSales::received` (every
+  status, both kinds of sale). `merchant.orders.new` (`Merchant\NewOrdersController`,
+  GET JSON, `throttle:60,1`, in `SandboxRoutes::ALLOWED`) is **outside
+  `role:merchant`**: `App\Support\SaleAlert::merchantFor` decides. Live: the
+  signed-in merchant only (judges and other roles 403). In a sandbox: the merchant
+  being viewed (`SandboxMerchant::viewed`, moved by Change merchant), whatever role
+  the shared session has. Answers carry `merchant` (name).
+- `OrderAlertCursor` (highest id seen, **never a count**, plus `scope`) and its
+  `message()`: "J.R. just bought … (to go)" / "just paid $X (in person)" only when
+  approved; "Waiting for review: … (never "paid")"; "Cancelled: … not owed";
+  "Denied: … not owed".
+- `x-app-shell` renders `<x-flash host>` on every page (toast area + `<template
+  data-toast-template>` + polite `[data-toast-live]`) and, for a merchant
+  (`SaleAlert::forPage`), `[data-sale-alert]`. `resources/js/toast.js` (all toast
+  wiring; `window.LocalGoods.toast({text})`, never moves focus) and
+  `resources/js/sale-alert.js` (10 s while visible; per-tab cursor
+  `lg-sale-alert-cursor`; own pay-code sale skipped by id `lg-sale-alert-own`; a
+  submit pauses 10 s; sound `lg-order-sound` set on the dashboard). One toast markup:
+  `<x-toast>`.
+- Held pay-code confirm toast starts "Waiting for review: payment of …".
+- Tests: `MerchantNewOrdersTest`, `SandboxMerchantSwitchTest`, `SaleAlertScriptTest`
+  (node, `tests/js/sale-alert-harness.mjs`), and the browser test
+  `tests/e2e/merchant-sale-toast.spec.mjs` (`npm run test:e2e`, Playwright 1.56.1,
+  local only: scratch SQLite + sandbox folder in the OS temp dir, every key and DB
+  setting set explicitly, random demo passwords; never .env's database).
 
 **Employees can stop receiving credits — code done (2026-12-08, ADR 0046), not
 deployed.** One additive migration

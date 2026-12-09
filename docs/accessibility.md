@@ -929,6 +929,29 @@ announcement are JavaScript that no test runs.
   corrections queue, and the judge and reviewer links.
 - Never on passwords, recovery codes or pay codes (a test checks the views).
 
+### Merchant sale pop-up (2026-12-09, replaces the new-order banner below)
+
+Checks that ran: a real browser (Playwright, Chromium, `tests/e2e/merchant-sale-toast.spec.mjs`):
+the toast appears within 15 seconds on the merchant's dashboard and menu pages for a to-go
+order and a pay-code payment, on the live demo logins and in Try it yourself;
+`MerchantNewOrdersTest` (every merchant page carries the toast area with its polite line
+before any sale, no other role carries the alert), `SaleAlertScriptTest` (node, fake page)
+and the existing `AccessibilityTest` sweep. Not tried with a screen reader or on a phone.
+
+- It is the app's own toast (`<x-toast>`, the same markup as every action's answer, from
+  a `<template>` in the toast area), so it looks and dismisses the same: × (44px, "Dismiss
+  message") or Escape; it fades after 8 seconds, pauses under the pointer or while × has
+  focus, and stays until dismissed with reduced motion.
+- It never takes focus (no `data-flash`, no `tabindex`, no `role` on the new element).
+  Screen readers hear it through one visually hidden `role="status"` `aria-live="polite"`
+  line (`[data-toast-live]`) that is on the page before any text arrives, set once per
+  batch.
+- The text says who (initials), what (items), how much, to go or in person, and the
+  status in plain words: "just bought" only once it cleared; "Waiting for review" for a
+  held sale (never "paid"); "Cancelled" or "Denied … not owed" as the list says.
+- The sound setting is a labelled 44px checkbox on the dashboard, off by default, shown
+  only with JavaScript; it applies on every merchant page.
+
 ### New-order alert (2026-12-08)
 
 Checks that ran: `MerchantNewOrdersTest` (the endpoint returns only this merchant's
