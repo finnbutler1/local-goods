@@ -12,8 +12,9 @@ use Tests\TestCase;
 /**
  * How the demo activity generator is scheduled on the live site (ADR 0032):
  * Laravel's scheduler, run every minute by cron on the instance. The hook
- * that installs the cron line must never fail a deploy, and the wrapper
- * cron calls must start nothing unless DEMO_ACTIVITY_ENABLED is true.
+ * that installs the cron line must never fail a deploy. The wrapper always
+ * runs the scheduler (the daily retention purges need it); the tick is
+ * skipped by the schedule unless DEMO_ACTIVITY_ENABLED is true.
  */
 class DemoActivityScheduleTest extends TestCase
 {
@@ -53,6 +54,7 @@ class DemoActivityScheduleTest extends TestCase
             Carbon::setTestNow(Carbon::parse($at, 'America/New_York'));
             $this->refreshApplication();
             $this->app->make(Kernel::class)->bootstrap();
+            config(['demo_activity.enabled' => true]);
             $tick = collect($this->app->make(Schedule::class)->events())->first(fn ($e) => str_contains($e->command, 'demo-activity:tick'));
             $this->assertSame($runs, $tick->filtersPass($this->app), $at);
         }
@@ -94,19 +96,29 @@ class DemoActivityScheduleTest extends TestCase
         $this->assertSame('0644', substr(sprintf('%o', fileperms($cron)), -4));
     }
 
-    public function test_the_wrapper_starts_nothing_unless_switched_on(): void
+    public function test_the_wrapper_always_runs_the_scheduler_whatever_the_switch_says(): void
     {
-        foreach (['{}' => false, '{"DEMO_ACTIVITY_ENABLED":"false"}' => false, '{"DEMO_ACTIVITY_ENABLED":"1"}' => false,
-            '{"DEMO_ACTIVITY_ENABLED":"true"}' => true, '{"DEMO_ACTIVITY_ENABLED":"True"}' => true] as $properties => $runs) {
+        // The daily retention purges are promised on /privacy, so the scheduler
+        // runs every minute; the tick itself is skipped while the switch is off.
+        foreach (['{}', '{"DEMO_ACTIVITY_ENABLED":"false"}', '{"DEMO_ACTIVITY_ENABLED":"1"}', '{"DEMO_ACTIVITY_ENABLED":"true"}'] as $properties) {
             File::delete($this->tmp.'/ran');
             $process = $this->runWrapper($properties);
 
             $this->assertSame(0, $process->getExitCode(), $properties);
-            $this->assertSame($runs, File::exists($this->tmp.'/ran'), $properties);
-            if ($runs) {
-                $this->assertSame('runuser -u webapp -m -- php artisan schedule:run --no-interaction', trim(File::get($this->tmp.'/ran')));
-                $this->assertStringContainsString('via '.$this->tmp.'/fake/runuser', $process->getOutput());
-            }
+            $this->assertSame('runuser -u webapp -m -- php artisan schedule:run --no-interaction', trim(File::get($this->tmp.'/ran')), $properties);
+            $this->assertStringContainsString('via '.$this->tmp.'/fake/runuser', $process->getOutput());
+        }
+    }
+
+    public function test_the_tick_is_skipped_by_the_schedule_while_the_switch_is_off(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-10-26 12:30', 'America/New_York'));
+        $this->refreshApplication();
+        $this->app->make(Kernel::class)->bootstrap();
+        foreach ([false, true] as $enabled) {
+            config(['demo_activity.enabled' => $enabled]);
+            $tick = collect($this->app->make(Schedule::class)->events())->first(fn ($e) => str_contains($e->command, 'demo-activity:tick'));
+            $this->assertSame($enabled, $tick->filtersPass($this->app));
         }
     }
 

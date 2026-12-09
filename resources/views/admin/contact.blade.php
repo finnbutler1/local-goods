@@ -10,7 +10,7 @@
         <h1 class="page-title">Contact Messages</h1>
         <p class="page-lede">
             Messages sent from the public Contact page, newest first. Nothing is emailed: reply from your own mailbox.
-            Messages older than {{ config('localgoods.contact_retention_months') }} months are deleted with <code>php artisan contact:purge</code>.
+            Messages older than {{ config('localgoods.contact_retention_months') }} months are deleted automatically every day (<code>contact:purge</code>).
         </p>
     </header>
 

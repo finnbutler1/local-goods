@@ -864,10 +864,12 @@ join form keep, and where the AI fits
   category, contact email and their answer about independence.
   - The name, address and category go to Claude for an eligibility
     suggestion. The email and the applicant's own answer never do.
-  - Nothing is shared or sold.
-  - Applications are deleted on request, or after 2026-12-31, with
-    `php artisan applications:purge --before=…` (run by hand; sample
-    applications are kept). Reset demo also deletes them.
+  - The address is checked with DC GIS; nothing else is shared, and
+    nothing is sold.
+  - Applications are deleted 12 months after their last step, or on
+    request; every application sent in 2026 is deleted on 2027-01-01, as
+    first promised (`applications:purge`, daily from the scheduler;
+    sample applications are kept). Reset demo also deletes them.
   - No email is sent. The applicant's private status link is shown once;
     we keep only a fingerprint of it, and its secret part never reaches
     our server logs.

@@ -78,7 +78,50 @@ class PrivacyAndTermsPagesTest extends TestCase
         $this->assertStringContainsString('12 months', $text);
         $this->assertStringContainsString('30 days', $text);
         $this->assertStringContainsString('24 hours', $text);
-        $this->assertStringContainsString('TODO(retention)', $text);
+    }
+
+    public function test_the_retention_table_states_a_rule_for_everything(): void
+    {
+        config(['reviewers.judging_ends_at' => '2026-11-30 23:59']);   // the real end date; DuringJudging moves it
+        $text = $this->text('/privacy');
+
+        $this->assertStringNotContainsString('TODO', $text);
+        foreach ([
+            'Sign-in sessions (an encrypted cookie in your browser) Until the sign-in expires: '.config('session.lifetime').' minutes without a visit Nothing is kept on our server',
+            'Your sign-in session: kept in an encrypted cookie in your browser, not on our server. It holds who you are signed in as and the page\'s working state, not your IP address or browser string.',
+            'Feedback 12 months Deleted automatically every day.',
+            'Address lookups (checker and Apply form) 30 days Deleted automatically every day.',
+            'Contact messages 12 months Deleted automatically every day.',
+            '12 months after the last step',
+            'Applications sent on or before December 31, 2026 are deleted once that date has passed',
+            'Accounts As long as the account exists Deleted on request: email hello@uselocalgoods.com.',
+            'Switched off after judging ended on November 30, 2026. Names and email addresses removed on or after January 31, 2027',
+            'Anonymized',
+            'Kept for 7 years for accounting and fraud prevention',
+            'CloudFront access logging is off',
+        ] as $phrase) {
+            $this->assertStringContainsString($phrase, $text);
+        }
+    }
+
+    public function test_with_database_sessions_the_page_names_the_ip_record_and_its_daily_deletion(): void
+    {
+        config(['session.driver' => 'database']);
+        $text = $this->text('/privacy');
+
+        $this->assertStringContainsString('the server\'s session record holds the IP address', $text);
+        $this->assertStringContainsString('Session records (IP address, browser string) Until the sign-in expires: '.config('session.lifetime').' minutes without a visit Expired records: deleted automatically every day.', $text);
+    }
+
+    public function test_the_privacy_page_covers_the_audit_list(): void
+    {
+        $text = $this->text('/privacy');
+
+        foreach (['Reviewer and judge accounts', 'Employee records', 'latitude and longitude', "the AI's eligibility suggestion", 'Stripe account id',
+            'audit logs', 'scheduler.log', 'demo-activity.log', 'laravel.log', "visitor's IP address", 'keyed to your IP address',
+            'addresses typed into the address checker and the Apply form', 'For the Apply form we keep the address as typed'] as $phrase) {
+            $this->assertStringContainsString($phrase, $text);
+        }
     }
 
     public function test_the_privacy_page_lists_every_cookie_and_storage_key(): void
@@ -121,6 +164,8 @@ class PrivacyAndTermsPagesTest extends TestCase
         foreach (['no warranty', 'Employer platform fee', 'BID program fee', 'Nothing renews or charges automatically', 'How to stop', 'Refunds', 'held payment to be reviewed', 'test mode'] as $phrase) {
             $this->assertStringContainsStringIgnoringCase($phrase, $text);
         }
+        $this->assertStringContainsString("Fees (the employer platform fee and the BID program fee) can't be refunded through the app: email hello@uselocalgoods.com and we'll review any request.", $text);
+        $this->assertStringNotContainsString('not refunded', $text);
     }
 
     public function test_the_footer_links_are_on_public_and_signed_in_pages(): void

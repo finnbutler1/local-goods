@@ -5,6 +5,47 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**Automatic retention and a finished Privacy table — code done (2026-12-09),
+not deployed.** No migration, money rule, Stripe, fraud prompt, AI input,
+eval data or lock change. Finn's decisions: judges anonymized (never
+deleted) from 2027-01-31; applications rolling 12 months but everything sent
+in 2026 goes on 2027-01-01 (the date first promised); the scheduler always
+runs; CloudFront access logging is off; money and audit records "kept for 7
+years for accounting and fraud prevention" (no delete code).
+
+- `config/retention.php` holds every period (contact months stay in
+  `localgoods.contact_retention_months`); `applications.retain_until` and
+  `checker_lookup_days` are gone. `/privacy` reads them all.
+- Daily at 03:30–03:35 DC (`RetentionPreview::DAILY_PURGES`, output to
+  `storage/logs/retention.log`): `sessions:purge`, `cache:purge-expired`
+  (database rows + locks, or files by their stored expiry; incl. IP rate-limit
+  keys), `address-lookups:purge`
+  (both origins, 30 days), `contact:purge`, `feedback:purge` (12 months),
+  `applications:purge` (no `--before` any more). Each has `--dry-run` and
+  prints counts only. **A new retention rule = command + entry in
+  `DAILY_PURGES` + test + row on /privacy.**
+- `retention:preview` = every purge as a dry run + `reviewers:retire` (dry).
+  Server: `sudo /var/app/current/scripts/artisan-as-webapp.sh retention:preview`.
+- `reviewers:retire` (by hand only, dry run unless `--apply`; refuses before
+  judging ends): revokes every judge via `ReviewerLinks::revoke`;
+  `--anonymize` (refused before `retention.reviewers_anonymize_after`) sets
+  name `Reviewer #id`, email `reviewer-id@retired.invalid`; never the Public
+  account's name, **never deletes** (feedback and adjudication votes cascade).
+  **Ask Finn before running it with `--apply` on live.**
+- `.ebextensions/laravel.config` sets `SESSION_DRIVER: cookie` and
+  `CACHE_STORE: file`: `sessions:purge` handles database and file, says
+  "not kept on the server" otherwise; `/privacy` and `/account/data` word the
+  session line by `session.driver` (only database stores IP + browser string).
+- `run-scheduler.sh` exits quietly only when it can't read the properties;
+  `demo-activity:tick` and `sandbox:build-template` carry `->when()` on their
+  switches. `NoTodoOnPublicPagesTest` sweeps every signed-out page for TODO/FIXME.
+- Terms: fees can't be refunded through the app; email us and we'll review.
+- Tests: `RetentionPurgeTest`, `PurgeApplicationsTest`,
+  `PurgeContactMessagesTest`, `RetentionScheduleTest`, `ReviewersRetireTest`,
+  `NoTodoOnPublicPagesTest`, `PrivacyAndTermsPagesTest`,
+  `ArtisanAsWebappScriptTest`, `DemoActivityScheduleTest`,
+  `SandboxScheduleScriptsTest`.
+
 **Merchant sale pop-up on every merchant page — code done (2026-12-09), not
 deployed.** Replaces the dashboard new-order banner. No migration, money, Stripe,
 fraud prompt, AI input, eval data or lock change.
@@ -144,7 +185,8 @@ input, eval data, lock or mail change.
   `contact_messages` is **not** a demo table (Reset demo keeps it), stores no
   IP or browser details. Sandbox: `UseSandbox` shows `sandbox.contact-here`.
 - `contact:purge [--dry-run]` deletes messages older than 12 months
-  (`localgoods.contact_retention_months`), counts only; run by hand.
+  (`localgoods.contact_retention_months`), counts only; daily from the
+  scheduler (retention milestone).
 - Tests: `ContactPageTest`, `ContactInboxTest`, `PurgeContactMessagesTest`,
   `ContactMessagesMigrationSafetyTest`.
 
@@ -252,8 +294,9 @@ rules unchanged.
   Operating, sweeps, Stripe balances); each role's own money stays visible
   (`SandboxFiguresVisibleTest`). **A new page a sandbox must open goes in
   `SandboxRoutes::ALLOWED`.**
-- `scripts/run-scheduler.sh` starts PHP when `DEMO_ACTIVITY_ENABLED` or
-  `SANDBOX_ENABLED` is true. Limits: 10 new per IP per hour (live cache
+- `scripts/run-scheduler.sh` always runs the scheduler (since the retention
+  milestone); the template build and the demo tick are skipped by the
+  schedule while their switch is off. Limits: 10 new per IP per hour (live cache
   store), 1 per browser, 50 at once, 24 h, $5,000 purchase cap.
 - Tests: `SandboxWalkthroughTest` (no live writes, no Stripe),
   `SandboxIsolationTest`, `SandboxLimitsTest`, `SandboxTemplateTest`,
@@ -891,9 +934,8 @@ unchanged; money logic unchanged apart from one gateway method.
   The AI only suggests (name, address, category, empty activity; never the
   answer or email). Queue `/bid-admin/applications` (`decide-merchant-applications`;
   judges: masked email, disabled). Go live: one line in
-  `StripeOnboarding::apply` → `goLiveIfReady`. `applications:purge
-  --before=YYYY-MM-DD` (run by hand 2027-01-01; also checker lookups > 30
-  days). Test helper `Tests\Concerns\MakesApplications`.
+  `StripeOnboarding::apply` → `goLiveIfReady`. `applications:purge`
+  and `address-lookups:purge` run daily (retention milestone). Test helper `Tests\Concerns\MakesApplications`.
 - Demo: one demo partnership and two `is_sample` applications, all
   labelled; partnership and application tables are in `DEMO_TABLES` and
   `DemoResetter::DISTRICT_TABLES` (seed-if-empty adds just them).

@@ -8,8 +8,8 @@ use Tests\TestCase;
 
 /**
  * The two scripts that keep sandboxes going on the instance (ADR 0045):
- * run-scheduler.sh now also starts the scheduler when SANDBOX_ENABLED is
- * true (hourly cleanup, template build), and build-sandbox-template.sh,
+ * run-scheduler.sh always starts the scheduler (hourly cleanup, template
+ * build while sandboxes are on, daily retention), and build-sandbox-template.sh,
  * the same build run by hand, which must never fail loudly. Both run
  * here with a fake get-config and a fake user switcher, so nothing real starts.
  */
@@ -34,24 +34,21 @@ class SandboxScheduleScriptsTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_the_scheduler_starts_when_either_switch_is_on_and_not_otherwise(): void
+    public function test_the_scheduler_starts_whatever_the_switches_say(): void
     {
+        // The daily retention purges need it; the template build is skipped by
+        // the schedule while sandboxes are off (SandboxLimitsTest).
         foreach ([
-            '{}' => false,
-            '{"SANDBOX_ENABLED":"false","DEMO_ACTIVITY_ENABLED":"false"}' => false,
-            '{"SANDBOX_ENABLED":"1"}' => false,
-            '{"SANDBOX_ENABLED":"true"}' => true,
-            '{"SANDBOX_ENABLED":"True","DEMO_ACTIVITY_ENABLED":"false"}' => true,
-            '{"DEMO_ACTIVITY_ENABLED":"true"}' => true,
-        ] as $properties => $runs) {
+            '{}',
+            '{"SANDBOX_ENABLED":"false","DEMO_ACTIVITY_ENABLED":"false"}',
+            '{"SANDBOX_ENABLED":"true"}',
+            '{"DEMO_ACTIVITY_ENABLED":"true"}',
+        ] as $properties) {
             File::delete($this->tmp.'/ran');
             $process = $this->runScript(self::SCHEDULER, $properties);
 
             $this->assertSame(0, $process->getExitCode(), $properties);
-            $this->assertSame($runs, File::exists($this->tmp.'/ran'), $properties);
-            if ($runs) {
-                $this->assertSame('runuser -u webapp -m -- php artisan schedule:run --no-interaction', trim(File::get($this->tmp.'/ran')));
-            }
+            $this->assertSame('runuser -u webapp -m -- php artisan schedule:run --no-interaction', trim(File::get($this->tmp.'/ran')), $properties);
         }
     }
 

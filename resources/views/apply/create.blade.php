@@ -87,8 +87,9 @@
                         <ul class="mt-2 [&>li]:border-b [&>li]:border-line [&>li]:py-2 [&>li:last-child]:border-b-0">
                             <li>We store what you type here: business name, address, category, contact email and your answer about independence.</li>
                             <li>The business name, address and category go to an AI model (Anthropic's Claude) for an eligibility suggestion. Your email and your answer don't.</li>
-                            <li>Nothing is shared or sold.</li>
-                            <li>Applications are deleted on request, or after {{ \Illuminate\Support\Carbon::parse(config('applications.retain_until'))->format('F j, Y') }}.</li>
+                            <li>The address is checked with DC GIS, the District's public address service, to see whether it is inside the district.</li>
+                            <li>Nothing else is shared, and nothing is sold.</li>
+                            <li>Applications are deleted {{ config('retention.application_months') }} months after their last step, or sooner on request.</li>
                         </ul>
                     </section>
 

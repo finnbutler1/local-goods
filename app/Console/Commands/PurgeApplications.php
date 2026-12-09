@@ -2,66 +2,67 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Geo\AddressLookup;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Throwable;
 
 /**
- * Deletes merchant applications made before a date, with their steps, and
- * address checker lookups older than 30 days (ADR 0031). Applications are
- * deleted on request or after config('applications.retain_until'): run it
- * on 2027-01-01 with --before=2027-01-01, or with a later date to honour a
- * request. Sample applications are kept. A merchant made from a deleted
- * application stays; only the application and its steps go.
+ * Deletes merchant applications, with their steps, 12 months after their
+ * last step (config('retention.application_months'): the newest status
+ * change, or when it was sent). Applications sent on or before
+ * config('retention.applications_promised_until') (the date /privacy and the
+ * Apply form promised until 2026-12-09) are deleted once that date has
+ * passed. Sample applications are kept. A merchant made from a deleted
+ * application stays; only the application and its steps go. A request to
+ * delete one sooner is handled by hand.
  *
  * Query-builder deletes on purpose: the step log refuses deletes through
  * its model, and this retention clean-up is the one sanctioned exception
- * (like DemoResetter). Run by hand; nothing schedules it.
+ * (like DemoResetter). Runs daily from the scheduler; prints counts only.
+ * Address lookups are purged by address-lookups:purge.
  */
 class PurgeApplications extends Command
 {
     protected $signature = 'applications:purge
-        {--before= : Delete applications made before this date (YYYY-MM-DD, DC time)}
         {--dry-run : Only count what would be deleted}';
 
-    protected $description = 'Delete merchant applications made before a date and address checker lookups older than 30 days';
+    protected $description = 'Delete merchant applications 12 months after their last step';
 
     public function handle(): int
     {
-        $before = (string) $this->option('before');
-        try {
-            if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $before)) {
-                throw new \InvalidArgumentException;
-            }
-            $cutoff = Carbon::createFromFormat('Y-m-d', $before, DatabaseSeeder::TIMEZONE)->startOfDay()->utc();
-        } catch (Throwable) {
-            $this->error('Give --before=YYYY-MM-DD: applications made before that date are deleted.');
+        $months = (int) config('retention.application_months', 12);
+        $cutoff = now()->subMonths($months);
+        $promisedEnd = Carbon::parse(config('retention.applications_promised_until'), DatabaseSeeder::TIMEZONE)->addDay()->startOfDay()->utc();
 
-            return self::FAILURE;
-        }
+        $lastSteps = DB::table('merchant_application_events')
+            ->select('merchant_application_id', DB::raw('MAX(created_at) as last_step_at'))
+            ->groupBy('merchant_application_id');
 
-        $applications = DB::table('merchant_applications')->where('is_sample', false)->where('created_at', '<', $cutoff);
-        $ids = $applications->pluck('id');
+        $ids = DB::table('merchant_applications')
+            ->leftJoinSub($lastSteps, 'steps', 'steps.merchant_application_id', '=', 'merchant_applications.id')
+            ->where('merchant_applications.is_sample', false)
+            ->where(function ($q) use ($cutoff, $promisedEnd) {
+                $q->whereRaw('COALESCE(steps.last_step_at, merchant_applications.created_at) < ?', [$cutoff]);
+                if (now()->greaterThanOrEqualTo($promisedEnd)) {
+                    $q->orWhere('merchant_applications.created_at', '<', $promisedEnd);
+                }
+            })
+            ->pluck('merchant_applications.id');
+
         $events = DB::table('merchant_application_events')->whereIn('merchant_application_id', $ids);
-        $lookups = DB::table('address_lookups')->where('origin', AddressLookup::ORIGIN_CHECKER)
-            ->where('looked_up_at', '<', now()->subDays((int) config('applications.checker_lookup_days', 30)));
+        $counts = [$ids->count(), $events->count()];
 
-        $counts = [$ids->count(), $events->count(), $lookups->count()];
-
-        if (! $this->option('dry-run')) {
-            DB::transaction(function () use ($events, $ids, $lookups) {
+        if (! $this->option('dry-run') && $counts[0] > 0) {
+            DB::transaction(function () use ($events, $ids) {
                 $events->delete();
                 DB::table('merchant_applications')->whereIn('id', $ids)->delete();
-                $lookups->delete();
             });
         }
 
         $verb = $this->option('dry-run') ? 'Would delete' : 'Deleted';
-        $this->info("{$verb} {$counts[0]} application(s) made before {$before} (DC time) with {$counts[1]} step(s), and {$counts[2]} address checker lookup(s) older than "
-            .config('applications.checker_lookup_days', 30).' days. Sample applications are kept.');
+        $this->info("{$verb} {$counts[0]} merchant application(s) with {$counts[1]} step(s): last step more than {$months} months ago, or sent on or before "
+            .Carbon::parse(config('retention.applications_promised_until'))->format('F j, Y').' once that date has passed. Sample applications are kept.');
 
         return self::SUCCESS;
     }

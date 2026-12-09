@@ -87,7 +87,12 @@
     <x-card as="section" aria-labelledby="data-session-heading">
         <h2 id="data-session-heading" class="text-2xl font-semibold text-primary">Your visits and your browser</h2>
         <ul class="mt-3 list-disc space-y-1.5 pl-5">
-            <li>The IP address and the browser string (your browser's identifying text) of each signed-in visit, kept in your session record, with when it was last active. Used to keep you signed in and to stop abuse.</li>
+            @if (config('session.driver') === 'database')
+                <li>The IP address and the browser string (your browser's identifying text) of each signed-in visit, kept in your session record, with when it was last active. Used to keep you signed in and to stop abuse. Expired records are deleted every day.</li>
+            @else
+                <li>Your sign-in session is kept {{ config('session.driver') === 'file' ? 'as a file on our server' : 'in an encrypted cookie in your browser, not on our server' }}. It holds no IP address or browser string.</li>
+            @endif
+            <li>Rate limits: short-lived counters keyed to your IP address or account, so no one can hammer a form or the sign-in page. Expired ones are deleted every day.</li>
             <li>Cookies: your session cookie (<code>{{ config('session.cookie') }}</code>) and a forgery-protection token (<code>XSRF-TOKEN</code>). In a sandbox, also <code>lg_sandbox</code> and <code>lg_sandbox_session</code>.</li>
             <li>Browser storage, on your device only: <code>lg-theme</code> (light or dark), and for merchants <code>lg-order-sound</code>, <code>lg-sale-alert-cursor</code> and <code>lg-sale-alert-own</code> (the sale pop-up).</li>
         </ul>

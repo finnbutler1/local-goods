@@ -8,8 +8,8 @@ use Illuminate\Console\Command;
 /**
  * Deletes Contact page messages older than
  * config('localgoods.contact_retention_months') (12). Prints a count only,
- * never a name, email or message. Run by hand (nothing schedules it), with
- * --dry-run first to see the count.
+ * never a name, email or message. Runs daily from the scheduler
+ * (routes/console.php); --dry-run only counts.
  */
 class PurgeContactMessages extends Command
 {
@@ -24,7 +24,7 @@ class PurgeContactMessages extends Command
         $old = ContactMessage::where('created_at', '<', now()->subMonths($months));
         $count = $old->count();
 
-        if (! $this->option('dry-run')) {
+        if (! $this->option('dry-run') && $count > 0) {
             $old->delete();
         }
 

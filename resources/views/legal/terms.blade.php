@@ -58,7 +58,7 @@
                     <li><strong>BID program fee:</strong> an annual fee for a district's program. It is charged only when a BID administrator starts its Checkout, once for the program year.</li>
                     <li><strong>Nothing renews or charges automatically.</strong> We never store a card to charge later. Each charge needs someone to start it and pay.</li>
                     <li><strong>How to stop:</strong> do not start a purchase or Checkout, or cancel one that is still open. To close an account, email <a href="mailto:{{ $email }}" class="{{ $link }}">{{ $email }}</a>.</li>
-                    <li><strong>Refunds:</strong> an employer can ask for a refund of credits that have not been given out; a person decides it, and the platform fee is not refunded. The BID program fee is not refunded in the app; ask by email and we will answer. Since this is test mode, no real money comes back either way.</li>
+                    <li><strong>Refunds:</strong> an employer can ask for a refund of credits that have not been given out; a person decides it. Fees (the employer platform fee and the BID program fee) can't be refunded through the app: email <a href="mailto:{{ $email }}" class="{{ $link }}">{{ $email }}</a> and we'll review any request. Since this is test mode, no real money comes back either way.</li>
                 </ul>
             </section>
 

@@ -7,11 +7,12 @@
 # (exits 1) or the scheduler itself fails (its exit code), so a failure shows
 # in storage/logs/scheduler.log instead of passing silently.
 #
-# The scheduler runs the demo activity generator and the sandbox cleanup
-# (ADR 0045), so unless DEMO_ACTIVITY_ENABLED or SANDBOX_ENABLED is "true"
-# this stops before starting PHP at all. It reads the properties fresh every
-# minute: setting both to false in Beanstalk stops the next run. The
-# generator still refuses on its own unless DEMO_ACTIVITY_ENABLED is true.
+# The scheduler runs the daily retention purges (/privacy), the sandbox
+# cleanup (ADR 0045) and the demo activity generator (ADR 0032). It always
+# runs, because the retention purges are promised whatever the other switches
+# say. The generator and the sandbox template build are skipped by the
+# schedule itself unless DEMO_ACTIVITY_ENABLED / SANDBOX_ENABLED are true
+# (read fresh every minute), and both commands also refuse on their own.
 #
 # Cron's PATH is only /usr/bin:/bin, which left "runuser: command not found"
 # on Amazon Linux (it lives in /usr/sbin). So the PATH is set here, and the
@@ -42,22 +43,18 @@ first_executable() {
 
 cd "$APP_DIR" 2>/dev/null || exit 0
 
+# Without the properties there is no database to work on: do nothing.
+properties="$("$GET_CONFIG" environment 2>/dev/null)" || exit 0
+[ -n "$properties" ] || exit 0
+
 # Same export as the predeploy hook. Values are never printed.
-eval "$("$GET_CONFIG" environment 2>/dev/null | php -r '
+eval "$(printf '%s' "$properties" | php -r '
     foreach (json_decode(stream_get_contents(STDIN), true) ?: [] as $name => $value) {
         if (preg_match("/^[A-Za-z_][A-Za-z0-9_]*$/", $name)) {
             echo "export $name=" . escapeshellarg((string) $value) . "\n";
         }
     }
 ' 2>/dev/null)" 2>/dev/null || exit 0
-
-is_true() {
-    [ "$(printf '%s' "${1:-false}" | tr '[:upper:]' '[:lower:]')" = "true" ]
-}
-
-if ! is_true "${DEMO_ACTIVITY_ENABLED:-false}" && ! is_true "${SANDBOX_ENABLED:-false}"; then
-    exit 0
-fi
 
 # Each keeps the exported environment (-m / -E): Laravel reads its settings from it.
 if switcher="$(first_executable "$RUNUSER_PATHS")"; then

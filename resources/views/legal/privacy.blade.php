@@ -6,7 +6,10 @@
      (localgoods.policies_updated) shared with /terms. The cookie and storage
      list below is checked against a list in PrivacyPolicyPageTest: add a new
      cookie or storage key to both. Never name a reviewer or BID contact here.
-     Lines marked TODO(retention) have no rule yet; the next change fills them in. --}}
+     Every period in the retention table comes from config (retention.php,
+     localgoods.php, session.php, reviewers.php); the daily purges that keep
+     it true are scheduled in routes/console.php. No TODO text on a public
+     page (NoTodoOnPublicPagesTest). --}}
 @php
     $link = 'font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4 hover:decoration-primary-hover';
     $email = config('localgoods.contact_email');
@@ -14,6 +17,19 @@
     $h2 = 'font-display text-2xl font-extrabold';
     $prose = 'mt-3 max-w-[42rem] space-y-3';
     $list = 'mt-3 max-w-[42rem] list-disc space-y-2 pl-5';
+    $tz = config('reviewers.timezone');
+    $day = fn ($date) => \Illuminate\Support\Carbon::parse($date, $tz)->format('F j, Y');
+    $years = config('retention.financial_record_years');
+    $daily = 'Deleted automatically every day.';
+    // Where sign-in sessions live follows the session driver: only the
+    // database driver stores an IP address and browser string (the live site
+    // uses the cookie driver, .ebextensions/laravel.config).
+    $sessionDriver = config('session.driver');
+    $sessionRow = match ($sessionDriver) {
+        'database' => ['Session records (IP address, browser string)', 'Expired records: '.lcfirst($daily)],
+        'file' => ['Sign-in session files on the server', 'Expired files: '.lcfirst($daily)],
+        default => ['Sign-in sessions (an encrypted cookie in your browser)', 'Nothing is kept on our server; the cookie stops working after that.'],
+    };
 @endphp
 
 @section('content')
@@ -38,16 +54,24 @@
                 <h2 id="collect-heading" class="{{ $h2 }}">What we collect, and why</h2>
                 <p class="{{ $prose }}">We keep only what the demo needs to work. <a href="{{ route('account.data') }}" class="{{ $link }}">What We Store About You</a> shows the same thing for your own account once you are signed in.</p>
                 <ul class="{{ $list }}">
-                    <li><strong>Account details:</strong> your name, email address and role, a scrambled copy of your password (never the password itself), and, if you turn on two-step sign-in, its key and recovery codes, stored encrypted. Reviewers sign in with a link; we keep a scrambled copy of the link's secret part. Why: so you can sign in and see the right pages.</li>
-                    <li><strong>Session IP address and browser string:</strong> each time you visit, the server's session record holds the IP address and the browser's identifying text (the "user agent") of that visit, and a note of when you last visited. Why: to keep you signed in and to stop abuse. We do not use them for advertising or profiling.</li>
+                    <li><strong>Account details:</strong> your name, email address and role, a scrambled copy of your password (never the password itself), and, if you turn on two-step sign-in, its key and recovery codes, stored encrypted. Why: so you can sign in and see the right pages.</li>
+                    <li><strong>Reviewer and judge accounts:</strong> name, email address, reviewer type, when the account was invited and last used, and a scrambled copy of the sign-in link's secret part. Why: so reviewers could look around and send feedback during judging.</li>
+                    <li><strong>Employee records:</strong> the fictional employees' names, staff numbers and employer, and whether one chose to stop receiving credits. Other people see only initials and a staff number.</li>
+                    @if ($sessionDriver === 'database')
+                        <li><strong>Session IP address and browser string:</strong> each time you visit, the server's session record holds the IP address and the browser's identifying text (the "user agent") of that visit, and a note of when you last visited. Why: to keep you signed in and to stop abuse. We do not use them for advertising or profiling.</li>
+                    @else
+                        <li><strong>Your sign-in session:</strong> {{ $sessionDriver === 'file' ? 'kept as a file on our server' : 'kept in an encrypted cookie in your browser, not on our server' }}. It holds who you are signed in as and the page's working state, not your IP address or browser string. Why: to keep you signed in.</li>
+                    @endif
                     <li><strong>Contact messages:</strong> your name, email, organisation (if you give one), who you say you are, your message, and any <code>utm_</code> campaign values from the web address you arrived on. Why: so we can reply and see which link brought you. Nothing is emailed from the form.</li>
                     <li><strong>Feedback:</strong> what you send with the Feedback button: the page you were on, category, rating, severity, comment and its status. Why: to improve the demo.</li>
-                    <li><strong>Merchant applications:</strong> business name, shop address, category, contact email and your answer about independence. Why: so a person at the BID can decide. The AI only suggests.</li>
-                    <li><strong>Address lookups:</strong> when you use the district address checker, a scrambled copy of what you typed and the answer. We do not keep the typed text.</li>
+                    <li><strong>Merchant applications:</strong> business name, shop address, category, contact email and your answer about independence; the matched address and its map position (latitude and longitude) from DC GIS, whether it is inside the district; the AI's eligibility suggestion, its reasoning and confidence; each step and who took it; a decline reason, if any; and a scrambled copy of the private status link. Why: so a person at the BID can decide. The AI only suggests.</li>
+                    <li><strong>Address lookups:</strong> when you use the district address checker, a scrambled copy of what you typed and the answer (matched address and map position); we do not keep the typed text. For the Apply form we keep the address as typed, with the answer.</li>
+                    <li><strong>Merchants:</strong> business name, address and map position, category, menu, and the Stripe account id that receives their payouts.</li>
                     <li><strong>Spending history:</strong> credits given, purchases, payments at shops, items chosen, pay codes (stored encrypted, valid for ten minutes), refund requests and answers, and whether an employee chose to stop receiving credits (when, never why). Why: this is the money record the demo exists to show. Other people see only initials and a staff number.</li>
-                    <li><strong>Decisions by staff:</strong> approvals, denials and the reasons given, kept with the staff member's role. Why: so there is a lasting record of who decided what.</li>
+                    <li><strong>Decisions by staff and audit logs:</strong> approvals, denials and the reasons given, kept with the staff member's role, and logs of changes to fee settings, partnerships, a district's program settings and employees' credit choices. Why: so there is a lasting record of who decided or changed what.</li>
                     <li><strong>Sandboxes:</strong> if you press "Start my sandbox" we make a private fictional copy of the demo for you, tied to your browser by a random token (stored as a scrambled copy). It is deleted after 24 hours. To limit abuse we also count new sandboxes per IP address for an hour.</li>
-                    <li><strong>Rate limits:</strong> short-lived counters keyed to your IP address or account, so no one can hammer a form or the sign-in page.</li>
+                    <li><strong>Rate limits:</strong> short-lived counters keyed to your IP address or account (for sign-in attempts, the email address typed together with the IP address), so no one can hammer a form or the sign-in page. Each lasts from a minute to a day.</li>
+                    <li><strong>Logs:</strong> the server keeps log files: <code>scheduler.log</code> and <code>retention.log</code> (when scheduled jobs ran, and counts), <code>demo-activity.log</code> (what the fictional demo generator did) and <code>laravel.log</code> (error reports, which can include details of the request that failed). The web server in front of the app logs each request with the visitor's IP address. Amazon CloudFront, which delivers the site, has its access logging turned off. Why: to find and fix problems.</li>
                 </ul>
             </section>
 
@@ -106,7 +130,7 @@
                     <li><strong>Stripe</strong> (payments): takes card and bank details directly; we never see or store them. Test mode only.</li>
                     <li><strong>Anthropic</strong> (AI): receives only what the AI section above lists.</li>
                     <li><strong>Amazon Web Services</strong> (hosting, database and content delivery): the site, its database and the network in front of it run there.</li>
-                    <li><strong>DC GIS</strong> (address lookups): the address checker and merchant applications send a shop address to the District's public address service to check it is inside the district.</li>
+                    <li><strong>DC GIS</strong> (address lookups): addresses typed into the address checker and the Apply form are sent to the District's public address service to check whether they are inside the district. Nothing else about you goes with them.</li>
                     <li><strong>Cloudflare</strong> (DNS and email forwarding): routes web addresses, and forwards mail sent to hello@ and security@ to Finn.</li>
                 </ul>
                 <p class="{{ $prose }}"><strong>We do not sell data.</strong></p>
@@ -114,7 +138,7 @@
 
             <section aria-labelledby="retention-heading">
                 <h2 id="retention-heading" class="{{ $h2 }}">How long we keep things</h2>
-                <p class="{{ $prose }}">Where a row says TODO, there is no rule yet. We would rather say so than invent one.</p>
+                <p class="{{ $prose }}">Rows that say "Deleted automatically" are enforced by jobs that run on the server every day and record only how many rows they removed.</p>
                 <div class="mt-4 max-w-[52rem]">
                     <x-rtable label="Retention table">
                         <table data-rtable="stack" class="w-full text-left">
@@ -128,15 +152,18 @@
                             </thead>
                             <tbody>
                                 @foreach ([
-                                    ['Contact messages', config('localgoods.contact_retention_months').' months', 'A command Finn runs by hand removes older messages, and we delete one earlier on request.'],
-                                    ['Address checker lookups', config('applications.checker_lookup_days').' days', 'Purged by a command Finn runs by hand.'],
+                                    [$sessionRow[0], 'Until the sign-in expires: '.config('session.lifetime').' minutes without a visit', $sessionRow[1]],
+                                    ['Rate-limit counters', 'A minute to a day, depending on the form', 'Expired counters: '.lcfirst($daily)],
+                                    ['Address lookups (checker and Apply form)', config('retention.address_lookup_days').' days', $daily],
+                                    ['Contact messages', config('localgoods.contact_retention_months').' months', $daily.' Sooner on request.'],
+                                    ['Feedback', config('retention.feedback_months').' months', $daily.' Sooner on request.'],
+                                    ['Merchant applications and their steps', config('retention.application_months').' months after the last step (a decision, going live, or when it was sent). Applications sent on or before '.$day(config('retention.applications_promised_until')).' are deleted once that date has passed, as first promised', $daily.' Sooner on request. The fictional sample applications stay.'],
                                     ['Sandboxes', '24 hours', 'Deleted automatically, hourly and whenever a new one starts.'],
-                                    ['Merchant applications', 'Until '.\Illuminate\Support\Carbon::parse(config('applications.retain_until'))->format('F j, Y').', or earlier on request', 'Deleted by a command Finn runs by hand.'],
-                                    ['Session records (IP address, browser string)', 'TODO(retention): a sign-in expires after '.config('session.lifetime').' idle minutes; the deletion rule for old records is not written yet', 'TODO(retention)'],
-                                    ['Feedback', 'TODO(retention): no rule yet', 'TODO(retention)'],
-                                    ['Accounts', 'TODO(retention): no rule yet; deleted on request', 'TODO(retention)'],
-                                    ['Spending and money records', 'TODO(retention): no rule yet. The money record is append-only on purpose, so lines are not edited or erased', 'TODO(retention)'],
-                                    ['Staff decisions and their reasons', 'TODO(retention): no rule yet. Append-only on purpose', 'TODO(retention)'],
+                                    ['Accounts', 'As long as the account exists', 'Deleted on request: email '.$email.'.'],
+                                    ['Reviewer and judge accounts', 'Switched off after judging ended on '.$day(config('reviewers.judging_ends_at')).'. Names and email addresses removed on or after '.$day(config('retention.reviewers_anonymize_after')), 'Anonymized by Finn with a one-off command: the account stays, with no name or email, so feedback and review records still add up. Sooner on request.'],
+                                    ['Spending and money records (credits, purchases, payments, items, pay codes, payouts, refunds)', 'Kept for '.$years.' years for accounting and fraud prevention', 'The money record is append-only, so lines are not edited or erased before then. On request we remove what identifies you from the rest.'],
+                                    ['Staff decisions, their reasons, and audit logs', 'Kept for '.$years.' years for accounting and fraud prevention', 'Append-only, like the money record.'],
+                                    ['Log files on the server', 'Until the app is next deployed, which replaces its folder, or the server is replaced', 'Error reports are also copied to the server\'s system log, which, like the web server\'s own logs, the server rotates and removes. Everything is gone when the server is replaced. CloudFront access logging is off.'],
                                 ] as [$what, $long, $how])
                                     <tr class="border-t border-line/70">
                                         <th scope="row" data-primary class="px-3 py-3 font-semibold">{{ $what }}</th>
@@ -153,7 +180,7 @@
             <section aria-labelledby="choices-heading">
                 <h2 id="choices-heading" class="{{ $h2 }}">Your choices</h2>
                 <div class="{{ $prose }}">
-                    <p>Email <a href="mailto:{{ $email }}" class="{{ $link }}">{{ $email }}</a> to see, correct or delete your data. We will reply within 30 days, and usually much sooner. Because the money record is append-only, we may be unable to erase a payment line, but we can remove what identifies you from the rest.</p>
+                    <p>Email <a href="mailto:{{ $email }}" class="{{ $link }}">{{ $email }}</a> to see, correct or delete your data, including your whole account. We will reply within 30 days, and usually much sooner. Because the money record is append-only and kept for {{ $years }} years, we may be unable to erase a payment line, but we can remove what identifies you from the rest.</p>
                 </div>
             </section>
 

@@ -54,8 +54,9 @@ class ApplyFormTest extends TestCase
             ->assertSee('business name, address, category, contact email and your answer about independence')
             ->assertSee('The business name, address and category go to an AI model')
             ->assertSee('Your email and your answer don\'t.', false)
-            ->assertSee('Nothing is shared or sold.')
-            ->assertSee('Applications are deleted on request, or after December 31, 2026.');
+            ->assertSee('The address is checked with DC GIS')
+            ->assertSee('Nothing else is shared, and nothing is sold.')
+            ->assertSee('Applications are deleted 12 months after their last step, or sooner on request.');
     }
 
     public function test_applying_stores_the_application_and_shows_the_private_link_once(): void

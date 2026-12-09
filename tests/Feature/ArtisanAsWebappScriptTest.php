@@ -36,6 +36,7 @@ class ArtisanAsWebappScriptTest extends TestCase
     public static function allowed(): array
     {
         return [['demo:check-mail-guard'], ['demo:update-emails'], ['demo:update-emails --apply'],
+            ['retention:preview'], ['reviewers:retire'], ['reviewers:retire --apply'], ['reviewers:retire --anonymize'], ['reviewers:retire --anonymize --apply'],
             ['auth:disable-two-step staff.person@example.test'], ['auth:disable-two-step Staff_Person+2fa@mail.example.co.uk --apply']];
     }
 
@@ -60,7 +61,10 @@ class ArtisanAsWebappScriptTest extends TestCase
             [['auth:disable-two-step', 'a@example.test', 'b@example.test']], [['auth:disable-two-step', '--env=local@example.test']],
             [['auth:disable-two-step', '$(id)@example.test']], [['auth:disable-two-step', 'a@*.test']], [['auth:disable-two-step', 'a@example']],
             [['auth:disable-two-step', "a@example.test\nb@example.test"]], [['auth:disable-two-step', '"a"@example.test']],
-            [['auth:disable-two-step a@example.test']]];
+            [['auth:disable-two-step a@example.test']],
+            // Retention: the preview takes no options; reviewers:retire only its two flags, in that order.
+            [['retention:preview', '--apply']], [['applications:purge']], [['feedback:purge']], [['reviewers:retire', '--apply', '--anonymize']],
+            [['reviewers:retire', '--anonymise']], [['reviewers:retire', '--env=local']]];
     }
 
     #[DataProvider('refused')]

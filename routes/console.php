@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\RetentionPreview;
 use App\Models\Bid;
 use App\Models\District;
 use App\Models\Merchant;
@@ -85,6 +86,7 @@ Artisan::command('demo:seed-accounts', function () {
 // (scripts/run-scheduler.sh); the tick itself does nothing unless
 // DEMO_ACTIVITY_ENABLED is true and Stripe is in test mode.
 Schedule::command('demo-activity:tick')
+    ->when(fn () => (bool) config('demo_activity.enabled'))
     ->everyFiveMinutes()
     ->weekdays()
     ->timezone('America/New_York')
@@ -122,4 +124,17 @@ Artisan::command('sandbox:prune', function (SandboxFiles $files) {
 
 Schedule::command('sandbox:prune')->hourly()->withoutOverlapping(30);
 // Every five minutes so a new day's template appears soon after midnight (a no-op once it exists).
-Schedule::command('sandbox:build-template')->everyFiveMinutes()->withoutOverlapping(10);
+Schedule::command('sandbox:build-template')->when(fn () => Sandbox::enabled())->everyFiveMinutes()->withoutOverlapping(10);
+
+// Retention (/privacy "How long we keep things"): each purge deletes only
+// rows past their date and prints counts, never personal data. Every day at
+// 03:30 DC time; scripts/run-scheduler.sh runs the scheduler whatever the
+// demo and sandbox switches say. To see the counts without deleting:
+// `php artisan retention:preview`.
+foreach (RetentionPreview::DAILY_PURGES as $i => $purge) {
+    Schedule::command($purge)
+        ->dailyAt('03:'.str_pad((string) (30 + $i), 2, '0', STR_PAD_LEFT))
+        ->timezone('America/New_York')
+        ->withoutOverlapping(30)
+        ->appendOutputTo(storage_path('logs/retention.log'));
+}

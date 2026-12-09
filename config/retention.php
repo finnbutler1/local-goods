@@ -1,0 +1,31 @@
+<?php
+
+// How long Local Goods keeps things (the /privacy "How long we keep things"
+// table reads every number here). The purge commands that enforce them run
+// once a day from the scheduler (routes/console.php) and print counts only.
+// Contact messages keep their own setting: localgoods.contact_retention_months.
+return [
+
+    // address-lookups:purge: address checker and Apply form lookups.
+    'address_lookup_days' => 30,
+
+    // applications:purge: deleted this many months after the application's
+    // last step (its newest status change, or when it was sent).
+    'application_months' => 12,
+
+    // /privacy and the Apply form promised, until 2026-12-09, that
+    // applications are deleted after this date. Every application sent on or
+    // before it is deleted once it has passed, whatever the rolling rule says.
+    'applications_promised_until' => '2026-12-31',
+
+    // feedback:purge: Feedback button entries.
+    'feedback_months' => 12,
+
+    // Money records, staff decisions and audit logs are append-only and are
+    // not deleted by any command. Stated keep period on /privacy.
+    'financial_record_years' => 7,
+
+    // reviewers:retire --anonymize refuses before this date (DC time):
+    // judging ended 2026-11-30, and this leaves two months for follow-up.
+    'reviewers_anonymize_after' => '2027-01-31',
+];

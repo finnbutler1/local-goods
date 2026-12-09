@@ -4,18 +4,19 @@ namespace Tests\Feature;
 
 use App\Models\MerchantApplication;
 use App\Services\Districts\MerchantApplications;
-use App\Services\Geo\AddressLookup;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\FakesDcAddresses;
 use Tests\Concerns\MakesApplications;
 use Tests\TestCase;
 
 /**
- * applications:purge (ADR 0031): deletes non-sample applications made
- * before a date with their steps, keeps samples, newer ones and any merchant
- * made from them, and purges checker lookups older than 30 days.
+ * applications:purge (retention): deletes non-sample applications, with
+ * their steps, 12 months after their last step; applications sent on or
+ * before the promised date (2026-12-31) go once it has passed. Samples,
+ * newer ones and any merchant made from them stay. Counts only.
  */
 class PurgeApplicationsTest extends TestCase
 {
@@ -31,53 +32,63 @@ class PurgeApplicationsTest extends TestCase
         $this->eligibilityReply();
     }
 
-    public function test_old_applications_and_their_steps_go_samples_and_newer_ones_stay(): void
+    private function nonSampleIds(): array
+    {
+        return MerchantApplication::where('is_sample', false)->orderBy('id')->pluck('id')->all();
+    }
+
+    public function test_the_promised_date_deletes_every_application_sent_in_2026_once_it_has_passed(): void
     {
         $this->travelTo('2026-11-15 12:00');
         [$old] = $this->apply();
         $live = $this->approved(['contact_email' => 'merchant@example.com']);
         app(MerchantApplications::class)->startOnboarding($live);
         [$sample] = app(MerchantApplications::class)->submit($this->applicationData(['contact_email' => 's@example.com']), isSample: true);
-        $this->travelTo('2027-01-05 12:00');
+        $this->travelTo(Carbon::parse('2026-12-31 23:30', 'America/New_York'));
+        [$lastMinute] = $this->apply(['contact_email' => 'late@example.com']);
+        $this->travelTo(Carbon::parse('2027-01-01 00:30', 'America/New_York'));
         [$new] = $this->apply(['contact_email' => 'new@example.com']);
         $merchant = $live->fresh()->merchant;
 
-        $this->artisan('applications:purge', ['--before' => '2027-01-01'])
-            ->expectsOutputToContain('Deleted 2 application(s) made before 2027-01-01')
+        // Still 2026 in DC: nothing is due yet.
+        $this->travelTo(Carbon::parse('2026-12-31 23:59', 'America/New_York'));
+        $this->artisan('applications:purge')->expectsOutputToContain('Deleted 0 merchant application(s)')->assertSuccessful();
+
+        $this->travelTo(Carbon::parse('2027-01-01 03:30', 'America/New_York'));
+        $this->artisan('applications:purge')
+            ->expectsOutputToContain('Deleted 3 merchant application(s)')
+            ->doesntExpectOutputToContain('example.com')
+            ->doesntExpectOutputToContain('Kettle')
             ->assertSuccessful();
 
-        $this->assertFalse(MerchantApplication::whereKey($old->id)->exists());
-        $this->assertFalse(MerchantApplication::whereKey($live->id)->exists());
-        $this->assertSame(0, DB::table('merchant_application_events')->whereIn('merchant_application_id', [$old->id, $live->id])->count());
+        $this->assertSame([$new->id], $this->nonSampleIds());
+        $this->assertSame(0, DB::table('merchant_application_events')->whereIn('merchant_application_id', [$old->id, $live->id, $lastMinute->id])->count());
         $this->assertTrue(MerchantApplication::whereKey($sample->id)->exists());
-        $this->assertTrue(MerchantApplication::whereKey($new->id)->exists());
         $this->assertNotNull($merchant->fresh(), 'the merchant made from it stays');
     }
 
-    public function test_a_dry_run_deletes_nothing_and_a_date_is_required(): void
+    public function test_after_that_an_application_goes_twelve_months_after_its_last_step(): void
     {
-        $this->apply();
+        $this->travelTo('2027-02-01 12:00');
+        [$quiet] = $this->apply();                                     // last step: when it was sent
+        $this->travelTo('2027-02-01 12:00');
+        $decided = $this->checked(['contact_email' => 'decided@example.com']);
+        $this->travelTo('2027-06-01 12:00');
+        app(MerchantApplications::class)->approve($decided, $this->staff(), 'Independent, inside the district.');   // last step in June
 
-        $this->artisan('applications:purge', ['--before' => '2099-01-01', '--dry-run' => true])->expectsOutputToContain('Would delete 1 application(s)')->assertSuccessful();
-        $this->assertSame(1, MerchantApplication::where('is_sample', false)->count());
+        $this->travelTo('2028-02-01 11:59');
+        $this->artisan('applications:purge')->expectsOutputToContain('Deleted 0 merchant application(s)')->assertSuccessful();
 
-        $this->artisan('applications:purge')->assertFailed();
-        $this->artisan('applications:purge', ['--before' => 'tomorrow'])->assertFailed();
-        $this->assertSame(1, MerchantApplication::where('is_sample', false)->count());
-    }
+        $this->travelTo('2028-02-01 12:01');
+        $this->artisan('applications:purge', ['--dry-run' => true])->expectsOutputToContain('Would delete 1 merchant application(s)')->assertSuccessful();
+        $this->assertCount(2, $this->nonSampleIds(), 'a dry run deletes nothing');
 
-    public function test_checker_lookups_older_than_thirty_days_go_application_lookups_stay(): void
-    {
-        $this->travelTo('2026-11-01 12:00');
-        app(AddressLookup::class)->lookup('1700 K St NW', AddressLookup::ORIGIN_CHECKER);
-        app(AddressLookup::class)->lookup('1700 K St NW', AddressLookup::ORIGIN_APPLICATION);
-        $this->travelTo('2026-11-03 12:00');
-        app(AddressLookup::class)->lookup('1100 Connecticut Ave NW', AddressLookup::ORIGIN_CHECKER);
-        $this->travelTo('2026-12-02 13:00');   // 31 days after the first, 29 after the second
+        $this->artisan('applications:purge')->expectsOutputToContain('Deleted 1 merchant application(s)')->assertSuccessful();
+        $this->assertSame([$decided->id], $this->nonSampleIds(), 'the one decided in June is kept until June 2028');
 
-        $this->artisan('applications:purge', ['--before' => '2000-01-01'])->expectsOutputToContain('and 1 address checker lookup(s)')->assertSuccessful();
-
-        $this->assertSame(['1100 CONNECTICUT AVENUE NW'], DB::table('address_lookups')->where('origin', 'checker')->pluck('matched_address')->all());
-        $this->assertSame(1, DB::table('address_lookups')->where('origin', 'application')->count());
+        $this->travelTo('2028-06-01 12:01');
+        $this->artisan('applications:purge')->expectsOutputToContain('Deleted 1 merchant application(s)')->assertSuccessful();
+        $this->assertSame([], $this->nonSampleIds());
+        $this->assertGreaterThan(0, MerchantApplication::where('is_sample', true)->count());
     }
 }
