@@ -192,7 +192,7 @@ class ActionConfirmationsTest extends TestCase
 
         $toast = $this->toast($this->followingRedirects()->post(route('merchant.pay-code.confirm', $payCode)), 'notice');
 
-        $this->assertStringContainsString("Payment not completed yet: \$8.50 from J.R. at Farragut Grind. It's being held for a quick review, and no money moves until a BID admin decides.", $toast);
+        $this->assertStringContainsString("Waiting for review: payment of \$8.50 from J.R. at Farragut Grind. It's being held for a quick review, and no money moves until a BID admin decides.", $toast);
         foreach (['fraud', 'suspic', 'Jordan'] as $word) {
             $this->assertStringNotContainsStringIgnoringCase($word, $toast);
         }

@@ -12,7 +12,7 @@ use App\Services\EmployerProgram;
 use App\Services\MerchantTaxSummary;
 use App\Services\PayCodes;
 use App\Support\MerchantFee;
-use App\Support\OrderAlertCursor;
+use App\Support\MerchantSales;
 use App\Support\ShowMore;
 use App\Support\StripeMode;
 use Illuminate\Http\Request;
@@ -50,7 +50,8 @@ class MerchantDashboardController extends Controller
         $payResult = $merchant->redemptions()->with(['employee', 'items', 'decision'])->find($request->session()->get(PayCodeController::RESULT_KEY));
 
         [$monthStart] = EmployerProgram::month();
-        $redemptions = $merchant->redemptions();
+        // The "Redemptions received" rows; the sale pop-up reads the same query (SaleAlert).
+        $redemptions = MerchantSales::received($merchant);
 
         return view('dashboards.merchant', [
             'merchant' => $merchant,
@@ -60,14 +61,6 @@ class MerchantDashboardController extends Controller
             // The Local Goods merchant fee now (ADR 0029); each redemption shows its own snapshot.
             'fee' => MerchantFee::current(),
             'payResult' => $payResult,
-            // New-order alert (OrderAlertCursor): where the list stands, in which database, and
-            // the payment this tab just took, so it never alerts for its own sale.
-            'orderAlert' => [
-                'after' => OrderAlertCursor::latestFor($merchant),
-                'scope' => OrderAlertCursor::scope(),
-                'since' => now()->getTimestamp(),
-                'own' => $payResult?->id,
-            ],
             // Held in-person payments stay here with "Cancel this payment" until a BID admin decides (ADR 0026).
             'heldAtCounter' => (clone $redemptions)->with(['employee', 'items'])->where('channel', Redemption::CHANNEL_IN_PERSON)
                 ->where('status', Redemption::STATUS_UNDER_REVIEW)->latest()->latest('id')->get(),

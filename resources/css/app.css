@@ -2032,20 +2032,12 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
   visibility: visible;
 }
 
-/* New-order alert (merchant dashboard): only with JavaScript; without it the
-   page is the same as before and a refresh shows new orders. */
-.order-alert {
+/* Merchant sale pop-up sound setting: only with JavaScript, which is what
+   shows the pop-ups; without it a reload of the dashboard shows new sales. */
+.sale-alert-sound {
   display: none;
 }
-.js .order-alert {
-  display: block;
+.js .sale-alert-sound {
+  display: inline-flex;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .order-alert-banner {
-    animation: order-alert-in 0.2s ease-out;
-  }
-  @keyframes order-alert-in {
-    from { opacity: 0; transform: translateY(-4px); }
-    to { opacity: 1; transform: none; }
-  }
-}
+

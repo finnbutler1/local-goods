@@ -99,6 +99,20 @@ class SandboxMerchant
         return $id === null ? null : Employee::where('user_id', $id)->first();
     }
 
+    /**
+     * The merchant the visitor is viewing as now: the one the sandbox
+     * merchant login is linked to (Change merchant, the Merchant button and
+     * "See this as the merchant" all move that link). The "Viewing as" line
+     * reads the same link, through `$user->merchant`.
+     */
+    public function viewed(): ?Merchant
+    {
+        $this->ensureActive();
+        $user = $this->merchantUser();
+
+        return $user === null ? null : Merchant::where('user_id', $user->id)->first();
+    }
+
     private function merchantUser(): ?User
     {
         $user = User::where('email', SandboxRoutes::email('merchant'))->first();

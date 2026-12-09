@@ -8,8 +8,9 @@ use App\Services\Sandbox\Sandbox;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * The merchant new-order alert's cursor: the highest redemption id the open
- * dashboard has seen (never a count), plus which database that id came from.
+ * The merchant sale pop-up's cursor (SaleAlert): the highest redemption id
+ * the open page has seen (never a count), plus which database that id came
+ * from.
  *
  * Ids only line up within one database. A tab opened on the live site keeps
  * polling after a sandbox starts in another tab (the sandbox cookie covers
@@ -18,14 +19,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * cursor carries a scope, and a cursor from another scope falls back to the
  * time of the tab's last answer instead of its id.
  *
- * Both kinds of sale are redemptions: to-go orders and pay-code payments
- * (channel in_person). Approved and held ones count; a rejected or cancelled
- * one is not a sale the merchant fills.
+ * The rows are the merchant's "Redemptions received" list
+ * (MerchantSales::received): both kinds of sale, every status, so each new
+ * row there is one pop-up. Each status is worded plainly (message()).
  */
 final class OrderAlertCursor
 {
-    public const STATUSES = [Redemption::STATUS_APPROVED, Redemption::STATUS_UNDER_REVIEW];
-
     /** How far back a cursor from another database may look, by time. */
     public const LOOKBACK_MINUTES = 60;
 
@@ -45,9 +44,9 @@ final class OrderAlertCursor
     }
 
     /** @return HasMany<Redemption, Merchant> */
-    public static function sales(Merchant $merchant)
+    public static function sales(Merchant $merchant): HasMany
     {
-        return $merchant->redemptions()->whereIn('status', self::STATUSES);
+        return MerchantSales::received($merchant);
     }
 
     public static function latestFor(Merchant $merchant): int
@@ -56,25 +55,26 @@ final class OrderAlertCursor
     }
 
     /**
-     * What the banner says about one sale. Only what the merchant dashboard
-     * already shows: initials, amount and the items. A held sale says
-     * "Waiting for review", never "paid"; no fraud words.
+     * What the pop-up says about one sale, as its row in the list stands now.
+     * Only what the merchant dashboard already shows: initials, the items,
+     * the amount and the kind of sale. "just bought" only once it cleared; a
+     * held sale says "Waiting for review" and never "paid"; a cancelled or
+     * denied one says so with the list's own "not owed". No fraud words.
+     * Load `decision` (cancelled or denied), `employee` and `items`.
      */
     public static function message(Redemption $sale): string
     {
-        $amount = Money::format($sale->amount_cents);
         $who = $sale->employee->initials();
-        $held = $sale->status === Redemption::STATUS_UNDER_REVIEW;
-
-        if ($sale->channel === Redemption::CHANNEL_IN_PERSON) {
-            return $held
-                ? "Waiting for review: payment of {$amount} from {$who}"
-                : "Payment received: {$amount} from {$who}";
-        }
-
         $summary = $sale->itemsSummary();
-        $order = $summary === null ? "to-go order from {$who} · {$amount}" : "to-go order from {$who}: {$summary} · {$amount}";
+        $what = ($summary === null ? '' : "{$summary} · ").Money::format($sale->amount_cents);
+        $kind = $sale->isInPerson() ? 'in person' : 'to go';
 
-        return $held ? "Waiting for review: {$order}" : 'New '.$order;
+        return match (true) {
+            $sale->isApproved() && $summary === null => "{$who} just paid {$what} ({$kind})",
+            $sale->isApproved() => "{$who} just bought {$what} ({$kind})",
+            $sale->isUnderReview() => "Waiting for review: {$what} from {$who} ({$kind})",
+            $sale->isCancelled() => "Cancelled: {$what} from {$who} ({$kind}), not owed",
+            default => "Denied: {$what} from {$who} ({$kind}), not owed",
+        };
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\DenialReason;
 use App\Enums\Role;
 use App\Models\Employee;
 use App\Models\Merchant;
@@ -9,8 +10,10 @@ use App\Models\Redemption;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
 use App\Services\PayCodes;
+use App\Services\RedemptionReviewService;
 use App\Support\Money;
 use App\Support\OrderAlertCursor;
+use App\Support\SaleAlert;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -19,11 +22,13 @@ use Tests\Fakes\FakeClaudeClient;
 use Tests\TestCase;
 
 /**
- * The new-order alert's endpoint: both kinds of sale (to-go orders and pay-code
- * payments), only this merchant's, initials, amount and items only, nothing for
- * other roles, and a limit on how often it is asked. The cursor is the highest
- * id seen in one database (OrderAlertCursor); the tab's script is
- * OrderAlertScriptTest, the sandbox SandboxMerchantSwitchTest.
+ * The merchant sale pop-up's endpoint: the same rows as "Redemptions received"
+ * (both kinds of sale, every status, each worded plainly), only this
+ * merchant's, initials, amount and items only, nothing for other roles, and a
+ * limit on how often it is asked. The cursor is the highest id seen in one
+ * database (OrderAlertCursor); every merchant page carries it (SaleAlert).
+ * The tab's script is SaleAlertScriptTest, the sandbox SandboxMerchantSwitchTest,
+ * the whole thing in a browser tests/e2e/merchant-sale-toast.spec.mjs.
  */
 class MerchantNewOrdersTest extends TestCase
 {
@@ -101,7 +106,7 @@ class MerchantNewOrdersTest extends TestCase
 
     private function cursorOn(TestResponse $dashboard, string $name): ?string
     {
-        return preg_match('/data-order-alert-'.$name.'="([^"]*)"/', $dashboard->getContent(), $m) ? $m[1] : null;
+        return preg_match('/data-sale-alert-'.$name.'="([^"]*)"/', $dashboard->getContent(), $m) ? $m[1] : null;
     }
 
     public function test_without_after_it_only_says_where_the_list_stands(): void
@@ -110,7 +115,7 @@ class MerchantNewOrdersTest extends TestCase
         $last = $this->order($this->grind(), 1240);
 
         $this->getJson(route('merchant.orders.new'))->assertOk()
-            ->assertExactJson(['latest' => $last->id, 'scope' => 'live', 'now' => now()->getTimestamp(), 'orders' => [], 'more' => 0])
+            ->assertExactJson(['merchant' => 'Farragut Grind', 'latest' => $last->id, 'scope' => 'live', 'now' => now()->getTimestamp(), 'orders' => [], 'more' => 0])
             ->assertHeader('Cache-Control', 'no-store, private');
     }
 
@@ -127,12 +132,12 @@ class MerchantNewOrdersTest extends TestCase
         $this->assertSame('to_go_order', $order['kind']);
         $this->assertSame('received', $order['state']);
         $this->assertSame("2× {$product->name}", $order['summary']);
-        $this->assertSame('New to-go order from '.$sale->employee->initials().": 2× {$product->name} · ".Money::format($sale->amount_cents), $order['message']);
+        $this->assertSame($sale->employee->initials()." just bought 2× {$product->name} · ".Money::format($sale->amount_cents).' (to go)', $order['message']);
         $this->assertSame(route('merchant.dashboard', ['order' => $sale->id]).'#order-'.$sale->id, $order['url']);
         $this->assertStringNotContainsString($sale->employee->display_name, $response->getContent());
     }
 
-    public function test_a_pay_code_payment_says_payment_received(): void
+    public function test_a_cleared_pay_code_payment_says_who_just_paid(): void
     {
         $this->signIn(Role::Merchant);
         $seen = OrderAlertCursor::latestFor($this->grind());
@@ -140,7 +145,7 @@ class MerchantNewOrdersTest extends TestCase
 
         $order = $this->poll(['after' => $seen])->json('orders.0');
         $this->assertSame(['id' => $sale->id, 'kind' => 'payment', 'state' => 'received'], array_intersect_key($order, array_flip(['id', 'kind', 'state'])));
-        $this->assertSame('Payment received: $8.50 from '.$sale->employee->initials(), $order['message']);
+        $this->assertSame($sale->employee->initials().' just paid $8.50 (in person)', $order['message']);
     }
 
     public function test_a_held_pay_code_payment_says_waiting_for_review_never_paid(): void
@@ -153,11 +158,11 @@ class MerchantNewOrdersTest extends TestCase
 
         $order = $this->poll(['after' => $seen])->json('orders.0');
         $this->assertSame('waiting_for_review', $order['state']);
-        $this->assertSame('Waiting for review: payment of $20.00 from '.$sale->employee->initials(), $order['message']);
-        $this->assertDoesNotMatchRegularExpression('/paid|received|fraud|suspicious/i', $order['message']);
+        $this->assertSame('Waiting for review: $20.00 from '.$sale->employee->initials().' (in person)', $order['message']);
+        $this->assertDoesNotMatchRegularExpression('/paid|bought|received|fraud|suspicious/i', $order['message']);
 
         $toGo = $this->order($this->grind(), 1500, Redemption::STATUS_UNDER_REVIEW);
-        $this->assertSame('Waiting for review: to-go order from '.$toGo->employee->initials().' · $15.00', $this->poll(['after' => $sale->id])->json('orders.0.message'));
+        $this->assertSame('Waiting for review: $15.00 from '.$toGo->employee->initials().' (to go)', $this->poll(['after' => $sale->id])->json('orders.0.message'));
     }
 
     /** The tab that took the payment doesn't alert for it; every other tab and device does. */
@@ -200,13 +205,46 @@ class MerchantNewOrdersTest extends TestCase
         $this->assertSame([$mine->id], array_column($byTime->json('orders'), 'id'));
     }
 
-    public function test_rejected_sales_are_not_sales(): void
+    /** Every row the list shows is one pop-up, worded as it stands when the tab asks. */
+    public function test_a_cancelled_or_denied_sale_says_so_plainly_never_bought_or_paid(): void
+    {
+        $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(90, 'hold'));
+        $this->signIn(Role::Merchant);
+        $seen = OrderAlertCursor::latestFor($this->grind());
+        $cancelled = $this->takePayment(850);
+        app(RedemptionReviewService::class)->cancel($cancelled, $this->grind()->user);
+        $product = $this->grind()->products()->orderBy('id')->firstOrFail();
+        $denied = $this->orderToGo($this->grind(), [$product->id => 1]);
+        app(RedemptionReviewService::class)->deny($denied, User::factory()->role(Role::BidAdmin)->create(), 'No purchase.', DenialReason::NoPurchase);
+
+        $orders = $this->poll(['after' => $seen])->json('orders');
+        $who = $this->jordan()->initials();
+        $this->assertSame([$cancelled->id, $denied->id], array_column($orders, 'id'));
+        $this->assertSame(['cancelled', 'denied'], array_column($orders, 'state'));
+        $this->assertSame("Cancelled: \$8.50 from {$who} (in person), not owed", $orders[0]['message']);
+        $this->assertSame("Denied: 1× {$product->name} · ".Money::format($denied->amount_cents)." from {$who} (to go), not owed", $orders[1]['message']);
+        foreach ($orders as $order) {
+            $this->assertDoesNotMatchRegularExpression('/paid|bought|fraud|suspicious/i', $order['message']);
+        }
+    }
+
+    /** The pop-up reads the list's own query: what the list gains, the pop-up says, and nothing else. */
+    public function test_the_pop_ups_are_the_new_rows_of_redemptions_received(): void
     {
         $this->signIn(Role::Merchant);
         $seen = OrderAlertCursor::latestFor($this->grind());
-        $this->order($this->grind(), 900, Redemption::STATUS_REJECTED);
+        $this->order($this->grind(), 1240);
+        $this->order($this->grind(), 900, Redemption::STATUS_UNDER_REVIEW, Redemption::CHANNEL_IN_PERSON);
+        $this->order($this->grind(), 700, Redemption::STATUS_REJECTED);
+        $this->order($this->elsewhere(), 500);
 
-        $this->poll(['after' => $seen])->assertJsonPath('orders', [])->assertJsonPath('latest', $seen);
+        $page = $this->get(route('merchant.dashboard'))->assertOk()->getContent();
+        preg_match_all('/id="order-(\d+)"/', $page, $rows);
+        $newRows = array_values(array_filter(array_map('intval', $rows[1]), fn (int $id) => $id > $seen));
+        sort($newRows);
+
+        $this->assertCount(3, $newRows);
+        $this->assertSame($newRows, array_column($this->poll(['after' => $seen])->json('orders'), 'id'));
     }
 
     /** A cursor from another database (live before a sandbox, a sandbox before Start over). */
@@ -270,6 +308,7 @@ class MerchantNewOrdersTest extends TestCase
             $this->signIn($role);
             $this->getJson(route('merchant.orders.new', ['after' => 0]))->assertForbidden();
         }
+        $this->assertNull(SaleAlert::merchantFor(User::factory()->role(Role::Judge)->create()), 'A judge is not a merchant');
         $this->app['auth']->forgetGuards();
         $this->getJson(route('merchant.orders.new'))->assertUnauthorized();
     }
@@ -289,18 +328,33 @@ class MerchantNewOrdersTest extends TestCase
         $this->getJson(route('merchant.orders.new'))->assertStatus(429);
     }
 
-    public function test_the_dashboard_carries_the_alert_and_row_anchors(): void
+    public function test_every_merchant_page_carries_it(): void
     {
         $this->signIn(Role::Merchant);
         $order = $this->order($this->grind(), 1240);
 
-        $this->get(route('merchant.dashboard'))->assertOk()
-            ->assertSee('data-order-alert', false)
-            ->assertSee('data-order-alert-after="'.$order->id.'"', false)
-            ->assertSee('data-order-alert-scope="live"', false)
-            ->assertSee('data-order-alert-since="'.now()->getTimestamp().'"', false)
-            ->assertDontSee('data-order-alert-own', false)
-            ->assertSee('aria-live="polite"', false)
-            ->assertSee('id="order-'.$order->id.'"', false);
+        foreach (['merchant.dashboard', 'merchant.menu', 'account', 'account.data'] as $page) {
+            $this->get(route($page))->assertOk()
+                ->assertSee('data-sale-alert ', false)
+                ->assertSee('data-sale-alert-url="'.route('merchant.orders.new').'"', false)
+                ->assertSee('data-sale-alert-after="'.$order->id.'"', false)
+                ->assertSee('data-sale-alert-scope="live"', false)
+                ->assertSee('data-sale-alert-since="'.now()->getTimestamp().'"', false)
+                ->assertDontSee('data-sale-alert-own', false)
+                // The toast area it shows them in, with its polite line, is there before any sale.
+                ->assertSee('data-toast-host', false)
+                ->assertSee('data-toast-template', false)
+                ->assertSee('data-toast-live role="status" aria-live="polite"', false);
+        }
+        $this->get(route('merchant.dashboard'))->assertSee('id="order-'.$order->id.'"', false)->assertSee('data-sale-alert-sound', false);
+        $this->get(route('merchant.dashboard'))->assertDontSee('data-order-alert', false);
+    }
+
+    public function test_no_other_role_carries_it(): void
+    {
+        foreach ([Role::Employee, Role::EmployerAdmin, Role::PlatformAdmin, Role::BidAdmin] as $role) {
+            $this->signIn($role);
+            $this->get(route('account'))->assertOk()->assertDontSee('data-sale-alert', false);
+        }
     }
 }

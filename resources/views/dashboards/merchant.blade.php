@@ -21,19 +21,10 @@
     @if (\App\Services\Sandbox\Sandbox::active())
         @include('sandbox.merchant-picker')
     @endif
-    {{-- New-order alert: shown by resources/js/order-alert.js only; without JavaScript, refresh to see new orders. --}}
-    <div data-order-alert data-order-alert-url="{{ route('merchant.orders.new') }}" data-order-alert-after="{{ $orderAlert['after'] }}" data-order-alert-scope="{{ $orderAlert['scope'] }}" data-order-alert-since="{{ $orderAlert['since'] }}" @if ($orderAlert['own']) data-order-alert-own="{{ $orderAlert['own'] }}" @endif class="order-alert space-y-2">
-        <div data-order-alert-banner hidden class="order-alert-banner flex items-center justify-between gap-3 rounded-2xl border-2 border-accent bg-surface px-4 py-2">
-            <a data-order-alert-link href="#received" class="min-w-0 py-2 font-semibold text-primary underline decoration-accent decoration-2 underline-offset-4 hover:decoration-primary"><span data-order-alert-text>New order</span></a>
-            <button type="button" data-order-alert-dismiss aria-label="Dismiss new order alert" class="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink">
-                <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg>
-            </button>
-        </div>
-        <p data-order-alert-live role="status" aria-live="polite" aria-atomic="true" class="sr-only"></p>
-        <label class="inline-flex min-h-11 items-center gap-2 text-sm text-muted">
-            <input type="checkbox" data-order-alert-sound class="size-5"> Play a short sound for new orders
-        </label>
-    </div>
+    {{-- New sales pop up as a toast on every merchant page (resources/js/sale-alert.js); this sets the optional sound for all of them. --}}
+    <label class="sale-alert-sound min-h-11 items-center gap-2 text-sm text-muted">
+        <input type="checkbox" data-sale-alert-sound class="size-5"> Play a short sound for new sales
+    </label>
     <header>
         <x-station-sign as="p">Merchant dashboard · {{ $merchant->name }}</x-station-sign>
         <h1 class="page-title">Your Local Goods sales</h1>

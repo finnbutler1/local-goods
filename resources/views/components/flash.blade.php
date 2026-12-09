@@ -7,6 +7,10 @@
     // seen even when the redirect jumps to an #anchor further down. The
     // /styleguide samples pass false to show it in place.
     'floating' => true,
+    // The page's one toast area (app-shell): rendered even with no message,
+    // with a <template> and a polite status line, so resources/js/toast.js
+    // can show toasts made in the page (the merchant sale pop-up) the same way.
+    'host' => false,
 ])
 
 {{-- The result of the last action, as a toast: status (✓ it worked), notice
@@ -14,7 +18,9 @@
      error (nothing happened). After the page reloads, resources/js/app.js
      moves focus here (data-flash) so screen readers announce it, unless a
      field has an error, which wins. × or Escape dismisses it; status and
-     notice fade out on their own unless reduced motion is on. --}}
+     notice fade out on their own unless reduced motion is on. Toasts made in
+     the page (host) never take focus: screen readers hear them through the
+     host's polite status line [data-toast-live], present before any text. --}}
 @php
     // Fortify flashes a key, not a sentence, after a password change.
     if ($status === 'password-updated') {
@@ -29,33 +35,19 @@
     ][$status] ?? $status;
     // Error first, so it is the one that gets focus.
     $messages = array_filter(['error' => $error, 'notice' => $notice, 'status' => $status], 'filled');
-    $tones = [
-        'status' => ['role' => 'status', 'class' => 'border-ok bg-ok-bg text-ok', 'icon' => 'm5 12.5 4.5 4.5L19 7.5'],
-        'notice' => ['role' => 'status', 'class' => 'border-accent bg-band text-ink', 'icon' => 'M12 7.5V12l3 2M20.25 12a8.25 8.25 0 1 1-16.5 0 8.25 8.25 0 0 1 16.5 0Z'],
-        'error' => ['role' => 'alert', 'class' => 'border-hold bg-hold-bg text-hold', 'icon' => 'M4.5 20.25V4.5m0 0h12l-2.25 4.5 2.25 4.5h-12'],
-    ];
 @endphp
 
-@if ($messages)
-    <div data-toasts @class([
+@if ($messages || $host)
+    <div data-toasts @if ($host) data-toast-host @endif @class([
         'pointer-events-none fixed inset-x-0 top-[calc(0.75rem+env(safe-area-inset-top))] z-50 flex flex-col items-center gap-2 px-4' => $floating,
         'space-y-3' => ! $floating,
     ])>
         @foreach ($messages as $tone => $text)
-            <div role="{{ $tones[$tone]['role'] }}" data-toast="{{ $tone }}" @if ($tone !== 'error') data-toast-autohide @endif
-                 @if ($focus) tabindex="-1" data-flash @endif
-                 {{ $attributes->class([
-                     'flex w-full items-start gap-3 rounded-2xl border-2 py-3 pr-2 pl-4 font-bold transition-opacity duration-500',
-                     'pointer-events-auto max-w-lg shadow-[0_10px_30px_-10px_rgb(18_24_32/0.45)]' => $floating,
-                     $tones[$tone]['class'],
-                 ]) }}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><path d="{{ $tones[$tone]['icon'] }}"/></svg>
-                <p class="min-w-0 flex-1 py-px break-words">{{ $text }}</p>
-                <button type="button" data-toast-dismiss aria-label="Dismiss message"
-                        class="-my-2 grid size-11 shrink-0 place-items-center rounded-lg hover:bg-surface/70">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="size-5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-                </button>
-            </div>
+            <x-toast :tone="$tone" :text="$text" :focus="$focus" :floating="$floating" {{ $attributes }} />
         @endforeach
+        @if ($host)
+            <template data-toast-template><x-toast tone="notice" :focus="false" :floating="$floating" /></template>
+            <p data-toast-live role="status" aria-live="polite" aria-atomic="true" class="sr-only"></p>
+        @endif
     </div>
 @endif

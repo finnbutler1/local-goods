@@ -1,13 +1,14 @@
-// Runs the real resources/js/order-alert.js against a tiny fake page, fetch and
-// clock (no browser, no npm packages). Used by tests/Unit/OrderAlertScriptTest.php.
+// Runs the real resources/js/sale-alert.js against a tiny fake page, fetch and
+// clock (no browser, no npm packages). Used by tests/Unit/SaleAlertScriptTest.php.
 //
-// node order-alert-harness.mjs <path to order-alert.js> '<scenario JSON>'
+// node sale-alert-harness.mjs <path to sale-alert.js> '<scenario JSON>'
 //
-// Scenario: { dataset: {...data-order-alert-*}, own?: {...}, session?: {...},
+// Scenario: { dataset: {...data-sale-alert-*}, session?: {...},
 //   steps: [ {respond: {status, body}} | {visible: bool} | {submit: true} | {pageshow: true} ] }
 // Each `respond` step answers the next poll the script sends (after running
-// its timer). Prints a JSON report: the URLs asked, what the banner and the
-// polite line said after each step, and whether the script is still polling.
+// its timer). The page's toast area is window.LocalGoods.toast (resources/js/toast.js),
+// recorded here. Prints a JSON report: the URLs asked, the toast shown in each
+// step (null for none), whether the script is still polling, and sessionStorage.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -19,25 +20,13 @@ const on = (target) => (type, fn) => { (listeners[`${target}:${type}`] ??= []).p
 const fire = (target, type, event = {}) => (listeners[`${target}:${type}`] ?? []).forEach((fn) => fn(event));
 
 const element = (extra = {}) => ({ hidden: false, textContent: '', href: '', checked: false, dataset: {}, addEventListener: () => {}, ...extra });
-const banner = element({ hidden: true });
-const text = element();
-const link = element();
-const live = element();
 const sound = element();
-const dismiss = element({ addEventListener: on('dismiss') });
-const parts = {
-    '[data-order-alert-banner]': banner,
-    '[data-order-alert-text]': text,
-    '[data-order-alert-link]': link,
-    '[data-order-alert-live]': live,
-    '[data-order-alert-sound]': sound,
-    '[data-order-alert-dismiss]': dismiss,
-};
-const root = element({ dataset: scenario.dataset, querySelector: (s) => parts[s] ?? null });
+const root = element({ dataset: scenario.dataset });
+const toasts = [];
 
 const document = {
     visibilityState: 'visible',
-    querySelector: (s) => (s === '[data-order-alert]' ? root : null),
+    querySelector: (s) => ({ '[data-sale-alert]': root, '[data-sale-alert-sound]': sound })[s] ?? null,
     addEventListener: on('document'),
 };
 
@@ -64,16 +53,17 @@ const window = {
     setTimeout, clearTimeout, sessionStorage,
     addEventListener: on('window'),
     AudioContext: undefined,
+    LocalGoods: { toast: ({ text }) => { toasts.push(text); return {}; } },
 };
 
 const context = vm.createContext({
     document, window, fetch, setTimeout, clearTimeout,
-    localStorage: store(), sessionStorage, URLSearchParams, Number, Math, JSON, String, Promise, console,
+    localStorage: store(), sessionStorage, URLSearchParams, Number, Math, JSON, String, Promise, Array, Date, console,
 });
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
-// Runs every timer due now (the poll timer; the 50 ms live-region timer).
+// Runs every timer due now (the poll timer).
 async function runTimers() {
     for (let round = 0; round < 5; round++) {
         const due = timers;
@@ -84,11 +74,12 @@ async function runTimers() {
     }
 }
 
-vm.runInContext(readFileSync(file, 'utf8'), context, { filename: 'order-alert.js' });
+vm.runInContext(readFileSync(file, 'utf8'), context, { filename: 'sale-alert.js' });
 await flush();
 
 const report = [];
 for (const step of scenario.steps) {
+    const shownBefore = toasts.length;
     if (step.visible !== undefined) {
         document.visibilityState = step.visible ? 'visible' : 'hidden';
         fire('document', 'visibilitychange');
@@ -114,7 +105,7 @@ for (const step of scenario.steps) {
         await runTimers();
         report.push({ step: 'respond', polled: true, url: asked[asked.length - 1] });
     }
-    report.push({ banner: banner.hidden ? null : text.textContent, live: live.textContent, link: link.href });
+    report.push({ toast: toasts.length > shownBefore ? toasts[toasts.length - 1] : null, shown: toasts.length - shownBefore });
 }
 
 // Is anything still scheduled (a poll waiting on its timer)?

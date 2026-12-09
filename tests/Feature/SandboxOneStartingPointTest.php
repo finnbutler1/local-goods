@@ -262,7 +262,10 @@ class SandboxOneStartingPointTest extends TestCase
         $this->assertStringContainsString("You're now the Employee.", $after);
         $this->assertLessThan(strpos($after, "You're now the Employee."), strpos($after, 'data-sandbox-bar'));
         $this->assertStringContainsString('data-sandbox-flash', $after);
-        $this->assertStringNotContainsString('pointer-events-none fixed', $after);
+        // The floating toast area (for pop-ups made in the page) starts empty: the message is not in it.
+        $floating = Str::between($after, 'data-toast-host', '</template>');
+        $this->assertStringNotContainsString("You're now the Employee.", $floating);
+        $this->assertSame(1, substr_count($after, "You're now the Employee."));
     }
 
     public function test_the_live_site_toast_still_floats(): void

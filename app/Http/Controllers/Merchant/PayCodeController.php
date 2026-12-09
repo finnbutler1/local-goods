@@ -79,7 +79,7 @@ class PayCodeController extends Controller
 
         return redirect()->to($this->back())->with(self::RESULT_KEY, $redemption->id)->with(...($redemption->isApproved()
             ? ['status', "Payment confirmed: {$what}. ".PayoutOutcome::sentence($redemption)]
-            : ['notice', "Payment not completed yet: {$what}. It's being held for a quick review, and no money moves until a BID admin decides. If they pay another way, press Cancel this payment; otherwise wait for the review."]));
+            : ['notice', "Waiting for review: payment of {$what}. It's being held for a quick review, and no money moves until a BID admin decides. If they pay another way, press Cancel this payment; otherwise wait for the review."]));
     }
 
     public function decline(Request $request, PayCode $payCode, PayCodes $codes): RedirectResponse

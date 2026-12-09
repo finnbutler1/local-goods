@@ -83,7 +83,19 @@
 </head>
 <body class="min-h-screen bg-page font-sans text-ink antialiased">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 rounded-full bg-accent px-4 py-2 font-semibold text-on-accent">Skip to content</a>
-    @unless ($inSandbox)<x-flash />@endunless
+    {{-- The page's toast area. Inside a sandbox the server's message sits under the bar instead,
+         so the floating area starts empty there; toasts made in the page always float. --}}
+    {{-- Empty strings, not null: a null prop falls back to the session default. --}}
+    @if ($inSandbox)<x-flash host status="" notice="" error="" />@else<x-flash host />@endif
+    @php
+        // Merchant sale pop-up (App\Support\SaleAlert): on every page the signed-in merchant opens.
+        // The payment this tab just confirmed is skipped; its own toast already says so.
+        $saleAlert = \App\Support\SaleAlert::forPage($user, session(\App\Http\Controllers\Merchant\PayCodeController::RESULT_KEY));
+    @endphp
+    @if ($saleAlert)
+        {{-- Without JavaScript nothing polls: reload the dashboard to see new sales. --}}
+        <div hidden data-sale-alert data-sale-alert-url="{{ $saleAlert['url'] }}" data-sale-alert-merchant="{{ $saleAlert['merchant'] }}" data-sale-alert-after="{{ $saleAlert['after'] }}" data-sale-alert-scope="{{ $saleAlert['scope'] }}" data-sale-alert-since="{{ $saleAlert['since'] }}" @if ($saleAlert['own']) data-sale-alert-own="{{ $saleAlert['own'] }}" @endif></div>
+    @endif
 
     {{-- Desktop sidebar --}}
     <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-night text-on-night lg:flex">

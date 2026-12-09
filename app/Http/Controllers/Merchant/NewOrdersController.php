@@ -6,14 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Models\Redemption;
 use App\Support\Money;
 use App\Support\OrderAlertCursor;
+use App\Support\SaleAlert;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 /**
- * New-order alert: the sales this merchant has received since the last one the
- * open dashboard knew about, both to-go orders and pay-code payments. Initials,
- * amount and items only; no other merchant's data, and nothing is written.
+ * Merchant sale pop-up: the rows added to this merchant's "Redemptions
+ * received" list since the last one the open page knew about, both to-go
+ * orders and pay-code payments, every status. Initials, amount and items
+ * only; no other merchant's data, and nothing is written. Which merchant:
+ * SaleAlert::merchantFor (the signed-in merchant; in a sandbox, the one being
+ * viewed as, whatever role the shared session has now).
  *
  * The cursor is the highest id the tab has seen in `scope` (OrderAlertCursor).
  * From the same scope: sales with a higher id. From another scope (the live
@@ -23,8 +27,6 @@ use Illuminate\Support\Carbon;
  */
 class NewOrdersController extends Controller
 {
-    use ResolvesMerchant;
-
     public const LIMIT = 5;
 
     public function __invoke(Request $request): JsonResponse
@@ -35,7 +37,8 @@ class NewOrdersController extends Controller
             'since' => ['nullable', 'integer', 'min:0', 'max:9999999999'],
         ]);
 
-        $merchant = $this->merchant($request);
+        $merchant = SaleAlert::merchantFor($request->user());
+        abort_if($merchant === null, 403);
         $scope = OrderAlertCursor::scope();
         $now = Carbon::now();
         $list = [];
@@ -54,10 +57,15 @@ class NewOrdersController extends Controller
             }
 
             $more = max(0, (clone $fresh)->count() - self::LIMIT);
-            $list = $fresh->with(['employee', 'items'])->orderBy('id')->limit(self::LIMIT)->get()->map(fn (Redemption $r) => [
+            $list = $fresh->with(['employee', 'items', 'decision'])->orderBy('id')->limit(self::LIMIT)->get()->map(fn (Redemption $r) => [
                 'id' => $r->id,
                 'kind' => $r->channel === Redemption::CHANNEL_IN_PERSON ? 'payment' : 'to_go_order',
-                'state' => $r->status === Redemption::STATUS_UNDER_REVIEW ? 'waiting_for_review' : 'received',
+                'state' => match (true) {
+                    $r->isApproved() => 'received',
+                    $r->isUnderReview() => 'waiting_for_review',
+                    $r->isCancelled() => 'cancelled',
+                    default => 'denied',
+                },
                 'initials' => $r->employee->initials(),
                 'amount' => Money::format($r->amount_cents),
                 'summary' => $r->itemsSummary(),
@@ -67,6 +75,7 @@ class NewOrdersController extends Controller
         }
 
         return response()->json([
+            'merchant' => $merchant->name,
             'latest' => OrderAlertCursor::latestFor($merchant),
             'scope' => $scope,
             'now' => $now->getTimestamp(),
