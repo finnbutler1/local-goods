@@ -69,6 +69,9 @@ Route::get('/district', DistrictMapController::class)->middleware('throttle:dist
 // Who does what, for BIDs (ADR 0031): public, linked from the landing page.
 Route::get('/who-does-what', WhoDoesWhatController::class)->name('who-does-what');
 Route::get('/security', SecurityController::class)->name('security');
+// Plain-English Privacy Policy and Terms. Public; the "Last updated" date is config('localgoods.policies_updated').
+Route::view('/privacy', 'legal.privacy')->name('privacy');
+Route::view('/terms', 'legal.terms')->name('terms');
 // Commit and build time of this copy, from the files the build script wrote. JSON, no-store.
 Route::get('/version', VersionController::class)->name('version');
 // Roadmap ideas drawn as concepts, none built. Shows a page and does nothing else.

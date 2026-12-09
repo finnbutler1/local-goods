@@ -84,6 +84,16 @@
         </x-card>
     @endif
 
+    <x-card as="section" aria-labelledby="data-session-heading">
+        <h2 id="data-session-heading" class="text-2xl font-semibold text-primary">Your visits and your browser</h2>
+        <ul class="mt-3 list-disc space-y-1.5 pl-5">
+            <li>The IP address and the browser string (your browser's identifying text) of each signed-in visit, kept in your session record, with when it was last active. Used to keep you signed in and to stop abuse.</li>
+            <li>Cookies: your session cookie (<code>{{ config('session.cookie') }}</code>) and a forgery-protection token (<code>XSRF-TOKEN</code>). In a sandbox, also <code>lg_sandbox</code> and <code>lg_sandbox_session</code>.</li>
+            <li>Browser storage, on your device only: <code>lg-theme</code> (light or dark), and for merchants <code>lg-order-sound</code>, <code>lg-sale-alert-cursor</code> and <code>lg-sale-alert-own</code> (the sale pop-up).</li>
+        </ul>
+        <p class="mt-3">There is no analytics or advertising. The full list, with how long things are kept, is in the <a href="{{ route('privacy') }}" class="font-semibold underline">Privacy Policy</a>.</p>
+    </x-card>
+
     <x-card as="section" aria-labelledby="data-feedback-heading">
         <h2 id="data-feedback-heading" class="text-2xl font-semibold text-primary">Your feedback</h2>
         <p class="mt-3">Each note you send through the Feedback button: the page you were on, your category, rating, severity and comment, and its status.@unless (auth()->user()->isPublicReviewer()) You can <a href="{{ route('account') }}#feedback" class="font-semibold underline">see and edit it here</a>.@endunless</p>

@@ -1,0 +1,76 @@
+@extends('layouts.adaptive')
+
+@section('title', 'Terms · Local Goods')
+
+{{-- Plain-English terms. Same "Last updated" config value as /privacy.
+     Keep dollar figures and percentages out: PublicClaimsTest keeps fee
+     figures to the business-model pages. Never name a reviewer or BID contact. --}}
+@php
+    $link = 'font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4 hover:decoration-primary-hover';
+    $email = config('localgoods.contact_email');
+    $updated = \Illuminate\Support\Carbon::parse(config('localgoods.policies_updated'))->format('F j, Y');
+    $h2 = 'font-display text-2xl font-extrabold';
+    $prose = 'mt-3 max-w-[42rem] space-y-3';
+    $list = 'mt-3 max-w-[42rem] list-disc space-y-2 pl-5';
+@endphp
+
+@section('content')
+    <div class="wrap">
+        <header class="page-head">
+            <x-station-sign as="p">Terms</x-station-sign>
+            <h1 class="page-title">Terms</h1>
+            <p class="page-lede">The ground rules for using Local Goods, in plain English.</p>
+            <p class="mt-2 text-sm text-muted" data-last-updated>Last updated: <time datetime="{{ config('localgoods.policies_updated') }}">{{ $updated }}</time></p>
+        </header>
+
+        <div class="space-y-12 pb-12">
+            <section aria-labelledby="what-heading">
+                <h2 id="what-heading" class="{{ $h2 }}">What this is</h2>
+                <div class="{{ $prose }}">
+                    <p>Local Goods is a student demonstration and prototype by Finn Butler at the Catholic University of America. Every business, person and transaction in it is fictional. Stripe runs in test mode, so no real money is involved, and credits have no cash value.</p>
+                    <p>It is provided as is, with no warranty. It can be wrong, slow or offline, and it can change or be switched off at any time. Do not rely on it for anything real.</p>
+                </div>
+            </section>
+
+            <section aria-labelledby="use-heading">
+                <h2 id="use-heading" class="{{ $h2 }}">Acceptable use</h2>
+                <ul class="{{ $list }}">
+                    <li>Use it to look around and try it out. Do not enter real card numbers, real bank details or other people's personal information.</li>
+                    <li>Do not try to turn credits into cash, work around the fraud check, break into accounts, overload the site or probe it for weaknesses outside what <a href="{{ route('security') }}" class="{{ $link }}">Security &amp; Trust</a> invites.</li>
+                    <li>Do not use the shared demo sign-ins to change things for other people. Sandboxes are there for experiments.</li>
+                    <li>We may refuse or end access to anyone who breaks these rules.</li>
+                </ul>
+            </section>
+
+            <section aria-labelledby="ai-heading">
+                <h2 id="ai-heading" class="{{ $h2 }}">AI decisions and asking for a review</h2>
+                <div class="{{ $prose }}">
+                    <p>An AI check, Redemption Fraud Detection, looks at every payment. It clears low-risk payments automatically and can hold one for review. A person at the BID approves or denies every held payment, with a reason, and the AI never makes that final call. If the check fails, the payment is held, not cleared. Merchant Eligibility Matching only suggests; a person decides every merchant. See the <a href="{{ route('privacy') }}#ai-heading" class="{{ $link }}">Privacy Policy</a> for what the AI is given.</p>
+                    <p>To ask for a held payment to be reviewed, or to question a decision, email <a href="mailto:{{ $email }}" class="{{ $link }}">{{ $email }}</a> with the date, the shop and the amount, or use the Feedback button once you are signed in. A person will look at it. A held payment waits for that person; it does not expire into an approval or a denial.</p>
+                </div>
+            </section>
+
+            <section aria-labelledby="fees-heading">
+                <h2 id="fees-heading" class="{{ $h2 }}">Fees</h2>
+                <p class="{{ $prose }}">Two fees exist in the product. Both run in Stripe test mode only, so nothing here is billed for real. Amounts are shown on the page where you pay, before you pay.</p>
+                <ul class="{{ $list }}">
+                    <li><strong>Employer platform fee:</strong> when it is switched on, it is added to an employer's first credit purchase of a month, based on how many different employees received credits the month before. It is charged only as part of a purchase the employer starts and pays for in Stripe Checkout.</li>
+                    <li><strong>BID program fee:</strong> an annual fee for a district's program. It is charged only when a BID administrator starts its Checkout, once for the program year.</li>
+                    <li><strong>Nothing renews or charges automatically.</strong> We never store a card to charge later. Each charge needs someone to start it and pay.</li>
+                    <li><strong>How to stop:</strong> do not start a purchase or Checkout, or cancel one that is still open. To close an account, email <a href="mailto:{{ $email }}" class="{{ $link }}">{{ $email }}</a>.</li>
+                    <li><strong>Refunds:</strong> an employer can ask for a refund of credits that have not been given out; a person decides it, and the platform fee is not refunded. The BID program fee is not refunded in the app; ask by email and we will answer. Since this is test mode, no real money comes back either way.</li>
+                </ul>
+            </section>
+
+            <section aria-labelledby="more-heading">
+                <h2 id="more-heading" class="{{ $h2 }}">The rest</h2>
+                <ul class="{{ $list }}">
+                    <li>How we handle your data is in the <a href="{{ route('privacy') }}" class="{{ $link }}">Privacy Policy</a>.</li>
+                    <li>Local Goods is not for anyone under 18.</li>
+                    <li>We may change these Terms; the "Last updated" date above will change when we do. Using Local Goods after that means you accept the new version.</li>
+                    <li>Questions: <a href="mailto:{{ $email }}" class="{{ $link }}">{{ $email }}</a>.</li>
+                </ul>
+            </section>
+        </div>
+    </div>
+@endsection

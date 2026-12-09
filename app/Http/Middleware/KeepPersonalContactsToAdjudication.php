@@ -27,6 +27,8 @@ class KeepPersonalContactsToAdjudication
         'feedback.update',
         'account',
         'account.data',
+        'privacy',
+        'terms',
         'dashboard',
         'logout',
         'judge-access.show',

@@ -1,0 +1,2 @@
+{{-- One line above the submit button of the contact, apply, sign-in and sandbox start forms. --}}
+<p class="mb-3 text-sm text-muted" data-agree-terms>By continuing you agree to the <a href="{{ route('terms') }}" class="font-semibold text-primary underline underline-offset-4">Terms</a>; see our <a href="{{ route('privacy') }}" class="font-semibold text-primary underline underline-offset-4">Privacy Policy</a>.</p>

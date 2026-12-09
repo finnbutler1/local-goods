@@ -31,6 +31,8 @@
             Keep me logged in on this device
         </label>
 
+        @include('partials.agree-terms')
+
         <x-button type="submit" size="lg" class="w-full">Log in</x-button>
     </form>
 

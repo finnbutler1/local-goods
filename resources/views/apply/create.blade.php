@@ -101,6 +101,8 @@
                         @error('prototype')<p id="apply-prototype-error" class="mt-1 flex items-center gap-1.5 text-sm font-semibold text-hold"><span aria-hidden="true">⚑</span>{{ $message }}</p>@enderror
                     </div>
 
+                    @include('partials.agree-terms')
+
                     <div><x-button type="submit" :disabled="$readOnly">Send my application</x-button></div>
                 </fieldset>
             </form>

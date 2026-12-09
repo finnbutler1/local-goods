@@ -17,6 +17,9 @@ final class SandboxRoutes
 {
     public const ALLOWED = [
         'sandbox.*',
+        // Footer links on every page
+        'privacy',
+        'terms',
         // Employer (HR)
         'employer.dashboard',
         'employer.program.update',

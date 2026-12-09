@@ -251,6 +251,7 @@
             @unless ($inSandbox)
                 <a href="{{ route('contact') }}" class="tap-target ml-1 font-semibold text-primary underline underline-offset-4">Contact</a>
             @endunless
+            @include('partials.legal-links')
         </footer>
     </div>
 

@@ -78,6 +78,8 @@
                         We store your name, email, organisation and message only so we can reply. Nothing is shared or emailed from this form, and messages are deleted after {{ config('localgoods.contact_retention_months') }} months.
                     </p>
 
+                    @include('partials.agree-terms')
+
                     <div><x-button type="submit" :disabled="$readOnly">Send message</x-button></div>
                 </fieldset>
             </form>

@@ -67,7 +67,10 @@
                 <p class="flex flex-wrap gap-x-6">
                     <a href="{{ route('security') }}" class="tap-target font-semibold text-on-night underline underline-offset-4">Security &amp; Trust</a>
                     <a href="{{ route('contact') }}" class="tap-target font-semibold text-on-night underline underline-offset-4">Contact</a>
+                    <a href="{{ route('privacy') }}" class="tap-target font-semibold text-on-night underline underline-offset-4">Privacy</a>
+                    <a href="{{ route('terms') }}" class="tap-target font-semibold text-on-night underline underline-offset-4">Terms</a>
                 </p>
+                <p>Built with AI tools (Claude Code).</p>
             </div>
         </div>
     </footer>

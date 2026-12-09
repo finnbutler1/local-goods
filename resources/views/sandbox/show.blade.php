@@ -30,6 +30,7 @@
         @if ($ready)
             <form method="POST" action="{{ route('sandbox.start') }}" class="mt-8" data-busy="Making your copy…">
                 @csrf
+                @include('partials.agree-terms')
                 <x-button type="submit" variant="accent" size="lg">Start my sandbox</x-button>
             </form>
         @else

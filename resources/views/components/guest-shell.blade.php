@@ -37,6 +37,7 @@
     <footer class="mx-auto w-full max-w-md px-4 pb-8 text-sm text-muted">
         <p>Demonstration project. All businesses, people and transactions are fictional.</p>
         <p class="mt-2"><a href="{{ route('contact') }}" class="tap-target font-semibold text-primary underline underline-offset-4">Contact</a></p>
+        <p class="mt-2">@include('partials.legal-links')</p>
     </footer>
 </body>
 </html>

@@ -17,8 +17,8 @@ Local Goods lets employers in a Business Improvement District give staff credits
 
 Local Goods turns a staff perk into business for the independent shops around
 the office. Employers in Washington, DC's Golden Triangle district buy credits
-for their staff, and those credits can only be spent at approved local cafés,
-restaurants and shops in the district, never at chains. Employees get lunch or
+for their staff, and those credits can only be spent at approved local shops,
+salons, services and cafés in the district, never at chains. Employees get lunch or
 coffee on the company, small businesses get new customers from the office
 towers next door, and a district could see how much is being spent in its
 neighborhood. Why trust it: the money an employer puts in is held for them and

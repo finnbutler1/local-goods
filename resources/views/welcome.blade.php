@@ -132,7 +132,7 @@
                 <ol class="steps">
                     @foreach ([
                         ['Your company buys credits', 'Fund a monthly allowance for each employee on one invoice. Staff need nothing beyond the app.'],
-                        ['Employees spend them nearby', 'Credits work only at independent restaurants, shops, salons and gyms inside the district. Staff spend them from the app on their phone.'],
+                        ['Employees spend them nearby', 'Credits work only at independent shops, salons, gyms, restaurants and services inside the district. Staff spend them from the app on their phone.'],
                         ['The money stays in the neighborhood', 'Every redemption is checked for abuse before a merchant is paid. Payments and merchant payouts run on Stripe in test mode: real Stripe transactions, no real money.'],
                     ] as $i => [$title, $body])
                         <li>
@@ -156,7 +156,7 @@
                         <h3 id="gain-district" class="text-3xl font-extrabold text-primary">The district</h3>
                     </div>
                     <p class="mt-3 max-w-[40rem] text-lg lg:col-span-6 lg:mt-0">
-                        Credits can only be spent at the independent shops, restaurants and services that give the Golden Triangle its
+                        Credits can only be spent at the independent shops, services and restaurants that give the Golden Triangle its
                         character, so they bring foot traffic and spending there. A livelier district is good for everyone who works, lives or does business in it.
                     </p>
                 </article>
@@ -222,6 +222,7 @@
                                 ['Redemption Fraud Detection', 'scores every redemption for abuse, such as turning credits into cash, and explains its reasoning in plain language.'],
                                 ['It fails closed.', 'If the AI check errors or gives an unusable answer, the redemption is held. It is never waved through.'],
                                 ['The AI flags; people decide anything it holds.', 'Redemption Fraud Detection and Merchant Eligibility Matching flag and explain. A held redemption is never approved automatically; it waits for review by the BID, and a person approves every new merchant.'],
+                                ['Low-risk payments are cleared automatically.', 'If the check finds nothing unusual, the payment goes through without waiting for a person. Anything it holds waits for the BID.'],
                                 ['No names go to the AI.', 'It sees only anonymous signals, like amount, time of day and visit history.'],
                                 ['Shops see initials only.', 'A shop only needs to know the payment is real.'],
                                 ['Held payments use neutral words.', 'A held payment at a counter says it is held, with no fraud words, so nobody is accused.'],
