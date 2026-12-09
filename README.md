@@ -73,10 +73,6 @@ Employers already pay for perks. Local Goods turns that spending into foot traff
 
 In November 2026 I walked Mike Maggitti, Executive Director of Downtown Visions (a BID in downtown Wilmington, DE), through Local Goods on a video call. His feedback gave us three roadmap ideas: residential property owners funding credits for their residents, a reusable wallet card, and delivery partners for Order to go (see the [Roadmap](#roadmap)).
 
-![A phone screenshot of an email thread. Finn Butler asks to set up a Zoom call at 4:30 pm the coming Tuesday; Mike Maggitti of Downtown Visions replies that he is happy to help and is free at 4:30 on Tuesday, 11/10.](docs/feedback/maggitti.jpg)
-
-*Setting up the walkthrough, November 2026*
-
 Shared with permission. This is feedback, not an endorsement or partnership.
 
 ## Screenshots
