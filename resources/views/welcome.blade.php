@@ -234,6 +234,9 @@
                             @endforeach
                         </ul>
                         <p class="mt-5">
+                            <a href="{{ route('faq') }}" class="{{ $link }}">Questions and answers</a>
+                        </p>
+                        <p class="mt-3">
                             <a href="{{ route('who-does-what') }}#not-built" class="{{ $link }}">What we chose not to build, and why <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="inline size-4 align-[-0.125em]" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
                         </p>
                     </div>

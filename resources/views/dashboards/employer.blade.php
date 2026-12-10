@@ -32,6 +32,7 @@
         <p class="page-lede">
             {{ $metrics['month']->format('F') }} so far: who used their perk, where they went, and how much stayed with independent Golden Triangle businesses.
             Every number is worked out from the credit ledger, and each one says how.
+            <a href="{{ route('faq') }}" class="font-semibold text-primary underline underline-offset-4">Questions?</a>
         </p>
     </header>
 

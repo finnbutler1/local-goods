@@ -29,7 +29,7 @@
         <x-station-sign as="p">Merchant dashboard · {{ $merchant->name }}</x-station-sign>
         <h1 class="page-title">Your Local Goods sales</h1>
         <p class="page-lede">
-            Customers from employers in the BID pay with Local Goods credits. You're owed a redemption once it clears.
+            <a href="{{ route('faq') }}" class="font-semibold text-primary underline underline-offset-4">Questions?</a> Customers from employers in the BID pay with Local Goods credits. You're owed a redemption once it clears.
             @if ($stripe)
                 Redemptions paid for with Stripe-paid credits are sent to your Stripe account (test mode) as they clear; older, simulated history stays simulated.
             @else

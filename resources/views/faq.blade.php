@@ -1,0 +1,98 @@
+@extends('layouts.adaptive')
+
+@section('title', 'Questions and Answers · Local Goods')
+
+@php
+    use App\Support\EmployerPlatformFee;
+
+    $link = 'font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4 hover:decoration-primary-hover';
+
+    // Each answer is one or more short paragraphs; HTML is written here by us, never from user input.
+    $groups = [
+        'employees' => ['For employees', [
+            ['Where can I spend my credits?', [
+                'At any approved independent business inside the district: cafés and restaurants, but also shops (a bookshop, a florist, a hardware store) and services (a barber, a salon, a dry cleaner, a gym). Chains and franchises do not qualify. The wallet lists every business you can pay.',
+            ]],
+            ['How do I pay?', [
+                'Two ways, both in the app. Order to go: pick the business, choose from its menu or enter an amount, and send the order. Pay in person: ask for a 6-character pay code, show it to the business, and they enter it to take the payment. A code works once and expires after 10 minutes.',
+            ]],
+            ['What does "Waiting for review" mean?', [
+                'Every payment is checked before any money moves. Sometimes the check holds one back. A person at the BID then looks at it and decides. Nothing is lost while it waits: your credits stay set aside for that payment and come back to you if it is not approved.',
+            ]],
+            ['Do credits expire? What happens to unspent credits?', [
+                'Credits do not expire, and Local Goods charges no dormancy fees. Credits already in your wallet stay yours to spend, even if you stop receiving new ones. Credits an employer bought but has not yet given out can be refunded to the employer if they ask.',
+            ]],
+            ['Can I opt out of receiving credits?', [
+                'Yes. Open <a href="'.e(route('employee.credits')).'" class="'.$link.'">Receiving Credits</a> in your account menu to stop (or start again) at any time. Your employer sees only that you opted out, never why.',
+            ]],
+        ]],
+        'employers' => ['For employers', [
+            ['What does it cost an employer?', [
+                'The credits you buy are the cost of the perk: every dollar you buy goes to your staff to spend. On top of that there is a platform price per participating employee (staff who received credits the month before), added to the first credit purchase of each month. Today: '.e(EmployerPlatformFee::status()).'. The figures and assumptions are on the <a href="'.e(route('projection')).'" class="'.$link.'">projection page</a> and are projections, not results.',
+            ]],
+            ['Can I give credits to some people and not others?', [
+                'Yes. You choose who gets credits and how much, from your dashboard. Staff who opt out are left out automatically.',
+            ]],
+        ]],
+        'businesses' => ['For businesses', [
+            ['What does it cost a business?', [
+                'Joining costs nothing, and there is no fee for a business today. You are paid for each sale through Stripe once it clears.',
+            ]],
+            ['Which businesses qualify?', [
+                'An independent business inside the district: owned and operated locally, with five or fewer locations, and not a franchise. If ownership cannot be established from public sources, it is labeled undetermined. An AI only suggests an answer and shows its reasoning and confidence. A person at the BID decides every application. <a href="'.e(route('apply')).'" class="'.$link.'">Apply to join</a>.',
+            ]],
+        ]],
+        'bids' => ['For BIDs', [
+            ['What does a BID pay?', [
+                'A BID pays an annual program fee, set by the number of member businesses in its district. It is charged in Stripe test mode only for now. A BID also gets a view of how much is spent at independent businesses in the district, in counts and totals, never by person. See <a href="'.e(route('who-does-what')).'" class="'.$link.'">who does what</a>.',
+            ]],
+        ]],
+        'money' => ['Money and safety', [
+            ['How does Local Goods use AI?', [
+                'In two places. Merchant Eligibility Matching suggests whether a business meets the independence rule. Redemption Fraud Detection scores each payment and holds unusual ones; it sees anonymous signals only, no names, and any failure means hold, never approve. In both, a person decides and can override the AI. The AI never moves money by itself.',
+            ]],
+            ['Is this real money?', [
+                'No. Local Goods is a working prototype running on Stripe test mode with fictional businesses, people and transactions. Payments are tests: no real money is involved.',
+            ]],
+            ['What do you store about me, and how do I get it deleted?', [
+                'The <a href="'.e(route('privacy')).'" class="'.$link.'">Privacy page</a> lists everything we keep, for how long, and how it is deleted. Signed in, <strong>What we store about you</strong> in your account menu shows your own data. To delete your account, email the address on the Privacy page.',
+            ]],
+            ['How do I report a security problem?', [
+                'Read <a href="'.e(route('security')).'" class="'.$link.'">Security &amp; Trust</a>; it says how to reach us, and our security.txt file lists the contact.',
+            ]],
+        ]],
+    ];
+@endphp
+
+@section('content')
+    <div class="wrap">
+        <header class="page-head">
+            <x-station-sign as="p">Questions</x-station-sign>
+            <h1 class="page-title">Questions and answers</h1>
+            <x-last-updated page="faq" />
+            <p class="page-lede">
+                Short answers about how Local Goods works today for independent shops and services in a business district. Local Goods is a student prototype in Stripe test mode. Cannot find your question? <a href="{{ route('contact') }}" class="{{ $link }}">Contact us</a>.
+            </p>
+        </header>
+
+        <div class="max-w-[42rem] space-y-12 pb-12">
+            @foreach ($groups as $key => [$title, $items])
+                <section aria-labelledby="faq-{{ $key }}" id="{{ $key }}" class="scroll-mt-24">
+                    <h2 id="faq-{{ $key }}" class="text-2xl font-extrabold">{{ $title }}</h2>
+                    <div class="mt-4 border-t border-line">
+                        @foreach ($items as [$question, $paragraphs])
+                            <details class="faq-item border-b border-line">
+                                <summary class="cursor-pointer py-3.5 font-bold">{{ $question }}</summary>
+                                <div class="space-y-3 pb-4 text-muted">
+                                    @foreach ($paragraphs as $p)
+                                        <p>{!! $p !!}</p>
+                                    @endforeach
+                                </div>
+                            </details>
+                        @endforeach
+                    </div>
+                </section>
+            @endforeach
+        </div>
+    </div>
+@endsection

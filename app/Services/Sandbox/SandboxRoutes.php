@@ -20,6 +20,7 @@ final class SandboxRoutes
         // Footer links on every page
         'privacy',
         'terms',
+        'faq',
         // Employer (HR)
         'employer.dashboard',
         'employer.program.update',

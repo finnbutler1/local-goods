@@ -20,7 +20,7 @@ class SignedInPublicPagesLayoutTest extends TestCase
 {
     use DuringJudging, RefreshDatabase;
 
-    private const PAGES = ['/district', '/eval/merchants', '/eval', '/projection', '/who-does-what'];
+    private const PAGES = ['/district', '/eval/merchants', '/eval', '/projection', '/who-does-what', '/faq'];
 
     protected function setUp(): void
     {

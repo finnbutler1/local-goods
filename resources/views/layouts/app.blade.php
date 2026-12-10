@@ -26,6 +26,7 @@
                     <li><a href="{{ route('home') }}#how-it-works" class="inline-flex min-h-11 items-center rounded-lg px-3 text-on-night decoration-2 underline-offset-4 hover:underline">How it works</a></li>
                     <li><a href="{{ route('home') }}#why-it-matters" class="inline-flex min-h-11 items-center rounded-lg px-3 text-on-night decoration-2 underline-offset-4 hover:underline">Who it's for</a></li>
                     <li><a href="{{ route('home') }}#trust" class="inline-flex min-h-11 items-center rounded-lg px-3 text-on-night decoration-2 underline-offset-4 hover:underline">Trust &amp; AI</a></li>
+                    <li><a href="{{ route('faq') }}" class="inline-flex min-h-11 items-center rounded-lg px-3 text-on-night decoration-2 underline-offset-4 hover:underline" @if (request()->routeIs('faq')) aria-current="page" @endif>FAQ</a></li>
                     <li><a href="{{ route('contact') }}" class="inline-flex min-h-11 items-center rounded-lg px-3 text-on-night decoration-2 underline-offset-4 hover:underline" @if (request()->routeIs('contact')) aria-current="page" @endif>Contact</a></li>
                 </ul>
                 {{-- On phones the three section links live in a menu (ADR 0025). --}}
@@ -38,6 +39,7 @@
                         <li><a href="{{ route('home') }}#how-it-works" class="menu-item">How it works</a></li>
                         <li><a href="{{ route('home') }}#why-it-matters" class="menu-item">Who it's for</a></li>
                         <li><a href="{{ route('home') }}#trust" class="menu-item">Trust &amp; AI</a></li>
+                        <li><a href="{{ route('faq') }}" class="menu-item" @if (request()->routeIs('faq')) aria-current="page" @endif>FAQ</a></li>
                         <li><a href="{{ route('contact') }}" class="menu-item" @if (request()->routeIs('contact')) aria-current="page" @endif>Contact</a></li>
                     </ul>
                 </x-menu>
@@ -66,6 +68,7 @@
                 <p>All businesses, people, and transactions are fictional.</p>
                 <p>Not affiliated with the Golden Triangle BID.</p>
                 <p class="flex flex-wrap gap-x-6">
+                    <a href="{{ route('faq') }}" class="tap-target font-semibold text-on-night underline underline-offset-4">FAQ</a>
                     <a href="{{ route('security') }}" class="tap-target font-semibold text-on-night underline underline-offset-4">Security &amp; Trust</a>
                     <a href="{{ route('contact') }}" class="tap-target font-semibold text-on-night underline underline-offset-4">Contact</a>
                     <a href="{{ route('privacy') }}" class="tap-target font-semibold text-on-night underline underline-offset-4">Privacy</a>

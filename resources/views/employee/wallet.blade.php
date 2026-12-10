@@ -5,6 +5,7 @@
 <header class="pb-6">
     <x-station-sign as="p">Employee</x-station-sign>
     <h1 class="page-title">My wallet</h1>
+    <p class="mt-2 text-sm text-muted"><a href="{{ route('faq') }}" class="font-semibold text-primary underline underline-offset-4">Questions?</a></p>
     @if ($employee->hasOptedOutOfCredits())
         <p class="mt-2 text-muted" data-opted-out-notice>You have stopped receiving credits. The credits here are still yours to spend. <a href="{{ route('employee.credits') }}" class="font-semibold text-primary underline">Receiving credits</a></p>
     @endif

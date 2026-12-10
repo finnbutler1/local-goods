@@ -31,6 +31,7 @@ class LastUpdatedPagesTest extends TestCase
         '/district' => 'district',
         '/projection' => 'projection',
         '/eval' => 'eval',
+        '/faq' => 'faq',
     ];
 
     protected function setUp(): void

@@ -76,6 +76,8 @@ Route::view('/terms', 'legal.terms')->name('terms');
 Route::get('/version', VersionController::class)->name('version');
 // Roadmap ideas drawn as concepts, none built. Shows a page and does nothing else.
 Route::view('/coming-next', 'coming-next')->name('coming-next');
+// Plain-English questions and answers. Public; "Last updated" is config('localgoods.pages_updated.faq').
+Route::view('/faq', 'faq')->name('faq');
 // Apply to join (ADR 0031): no account needed. Sending is limited per IP and guarded by a honeypot.
 Route::get('/apply', [ApplyController::class, 'create'])->name('apply');
 Route::post('/apply', [ApplyController::class, 'store'])->middleware('throttle:'.config('applications.per_ten_minutes', 3).',10,apply.store')->name('apply.store');
