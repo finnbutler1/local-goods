@@ -1382,6 +1382,81 @@
     to { background-position: -100% 0; }
 }
 
+/* Clickable cards and rows (Batch B part 3). A card or row that opens
+   something has exactly ONE control, a real link, and that link is stretched
+   over the whole card (.stretched-link), so keyboard and screen-reader users
+   get a normal link. Never put this on a card with a second control (button,
+   form, field): the overlay would steal its clicks. AccessibilityAudit checks.
+   Effect: a quiet tint; the focus ring goes round the whole card; hover only
+   where a pointer can hover (phones get no stuck hover) and a short press
+   state for touch. Colours only, so there is no movement to turn off. */
+.card-link {
+    position: relative;
+    cursor: pointer;
+    transition: background-color 150ms, border-color 150ms, box-shadow 150ms;
+}
+
+.stretched-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+.stretched-link:focus-visible {
+    outline: none;
+}
+
+.card-link:has(.stretched-link:focus-visible) {
+    background-color: var(--color-primary-tint);
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+tr.card-link:has(.stretched-link:focus-visible) {
+    outline-offset: -3px;
+}
+
+@media (hover: hover) {
+    .card-link:hover {
+        background-color: var(--color-primary-tint);
+    }
+
+    .card-link:hover .stretched-link {
+        text-decoration-color: var(--color-primary-hover);
+    }
+}
+
+.card-link:active {
+    background-color: color-mix(in srgb, var(--color-primary-tint) 65%, var(--color-primary));
+}
+
+/* A plain ruled card has no box: let the tint reach a little past its text. */
+.rule-top.card-link:is(:hover, :active, :has(.stretched-link:focus-visible)) {
+    box-shadow: 0 0 0 0.5rem var(--color-primary-tint);
+}
+
+.rule-top.card-link:active {
+    box-shadow: 0 0 0 0.5rem color-mix(in srgb, var(--color-primary-tint) 65%, var(--color-primary));
+}
+
+/* The wallet's merchant stops draw their teal line behind the row, so a
+   filled background would hide it: change the rule under the stop instead. */
+.merchant-line > .card-link,
+.merchant-line > .card-link:is(:hover, :active, :has(.stretched-link:focus-visible)) {
+    background-color: transparent;
+}
+
+@media (hover: hover) {
+    .merchant-line > .card-link:hover {
+        border-bottom-color: var(--color-edge);
+    }
+}
+
+.merchant-line > .card-link:active,
+.merchant-line > .card-link:has(.stretched-link:focus-visible) {
+    border-bottom-color: var(--color-ink);
+}
+
 /* Plain ruled tables (ADR 0038): small uppercase column names over a heavy
    ink rule, thin rules between rows, amounts in Overpass Mono. Unlayered,
    so it wins over the cells' utility classes. */
@@ -2460,5 +2535,16 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
 
   details > summary::-webkit-details-marker {
     display: none;
+  }
+
+  /* Clickable cards: no hover, press or stretched overlay on paper. */
+  .stretched-link::after {
+    content: none !important;
+  }
+
+  .card-link,
+  .card-link:is(:hover, :active) {
+    box-shadow: none !important;
+    outline: none !important;
   }
 }

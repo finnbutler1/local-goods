@@ -27,7 +27,7 @@
     @include('partials.waiting-for-a-person')
 
     <div @class(['grid gap-x-8 gap-y-10 sm:grid-cols-2', 'xl:grid-cols-4' => $platform])>
-        <section aria-labelledby="home-solvency-heading" class="rule-top flex flex-col" data-home-card="solvency">
+        <section aria-labelledby="home-solvency-heading" class="rule-top card-link flex flex-col" data-home-card="solvency">
             <h2 id="home-solvency-heading" class="figure-label">Solvency Check</h2>
             @if ($run)
                 <p class="mt-2"><span class="{{ $status($run->passed) }}">{{ $run->passed ? 'Pass' : 'Fail' }}</span></p>
@@ -42,11 +42,11 @@
             @else
                 <p class="mt-2 text-sm text-muted">No check has been recorded yet.</p>
             @endif
-            <p class="mt-auto pt-3"><a href="{{ route('money') }}" class="{{ $link }}">Where the Money Is <span aria-hidden="true">→</span></a></p>
+            <p class="mt-auto pt-3"><a href="{{ route('money') }}" class="stretched-link {{ $link }}">Where the Money Is <span aria-hidden="true">→</span></a></p>
         </section>
 
         @if ($platform)
-            <section aria-labelledby="home-reconciliation-heading" class="rule-top flex flex-col" data-home-card="reconciliation">
+            <section aria-labelledby="home-reconciliation-heading" class="rule-top card-link flex flex-col" data-home-card="reconciliation">
                 <h2 id="home-reconciliation-heading" class="figure-label">Reconciliation</h2>
                 @if ($reconciled === null)
                     <p class="mt-2"><span class="{{ $status(null) }}">Not checked today</span></p>
@@ -55,11 +55,11 @@
                     <p class="mt-2"><span class="{{ $status($reconciled) }}">{{ $reconciled ? 'Matches' : 'Mismatch' }}</span></p>
                     <p class="mt-2 text-sm text-muted">The latest check by the demo activity generator today.</p>
                 @endif
-                <p class="mt-auto pt-3"><a href="{{ route('admin.reconciliation') }}" class="{{ $link }}">Reconciliation <span aria-hidden="true">→</span></a></p>
+                <p class="mt-auto pt-3"><a href="{{ route('admin.reconciliation') }}" class="stretched-link {{ $link }}">Reconciliation <span aria-hidden="true">→</span></a></p>
             </section>
         @endif
 
-        <section aria-labelledby="home-activity-heading" class="rule-top flex flex-col" data-home-card="demo-activity">
+        <section aria-labelledby="home-activity-heading" class="rule-top card-link flex flex-col" data-home-card="demo-activity">
             <h2 id="home-activity-heading" class="figure-label">Demo Activity</h2>
             <p class="mt-2"><span class="{{ $status($state === 'on' ? true : null) }}">{{ match ($state) { 'on' => 'On', 'ended' => 'Ended', default => 'Off' } }}</span></p>
             @if ($state === 'on')
@@ -70,21 +70,21 @@
             @else
                 <p class="mt-2 text-sm text-muted">The scheduled generator is not running.</p>
             @endif
-            <p class="mt-auto pt-3"><a href="{{ route('bid-admin.demo-activity') }}" class="{{ $link }}">Demo Activity <span aria-hidden="true">→</span></a></p>
+            <p class="mt-auto pt-3"><a href="{{ route('bid-admin.demo-activity') }}" class="stretched-link {{ $link }}">Demo Activity <span aria-hidden="true">→</span></a></p>
         </section>
 
         @if ($platform)
-            <section aria-labelledby="home-feedback-heading" class="rule-top flex flex-col" data-home-card="feedback">
+            <section aria-labelledby="home-feedback-heading" class="rule-top card-link flex flex-col" data-home-card="feedback">
                 <h2 id="home-feedback-heading" class="figure-label">Feedback</h2>
                 <p class="mt-2"><span class="{{ $status(null) }}">{{ $unreadFeedback }}</span></p>
                 <p class="mt-2 text-sm text-muted">{{ $unreadFeedback === 0 ? 'No new feedback.' : $unreadFeedback.' new '.Str::plural('item', $unreadFeedback).' from reviewers.' }}</p>
-                <p class="mt-auto pt-3"><a href="{{ route('admin.feedback.index') }}" class="{{ $link }}">Feedback <span aria-hidden="true">→</span></a></p>
+                <p class="mt-auto pt-3"><a href="{{ route('admin.feedback.index') }}" class="stretched-link {{ $link }}">Feedback <span aria-hidden="true">→</span></a></p>
             </section>
-            <section aria-labelledby="home-contact-heading" class="rule-top flex flex-col" data-home-card="contact">
+            <section aria-labelledby="home-contact-heading" class="rule-top card-link flex flex-col" data-home-card="contact">
                 <h2 id="home-contact-heading" class="figure-label">Contact messages</h2>
                 <p class="mt-2"><span class="{{ $status(null) }}" data-unread-contact>{{ $unreadContact }}</span></p>
                 <p class="mt-2 text-sm text-muted">{{ $unreadContact === 0 ? 'No unread messages.' : $unreadContact.' unread '.Str::plural('message', $unreadContact).' from the Contact page.' }}</p>
-                <p class="mt-auto pt-3"><a href="{{ route('admin.contact.index') }}" class="{{ $link }}">Contact messages <span aria-hidden="true">→</span></a></p>
+                <p class="mt-auto pt-3"><a href="{{ route('admin.contact.index') }}" class="stretched-link {{ $link }}">Contact messages <span aria-hidden="true">→</span></a></p>
             </section>
         @endif
     </div>

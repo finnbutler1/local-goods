@@ -120,6 +120,23 @@ class AccessibilityAudit
             }
         }
 
+        // A clickable card or row (.card-link) has exactly ONE control in total, and it is
+        // the stretched link. A second link, button, field or form would sit under the
+        // overlay and lose its clicks.
+        $hasClass = fn (string $c) => 'contains(concat(" ", normalize-space(@class), " "), " '.$c.' ")';
+        foreach ($this->xpath->query('//*['.$hasClass('card-link').']') as $card) {
+            $controls = $this->xpath->query('.//a[@href] | .//button | .//input[not(@type="hidden")] | .//select | .//textarea | .//form | .//summary | .//*[@role="button" or @role="link"]', $card);
+            $stretched = $this->xpath->query('.//a[@href]['.$hasClass('stretched-link').']', $card);
+            if ($controls->length !== 1 || $stretched->length !== 1) {
+                $add('.card-link must hold exactly one control, its stretched link (found '.$controls->length.' controls)', $card);
+            }
+        }
+        foreach ($this->xpath->query('//a['.$hasClass('stretched-link').']') as $link) {
+            if (! $this->xpath->query('ancestor::*['.$hasClass('card-link').']', $link)->length) {
+                $add('.stretched-link outside a .card-link would cover the page', $link);
+            }
+        }
+
         foreach ($this->xpath->query('//table') as $table) {
             if (! $this->first('./caption', $table) && ! $table->hasAttribute('aria-label') && ! $table->hasAttribute('aria-labelledby')) {
                 $add('<table> has no caption', $table);

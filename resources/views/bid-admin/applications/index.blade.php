@@ -52,7 +52,7 @@
                 </thead>
                 <tbody class="divide-y divide-line/70">
                     @foreach ($applications as $application)
-                        <tr data-application-row="{{ $application->status }}">
+                        <tr class="card-link" data-application-row="{{ $application->status }}">
                             <td data-primary class="px-5 py-3 sm:px-6">
                                 <span class="font-semibold">{{ $application->business_name }}</span>
                                 <span class="block text-sm text-muted">{{ $application->categoryLabel() }}</span>
@@ -65,7 +65,7 @@
                             </td>
                             <td data-label="AI suggestion" class="px-5 py-3">{{ $application->ai_classification ? str_replace('_', ' ', ucfirst($application->ai_classification)) : 'Not asked yet' }}</td>
                             <td data-label="Applied" class="px-5 py-3 whitespace-nowrap [font-variant-numeric:tabular-nums]">{{ $application->created_at->setTimezone(config('fraud.timezone'))->format('M j, Y') }}</td>
-                            <td data-label="" class="px-5 py-3"><a href="{{ route('bid-admin.applications.show', $application) }}" class="tap-target {{ $link }}">Open<span class="sr-only"> {{ $application->business_name }}</span></a></td>
+                            <td data-label="" class="px-5 py-3"><a href="{{ route('bid-admin.applications.show', $application) }}" class="stretched-link tap-target {{ $link }}">Open<span class="sr-only"> {{ $application->business_name }}</span></a></td>
                         </tr>
                     @endforeach
                 </tbody>

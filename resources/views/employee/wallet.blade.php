@@ -242,11 +242,11 @@
             @else
                 <ul class="merchant-line mt-5">
                     @foreach ($browse as $merchant)
-                        <li id="merchant-{{ $merchant->id }}" tabindex="-1" class="scroll-mt-24 focus:outline-none focus-visible:ring-[3px] focus-visible:ring-focus">
+                        <li id="merchant-{{ $merchant->id }}" tabindex="-1" class="card-link scroll-mt-24 focus:outline-none focus-visible:ring-[3px] focus-visible:ring-focus">
                             <p class="text-[1.0625rem] font-extrabold">{{ $merchant->name }}</p>
                             <p class="text-sm text-muted"><span class="capitalize">{{ $merchant->category }}</span> · {{ $merchant->address }}</p>
                             <a href="{{ route('employee.wallet', ['merchant' => $merchant->id]) }}#redeem"
-                               class="tap-target mt-2 min-h-6 self-start text-[0.9375rem] font-bold text-primary underline decoration-2 underline-offset-4 hover:decoration-accent">
+                               class="stretched-link tap-target mt-2 min-h-6 self-start text-[0.9375rem] font-bold text-primary underline decoration-2 underline-offset-4 hover:decoration-accent">
                                 Redeem here<span class="sr-only"> at {{ $merchant->name }}</span>
                             </a>
                         </li>
