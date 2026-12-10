@@ -23,7 +23,8 @@ use Illuminate\Support\Carbon;
  * From the same scope: sales with a higher id. From another scope (the live
  * site before a sandbox, or a sandbox before Start over): sales since `since`,
  * the time of that tab's last answer, at most an hour back. Without `after` it
- * only says where the list stands now.
+ * only says where the list stands now. `latest` is read before the list and
+ * caps it, so the answer never names a sale it doesn't also list or count.
  */
 class NewOrdersController extends Controller
 {
@@ -43,9 +44,14 @@ class NewOrdersController extends Controller
         $now = Carbon::now();
         $list = [];
         $more = 0;
+        // `latest` first, and the list capped at it: every sale up to `latest` is then in `orders`
+        // or counted in `more`. Read the other way round, a sale committed between the two reads
+        // was in `latest` but not in `orders`, and the tab jumped past it without a pop-up (live,
+        // 2026-12-10: after=1962 answered latest 1963 with no orders).
+        $latest = OrderAlertCursor::latestFor($merchant);
 
         if (isset($data['after'])) {
-            $fresh = OrderAlertCursor::sales($merchant);
+            $fresh = OrderAlertCursor::sales($merchant)->where('id', '<=', $latest);
             // A tab without a scope is one from before scopes: same database, as before.
             if (! isset($data['scope']) || $data['scope'] === $scope) {
                 $fresh->where('id', '>', (int) $data['after']);
@@ -76,7 +82,7 @@ class NewOrdersController extends Controller
 
         return response()->json([
             'merchant' => $merchant->name,
-            'latest' => OrderAlertCursor::latestFor($merchant),
+            'latest' => $latest,
             'scope' => $scope,
             'now' => $now->getTimestamp(),
             'orders' => $list,

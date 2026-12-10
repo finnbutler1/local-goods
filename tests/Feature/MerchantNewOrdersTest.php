@@ -17,6 +17,7 @@ use App\Support\SaleAlert;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\TestCase;
@@ -299,6 +300,54 @@ class MerchantNewOrdersTest extends TestCase
         $this->getJson(route('merchant.orders.new', ['after' => 1, 'scope' => 'sb-NOT-A-SCOPE']))->assertStatus(422);
         $this->getJson(route('merchant.orders.new', ['after' => 1, 'scope' => 'live', 'since' => 'yesterday']))->assertStatus(422);
         $this->getJson(route('merchant.orders.new', ['after' => 1, 'scope' => 'live', 'since' => '99999999999999999']))->assertStatus(422);
+    }
+
+    /**
+     * Live, 2026-12-10: after=1962 answered latest 1963 with no orders, so the tab moved past
+     * 1963 without a pop-up. The sale landed between the list read and the `latest` read. Here
+     * it lands just before the poll reads max(id), on this connection (MysqlSaleAlertRaceTest
+     * commits it from a second MySQL connection): it is listed, or `latest` doesn't name it.
+     */
+    public function test_a_sale_landing_while_the_poll_answers_is_never_in_latest_without_being_listed(): void
+    {
+        $this->signIn(Role::Merchant);
+        $before = $this->order($this->grind(), 1240);
+        $landed = null;
+        DB::beforeExecuting(function (string $sql) use (&$landed) {
+            if ($landed === null && str_contains(strtolower($sql), 'select max(')) {
+                $landed = false;
+                $landed = $this->order($this->grind(), 1850, Redemption::STATUS_UNDER_REVIEW);
+            }
+        });
+
+        $answer = $this->poll(['after' => $before->id])->json();
+
+        $this->assertInstanceOf(Redemption::class, $landed, 'the sale never landed');
+        $this->assertSame($landed->id, $answer['latest']);
+        $this->assertSame([$landed->id], array_column($answer['orders'], 'id'), 'Every sale up to `latest` is listed');
+        $this->assertSame('Waiting for review: $18.50 from J.R. (to go)', $answer['orders'][0]['message']);
+    }
+
+    /** A sale that lands just after `latest` was read waits for the next poll: not listed, not in `latest`. */
+    public function test_a_sale_landing_after_latest_was_read_waits_for_the_next_poll(): void
+    {
+        $this->signIn(Role::Merchant);
+        $before = $this->order($this->grind(), 1240);
+        $landed = null;
+        DB::listen(function ($query) use (&$landed) {
+            if ($landed === null && str_contains(strtolower($query->sql), 'select max(')) {
+                $landed = false;
+                $landed = $this->order($this->grind(), 1850);
+            }
+        });
+
+        $first = $this->poll(['after' => $before->id])->json();
+        $this->assertInstanceOf(Redemption::class, $landed, 'the sale never landed');
+        $this->assertSame($before->id, $first['latest']);
+        $this->assertSame([], $first['orders']);
+
+        $next = $this->poll(['after' => $first['latest']])->json();
+        $this->assertSame([$landed->id], array_column($next['orders'], 'id'));
     }
 
     public function test_nobody_else_gets_it(): void

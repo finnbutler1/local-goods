@@ -86,10 +86,35 @@ export default async function globalSetup() {
         ORIGIN_VERIFY_ENFORCE: 'false',
     };
 
+    // Live-like run (opt-in): MySQL and cookie sessions, as on Beanstalk (.ebextensions/laravel.config;
+    // the app and MySQL are on UTC in config). Only a local server and an empty database whose name
+    // starts with e2e_ are accepted. The cache stays in the scratch database: the file store would
+    // write into this checkout's storage/ folder.
+    const mysql = process.env.E2E_MYSQL_DATABASE;
+    if (mysql) {
+        if (!/^e2e_[a-z0-9_]+$/.test(mysql)) throw new Error('E2E_MYSQL_DATABASE must start with e2e_. Stopping before any write.');
+        Object.assign(env, {
+            DB_CONNECTION: 'mysql',
+            DB_HOST: '127.0.0.1',
+            DB_PORT: process.env.E2E_MYSQL_PORT || '3306',
+            DB_DATABASE: mysql,
+            DB_USERNAME: process.env.E2E_MYSQL_USER || 'root',
+            DB_PASSWORD: process.env.E2E_MYSQL_PASSWORD || '',
+            DB_SOCKET: '',
+            SESSION_DRIVER: 'cookie',
+            CACHE_STORE: 'database',
+        });
+    }
+
     // Guard: before anything writes, the app must resolve the scratch database.
-    const resolved = artisan(env, 'config:show', 'database.default') + artisan(env, 'config:show', 'database.connections.sqlite.database');
-    if (!resolved.includes('sqlite') || !resolved.includes(database)) {
+    const resolved = mysql
+        ? artisan(env, 'config:show', 'database.default') + artisan(env, 'config:show', 'database.connections.mysql.database') + artisan(env, 'config:show', 'database.connections.mysql.host')
+        : artisan(env, 'config:show', 'database.default') + artisan(env, 'config:show', 'database.connections.sqlite.database');
+    if (mysql ? !(resolved.includes('mysql') && resolved.includes(mysql) && resolved.includes('127.0.0.1')) : !(resolved.includes('sqlite') && resolved.includes(database))) {
         throw new Error('The app did not resolve the scratch database. Stopping before any write.');
+    }
+    if (mysql && JSON.parse(artisan(env, 'db:show', '--json')).tables.some((t) => t.schema === mysql)) {
+        throw new Error(`${mysql} is not empty. Stopping before any write.`);
     }
 
     artisan(env, 'migrate', '--force');

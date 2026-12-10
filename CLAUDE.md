@@ -189,6 +189,16 @@ fraud prompt, AI input, eval data or lock change.
   submit pauses 10 s; sound `lg-order-sound` set on the dashboard). One toast markup:
   `<x-toast>`.
 - Held pay-code confirm toast starts "Waiting for review: payment of …".
+- Fix (2026-12-10, live bug: after=1962 answered latest 1963, no orders, sale skipped):
+  the endpoint reads `latest` **first** and caps the list at `id <= latest`, so every sale
+  up to `latest` is listed or counted in `more`; the script moves its cursor only over
+  listed sales (to `latest` only when `more` > 0), never to a bare `latest`. Tests:
+  `MerchantNewOrdersTest` (sale landing mid-poll), `MysqlSaleAlertRaceTest` (real commit on
+  a second connection), `SaleAlertScriptTest`. Live-like e2e:
+  `E2E_MYSQL_DATABASE=e2e_<name> E2E_MYSQL_PORT=… npm run test:e2e` (empty local MySQL
+  database, cookie sessions; drop it before a MySQL phpunit run on the same server, or the
+  `*MigrationSafetyTest`s see its tables and fail). Still open: two sales at one merchant committing out of id
+  order (a lower id committing after a higher one was shown) can still be skipped.
 - Tests: `MerchantNewOrdersTest`, `SandboxMerchantSwitchTest`, `SaleAlertScriptTest`
   (node, `tests/js/sale-alert-harness.mjs`), and the browser test
   `tests/e2e/merchant-sale-toast.spec.mjs` (`npm run test:e2e`, Playwright 1.56.1,

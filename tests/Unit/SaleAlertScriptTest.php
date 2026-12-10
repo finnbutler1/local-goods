@@ -184,6 +184,42 @@ class SaleAlertScriptTest extends TestCase
         $this->assertSame(475, json_decode($result['session']['lg-sale-alert-cursor'], true)['after'], 'The next page in this tab shows it');
     }
 
+    /**
+     * Live, 2026-12-10: an answer said latest 1963 with no orders, the tab moved to 1963 and
+     * that sale never popped up. Within one database the cursor only moves over listed sales.
+     */
+    public function test_a_latest_with_no_orders_never_moves_the_cursor_past_an_unshown_sale(): void
+    {
+        $result = $this->play([
+            self::answer(476),
+            self::answer(476, [self::order(476)]),
+        ]);
+
+        $this->assertSame('475', $this->query($result, 1)['after'], 'Still asking for everything after 475');
+        $this->assertSame([null, self::NEW_SALE], $this->toasts($result));
+        $this->assertSame('476', $this->query($result, 2)['after']);
+    }
+
+    /** More than the answer lists: they were counted in the toast, so the cursor moves to latest. */
+    public function test_sales_counted_in_more_move_the_cursor_to_latest(): void
+    {
+        $answer = self::answer(482, [self::order(476), self::order(477)]);
+        $answer['respond']['body']['more'] = 5;
+        $result = $this->play([$answer]);
+
+        $this->assertSame(['7 new sales · latest: '.self::NEW_SALE], $this->toasts($result));
+        $this->assertSame('482', $this->query($result, 1)['after']);
+    }
+
+    /** Its own pay-code sale is not shown again, but the cursor still moves past it. */
+    public function test_an_own_sale_moves_the_cursor_without_a_toast(): void
+    {
+        $result = $this->play([self::answer(476, [self::order(476)])], ['saleAlertOwn' => '476']);
+
+        $this->assertSame([null], $this->toasts($result));
+        $this->assertSame('476', $this->query($result, 1)['after']);
+    }
+
     public function test_a_cancelled_submit_does_not_silence_the_alert(): void
     {
         $result = $this->play([self::answer(475), ['submit' => true, 'prevented' => true], self::answer(476, [self::order(476)])]);

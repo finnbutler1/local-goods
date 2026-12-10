@@ -9,7 +9,8 @@
 //
 // The cursor is the highest id seen plus the database it came from (scope);
 // an answer from another database (a sandbox started in another tab, Start
-// over) is matched by time instead (OrderAlertCursor). The tab keeps its
+// over) is matched by time instead (OrderAlertCursor). Within one database the
+// cursor only moves over sales an answer listed, never to a bare `latest`. The tab keeps its
 // cursor from page to page, so moving around never loses a sale. A refused
 // poll only slows polling down; only signed out (401) stops it. The tab that
 // confirmed a pay-code payment skips that one sale (its own toast already
@@ -111,6 +112,17 @@ if (root) {
         if (soundOn()) beep();
     };
 
+    // How far an answer from this tab's own database lets the cursor move: to the highest sale it
+    // listed, or to `latest` when it counted more than it listed (they were in the toast's total).
+    // Never to `latest` alone: a sale the answer didn't list must be asked for again, not skipped
+    // (live, 2026-12-10: latest 1963 with no orders, and 1963 never popped up).
+    const reached = (data) => {
+        const ids = (Array.isArray(data.orders) ? data.orders : []).map((order) => Number(order.id)).filter(Number.isInteger);
+        if (ids.length === 0) return after;
+        if (Number(data.more) > 0 && Number.isInteger(data.latest)) return data.latest;
+        return Math.max(...ids);
+    };
+
     const schedule = () => {
         window.clearTimeout(timer);
         timer = null;
@@ -143,8 +155,8 @@ if (root) {
                         scope = data.scope;
                         own = [];
                         if (Number.isInteger(data.latest)) after = data.latest;
-                    } else if (Number.isInteger(data.latest) && data.latest > after) {
-                        after = data.latest;
+                    } else {
+                        after = Math.max(after, reached(data));
                     }
                     if (Number.isInteger(data.now)) since = data.now;
                     write(CURSOR_KEY, { scope, after, since });
