@@ -87,14 +87,14 @@
         @cannot('redeem')
             {{-- Judges: what the code screen looks like. Not a real code; nothing is stored. --}}
             <div class="mt-6">
-                @php $sampleTax = SalesTax::forItems([['name' => 'Latte', 'unit_price_cents' => 575, 'quantity' => 2, 'tax_category' => 'prepared_food']]); @endphp
+                @php $sampleTax = SalesTax::forItems([['name' => 'Paperback', 'unit_price_cents' => 1800, 'quantity' => 1, 'tax_category' => 'general']]); @endphp
                 <p class="entry-label">Sample code screen</p>
                 @include('employee.partials.pay-code-card', [
                     'code' => 'K7M 4PQ',
                     'spoken' => 'K, 7, M, 4, P, Q',
-                    'merchantName' => 'Farragut Grind',
+                    'merchantName' => 'Page & Quill Books',
                     'amountCents' => $sampleTax->totalCents,
-                    'items' => '2× Latte',
+                    'items' => '1× Paperback',
                     'tax' => $sampleTax,
                     'expiresAt' => now()->addMinutes(PayCode::EXPIRES_MINUTES),
                     'statusUrl' => null,

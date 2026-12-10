@@ -87,7 +87,7 @@ final class SandboxRoutes
     /** Step 2: credits are given from the employer role, not the employee's. */
     public const GIVE_STEP = 'As Employer (HR): in Give credits, choose J.R. · #001 (that\'s Jordan Rivera, the employee you\'ll pay), enter an amount, and press Give. Employers see initials only, for privacy.';
 
-    public const PAY_STEP = 'Spend credits at any participating merchant (Farragut Grind is a good first stop): pick items from its menu, or get a pay code to pay in person. Then press Merchant, or "See this as the merchant", to see the sale from the shop\'s side.';
+    public const PAY_STEP = 'Spend credits at any participating merchant (try Farragut Grind for a coffee, K Street Cuts for a haircut or Triangle Stems for a birthday card): pick items from its menu, or get a pay code to pay in person. Then press Merchant, or "See this as the merchant", to see the sale from the shop\'s side.';
 
     /** The optional last step: the sandbox's own Apply to join, then the BID admin decides (ADR 0045 addendum). */
     public const JOIN_STEP = 7;

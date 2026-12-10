@@ -132,6 +132,6 @@ class SalesTaxDisplayTest extends TestCase
         $this->signIn(Role::Judge);
 
         $this->get('/employee?tab=in-person')->assertOk()
-            ->assertSeeInOrder(['Sample code screen', '$12.65', '2× Latte', 'Subtotal', '$11.50', 'DC meals tax 10%', '$1.15', 'Total', '$12.65']);
+            ->assertSeeInOrder(['Sample code screen', 'Page &amp; Quill Books', '$19.08', '1× Paperback', 'Subtotal', '$18.00', 'DC sales tax 6%', '$1.08', 'Total', '$19.08'], false);
     }
 }

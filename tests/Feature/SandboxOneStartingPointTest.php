@@ -184,7 +184,7 @@ class SandboxOneStartingPointTest extends TestCase
 
         $page = $this->sandboxGet(route('sandbox.home'))->assertOk()
             ->assertDontSee('Spend credits at Farragut Grind:')
-            ->assertSee('Spend credits at any participating merchant (Farragut Grind is a good first stop)', false)
+            ->assertSee('Spend credits at any participating merchant (try Farragut Grind for a coffee, K Street Cuts for a haircut or Triangle Stems for a birthday card)', false)
             ->assertSee('See this as the merchant', false)
             ->assertSee('As Employer (HR): in Give credits, choose J.R. · #001 (that&#039;s Jordan Rivera, the employee you&#039;ll pay), enter an amount, and press Give. Employers see initials only, for privacy.', false);
         $this->assertSame(SandboxRoutes::GIVE_STEP, SandboxRoutes::CHECKLIST[1][1]);

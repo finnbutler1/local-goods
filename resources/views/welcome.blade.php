@@ -86,7 +86,7 @@
                             <p class="text-[0.8125rem] text-night-muted">$150.00 added monthly by your employer</p>
                         </div>
                         <ul class="px-5 text-sm lg:pt-1.5">
-                            @foreach ([['Press Room Deli', 'Lunch · 12:15 PM', '$12.90'], ['Farragut Grind', 'Coffee · 8:55 AM', '$7.25'], ['Page & Quill Books', 'Books · 1:05 PM', '$13.00']] as [$name, $when, $amount])
+                            @foreach ([['Farragut Grind', 'Coffee · 8:55 AM', '$7.25'], ['K Street Cuts', 'Haircut · 12:30 PM', '$42.00'], ['Triangle Stems', 'Birthday card · 5:40 PM', '$6.89']] as [$name, $when, $amount])
                                 <li class="flex justify-between gap-3 border-b border-line py-2.5 lg:last:border-b-0">
                                     <div>
                                         <p class="font-bold">{{ $name }}</p>
