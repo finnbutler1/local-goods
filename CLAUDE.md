@@ -5,6 +5,28 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**Theme choice and phone menu dialogs — code done (2026-12-10), not deployed.**
+Views, CSS, JS and tests only: no migration, money, Stripe, auth, fraud prompt, AI
+input, eval data or lock change; no new storage key.
+
+- `lg-theme` is `light`, `dark` or `system` ("Match my device", the default; anything
+  else saved, empty or blocked storage = system). `system` removes `<html data-theme>`,
+  so the existing `prefers-color-scheme` CSS follows the device live. The `<head>` script
+  in `brand-head` sets `data-theme` (light/dark) and `data-theme-choice` before paint.
+  Logic: `resources/js/theme-core.js` (node-testable), wiring `theme.js`.
+- `<x-theme-toggle>` = button (`aria-expanded`, `aria-controls`, name "Theme: <choice>")
+  + `fieldset` of three native radios. **Radio `name` must not start with `lg-theme`**
+  (`PrivacyAndTermsPagesTest` scans for storage keys). Not repeated inside menus.
+- `<x-menu :modal="true" title="…">` makes a phone menu a dialog sheet
+  (`resources/js/modal-menu.js`): panel moved to `<body>`, backdrop, everything else
+  `inert` **except live regions** (`[data-toasts]`, `[data-toast-live]`, `role=status`,
+  `role=alert`, `aria-live`; new ones must match that list), Tab trap, body scroll lock,
+  focus back to the button. Only Site menu, tab-bar Menu and More use it.
+- Tests: `ThemeToggleTest`, `ThemeScriptTest` (node, `tests/js/theme-harness.mjs`),
+  `PhoneMenuSheetTest`, and the local browser specs `tests/e2e/theme.spec.mjs` and
+  `tests/e2e/mobile-menu.spec.mjs`. A stale `php -S` on port 8765 (left by a killed
+  Playwright run) makes every e2e login fail: `pkill -f "php -S 127.0.0.1:8765"`.
+
 **Print stylesheet and per-page "Last updated" dates — code done (2026-12-09), not
 deployed.** Views, CSS, one small JS handler and tests only: no migration, money, Stripe,
 auth, fraud prompt, AI input, eval data or lock change.

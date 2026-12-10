@@ -3,6 +3,18 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-10: Theme choice and phone menus as dialogs
+
+- **Light, Dark or Match my device:** the header's sun/moon button is now a small menu
+  with three choices (a plain radio group). "Match my device" follows the Mac or phone
+  setting and switches live, for example at sunset. A new visitor gets it by default;
+  anyone who already picked light or dark keeps that choice. Same browser-storage key
+  as before (`lg-theme`); blocked storage just means "Match my device".
+- **Phone menus behave like dialogs:** the public Site menu and the app's Menu and More
+  open as a sheet over a dimmed page. Focus moves in and stays in, the page behind can't
+  be reached or scrolled, Escape, Close, a tap outside or choosing a link closes it, and
+  focus returns to the button. Pop-up messages are still announced while it is open.
+
 ## 2026-12-09: Print-friendly pages and "Last updated" dates
 
 - **Cmd+P gives a clean printout of any page:** black on white, no menus, buttons,

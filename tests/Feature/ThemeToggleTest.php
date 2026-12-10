@@ -74,7 +74,7 @@ class ThemeToggleTest extends TestCase
         $this->assertStringContainsString("export const KEY = 'lg-theme';", $core);
         $this->assertStringContainsString("media.addEventListener('change'", $core);
         $this->assertStringContainsString("window.matchMedia('(prefers-color-scheme: dark)')", $js);
-        $this->assertStringContainsString("`Theme: \${LABELS[", $js);
+        $this->assertStringContainsString('`Theme: ${LABELS[', $js);
         $this->assertStringContainsString("import './theme.js';", file_get_contents(resource_path('js/app.js')));
     }
 }

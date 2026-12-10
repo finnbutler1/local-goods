@@ -549,6 +549,24 @@ aria-expanded and aria-controls, the group holding the current page starts
 open); `AdminMenuCoverageTest`. Not run: a browser or screen reader on the
 collapsing groups or the phone Menu sheet.
 
+### Theme choice and phone menu sheets (2026-12-10)
+
+Checked in Chromium by `tests/e2e/theme.spec.mjs` and `tests/e2e/mobile-menu.spec.mjs`
+(local only), plus the node script test for the theme logic:
+
+- Theme control: a button named "Theme: <choice>" with `aria-expanded`/`aria-controls`,
+  opening a native radio group (`fieldset` with a hidden "Theme" legend). Arrow keys pick,
+  Enter closes, Escape closes and returns focus, a click outside closes. A polite status
+  line says "Theme: Dark" once per change. 44px targets, panel inside the screen at 320px,
+  both themes. "Match my device" switches live when the emulated device setting changes.
+- Phone menus: `role="dialog" aria-modal="true"` with a visible title and Close button;
+  focus goes to the first link; 40 Tab and 40 Shift+Tab presses never leave the sheet;
+  everything else is `inert` (not `aria-hidden`) except live regions, which still announce
+  (a test makes a toast while a sheet is open); the page doesn't scroll and returns to the
+  same place; closing by Escape, Close, backdrop, a link or growing to 1280px leaves nothing
+  inert, dimmed or locked; no slide animation under reduced motion.
+- Not tested: VoiceOver, Safari/iOS, and the "More" sheet in a browser (only judges get it).
+
 ### Not tested
 
 - **Not tested with a screen reader (when these earlier checks ran).** No
