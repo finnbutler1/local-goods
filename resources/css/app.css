@@ -2041,3 +2041,238 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
   display: inline-flex;
 }
 
+
+/* Print (Cmd+P). A clean black-on-white copy of any page, with the honesty
+   line in a print-only header and every one-time secret left off the paper.
+   The marker classes: .print-hide leaves an element off the page (every
+   button, and every pay code, link, recovery code or setup key: PrintSecretsTest
+   fails if one loses it); .print-only shows only on paper. */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: Letter;
+    margin: 0.6in;
+    @bottom-center {
+      content: counter(page);
+      font-size: 9pt;
+    }
+  }
+
+  /* Black text on white, whatever the screen theme: the tokens are reset in
+     both dark blocks' favour (three :root keeps this above them). */
+  :root:root:root {
+    color-scheme: light;
+    --color-page: #fff;
+    --color-surface: #fff;
+    --color-band: #fff;
+    --color-ink: #000;
+    --color-muted: #000;
+    --color-line: #999;
+    --color-frame: #000;
+    --color-edge: #555;
+    --color-primary: #000;
+    --color-primary-hover: #000;
+    --color-primary-pressed: #000;
+    --color-on-primary: #000;
+    --color-primary-tint: #fff;
+    --color-accent: #000;
+    --color-accent-hover: #000;
+    --color-on-accent: #000;
+    --color-accent-ink: #000;
+    --color-ok: #000;
+    --color-ok-bg: #fff;
+    --color-hold: #000;
+    --color-hold-bg: #fff;
+    --color-danger: #000;
+    --color-danger-bg: #fff;
+    --color-night: #fff;
+    --color-night-soft: #fff;
+    --color-night-line: #999;
+    --color-on-night: #000;
+    --color-night-muted: #000;
+    --color-night-primary: #000;
+    --color-night-accent: #000;
+    --color-sign: #fff;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000;
+    font-size: 11pt;
+    line-height: 1.4;
+  }
+
+  *,
+  *::before,
+  *::after {
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  body * {
+    color: #000 !important;
+  }
+
+  h1 { font-size: 20pt; }
+  h2 { font-size: 15pt; }
+  h3 { font-size: 12.5pt; }
+  h4 { font-size: 11.5pt; }
+
+  h1, h2, h3, h4, h5, h6, caption, summary {
+    break-after: avoid;
+  }
+
+  /* Never print: navigation, controls, widgets, anything that only works on a screen. */
+  .print-hide,
+  body > header,
+  header.sticky,
+  body > aside,
+  body > nav,
+  [data-theme-toggle],
+  [data-toasts],
+  [data-toast-live],
+  [data-sale-alert],
+  [data-feedback-widget],
+  [data-sandbox-bar] :is(form, nav),
+  [data-sandbox-flash],
+  [data-show-more],
+  [data-pay-code],
+  [data-embedded-checkout],
+  [data-checkout-loading],
+  [data-checkout-error],
+  dialog,
+  a[href='#main'],
+  button,
+  select,
+  textarea,
+  input,
+  .copy-wrap,
+  .password-toggle,
+  svg[role='img'],
+  [data-district-map],
+  [data-district-diagram],
+  form:not(:has(table, [data-print-keep])) {
+    display: none !important;
+  }
+
+  /* Full width: the signed-in layout's room for the sidebar goes away. */
+  .lg\:pl-64 {
+    padding-left: 0 !important;
+  }
+
+  main,
+  .wrap {
+    max-width: none !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  main {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  /* The footer carries the "all fictional" line on paper; its padding made room for the phone tab bar. */
+  footer {
+    padding: 0.5rem 0 0 !important;
+    border-top: 1px solid #999 !important;
+    font-size: 9pt;
+  }
+
+  footer svg {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  /* The header line at the top of the first page. */
+  .print-header {
+    margin: 0 0 0.6rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 1px solid #000;
+    font-size: 9pt;
+  }
+
+  /* Links: plain text. Another site's address follows its link, small. */
+  a {
+    text-decoration: none !important;
+    font-weight: inherit;
+  }
+
+  a[href^='http']:not([href*='uselocalgoods.com'], [href*='localhost'], [href*='127.0.0.1'])::after {
+    content: ' (' attr(href) ')';
+    font-size: 8pt;
+    font-weight: 400;
+    word-break: break-all;
+  }
+
+  /* Tables: the head repeats on every page, rows stay whole, nothing runs off the edge. */
+  .scroll-region {
+    overflow: visible !important;
+  }
+
+  table {
+    width: 100% !important;
+    font-size: 9.5pt;
+    border-collapse: collapse;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tfoot {
+    display: table-footer-group;
+  }
+
+  tr,
+  li,
+  figure,
+  dl > div,
+  [class*='rounded-2xl'],
+  [class*='rounded-xl'],
+  [data-receipt] {
+    break-inside: avoid;
+  }
+
+  td,
+  th {
+    overflow-wrap: anywhere;
+  }
+
+  .tabular,
+  .money,
+  .ledger-num,
+  [data-money],
+  time {
+    white-space: nowrap;
+  }
+
+  /* Status badges: plain text in a thin box, so "Waiting for review" and
+     "Denied" read in black and white. */
+  [class*='rounded-[3px]'] {
+    border: 1px solid #000 !important;
+    background: none !important;
+  }
+
+  /* Expanded sections and every folded row print: app.js opens them for the
+     print and puts them back after. */
+  details > summary {
+    list-style: none;
+  }
+
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+}

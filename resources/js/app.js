@@ -605,3 +605,23 @@ document.addEventListener('click', (event) => {
     });
     bar?.toggleAttribute('data-open');
 });
+
+// Printing (Cmd+P): the print stylesheet can't open a closed <details> or a
+// row folded away by "Show all", so open them just for the print and put
+// them back afterwards. Nothing else changes on screen.
+(() => {
+    let opened = [];
+    let shown = [];
+    window.addEventListener('beforeprint', () => {
+        opened = [...document.querySelectorAll('details:not([open])')];
+        opened.forEach((el) => { el.open = true; });
+        shown = [...document.querySelectorAll('[data-more][hidden]')];
+        shown.forEach((row) => { row.hidden = false; });
+    });
+    window.addEventListener('afterprint', () => {
+        opened.forEach((el) => { el.open = false; });
+        shown.forEach((row) => { row.hidden = true; });
+        opened = [];
+        shown = [];
+    });
+})();

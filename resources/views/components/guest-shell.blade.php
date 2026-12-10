@@ -15,6 +15,8 @@
 <body class="flex min-h-screen flex-col bg-page font-sans text-ink antialiased">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 rounded-full bg-accent px-4 py-2 font-semibold text-on-accent">Skip to content</a>
 
+    <x-print-header />
+
     <header class="mx-auto flex w-full max-w-md items-center justify-between gap-4 px-4 pt-6 pb-8">
         <div>
             <a href="{{ route('home') }}" class="inline-block rounded-lg max-sm:py-0.5" aria-label="Local Goods home"><x-logo class="h-10 w-auto" /></a>

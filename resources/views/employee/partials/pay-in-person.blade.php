@@ -7,6 +7,7 @@
     <div class="pay-body">
 
     @if ($liveCode)
+        <p class="print-only">Your pay code is not printed. Open the page on your phone to show it.</p>
         @include('employee.partials.pay-code-card', [
             'code' => $liveCode->displayCode(),
             'spoken' => $liveCode->spokenCode(),

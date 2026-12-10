@@ -94,7 +94,7 @@
             </section>
 
             {{-- Opening another application's link here switches to it (the form also picks up a link's # part). --}}
-            <details class="rounded-2xl bg-band p-4" @if ($errors->has('link')) open @endif>
+            <details class="print-hide rounded-2xl bg-band p-4" @if ($errors->has('link')) open @endif>
                 <summary class="cursor-pointer font-semibold text-primary">Follow a different application</summary>
                 @include('apply.partials.status-link-form')
             </details>

@@ -17,7 +17,7 @@
         </p>
     </noscript>
 
-    <form method="POST" action="{{ route('judge-access.store') }}" data-magic-link class="mt-6">
+    <form method="POST" action="{{ route('judge-access.store') }}" data-magic-link class="print-hide mt-6">
         @csrf
         <input type="hidden" name="link" value="">
         <x-button type="submit" size="lg" class="w-full">Continue</x-button>

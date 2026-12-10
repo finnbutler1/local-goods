@@ -11,7 +11,7 @@
      copies; add class="copy-wrap-field" beside an input to make it a full 44px
      box. Never use it for passwords, recovery codes or pay codes. Anything else
      secret needs Finn's say-so (CopyButtonTest). --}}
-<span {{ $attributes->class('copy-wrap') }} data-copy-wrap>
+<span {{ $attributes->class('print-hide copy-wrap') }} data-copy-wrap>
     <button type="button" class="copy-button" data-copy="#{{ $target }}" data-copy-status="#{{ $target }}-copy-status" aria-controls="{{ $target }}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="copy-icon copy-icon-copy" aria-hidden="true" focusable="false" data-copy-icon="copy"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="copy-icon copy-icon-done" aria-hidden="true" focusable="false" data-copy-icon="done"><path d="M20 6 9 17l-5-5"/></svg>

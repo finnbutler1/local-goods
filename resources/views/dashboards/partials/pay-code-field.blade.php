@@ -1,5 +1,5 @@
 {{-- The cashier's "Enter pay code" field (ADR 0026). Never refilled with what was typed (bootstrap/app.php dontFlash). --}}
-<div>
+<div class="print-hide">
     <label for="pay_code" class="block font-semibold">Enter pay code</label>
     <input id="pay_code" name="pay_code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="7"
            inputmode="text" enterkeyhint="go" placeholder="ABC 234" @if ($disabled) disabled @endif

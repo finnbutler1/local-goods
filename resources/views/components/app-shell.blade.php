@@ -234,6 +234,7 @@
         </header>
 
         <main id="main" tabindex="-1" class="wrap pt-6 pb-8 focus:outline-none lg:pt-10 lg:pb-12">
+            <x-print-header />
             @if ($viewAs)
                 <div role="status" class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-accent bg-surface px-4 py-3">
                     <p class="font-semibold">You're viewing as {{ $viewAs->label() }}. This is read-only.</p>

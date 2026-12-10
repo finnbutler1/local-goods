@@ -1,5 +1,5 @@
 {{-- resources/js/app.js moves the part of a status link after # into this field and sends it, so it never reaches a server log. --}}
-<form method="POST" action="{{ route('apply.status.open') }}" data-status-link data-busy="Opening…" class="mt-4 space-y-3">
+<form method="POST" action="{{ route('apply.status.open') }}" data-status-link data-busy="Opening…" class="print-hide mt-4 space-y-3">
     @csrf
     <x-error-summary :fields="['link' => ['Your status link', 'status-link']]" />
     <x-field name="link" id="status-link" label="Your status link">

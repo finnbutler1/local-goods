@@ -259,7 +259,7 @@
                         </p>
                     @endif
                     @include('partials.customer-funds-note', ['stripe' => $stripe])
-                    <div class="mt-4 w-full min-w-0 overflow-hidden rounded-xl" data-embedded-checkout aria-label="Stripe payment form, test mode"
+                    <div class="print-hide mt-4 w-full min-w-0 overflow-hidden rounded-xl" data-embedded-checkout aria-label="Stripe payment form, test mode"
                          role="region" aria-describedby="test-card-hint"
                          data-stripe-key="{{ $checkoutKey }}"
                          data-secret-url="{{ route('employer.purchases.checkout', $buying) }}"

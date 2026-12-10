@@ -33,7 +33,7 @@
 
     <div aria-live="polite">
         @if (session('new_reviewer_link'))
-            <x-card class="border-2 border-ok">
+            <x-card class="print-hide border-2 border-ok">
                 <p class="font-semibold text-ok">Magic link for {{ session('new_reviewer_link')['name'] }}. Copy it now: only a fingerprint of it is kept, so it can't be shown again.</p>
                 <div class="mt-3 flex flex-col gap-2 sm:flex-row">
                     <label for="reviewer-link" class="sr-only">Magic link</label>

@@ -13,5 +13,6 @@
     </div>
 @endif
 @if ($reload && $total !== null && $total > $loaded)
+    <p class="print-only mt-3">Showing {{ $loaded }} of {{ $total }} {{ $noun }}. Open the page to see all.</p>
     <p class="mt-3"><a href="{{ $reload }}" class="tap-target font-semibold text-primary underline decoration-accent decoration-2 underline-offset-4 hover:decoration-primary">Show all {{ $total }} {{ $noun }}</a></p>
 @endif

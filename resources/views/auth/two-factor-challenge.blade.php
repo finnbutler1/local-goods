@@ -19,7 +19,7 @@
         <x-button type="submit" size="lg" class="w-full">Log in</x-button>
     </form>
 
-    <details class="mt-8" @if ($recoveryError) open @endif>
+    <details class="print-hide mt-8" @if ($recoveryError) open @endif>
         <summary class="cursor-pointer font-semibold text-primary">Use a recovery code instead</summary>
         <form method="POST" action="{{ route('two-factor.login.store') }}" data-busy="Checking…" class="mt-4 space-y-5">
             @csrf

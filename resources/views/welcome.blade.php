@@ -55,7 +55,7 @@
                     @endif
                 </div>
                 @if ($sandbox && ($publicJudgeUrl || $continueLooking))
-                    <p class="mt-3 text-sm" data-live-demo-link>Prefer to just look?
+                    <p class="print-hide mt-3 text-sm" data-live-demo-link>Prefer to just look?
                         @if ($publicJudgeUrl)
                             <a rel="nofollow" href="{{ $publicJudgeUrl }}" class="tap-target font-semibold text-primary underline decoration-2 underline-offset-4 hover:no-underline">Explore the live demo (read-only)</a>
                         @else

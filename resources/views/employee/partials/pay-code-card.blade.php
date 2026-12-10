@@ -4,7 +4,7 @@
     polite live region speaks only at one minute left and when it expires. Polls for the merchant's answer.
 --}}
 @php use App\Support\Money; $expires = $expiresAt->setTimezone('America/New_York'); @endphp
-<div @class(['mt-5 rounded-2xl border-2 p-5 text-center sm:p-6', 'border-primary bg-primary-tint' => ! $sample, 'border-dashed border-edge bg-page' => $sample])
+<div @class(['print-hide mt-5 rounded-2xl border-2 p-5 text-center sm:p-6', 'border-primary bg-primary-tint' => ! $sample, 'border-dashed border-edge bg-page' => $sample])
      @if ($statusUrl) data-pay-code data-pay-code-status-url="{{ $statusUrl }}" data-pay-code-result-url="{{ $resultUrl }}" @endif
      data-expires-at="{{ $expiresAt->toIso8601String() }}">
     <p class="font-semibold text-ink">Show this code to the cashier at {{ $merchantName }}</p>

@@ -11,6 +11,7 @@
 <body class="flex min-h-screen flex-col bg-page font-sans text-ink antialiased">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 rounded-full bg-accent px-4 py-2 font-semibold text-on-accent">Skip to content</a>
     <x-flash />
+    <x-print-header />
 
     {{-- The header is a station sign: dark in both modes (ADR 0038). --}}
     <header class="relative z-10 bg-night text-on-night">

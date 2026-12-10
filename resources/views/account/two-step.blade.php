@@ -26,7 +26,7 @@
         </x-card>
 
         @if ($showCodes)
-            <x-card as="section" aria-labelledby="recovery-codes-heading" class="rule-top">
+            <x-card as="section" aria-labelledby="recovery-codes-heading" class="print-hide rule-top">
                 <h2 id="recovery-codes-heading" class="text-2xl font-semibold text-primary">Your recovery codes</h2>
                 <p class="mt-2">If you lose your phone, each of these codes lets you log in once instead of a code from the app. <strong>Save them somewhere safe now: they won't be shown again.</strong></p>
                 <ul aria-label="Recovery codes" class="mt-4 grid gap-2 font-mono text-lg sm:grid-cols-2">
@@ -66,10 +66,10 @@
             <h3 class="mt-6 text-lg font-bold">1. Add Local Goods to your authenticator app</h3>
             <p class="mt-1">Scan this QR code with the app, or type the setup key instead.</p>
             <div class="mt-4 flex flex-wrap items-start gap-6">
-                <div role="img" aria-label="QR code for your authenticator app. The setup key next to it holds the same information." class="w-fit rounded-lg bg-white p-4 [&_svg]:size-48">
+                <div role="img" aria-label="QR code for your authenticator app. The setup key next to it holds the same information." class="print-hide w-fit rounded-lg bg-white p-4 [&_svg]:size-48">
                     {!! $user->twoFactorQrCodeSvg() !!}
                 </div>
-                <div>
+                <div class="print-hide">
                     <p class="font-bold">Setup key</p>
                     <p class="wrap-anywhere-safe mt-1 font-mono text-lg">{{ $setupKey }}</p>
                     <p class="mt-1 text-sm text-muted">Keep it to yourself: anyone with it can make your codes.</p>
