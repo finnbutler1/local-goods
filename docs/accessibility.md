@@ -1044,3 +1044,23 @@ Checked in Chromium only (`tests/e2e/loading-hover-sticky.spec.mjs`, local):
 Not checked: Safari (sticky with `overflow-x: clip`, `position: relative` on a
 table row, `:has()`), VoiceOver reading the stretched links and the loading
 line, a real phone's touch states.
+
+## Merchant groups in the wallet (2026-12-10)
+
+Checked with feature tests only (`MerchantGroupsTest`, `EmployeeWalletTest`,
+`EmployeeWalletMapTest`, `DistrictMapPageTest`), plus the existing sweeps:
+
+- The wallet filter is a list of plain links ("Filter by kind of business":
+  All, Food & drink, Shops, Services, Health & fitness). The selected one has
+  `aria-current="true"`, and the filter works without JavaScript because each
+  link reloads the page.
+- A polite `role="status"` line above the list gives the count, for example
+  "2 merchants in Shops". After a reload a screen reader meets it in reading
+  order, just before the list. "No merchants match … in Services" names the
+  group.
+- The group label is plain text next to each merchant: on the wallet rows,
+  in both merchant pickers ("K Street Cuts (Services)"), in the map's text
+  list, in the `/district` pin labels and list, and in the sandbox's Change
+  merchant list.
+
+Not checked: VoiceOver reading the status line after a filter link.

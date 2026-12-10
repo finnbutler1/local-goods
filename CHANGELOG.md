@@ -3,6 +3,20 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-10: Shops and services near the top of every merchant list
+
+- **Four groups:** Food & drink, Shops, Services and Health & fitness are shown on the employee
+  wallet (rows, both merchant pickers and the map's list), the district map and the sandbox's
+  Change merchant list. The filter on the wallet uses the groups, and older `?category=` links
+  still work. A count line tells screen readers what the filter shows. The groups are display
+  only: the stored category, and what Redemption Fraud Detection sees, are unchanged.
+- **Taking turns:** lists go food, shop, service, fitness, then round again, so the bookshop,
+  the salon and the cycle studio sit near the top instead of after every café.
+- **A mixed first impression:** the sandbox checklist suggests a coffee, a haircut or a birthday
+  card. The landing phone shows those three. Judges' sample pay-code screen is a paperback.
+- **Parked:** a dry cleaner and tailor with a new "services" category waits until the fraud
+  prompt is next re-evaluated.
+
 ## 2026-12-10: Not just restaurants: a new tagline, an FAQ and Back to top
 
 - **Tagline "Spend where you work."** It lives in one place, `config('localgoods.tagline')`,

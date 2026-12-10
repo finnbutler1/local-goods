@@ -5,6 +5,28 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**Merchant groups, shops and services first — code done (2026-12-10), not deployed.**
+Views, one support class, one sandbox sentence and tests: no migration, money, Stripe, fraud
+prompt or config, AI input, tax config, seed data, eval data or lock change.
+
+- `App\Support\MerchantGroups`: display groups `food` (Food & drink), `shops`, `services`,
+  `fitness` (Health & fitness) over the stored `merchants.category` (cafe/restaurant → food,
+  retail → shops, salon → services, fitness → fitness). `Merchant::groupLabel()`. **Display
+  only: never pass a group to signals or the AI**; the stored category stays what fraud, tax
+  defaults and eligibility read. A new merchant category must be added to `OF_CATEGORY`.
+- `MerchantGroups::ordered()` takes turns through the groups (name, id within each): wallet
+  (both pickers, map list, browse list), `/district` list, `SandboxMerchant::pickable()`.
+- Wallet filter `?group=`, legacy `?category=` mapped to its group, search matches the group
+  label, polite `role="status"` count `[data-merchant-count]`. `/district` pin labels are
+  "name, Group, address".
+- First impression: `SandboxRoutes::PAY_STEP` suggests Farragut Grind (coffee), K Street Cuts
+  (haircut), Triangle Stems (birthday card); landing phone mock shows the same three; the judges'
+  sample pay code is 1× Paperback at Page & Quill Books. Merchant demo login stays Farragut Grind.
+- Tests: `MerchantGroupsTest` (order, filter, labels, fraud input unchanged, sandbox picker, a
+  salon to-go order and a florist pay code in a sandbox), `EmployeeWalletTest`,
+  `EmployeeWalletMapTest`, `DistrictMapPageTest`, `SalesTaxDisplayTest`,
+  `SandboxOneStartingPointTest`.
+
 **Not just restaurants: tagline, FAQ and Back to top — code done (2026-12-10), not
 deployed.** Views, config, CSS, JS and tests only: no migration, money, Stripe, auth, fraud
 prompt, AI input, eval data or lock change; no new package.
@@ -1771,6 +1793,28 @@ Update this section whenever the milestone changes.
   routes the QUERY method, which is why `BlockJudgeWrites` allows a judge GET,
   HEAD and OPTIONS only (`BlockJudgeWritesMethodsTest`). Re-run the full suite
   and the cached boot smoke after the tinker update.
+- **Parked (Finn, 2026-12-10): add a services category and a dry cleaner the next time the
+  fraud prompt/eval is unfrozen and re-evaluated (after Research Day).** A new stored category
+  reaches Redemption Fraud Detection as `merchant_category` with no typical range ("unknown"),
+  and the frozen prompt lists only cafe/restaurant/retail/salon/fitness, so it waits.
+  - Proposal: "Eighteenth Street Cleaners & Tailor", 1100 block of 18th St NW, 38.9044,
+    −77.0415 (checked inside the BID polygon; no candidate name matches). Category `services`
+    (group Services).
+  - Menu, all `general` (6%, 7% from 2027-10-01): Shirts laundered and pressed (5) $12.50, Suit
+    dry cleaned $18.00, Dress dry cleaned $16.00, Pants hemmed $15.00, Jacket sleeves
+    shortened $35.00, Button replaced $5.00.
+  - Tax: D.C. Code § 47-2001(n)(1)(K) ("laundering, dry cleaning, or pressing of any kind of
+    tangible personal property"; the self-service coin-operated exception doesn't apply) and
+    (n)(1)(I) ("repairing, altering, mending, or fitting tangible personal property"),
+    https://code.dccouncil.gov/us/dc/council/code/sections/47-2001. OTR's taxable-services
+    and FAQ pages don't list these services; add the citation to `config/tax.php`.
+  - Needs: a `category_ticket_ranges` entry and the prompt's category list (new prompt
+    version, fresh holdout, Finn's say-so), `MerchantGroups::OF_CATEGORY`, an idempotent
+    `demo:add-merchants` command (`--dry-run`, transaction, on the `artisan-as-webapp.sh`
+    allowlist) because `demo:seed-if-empty` never adds merchants to live, left out of
+    `DemoHistorySeeder` picks (adding it would shift every seeded random pick), tests that
+    count 8 merchants changed to count the seeded list, and Finn pressing "Connect demo
+    merchants to Stripe (test mode)" on `/admin/reconciliation` afterwards.
 - Renew `/.well-known/security.txt` before 2027-11-10.
 - Balance-safety gaps left open after `EmployeeBalanceSafetyTest` (tests
   only, no app change was made):
