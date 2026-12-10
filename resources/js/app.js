@@ -2,6 +2,7 @@ import './checkout.js';
 import './toast.js';
 import './sale-alert.js';
 import './theme.js';
+import './modal-menu.js';
 
 // Theme choice (Light / Dark / Match my device): resources/js/theme.js.
 
@@ -9,7 +10,7 @@ import './theme.js';
 // ArrowDown/ArrowUp open it on the first/last item and move between items,
 // Home/End jump, Escape closes it and puts focus back on the button.
 // Clicking elsewhere or tabbing out closes it.
-document.querySelectorAll('[data-menu]').forEach((menu) => {
+document.querySelectorAll('[data-menu]:not([data-menu-modal])').forEach((menu) => {
     const button = menu.querySelector('[data-menu-button]');
     const panel = menu.querySelector('[data-menu-panel]');
     const items = () => [...panel.querySelectorAll('a[href], button:not([disabled])')].filter((el) => el.getClientRects().length > 0);

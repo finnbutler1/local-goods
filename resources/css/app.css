@@ -1720,6 +1720,103 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
     display: none;
 }
 
+/* Phone menus as dialog sheets (<x-menu :modal="true">, resources/js/modal-menu.js).
+   While open the sheet and a backdrop sit at the end of <body>, below the toasts (z-50). */
+.menu-sheet-head {
+    display: none;
+}
+
+.js .menu-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.25rem;
+    border-bottom: 1px solid var(--color-line);
+    padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+}
+
+.menu-sheet-close {
+    display: inline-flex;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+    padding: 0 0.75rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgb(0 0 0 / 0.55);
+}
+
+.js .menu-panel.menu-sheet[data-open] {
+    position: fixed;
+    z-index: 41;
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    max-height: 85dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.js .menu-sheet[data-sheet='bottom'][data-open] {
+    top: auto;
+    bottom: 0;
+    border-radius: 1rem 1rem 0 0;
+    padding-bottom: calc(0.375rem + env(safe-area-inset-bottom));
+}
+
+.js .menu-sheet[data-sheet='top'][data-open] {
+    top: 0;
+    bottom: auto;
+    border-radius: 0 0 1rem 1rem;
+    padding-top: calc(0.375rem + env(safe-area-inset-top));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .menu-backdrop {
+        animation: menu-fade 0.18s ease-out;
+    }
+
+    .js .menu-sheet[data-sheet='bottom'][data-open] {
+        animation: menu-slide-up 0.2s ease-out;
+    }
+
+    .js .menu-sheet[data-sheet='top'][data-open] {
+        animation: menu-slide-down 0.2s ease-out;
+    }
+}
+
+@keyframes menu-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes menu-slide-up {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+@keyframes menu-slide-down {
+    from {
+        transform: translateY(-100%);
+    }
+}
+
 /* Collapsed menu groups (<x-nav-groups>); with no JavaScript every group shows. */
 .js [data-nav-group-button][aria-expanded='false'] + [data-nav-group-panel] {
     display: none;

@@ -279,7 +279,7 @@
             @endforeach
             @if ($grouped)
                 <li>
-                    <x-menu id="tab-menu" direction="up" width="w-[min(22rem,calc(100vw-2rem))]" panel-class="max-h-[calc(100dvh-9rem)] overflow-y-auto" button-class="flex min-h-15 w-full flex-col items-center gap-1 px-1 pt-2.5 pb-2 text-xs font-bold text-night-muted hover:text-on-night aria-expanded:text-on-night">
+                    <x-menu id="tab-menu" title="Menu" :modal="true" direction="up" width="w-[min(22rem,calc(100vw-2rem))]" panel-class="max-h-[calc(100dvh-9rem)] overflow-y-auto" button-class="flex min-h-15 w-full flex-col items-center gap-1 px-1 pt-2.5 pb-2 text-xs font-bold text-night-muted hover:text-on-night aria-expanded:text-on-night">
                         <x-slot:trigger>
                             <span class="relative">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" class="size-6" aria-hidden="true"><path d="{{ $menuIcon }}"/></svg>
@@ -295,7 +295,7 @@
             @endif
             @if ($tabMore)
                 <li>
-                    <x-menu id="tab-more" direction="up" button-class="flex min-h-15 w-full flex-col items-center gap-1 px-1 pt-2.5 pb-2 text-xs font-bold text-night-muted hover:text-on-night aria-expanded:text-on-night">
+                    <x-menu id="tab-more" title="More" :modal="true" direction="up" button-class="flex min-h-15 w-full flex-col items-center gap-1 px-1 pt-2.5 pb-2 text-xs font-bold text-night-muted hover:text-on-night aria-expanded:text-on-night">
                         <x-slot:trigger>
                             <span class="relative">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" class="size-6" aria-hidden="true"><path d="{{ $moreIcon }}"/></svg>

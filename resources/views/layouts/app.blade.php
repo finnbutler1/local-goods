@@ -29,7 +29,7 @@
                     <li><a href="{{ route('contact') }}" class="inline-flex min-h-11 items-center rounded-lg px-3 text-on-night decoration-2 underline-offset-4 hover:underline" @if (request()->routeIs('contact')) aria-current="page" @endif>Contact</a></li>
                 </ul>
                 {{-- On phones the three section links live in a menu (ADR 0025). --}}
-                <x-menu id="site-menu" class="md:hidden" button-class="grid size-11 place-items-center rounded-lg border-2 border-night-muted text-on-night hover:bg-night-soft aria-expanded:bg-night-soft active:translate-y-px">
+                <x-menu id="site-menu" title="Site menu" :modal="true" direction="down" class="md:hidden" button-class="grid size-11 place-items-center rounded-lg border-2 border-night-muted text-on-night hover:bg-night-soft aria-expanded:bg-night-soft active:translate-y-px">
                     <x-slot:trigger>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="size-5" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
                         <span class="sr-only">Site menu</span>
