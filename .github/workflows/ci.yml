@@ -25,6 +25,7 @@ jobs:
         with:
           php-version: '8.4'
           coverage: none
+          tools: composer:2.11.4
 
       - name: composer.json is valid and the lock is up to date
         run: composer validate --strict
@@ -66,6 +67,7 @@ jobs:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite, sqlite3
           coverage: none
+          tools: composer:2.11.4
 
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -107,6 +109,7 @@ jobs:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite, sqlite3
           coverage: none
+          tools: composer:2.11.4
 
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -191,6 +194,7 @@ jobs:
           # pdo_sqlite stays for the tests that check the SQLite file settings.
           extensions: mbstring, pdo_mysql, pdo_sqlite, sqlite3
           coverage: none
+          tools: composer:2.11.4
 
       - name: Set up Node
         uses: actions/setup-node@v7
