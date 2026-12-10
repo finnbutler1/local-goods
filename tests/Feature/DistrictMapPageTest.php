@@ -53,7 +53,8 @@ class DistrictMapPageTest extends TestCase
         // Every pin has its own accessible name (an SVG <title> alone is not read reliably), and the shapes are hidden.
         $this->assertSame(Merchant::count(), preg_match_all('/<a href="#merchant-\d+" aria-label="[^"]+"/', $html));
         foreach (Merchant::all() as $merchant) {
-            $this->assertStringContainsString('aria-label="'.e($merchant->name.', '.$merchant->address).'"', $html);
+            $this->assertStringContainsString('aria-label="'.e($merchant->name.', '.$merchant->groupLabel().', '.$merchant->address).'"', $html);
+            $this->assertStringContainsString(e($merchant->groupLabel().' · '.$merchant->address.' · inside the boundary'), $html);
         }
         $this->assertStringContainsString('class="dd-boundary" aria-hidden="true"', $html);
         $this->assertDoesNotMatchRegularExpression('/<(img|iframe|script)[^>]+src="https?:\/\/(?!localhost)/', $html, 'no map tiles or outside scripts');

@@ -9,6 +9,7 @@ use App\Models\Redemption;
 use App\Services\PayCodes;
 use App\Services\RedemptionBasket;
 use App\Services\RedemptionService;
+use App\Support\MerchantGroups;
 use App\Support\Money;
 use App\Support\PayoutOutcome;
 use App\Support\ShowMore;
@@ -41,15 +42,20 @@ class EmployeeWalletController extends Controller
         }
 
         // Only shops these credits can be spent at (the district rule, ADR 0031).
-        $merchants = Merchant::redeemableFor($employee)->orderBy('name')->get();
+        // Taking turns through the groups, so shops and services sit near the top (MerchantGroups).
+        $merchants = MerchantGroups::ordered(Merchant::redeemableFor($employee)->orderBy('name')->get());
         // Step 2 of the redeem form: the chosen merchant's menu (ADR 0023). A form sent back with errors keeps its merchant.
         $menuMerchant = $merchants->firstWhere('id', (int) $request->old('merchant_id', $prefill['merchant_id']));
         $menu = $menuMerchant?->products()->available()->get() ?? collect();
         $search = trim((string) $request->query('q', ''));
-        $category = (string) $request->query('category', '');
+        // Filter by display group; an older ?category= link still works through its group.
+        $group = MerchantGroups::known((string) $request->query('group', ''));
+        if ($group === '' && filled($request->query('category'))) {
+            $group = MerchantGroups::groupOf((string) $request->query('category'));
+        }
         $browse = $merchants
-            ->when($category !== '', fn ($list) => $list->where('category', $category))
-            ->when($search !== '', fn ($list) => $list->filter(fn (Merchant $m) => str_contains(mb_strtolower($m->name.' '.$m->category.' '.$m->address), mb_strtolower($search))))
+            ->when($group !== '', fn ($list) => $list->filter(fn (Merchant $m) => MerchantGroups::groupOf((string) $m->category) === $group))
+            ->when($search !== '', fn ($list) => $list->filter(fn (Merchant $m) => str_contains(mb_strtolower($m->name.' '.$m->category.' '.$m->groupLabel().' '.$m->address), mb_strtolower($search))))
             ->values();
 
         // Pay in person (ADR 0026): the live code, or how the one just shown ended.
@@ -78,10 +84,10 @@ class EmployeeWalletController extends Controller
             'employee' => $employee,
             'balance' => $balance,
             'merchants' => $merchants,
-            'categories' => $merchants->pluck('category')->unique()->sort()->values(),
+            'groups' => collect(MerchantGroups::GROUPS)->filter(fn ($label, $key) => $merchants->contains(fn (Merchant $m) => MerchantGroups::groupOf((string) $m->category) === $key)),
             'browse' => $browse,
             'search' => $search,
-            'category' => $category,
+            'group' => $group,
             'history' => $history,
             'historyCount' => $employee->ledgerEntries()->count(),
             'showAllHistory' => $showAll,

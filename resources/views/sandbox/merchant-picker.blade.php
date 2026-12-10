@@ -19,7 +19,7 @@
                             <li>
                                 <label class="flex min-h-11 items-center gap-2">
                                     <input type="radio" name="merchant_id" value="{{ $choice->id }}" class="size-5 accent-primary" @checked($choice->id === $merchant->id) required>
-                                    {{ $choice->name }}
+                                    <span>{{ $choice->name }} <span class="text-sm text-muted">· {{ $choice->groupLabel() }}</span></span>
                                 </label>
                             </li>
                         @endforeach

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\Employee;
 use App\Models\Merchant;
+use App\Support\MerchantGroups;
 use App\View\Components\DistrictDiagram;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -56,13 +57,19 @@ class EmployeeWalletMapTest extends TestCase
         $this->assertStringContainsString('data-stop="Press Room Deli"', $html);
     }
 
-    public function test_the_map_follows_the_category_filter(): void
+    public function test_the_map_follows_the_group_filter(): void
     {
-        $category = Merchant::where('name', 'Press Room Deli')->value('category');
-        $html = $this->get('/employee?category='.$category)->assertOk()->getContent();
+        $html = $this->get('/employee?group=shops')->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-stop="Press Room Deli"', $html);
-        $this->assertSame(Merchant::where('category', $category)->count(), substr_count($html, 'data-stop-link'));
+        $shops = Merchant::all()->filter(fn (Merchant $m) => MerchantGroups::groupOf($m->category) === 'shops');
+        $this->assertGreaterThan(0, $shops->count());
+        $this->assertSame($shops->count(), substr_count($html, 'data-stop-link'));
+        foreach ($shops as $shop) {
+            $this->assertStringContainsString('data-stop="'.e($shop->name).'"', $html);
+            // The text list under the map names the group too.
+            $this->assertStringContainsString(e($shop->name).'</a><span class="text-sm text-muted"> · Shops · '.e($shop->address), $html);
+        }
+        $this->assertStringNotContainsString('data-stop="Press Room Deli"', $html);
     }
 
     public function test_no_spendable_merchants_means_no_map_and_the_page_still_works(): void
@@ -76,13 +83,13 @@ class EmployeeWalletMapTest extends TestCase
         $this->assertStringContainsString('No merchants match', $html);
     }
 
-    public function test_a_merchant_without_an_address_shows_the_name_only(): void
+    public function test_a_merchant_without_an_address_shows_the_name_and_group_only(): void
     {
         Merchant::where('name', 'Triangle Stems')->update(['address' => '']);
 
         $html = $this->get('/employee')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-merchant-link[^>]*>Triangle Stems</a>\s*</li>#', $html);
+        $this->assertMatchesRegularExpression('#data-merchant-link[^>]*>Triangle Stems</a><span class="text-sm text-muted"> · Shops</span>\s*</li>#', $html);
     }
 
     public function test_linked_stop_labels_are_placed_clear_of_each_other_and_inside_the_map(): void

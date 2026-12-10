@@ -167,9 +167,11 @@ class EmployeeWalletTest extends TestCase
 
     public function test_browse_filters_by_category_and_search(): void
     {
+        // An older ?category= link still works, through its group (salon is in Services).
         $this->get('/employee?category=salon')->assertOk()
             ->assertSee('K Street Cuts')
             ->assertSee('aria-current="true"', false)
+            ->assertSee('1 merchant in Services')
             ->assertDontSee('Redeem here<span class="sr-only"> at Farragut Grind', false);
 
         $this->get('/employee?q=noodle')

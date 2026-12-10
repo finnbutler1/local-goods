@@ -49,7 +49,7 @@
                             @if ($payErrors->has('pay_merchant_id')) aria-invalid="true" aria-describedby="pay-merchant-error" @endif>
                         <option value="">Choose a merchant</option>
                         @foreach ($merchants as $merchant)
-                            <option value="{{ $merchant->id }}">{{ $merchant->name }} ({{ $merchant->category }})</option>
+                            <option value="{{ $merchant->id }}">{{ $merchant->name }} ({{ $merchant->groupLabel() }})</option>
                         @endforeach
                     </select>
                     @if ($payErrors->has('pay_merchant_id')) <p id="pay-merchant-error" class="mt-1.5 text-sm font-semibold text-hold">{{ $payErrors->first('pay_merchant_id') }}</p> @endif

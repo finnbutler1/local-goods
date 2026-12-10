@@ -8,7 +8,7 @@
 
     $link = 'font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4 hover:decoration-primary-hover';
     $input = 'block w-full rounded-xl border-2 border-edge bg-surface px-3 py-2.5 focus-visible:border-primary';
-    $pins = $merchants->map(fn ($m) => ['lat' => (float) $m->latitude, 'lng' => (float) $m->longitude, 'label' => $m->name.', '.$m->address,
+    $pins = $merchants->map(fn ($m) => ['lat' => (float) $m->latitude, 'lng' => (float) $m->longitude, 'label' => $m->name.', '.$m->groupLabel().', '.$m->address,
         'href' => '#merchant-'.$m->id, 'kind' => 'merchant'])->all();
     if ($result?->lookup->isFound()) {
         $pins[] = ['lat' => $result->lookup->latitude, 'lng' => $result->lookup->longitude, 'label' => 'The address you checked: '.$result->lookup->matchedAddress, 'kind' => 'checked'];
@@ -84,7 +84,7 @@
                             <span aria-hidden="true" class="dd-key dd-key-stop mt-1 shrink-0"></span>
                             <div>
                                 <p class="font-bold">{{ $merchant->name }}</p>
-                                <p class="text-sm text-muted">{{ ucfirst($merchant->category) }} · {{ $merchant->address }} · inside the boundary</p>
+                                <p class="text-sm text-muted">{{ $merchant->groupLabel() }} · {{ $merchant->address }} · inside the boundary</p>
                             </div>
                         </li>
                     @endforeach

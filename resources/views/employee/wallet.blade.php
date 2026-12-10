@@ -158,7 +158,7 @@
                                 @error('merchant_id') aria-invalid="true" aria-describedby="merchant-error" @enderror>
                             <option value="">Choose a merchant</option>
                             @foreach ($merchants as $merchant)
-                                <option value="{{ $merchant->id }}">{{ $merchant->name }} ({{ $merchant->category }})</option>
+                                <option value="{{ $merchant->id }}">{{ $merchant->name }} ({{ $merchant->groupLabel() }})</option>
                             @endforeach
                         </select>
                         @error('merchant_id') <p id="merchant-error" class="mt-1.5 text-sm font-semibold text-hold">{{ $message }}</p> @enderror
@@ -210,7 +210,7 @@
                         @foreach ($mapStops as $stop)
                             @php($stopMerchant = $browse->firstWhere('id', (int) substr($stop['href'], 10)))
                             <li>
-                                <a href="{{ $stop['href'] }}" data-merchant-link class="tap-target text-[0.9375rem] font-bold text-primary underline decoration-2 underline-offset-4 hover:decoration-accent">{{ $stop['name'] }}</a>@if (filled($stopMerchant?->address))<span class="text-sm text-muted"> · {{ $stopMerchant->address }}</span>@endif
+                                <a href="{{ $stop['href'] }}" data-merchant-link class="tap-target text-[0.9375rem] font-bold text-primary underline decoration-2 underline-offset-4 hover:decoration-accent">{{ $stop['name'] }}</a>@if ($stopMerchant)<span class="text-sm text-muted"> · {{ $stopMerchant->groupLabel() }}@if (filled($stopMerchant->address)) · {{ $stopMerchant->address }}@endif</span>@endif
                             </li>
                         @endforeach
                     </ul>
@@ -218,26 +218,34 @@
             @endif
 
             <form method="GET" action="{{ route('employee.wallet') }}#browse" role="search" class="mt-4 flex gap-2">
-                @if ($category !== '')<input type="hidden" name="category" value="{{ $category }}">@endif
+                @if ($group !== '')<input type="hidden" name="group" value="{{ $group }}">@endif
                 <label for="merchant-search" class="sr-only">Search merchants</label>
                 <input id="merchant-search" name="q" type="search" value="{{ $search }}" placeholder="Search by name or street"
                        class="min-w-0 flex-1 rounded-xl border-2 border-muted bg-surface px-3 py-2.5 focus-visible:border-primary">
                 <x-button type="submit" size="sm">Search</x-button>
             </form>
 
-            <ul class="mt-3 flex flex-wrap gap-2" aria-label="Filter by category">
-                @foreach (collect(['' => 'All'])->merge($categories->mapWithKeys(fn ($c) => [$c => ucfirst($c)])) as $value => $label)
+            <ul class="mt-3 flex flex-wrap gap-2" aria-label="Filter by kind of business">
+                @foreach (collect(['' => 'All'])->merge($groups) as $value => $label)
                     <li>
-                        <a href="{{ route('employee.wallet', array_filter(['category' => $value, 'q' => $search])) }}#browse"
-                           @if ($category === (string) $value) aria-current="true" @endif
+                        <a href="{{ route('employee.wallet', array_filter(['group' => $value, 'q' => $search])) }}#browse"
+                           @if ($group === (string) $value) aria-current="true" @endif
                            class="tap-target inline-block rounded-full border-2 border-frame px-4 py-1.5 text-[0.9375rem] font-bold text-ink hover:bg-band aria-[current=true]:bg-ink aria-[current=true]:text-page">{{ $label }}</a>
                     </li>
                 @endforeach
             </ul>
 
+            @php($groupLabel = $group !== '' ? \App\Support\MerchantGroups::label($group) : null)
+            {{-- Polite count of what the filter and search show (the page reloads, so it is also read in order). --}}
+            <p role="status" data-merchant-count class="mt-3 text-sm text-muted">
+                @if ($browse->isNotEmpty())
+                    {{ $browse->count() }} {{ str('merchant')->plural($browse->count()) }}{{ $groupLabel ? ' in '.$groupLabel : '' }}{{ $search !== '' ? ' matching "'.$search.'"' : '' }}
+                @endif
+            </p>
+
             @if ($browse->isEmpty())
                 <p class="ledger-note mt-4 border-dashed text-muted">
-                    No merchants match{{ $search !== '' ? ' "'.$search.'"' : '' }}{{ $category !== '' ? ' in '.$category : '' }}.
+                    No merchants match{{ $search !== '' ? ' "'.$search.'"' : '' }}{{ $groupLabel ? ' in '.$groupLabel : '' }}.
                     <a href="{{ route('employee.wallet') }}#browse" class="font-semibold text-primary underline underline-offset-4">Show all merchants</a>
                 </p>
             @else
@@ -245,7 +253,7 @@
                     @foreach ($browse as $merchant)
                         <li id="merchant-{{ $merchant->id }}" tabindex="-1" class="card-link scroll-mt-24 focus:outline-none focus-visible:ring-[3px] focus-visible:ring-focus">
                             <p class="text-[1.0625rem] font-extrabold">{{ $merchant->name }}</p>
-                            <p class="text-sm text-muted"><span class="capitalize">{{ $merchant->category }}</span> · {{ $merchant->address }}</p>
+                            <p class="text-sm text-muted"><span data-merchant-group>{{ $merchant->groupLabel() }}</span> · {{ $merchant->address }}</p>
                             <a href="{{ route('employee.wallet', ['merchant' => $merchant->id]) }}#redeem"
                                class="tap-target mt-2 min-h-6 self-start text-[0.9375rem] font-bold text-primary underline decoration-2 underline-offset-4 hover:decoration-accent stretched-link">
                                 Redeem here<span class="sr-only"> at {{ $merchant->name }}</span>

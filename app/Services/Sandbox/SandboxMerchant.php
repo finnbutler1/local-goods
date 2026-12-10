@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\Merchant;
 use App\Models\Redemption;
 use App\Models\User;
+use App\Support\MerchantGroups;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -38,11 +39,12 @@ class SandboxMerchant
         $employee = $this->employee();
         $user = $this->merchantUser();
 
-        return Merchant::query()
+        // Taking turns through the groups, as the wallet lists them (MerchantGroups).
+        return MerchantGroups::ordered(Merchant::query()
             ->when($employee !== null, fn ($q) => $q->redeemableFor($employee))
             ->where(fn ($q) => $q->whereNull('user_id')->when($user !== null, fn ($q) => $q->orWhere('user_id', $user->id)))
             ->orderBy('name')->orderBy('id')
-            ->get();
+            ->get());
     }
 
     /** Where the sandbox employee last paid since this sandbox started (seeded history doesn't count). */

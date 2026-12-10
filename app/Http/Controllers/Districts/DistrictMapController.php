@@ -8,6 +8,7 @@ use App\Models\Merchant;
 use App\Services\Districts\DistrictCheck;
 use App\Services\Geo\AddressLookup;
 use App\Support\Districts\DistrictMap;
+use App\Support\MerchantGroups;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -29,8 +30,8 @@ class DistrictMapController extends Controller
         return view('districts.map', [
             'district' => $district,
             'map' => DistrictMap::for($district),
-            'merchants' => Merchant::where('district_id', $district->id)->whereNotNull('district_approved_at')->whereNotNull('live_at')
-                ->whereNotNull('latitude')->orderBy('name')->get(),
+            'merchants' => MerchantGroups::ordered(Merchant::where('district_id', $district->id)->whereNotNull('district_approved_at')->whereNotNull('live_at')
+                ->whereNotNull('latitude')->orderBy('name')->get()),
             'address' => $address,
             'result' => $address === '' ? null : $check->address($district, $address, AddressLookup::ORIGIN_CHECKER),
         ]);
