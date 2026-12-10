@@ -37,7 +37,7 @@
     @if ($applications->isEmpty())
         <p class="ledger-note text-muted">No applications yet.@unless ($inSandbox) Shops apply at <a href="{{ route('apply') }}" class="{{ $link }}">/apply</a>.@endunless</p>
     @else
-        <x-rtable label="Applications table" class="-mt-4">
+        <x-rtable sticky label="Applications table" class="-mt-4">
             <table data-rtable="stack" class="w-full text-left">
                 <caption class="sr-only">Applications, waiting first</caption>
                 <thead class="border-b border-line/70 text-sm text-muted">

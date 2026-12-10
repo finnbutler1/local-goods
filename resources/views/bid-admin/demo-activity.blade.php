@@ -144,7 +144,7 @@
         @if ($s['actions']->isEmpty())
             <x-empty-state>No actions yet.</x-empty-state>
         @else
-            <x-rtable label="Latest demo activity actions">
+            <x-rtable sticky label="Latest demo activity actions">
                 <table data-rtable="stack" class="w-full text-left">
                     <caption class="sr-only">Latest demo activity actions</caption>
                     <thead class="border-b border-line text-sm text-muted">

@@ -577,6 +577,21 @@ document.querySelectorAll('table[data-rtable="stack"]').forEach((table) => {
     });
 });
 
+// Sticky table headers (<x-rtable sticky>): tell the CSS whether the table is
+// really wider than its box. If it is, the box keeps its sideways scroll and
+// gets a height limit; if not, the header sticks to the page under the top bar.
+// scrollWidth still counts clipped content, so the answer is the same in both modes.
+document.querySelectorAll('.rtable-wrap[data-sticky]').forEach((box) => {
+    const check = () => box.toggleAttribute('data-overflows', box.scrollWidth > box.clientWidth + 1);
+    check();
+    if ('ResizeObserver' in window) {
+        const watcher = new ResizeObserver(check);
+        watcher.observe(box);
+        const table = box.querySelector('table');
+        if (table) watcher.observe(table);
+    }
+});
+
 // Chart bars (data-bar) show their week on hover and, for touch, on a tap.
 // The bars are hidden from screen readers; "Show as a table" has the numbers.
 document.addEventListener('click', (event) => {

@@ -202,7 +202,7 @@
                 <x-stop-number :n="$stop" />
                 <x-station-sign heading-id="history-heading">Earlier runs</x-station-sign>
                 <p class="mt-4 max-w-[52rem] text-sm text-muted">Every run is kept. A new prompt version means the prompt was changed between runs. Each cell: agreement, and how many of the suspicious cases the AI caught.</p>
-                <x-rtable :card="false" class="mt-6" label="Agreement for every eval run table">
+                <x-rtable sticky :card="false" class="mt-6" label="Agreement for every eval run table">
                     <table data-rtable="stack" class="tabular w-full min-w-3xl text-left">
                         <caption class="sr-only">Agreement for every eval run</caption>
                         <thead>

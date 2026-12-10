@@ -167,6 +167,9 @@
 
 :root {
     color-scheme: light;
+    /* The signed-in top bar: 4rem (min-h-16) plus its 2px rule. Sticky table
+       headers and anchor jumps stop just below it. */
+    --app-header-h: 4.125rem;
 }
 
 @layer base {
@@ -174,7 +177,7 @@
         -webkit-text-size-adjust: 100%;
         /* Whatever gets focus or is linked to scrolls clear of the sticky top
            bar and, on phones, the bottom tab bar and Feedback button. */
-        scroll-padding-top: 5rem;
+        scroll-padding-top: calc(var(--app-header-h) + 0.875rem);
         scroll-padding-bottom: calc(8.5rem + env(safe-area-inset-bottom));
     }
 
@@ -1382,6 +1385,43 @@
     to { background-position: -100% 0; }
 }
 
+/* Sticky table headers (<x-rtable sticky>, resources/js/app.js). From 40rem
+   up the column names stay in view under the top bar while a long table
+   scrolls. Below 40rem the rows are cards with their own labels, so nothing
+   sticks there. A box with overflow-x:auto is a scroll container, and a sticky
+   header then sticks to the box, not the page, so there are two modes, picked
+   by app.js from whether the table really is wider than its box:
+   - fits (default): the box only clips, the header sticks to the page just
+     below the top bar;
+   - [data-overflows]: the box keeps its sideways scroll and gets a height
+     limit, so the header sticks to the top of that box. */
+@media (width >= 40rem) {
+    .rtable-wrap[data-sticky] {
+        --sticky-top: var(--app-header-h);
+    }
+
+    .js .rtable-wrap[data-sticky]:not([data-overflows]) {
+        overflow-x: clip;
+    }
+
+    .rtable-wrap[data-sticky][data-overflows] {
+        --sticky-top: 0px;
+        overflow: auto;
+        max-height: calc(100dvh - var(--app-header-h) - 2rem);
+    }
+
+    /* A solid fill so rows never show through. The rule under the names is
+       an inset shadow: collapsed borders don't travel with a sticky cell. */
+    .rtable-wrap[data-sticky] > table > thead > tr > th {
+        position: sticky;
+        top: var(--sticky-top, 0px);
+        z-index: 1;
+        background-color: var(--color-page);
+        border-bottom: 0;
+        box-shadow: inset 0 -3px 0 var(--color-frame);
+    }
+}
+
 /* Clickable cards and rows (Batch B part 3). A card or row that opens
    something has exactly ONE control, a real link, and that link is stretched
    over the whole card (.stretched-link), so keyboard and screen-reader users
@@ -2546,5 +2586,15 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
   .card-link:is(:hover, :active) {
     box-shadow: none !important;
     outline: none !important;
+  }
+
+  /* Sticky table headers stay where they are on paper (thead repeats per page). */
+  .rtable-wrap[data-sticky] {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .rtable-wrap[data-sticky] > table > thead > tr > th {
+    position: static !important;
   }
 }

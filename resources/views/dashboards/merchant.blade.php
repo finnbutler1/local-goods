@@ -230,7 +230,7 @@
         @if ($received->isEmpty())
             <p class="ledger-note mt-4 border-dashed text-muted">No Local Goods redemptions yet. They'll appear here as soon as a customer pays with credits.</p>
         @else
-            <x-rtable label="Redemptions received" class="mt-4">
+            <x-rtable sticky label="Redemptions received" class="mt-4">
                 <table data-rtable="stack" class="w-full text-left text-sm">
                     <caption class="sr-only">Redemptions received</caption>
                     <thead>
@@ -348,7 +348,7 @@
             @if ($payouts->isEmpty())
                 <p class="ledger-note mt-4 border-dashed text-muted">No payouts yet.</p>
             @else
-                <x-rtable label="Payout history" class="mt-4">
+                <x-rtable sticky label="Payout history" class="mt-4">
                     <table data-rtable="stack" class="w-full text-left text-sm">
                         <caption class="sr-only">Payout history</caption>
                         <thead>

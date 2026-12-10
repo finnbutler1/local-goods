@@ -57,7 +57,7 @@
         @if ($roster->isEmpty())
             <p class="ledger-note mt-4 text-muted">No merchants take part yet. Approved businesses will be listed here once they join.</p>
         @else
-            <x-rtable class="mt-3" label="Participating merchants table">
+            <x-rtable sticky class="mt-3" label="Participating merchants table">
                 <table data-rtable="stack" class="w-full text-left">
                     <caption class="sr-only">Participating merchants with this month's cleared sales, what they are owed through Stripe test mode and simulated, their last payout and Stripe onboarding</caption>
                     <thead class="border-b border-line/70 text-sm text-muted">

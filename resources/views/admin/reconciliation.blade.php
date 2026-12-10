@@ -189,7 +189,7 @@
             Then a cleared Stripe-funded redemption at any of them sends a test transfer. Real merchants always onboard themselves through Stripe's Express pages,
             and so does any merchant with a login. Real DC businesses never get a Stripe account.
         </p>
-        <x-rtable :card="false" class="mt-4" label="Demo merchants and their Stripe status">
+        <x-rtable sticky :card="false" class="mt-4" label="Demo merchants and their Stripe status">
             <table data-rtable="stack" class="w-full text-left text-sm">
                 <caption class="sr-only">Each fictional demo merchant, whether it has a login, and its Stripe status</caption>
                 <thead>

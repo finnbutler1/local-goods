@@ -40,7 +40,7 @@
     </div>
 
     @foreach (['by_split' => ['Split', FraudEvalRunner::SPLITS], 'by_tag' => ['Pattern', FraudEvalPatterns::TAGS]] as $key => [$heading, $names])
-        <x-rtable :card="false" label="{{ $label }}: disputed cases by {{ strtolower($heading) }} table">
+        <x-rtable sticky :card="false" label="{{ $label }}: disputed cases by {{ strtolower($heading) }} table">
             <table data-rtable="stack" class="tabular w-full min-w-2xl text-left">
                 <caption class="pb-3 text-left font-bold">{{ $label }}: disputed cases by {{ strtolower($heading) }}</caption>
                 <thead>

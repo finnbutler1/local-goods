@@ -104,7 +104,7 @@
                 @php($new = $review['terms'])
                 <section aria-labelledby="review-heading" class="decision-panel p-5 sm:p-6" data-partnership-review>
                     <h2 id="review-heading" class="stop-subtitle">{{ $starting ? 'Check the new partnership' : 'Check the change' }}</h2>
-                    <x-rtable label="Partnership change table" class="mt-3">
+                    <x-rtable sticky label="Partnership change table" class="mt-3">
                         <table data-rtable="stack" class="w-full text-left">
                             <caption class="sr-only">Each term now and after the change</caption>
                             <thead class="border-b border-line/70 text-sm text-muted">
@@ -198,7 +198,7 @@
     @if ($partnership)
         <section aria-labelledby="log-heading" class="rule-heavy space-y-3">
             <h2 id="log-heading" class="stop-subtitle">Every change</h2>
-            <x-rtable label="Partnership changes table">
+            <x-rtable sticky label="Partnership changes table">
                 <table data-rtable="stack" class="w-full text-left">
                     <caption class="sr-only">Partnership changes, newest first</caption>
                     <thead class="border-b border-line/70 text-sm text-muted">

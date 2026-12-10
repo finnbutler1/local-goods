@@ -273,7 +273,7 @@
                 @php $stop++; @endphp
                 <x-stop-number :n="$stop" />
                 <x-station-sign heading-id="history-heading">Run history</x-station-sign>
-                <x-rtable :card="false" class="mt-6" label="Every merchant eval run table">
+                <x-rtable sticky :card="false" class="mt-6" label="Every merchant eval run table">
                     <table data-rtable="stack" class="tabular w-full min-w-2xl text-left">
                         <caption class="sr-only">Every merchant eval run, oldest first</caption>
                         <thead>

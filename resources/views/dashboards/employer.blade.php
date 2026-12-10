@@ -420,7 +420,7 @@
                 @if ($activity->isEmpty())
                     <p class="ledger-note mt-4 border-dashed text-muted">No purchases yet. Buy credits to fund your team's credits.</p>
                 @else
-                    <x-rtable :label="$returned['count'] > 0 ? 'Purchases and returned credit' : 'Purchases'" id="credit-activity" class="mt-4 scroll-mt-24">
+                    <x-rtable sticky :label="$returned['count'] > 0 ? 'Purchases and returned credit' : 'Purchases'" id="credit-activity" class="mt-4 scroll-mt-24">
                         <table data-rtable="stack" class="w-full text-left text-sm">
                             <caption class="sr-only">{{ $returned['count'] > 0 ? 'Purchases and returned credit' : 'Purchases' }}</caption>
                             <thead>

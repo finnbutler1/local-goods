@@ -101,7 +101,7 @@
         @if ($changes->isEmpty())
             <x-empty-state>No changes yet: Local Goods has never charged a fee on merchant sales.</x-empty-state>
         @else
-            <x-rtable label="Fee changes table">
+            <x-rtable sticky label="Fee changes table">
                 <table data-rtable="stack" class="w-full text-left">
                     <caption class="sr-only">Fee changes, newest first</caption>
                     <thead class="border-b border-line/70 text-sm text-muted">

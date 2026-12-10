@@ -11,7 +11,7 @@
     [$headline, 'BID and contest judges', 'Nobody has started yet. Named BID and contest-judge reviewers see "Help check the AI" on their home page.'],
     [$personal, 'Personal contacts (know Finn), not counted in the headline', 'No personal contacts have started yet. Their magic link opens the voting page directly.'],
 ] as [$participants, $title, $empty])
-    <x-rtable :card="false" label="{{ $title }} table">
+    <x-rtable sticky :card="false" label="{{ $title }} table">
         <table data-rtable="stack" class="tabular w-full min-w-2xl rounded-2xl bg-surface text-left ring-1 ring-line/70">
             <caption class="px-4 pt-4 pb-1 text-left font-semibold">{{ $title }} ({{ $participants->count() }})</caption>
             <thead>

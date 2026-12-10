@@ -56,7 +56,7 @@
                         @if ($split !== '')
                             <h4 class="mt-3 font-sans text-sm font-semibold uppercase tracking-widest text-muted">{{ $splits[$split] ?? $split }}</h4>
                         @endif
-                        <x-rtable :card="false" class="mt-2" label="{{ $title }} table">
+                        <x-rtable sticky :card="false" class="mt-2" label="{{ $title }} table">
                             <table data-rtable="stack" class="tabular w-full min-w-2xl rounded-2xl bg-surface text-left ring-1 ring-line/70">
                                 <caption class="sr-only">{{ $title }} {{ $split !== '' ? '('.($splits[$split] ?? $split).')' : '' }}</caption>
                                 <thead>

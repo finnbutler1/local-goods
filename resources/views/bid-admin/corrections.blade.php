@@ -205,7 +205,7 @@
         @if ($done->isEmpty())
             <p class="ledger-note text-muted">Nothing decided yet.</p>
         @else
-            <x-rtable label="Decided corrections">
+            <x-rtable sticky label="Decided corrections">
                 <table data-rtable="stack" class="w-full text-left text-sm">
                     <caption class="sr-only">The newest {{ \App\Http\Controllers\BidAdmin\CorrectionsController::DONE_SHOWN }} decided corrections, with what they were about, the amount, the outcome and the reason given</caption>
                     <thead class="border-b border-line/70 text-muted">

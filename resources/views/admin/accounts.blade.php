@@ -20,7 +20,7 @@
             <p class="mt-1 text-sm text-muted">
                 {{ $showRevoked ? 'Showing every account, revoked ones included.' : 'Revoked accounts are hidden.' }}
             </p>
-            <x-rtable class="mt-3" label="Accounts table">
+            <x-rtable sticky class="mt-3" label="Accounts table">
                 <table data-rtable="stack" class="w-full text-left">
                     <caption class="sr-only">Accounts</caption>
                     <thead class="border-b border-line text-sm text-muted">

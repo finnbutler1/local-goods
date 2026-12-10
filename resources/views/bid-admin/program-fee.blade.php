@@ -147,7 +147,7 @@
             @if ($changes->isEmpty())
                 <p class="mt-2 text-muted" data-no-changes>No changes yet.</p>
             @else
-                <x-rtable label="District detail changes" class="mt-3">
+                <x-rtable sticky label="District detail changes" class="mt-3">
                     <table data-rtable="stack" class="w-full text-left" data-change-history>
                         <caption class="sr-only">Each change: when, who, old and new values, and why</caption>
                         <thead class="border-b border-line/70 text-sm text-muted">

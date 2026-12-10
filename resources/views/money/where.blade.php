@@ -251,7 +251,7 @@
         @elseif (! $showsFigures)
             <p class="text-sm" data-sweep-history="words">{{ $sweeps->count() }} {{ Str::plural('sweep', $sweeps->count()) }} recorded. Amounts and reasons are shown to Local Goods staff only.</p>
         @else
-            <x-rtable label="Sweeps to Local Goods Operating">
+            <x-rtable sticky label="Sweeps to Local Goods Operating">
                 <table data-rtable="stack" class="w-full text-left text-sm" data-sweep-history="table">
                     <caption class="sr-only">Every sweep from the customer funds account to Local Goods Operating, newest first</caption>
                     <thead>
