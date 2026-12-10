@@ -3,6 +3,7 @@ import './toast.js';
 import './sale-alert.js';
 import './theme.js';
 import './modal-menu.js';
+import './back-to-top.js';
 
 // Theme choice (Light / Dark / Match my device): resources/js/theme.js.
 

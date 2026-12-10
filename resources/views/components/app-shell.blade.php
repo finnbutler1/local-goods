@@ -316,5 +316,6 @@
             @endif
         </ul>
     </nav>
+    <x-back-to-top />
 </body>
 </html>

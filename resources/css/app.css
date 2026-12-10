@@ -2327,6 +2327,51 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
 }
 
 
+/* Back to top (components/back-to-top, resources/js/back-to-top.js). Sits at the
+   bottom right, above the phone Feedback button (which is above the tab bar) and,
+   from 1024px, above the labelled Feedback button. Toasts are at the top, so
+   they never meet it. The script shows it; it is inert (and so hidden) while a
+   phone menu sheet is open. */
+.back-to-top {
+  position: fixed;
+  right: calc(0.75rem + env(safe-area-inset-right));
+  bottom: calc(8.5rem + env(safe-area-inset-bottom));
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 2px solid var(--color-ink);
+  border-radius: 9999px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+}
+.back-to-top[hidden],
+.back-to-top[inert] {
+  display: none;
+}
+.back-to-top:hover {
+  background: var(--color-band);
+}
+.back-to-top:active {
+  transform: translateY(1px);
+}
+@media (width >= 64rem) {
+  .back-to-top {
+    right: 1.5rem;
+    bottom: 5.5rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .back-to-top:not([hidden]) {
+    animation: back-to-top-in 150ms ease-out;
+  }
+}
+@keyframes back-to-top-in {
+  from { opacity: 0; transform: translateY(0.5rem); }
+}
+
 /* Print (Cmd+P). A clean black-on-white copy of any page, with the honesty
    line in a print-only header and every one-time secret left off the paper.
    The marker classes: .print-hide leaves an element off the page (every
@@ -2425,6 +2470,7 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
   [data-toast-live],
   [data-sale-alert],
   [data-feedback-widget],
+  [data-back-to-top],
   [data-sandbox-bar] :is(form, nav),
   [data-sandbox-flash],
   [data-show-more],

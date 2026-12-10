@@ -41,5 +41,6 @@
         <p class="mt-2"><a href="{{ route('contact') }}" class="tap-target font-semibold text-primary underline underline-offset-4">Contact</a></p>
         <p class="mt-2">@include('partials.legal-links')</p>
     </footer>
+    <x-back-to-top />
 </body>
 </html>

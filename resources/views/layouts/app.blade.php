@@ -78,5 +78,6 @@
             </div>
         </div>
     </footer>
+    <x-back-to-top />
 </body>
 </html>
