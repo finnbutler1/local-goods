@@ -3,6 +3,16 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-10: Laravel 13.46.0
+
+- **Laravel 13.46.0** for six advisories published 2026-12-09 (forwarded-prefix URL
+  injection, an open-redirect check, Vite tag escaping, validation memory use, query
+  operator injection). Only the framework moved. None reached us: we trust only
+  X-Forwarded-For from CloudFront, now stated in the code and tested with forged headers.
+- **Two advisories ignored on evidence:** Packagist's ranges for GHSA-5wcm-3v2w-8362 and
+  GHSA-78fx-h6xr-vch4 match every release by mistake; GitHub's own ranges don't include
+  13.x. Details in SECURITY.md.
+
 ## 2026-12-10: Theme choice and phone menus as dialogs
 
 - **Light, Dark or Match my device:** the header's sun/moon button is now a small menu

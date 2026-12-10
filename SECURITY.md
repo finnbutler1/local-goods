@@ -174,6 +174,13 @@ These live in consoles, not in this repository, so no test can check them. Names
 - **What moved.** `spomky-labs/cbor-php` 3.4.2 → 3.4.3 and `spomky-labs/pki-framework` 1.6.3 → 1.6.4, patch releases only (Composer would have taken cbor-php 3.5.0; held on 3.4.x). Nothing else moved; Fortify, two-step sign-in and every other sign-in package are unchanged. The advisories were not reachable while passkeys are off.
 - **Checks.** `composer audit --locked`: no advisories. `npm audit --omit=dev --audit-level=high`: 0 vulnerabilities. `composer validate --strict`, `composer why-not --locked php 8.4.1` (nothing blocks) and `composer check-platform-reqs --lock` pass. Full suite: 2,166 tests, 2,143 passed, 23 skipped, none failed; the two-step sign-in, sign-in, password and judge tests (251) all passed with none skipped.
 
+**Laravel 13.46.0 and two wrong advisory ranges (2026-12-10).** On 2026-12-09 `composer audit --locked` began failing on six `laravel/framework` advisories, all fixed in 13.46.0: an open-redirect bypass in `RedirectResponse::enforceSameOrigin()` (GHSA-fm9p-5jp3-v552), unescaped Vite asset-tag attributes with a trusted X-Forwarded-Prefix (GHSA-ghf7-h74p-xxrm), unvalidated X-Forwarded-Prefix in generated URLs and password-reset mail (GHSA-584h-q53v-xhgf), non-path X-Forwarded-Prefix values accepted by TrustProxies (GHSA-mgcq-m6gm-6rf9), memory exhaustion in validation messages for wildcard array keys (GHSA-95r9-r7qm-3h5q), and operator injection in two-argument `whereRelation()`, `wherePivot()` and `whereNot()` (GHSA-4829-mfp9-g3rr).
+
+- **What moved.** `laravel/framework` 13.45.0 → 13.46.0, nothing else (Composer resolved it alone; `--with-dependencies` would have moved 39 packages).
+- **Our exposure.** None of the six reached us. `TrustCloudFront` trusts only X-Forwarded-For, so X-Forwarded-Prefix, -Host, -Proto and -Port are ignored even from CloudFront; it now says so in its `$headers` property, and `BehindCloudFrontTest` sends forged ones and checks nothing changes. Production also pins every URL to APP_URL (`UseAppUrl`). CloudFront's origin request policy (`AllViewerExceptHostHeader`, docs/STRIPE.md) likely forwards a visitor's X-Forwarded-Prefix, which is why it must stay untrusted. The app never calls `enforceSameOrigin()`, `whereRelation()`, `wherePivot()` or `whereNot()`, and no redirect takes its address from request input.
+- **Two ignored advisories, with evidence.** PKSA-4hy6-m98j-dz9f ("Unauthorized Data Destruction", CVE-2026-114508) and PKSA-8qx3-n5y5-vvnd ("File Validation Bypass", CVE-2025-27515) also showed. Their GitHub advisories give `>=12.45.0, <13.27.0` (GHSA-5wcm-3v2w-8362, fixed in 13.27.0) and `<11.44.1` / `>=12, <12.1.1` (GHSA-78fx-h6xr-vch4), so no 13.x release from 13.27.0 on is affected. Packagist's copies join the bounds with `|` (or) instead of `,` (and), so they match every release and Composer even refused to install 13.46.0. Both IDs are ignored in `composer.json` (`config.policy.advisories.ignore-id`) with that reason, approved by Finn; we check monthly and remove them once Packagist fixes the ranges.
+- **Checks.** `composer audit --locked`: no advisories apart from the two ignored. `composer validate --strict`, `composer why-not --locked php 8.4.1` and `composer check-platform-reqs --lock` pass; PHP minimum unchanged.
+
 ## Still open
 
 | Gap | Why | What would trigger a fix | Cost |
@@ -198,4 +205,4 @@ These live in consoles, not in this repository, so no test can check them. Names
 
 ## Last updated
 
-2026-12-08 (Employees' choice to stop receiving credits: new stored data)
+2026-12-10 (Laravel 13.46.0; two advisories with wrong Packagist ranges ignored on evidence)

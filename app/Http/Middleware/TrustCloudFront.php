@@ -24,12 +24,18 @@ class TrustCloudFront extends TrustProxies
 {
     public const SECRET_HEADER = 'X-Origin-Verify';
 
+    /**
+     * Only X-Forwarded-For. X-Forwarded-Prefix, -Host, -Proto and -Port are never
+     * trusted, even from CloudFront: production URLs come from APP_URL (UseAppUrl).
+     */
+    protected $headers = Request::HEADER_X_FORWARDED_FOR;
+
     public function handle(Request $request, Closure $next)
     {
-        $request::setTrustedProxies([], Request::HEADER_X_FORWARDED_FOR);
+        $request::setTrustedProxies([], $this->headers);
 
         if (self::cameThroughCloudFront($request)) {
-            $request::setTrustedProxies([$request->server->get('REMOTE_ADDR')], Request::HEADER_X_FORWARDED_FOR);
+            $request::setTrustedProxies([$request->server->get('REMOTE_ADDR')], $this->headers);
         }
 
         return $next($request);

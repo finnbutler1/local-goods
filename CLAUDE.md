@@ -1727,11 +1727,21 @@ Update this section whenever the milestone changes.
   410 on a fixed clock. Sandbox tests run on `UsesSandboxes`'s fixed
   template date (2026-10-24, the clock too). The /sandbox "For judges" box
   shows its live-demo button only while `PublicJudgeLink::url()` is set.
-- **laravel/framework is on 13.45.0** (2026-12-06, 13 advisories incl.
-  TrustProxies Forge/Vapor host spoofing, which `TrustCloudFront` bypasses;
-  Symfony http-kernel/foundation/routing/serializer/mailer to 8.1.12+, held
-  on 8.1.x with `--with=symfony/<pkg>:~8.1.12`; SECURITY.md). Dependabot PR
-  #4 is superseded.
+- **laravel/framework is on 13.46.0** (2026-12-10, 6 advisories incl. three
+  X-Forwarded-Prefix URL injections; only the framework moved). Before that
+  13.45.0 (2026-12-06, 13 advisories incl. TrustProxies Forge/Vapor host
+  spoofing, which `TrustCloudFront` bypasses; SECURITY.md). Dependabot PR #4
+  is superseded. `TrustCloudFront` trusts **X-Forwarded-For only**
+  (`$headers`; `BehindCloudFrontTest` checks Prefix/Host/Proto/Port are
+  ignored): never widen it.
+  **Two audit ignores** in `composer.json` `config.policy.advisories.ignore-id`:
+  PKSA-4hy6-m98j-dz9f (GHSA-5wcm-3v2w-8362, really `>=12.45.0,<13.27.0`) and
+  PKSA-8qx3-n5y5-vvnd (GHSA-78fx-h6xr-vch4, really `<11.44.1` and
+  `>=12,<12.1.1`). Packagist wrote both ranges with `|` instead of `,`, so they
+  match every release and even block `composer update`. Check monthly whether
+  Packagist has fixed the ranges (`composer audit --locked` with the entries
+  removed); remove the entries once it has. Never add another ignore without
+  Finn's say-so.
   **Update laravel/tinker (3.0.2 → 3.1.0, PR #2) after the contest:** it
   pulls about 30 other packages (Symfony 8.1.x, Guzzle). Framework 13.35+
   routes the QUERY method, which is why `BlockJudgeWrites` allows a judge GET,

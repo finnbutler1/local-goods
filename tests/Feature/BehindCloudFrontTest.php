@@ -46,12 +46,19 @@ class BehindCloudFrontTest extends TestCase
         $this->withoutMiddleware(PreventRequestForgery::class);
 
         Route::get('/_test/ip', fn (Request $request) => $request->ip());
+        Route::get('/_test/forwarded', fn (Request $request) => response()->json([
+            'trusted' => Request::getTrustedHeaderSet(),
+            'base' => $request->getBaseUrl(),
+            'host' => $request->getSchemeAndHttpHost(),
+            'port' => $request->getPort(),
+            'url' => url('/employee'),
+        ]));
     }
 
     /** A request as CloudFront forwards it: http, Beanstalk host, the origin secret, the viewer's IP appended. */
-    private function viaCloudFront(string $method, string $path, string $viewerIp = '203.0.113.7', array $data = [], ?string $forwardedFor = null, ?string $secret = self::SECRET): TestResponse
+    private function viaCloudFront(string $method, string $path, string $viewerIp = '203.0.113.7', array $data = [], ?string $forwardedFor = null, ?string $secret = self::SECRET, array $extraHeaders = []): TestResponse
     {
-        $headers = ['X-Forwarded-For' => $forwardedFor ?? $viewerIp];
+        $headers = ['X-Forwarded-For' => $forwardedFor ?? $viewerIp] + $extraHeaders;
         if ($secret !== null) {
             $headers[TrustCloudFront::SECRET_HEADER] = $secret;
         }
@@ -153,6 +160,26 @@ class BehindCloudFrontTest extends TestCase
         // If the secret isn't configured, nothing is trusted, even a request that sends an empty header.
         config(['services.cloudfront.origin_secret' => null]);
         $this->viaCloudFront('GET', '/_test/ip', forwardedFor: '6.6.6.6', secret: '')->assertSeeText(self::EDGE_IP);
+    }
+
+    public function test_only_x_forwarded_for_is_trusted_even_with_the_secret(): void
+    {
+        // Laravel 13.46.0 advisories: a trusted X-Forwarded-Prefix could inject a host into
+        // generated URLs. We trust X-Forwarded-For only, so forged Prefix/Host/Proto/Port do nothing.
+        $forged = [
+            'X-Forwarded-Prefix' => '//evil.example',
+            'X-Forwarded-Host' => 'evil.example',
+            'X-Forwarded-Proto' => 'http',
+            'X-Forwarded-Port' => '8080',
+        ];
+
+        $seen = $this->viaCloudFront('GET', '/_test/forwarded', extraHeaders: $forged)->assertOk()->json();
+
+        $this->assertSame(Request::HEADER_X_FORWARDED_FOR, $seen['trusted']);
+        $this->assertSame('', $seen['base']);
+        $this->assertSame(self::APP_URL, $seen['host']);
+        $this->assertSame(443, $seen['port']);
+        $this->assertSame(self::APP_URL.'/employee', $seen['url']);
     }
 
     public function test_login_limits_apply_per_visitor_behind_the_same_edge(): void
