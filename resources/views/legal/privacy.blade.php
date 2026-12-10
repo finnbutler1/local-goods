@@ -94,7 +94,7 @@
                                     ['XSRF-TOKEN', 'Cookie', 'A cross-site request forgery (CSRF) token: it stops another website from submitting a form as you.'],
                                     ['lg_sandbox', 'Cookie', 'Links your browser to your own sandbox copy. Only set if you start a sandbox.'],
                                     ['lg_sandbox_session', 'Cookie', 'The sign-in session inside your sandbox. Only set if you start a sandbox.'],
-                                    ['lg-theme', 'Browser storage', 'Remembers light or dark display, if you chose one.'],
+                                    ['lg-theme', 'Browser storage', 'Remembers your theme choice: light, dark or match my device.'],
                                     ['lg-order-sound', 'Browser storage', 'Remembers whether a merchant wants a sound for new sales.'],
                                     ['lg-sale-alert-cursor', 'Browser storage', 'Remembers the newest sale a merchant has already been told about in this tab, so the pop-up does not repeat.'],
                                     ['lg-sale-alert-own', 'Browser storage', 'Remembers a sale a merchant just took themselves, so they are not shown a pop-up for it.'],

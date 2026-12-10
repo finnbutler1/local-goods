@@ -32,7 +32,7 @@
     "src": "node_modules/@fontsource-variable/public-sans/files/public-sans-vietnamese-wght-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-DxtNVW_A.css",
+    "file": "assets/app-CN8fRCTj.css",
     "name": "app",
     "names": [
       "app.css"
@@ -51,7 +51,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-8bUz7oPL.js",
+    "file": "assets/app-Cm_bvWth.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true

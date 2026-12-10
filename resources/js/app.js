@@ -1,29 +1,9 @@
 import './checkout.js';
 import './toast.js';
 import './sale-alert.js';
+import './theme.js';
 
-// Light/dark toggle: [data-theme-toggle], pressed = dark. With no saved
-// choice the page follows the system setting (CSS media query); pressing the
-// button saves a choice. Storage may be blocked: then it lasts for this page.
-const themeToggles = document.querySelectorAll('[data-theme-toggle]');
-const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
-const isDark = () => {
-    const chosen = document.documentElement.dataset.theme;
-    return chosen ? chosen === 'dark' : systemDark.matches;
-};
-const showTheme = () => themeToggles.forEach((toggle) => toggle.setAttribute('aria-pressed', String(isDark())));
-themeToggles.forEach((toggle) => toggle.addEventListener('click', () => {
-    const theme = isDark() ? 'light' : 'dark';
-    document.documentElement.dataset.theme = theme;
-    try {
-        localStorage.setItem('lg-theme', theme);
-    } catch {
-        // Private mode or blocked storage: the choice lasts until the next page.
-    }
-    showTheme();
-}));
-systemDark.addEventListener('change', showTheme);
-showTheme();
+// Theme choice (Light / Dark / Match my device): resources/js/theme.js.
 
 // Disclosure menus: <x-menu> (data-menu). The button toggles the list;
 // ArrowDown/ArrowUp open it on the first/last item and move between items,

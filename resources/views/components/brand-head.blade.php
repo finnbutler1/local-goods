@@ -1,7 +1,7 @@
 {{-- In every layout's <head>: icons (Logo A, docs/brand/transit), theme colors
      and the theme script. The server never sets data-theme, so with no
      JavaScript (or no storage) the page follows the system light/dark setting.
-     This applies a choice saved by the header toggle before the first paint,
+     This applies a choice saved by the header theme control (light, dark or system = follow the device) before the first paint,
      and marks the page as having JavaScript (menus start closed only then). --}}
 @if (request()->routeIs('judge-access.*') || auth()->user()?->isReadOnly())
     {{-- The public judge link is on the open web: keep search engines out of what it opens. --}}
@@ -20,5 +20,7 @@
     try {
         var savedTheme = localStorage.getItem('lg-theme');
         if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.dataset.theme = savedTheme;
-    } catch (e) {}
+        else savedTheme = 'system';
+    } catch (e) { savedTheme = 'system'; }
+    document.documentElement.dataset.themeChoice = savedTheme;
 </script>
