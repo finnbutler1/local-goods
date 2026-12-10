@@ -20,7 +20,7 @@
     <header class="mx-auto flex w-full max-w-md items-center justify-between gap-4 px-4 pt-6 pb-8">
         <div>
             <a href="{{ route('home') }}" class="inline-block rounded-lg max-sm:py-0.5" aria-label="Local Goods home"><x-logo class="h-10 w-auto" /></a>
-            <p class="mt-1.5 text-sm font-bold">Reroute your lunch.</p>
+            <p class="mt-1.5 text-sm font-bold">{{ config('localgoods.tagline') }}</p>
         </div>
         <x-theme-toggle />
     </header>

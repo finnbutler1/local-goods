@@ -103,7 +103,7 @@
             <a href="{{ route('home') }}" class="inline-block rounded-lg" aria-label="Local Goods home">
                 <x-logo :on-dark="true" class="h-8 w-auto" />
             </a>
-            <p class="mt-2 text-sm font-semibold text-night-muted">Reroute your lunch.</p>
+            <p class="mt-2 text-sm font-semibold text-night-muted">{{ config('localgoods.tagline') }}</p>
         </div>
         <nav aria-label="App" class="flex-1 overflow-y-auto px-4">
             @if ($grouped)

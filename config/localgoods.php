@@ -1,6 +1,10 @@
 <?php
 
 return [
+    // The brand tagline: footer, sidebar, sign-in page and the meta description.
+    // Change it here and nowhere else.
+    'tagline' => 'Spend where you work.',
+
     // Where every "Request a demo" button sends its email. Built in one place
     // by App\Support\DemoRequestLink. Nothing is sent from the server.
     'demo_email' => env('LOCALGOODS_DEMO_EMAIL', 'butlerf@cua.edu'),
@@ -16,7 +20,7 @@ return [
     // The "Last updated" date of every other page that shows one
     // (<x-last-updated page="...">), as YYYY-MM-DD.
     // Update the date when you change the meaning of the page, not for typo fixes.
-    // The Guide and FAQ pages get an entry here when they exist.
+    // The Guide page gets an entry here when it exists.
     'pages_updated' => [
         'security' => '2026-12-06',
         'coming-next' => '2026-12-06',
@@ -25,6 +29,7 @@ return [
         'projection' => '2026-12-06',
         'business-model' => '2026-12-06',
         'eval' => '2026-12-06',
+        'faq' => '2026-12-10',
     ],
 
     // `contact:purge` deletes Contact page messages older than this.

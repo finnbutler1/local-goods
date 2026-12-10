@@ -17,11 +17,11 @@ Local Goods lets employers in a Business Improvement District give staff credits
 
 Local Goods turns a staff perk into business for the independent shops around
 the office. Employers in Washington, DC's Golden Triangle district buy credits
-for their staff, and those credits can only be spent at approved local shops,
-salons, services and cafés in the district, never at chains. Employees get lunch or
-coffee on the company, small businesses get new customers from the office
-towers next door, and a district could see how much is being spent in its
-neighborhood. Why trust it: the money an employer puts in is held for them and
+for their staff, and those credits can only be spent at approved independent shops
+and services in the district (a café, a barber, a bookshop), never at chains.
+Employees get a coffee, a haircut or a birthday card on the company, small
+businesses get new customers from the office towers next door, and a
+district could see how much is being spent in its neighborhood. Why trust it: the money an employer puts in is held for them and
 their staff until it's spent, kept apart from Local Goods' own money, and a
 check on every transaction confirms the books still cover what's been
 promised. No one can spend more than they were given. An AI flags unusual
@@ -145,17 +145,17 @@ businesses, so the district your company calls home gets livelier.
 Everyone gains, and the district gains most.
 
 - **The district.** More foot traffic and more spending at the independent
-  shops, restaurants and services that give the Golden Triangle its
+  shops, services, cafés and restaurants that give the Golden Triangle its
   character. A livelier district is good for everyone who works, lives or
   does business in it.
-- **Employers.** A benefit staff actually use, because it shows up at lunch,
-  not in a portal. And a practical way to improve the streets around their
+- **Employers.** A benefit staff actually use, because it is used in the
+  neighborhood, not in a portal. And a practical way to improve the streets around their
   own office: a livelier neighborhood can make an office easier to recruit
   to, easier to stay at and more worth coming in to; a pilot would measure
   how much.
 - **Merchants.** A large, steady workforce audience on their doorstep, and a
   reason for those customers to come back.
-- **Employees.** A perk that makes the workday better (lunch, coffee,
+- **Employees.** A perk that makes the workday better (a coffee, a haircut,
   errands) and a reason to discover the neighborhood they already spend most
   of their week in.
 - **The BID.** A measurable, privacy-respecting way to support the

@@ -11,7 +11,7 @@ use Tests\TestCase;
 /**
  * The Transit lines brand (ADR 0025) is on every layout: Logo A in the
  * headers and footer, the icons and web app manifest in the head, and the
- * footer tagline "Reroute your lunch.".
+ * footer tagline (config('localgoods.tagline')).
  */
 class BrandLayoutTest extends TestCase
 {
@@ -45,7 +45,7 @@ class BrandLayoutTest extends TestCase
         $footer = substr($rest, strrpos($rest, '<footer'));
         $this->assertStringContainsString(self::LOGO, $footer);
         $this->assertStringContainsString('var(--color-night-primary)', $footer, 'The footer is a night panel, so it uses the on-dark logo.');
-        $this->assertStringContainsString('Reroute your lunch.', $footer);
+        $this->assertStringContainsString(config('localgoods.tagline'), $footer);
         $this->assertStringContainsString('Not affiliated with the Golden Triangle BID.', $footer);
     }
 
@@ -57,7 +57,7 @@ class BrandLayoutTest extends TestCase
             $this->signIn($role);
             $html = $this->get(route($role->dashboardRoute()))->assertOk()->getContent();
             $this->assertLogoLink($html);
-            $this->assertStringContainsString('Reroute your lunch.', $html, $role->value);
+            $this->assertStringContainsString(config('localgoods.tagline'), $html, $role->value);
         }
     }
 

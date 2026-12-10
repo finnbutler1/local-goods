@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <x-brand-head />
-    <meta name="description" content="Local Goods lets employers in Washington, DC's Golden Triangle give staff credits that only work at independent local businesses, so the neighborhood they work in benefits from their daily presence.">
+    <meta name="description" content="{{ config('localgoods.tagline') }} Local Goods lets employers in Washington, DC's Golden Triangle give staff credits that only work at independent shops and services nearby, so the neighborhood they work in benefits from their daily presence.">
     <title>@yield('title', 'Local Goods')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -59,7 +59,7 @@
         <div class="wrap grid gap-8 py-12 md:grid-cols-[1fr_2fr]">
             <div>
                 <p><x-logo :on-dark="true" class="h-8 w-auto" /><span class="sr-only">Local Goods</span></p>
-                <p class="mt-3 font-display text-lg font-extrabold text-on-night">Reroute your lunch.</p>
+                <p class="mt-3 font-display text-lg font-extrabold text-on-night">{{ config('localgoods.tagline') }}</p>
             </div>
             <div class="space-y-2 text-sm md:pt-1">
                 <p>Demonstration project for the CUA Busch School AI Vibe Coding Contest.</p>

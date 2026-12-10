@@ -1,6 +1,6 @@
 ---
 name: Local Goods
-description: Reroute your lunch. A calm, auditable benefits product drawn like a transit wayfinding map.
+description: Spend where you work. A calm, auditable benefits product drawn like a transit wayfinding map.
 colors:
   page: "#ede8da"
   surface: "#f8f5ec"

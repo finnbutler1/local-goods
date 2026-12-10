@@ -156,7 +156,7 @@
                         <h3 id="gain-district" class="text-3xl font-extrabold text-primary">The district</h3>
                     </div>
                     <p class="mt-3 max-w-[40rem] text-lg lg:col-span-6 lg:mt-0">
-                        Credits can only be spent at the independent shops, services and restaurants that give the Golden Triangle its
+                        Credits can only be spent at the independent shops, services, cafés and restaurants that give the Golden Triangle its
                         character, so they bring foot traffic and spending there. A livelier district is good for everyone who works, lives or does business in it.
                     </p>
                 </article>
@@ -165,7 +165,7 @@
                     <article aria-labelledby="gain-employers" class="rule-top lg:col-span-5 lg:row-span-3">
                         <p class="rule-tag">For HR teams</p>
                         <h3 id="gain-employers" class="mt-3 text-2xl font-extrabold">Employers</h3>
-                        <p class="mt-2 text-lg">A benefit your staff will use, because it shows up at lunch near the office.</p>
+                        <p class="mt-2 text-lg">A benefit your staff will use, because it fits the day: a coffee, a haircut or a birthday card, steps from the office.</p>
                         <ul class="mt-5 border-t border-line">
                             @foreach ([
                                 'A practical way to improve the streets around your own office.',
@@ -186,7 +186,7 @@
 
                     @foreach ([
                         ['gain-merchants', 'For independents', 'Merchants', 'The district\'s large weekday workforce gets a reason to visit you and to come back. No new hardware: customers show the app at the counter. Payments and merchant payouts run on Stripe in test mode: real Stripe transactions, no real money.', [['apply', 'Apply to join']]],
-                        ['gain-employees', 'For staff', 'Employees', 'Credits from your employer cover lunch, coffee and errands near the office. They also give you a reason to explore the neighborhood where you spend most of your week.', []],
+                        ['gain-employees', 'For staff', 'Employees', 'Credits from your employer cover a coffee, a haircut or a birthday card near the office. They also give you a reason to explore the neighborhood where you spend most of your week.', []],
                         ['gain-bid', 'For the Golden Triangle', 'The BID', 'It gives the BID a way to support the district\'s independent businesses and measure the result. Spending and participation are counted from the ledger; employees are never named.', [['who-does-what', 'Who does what'], ['district', 'The district map']]],
                     ] as [$id, $eyebrow, $title, $body, $links])
                         <article aria-labelledby="{{ $id }}" class="rule-top lg:col-span-6">

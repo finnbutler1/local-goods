@@ -142,7 +142,7 @@
                                 <p class="font-extrabold">Suggested for delivery</p>
                                 <p class="text-sm text-muted">Example only, for a person to review</p>
                                 <ol class="mt-4 space-y-3 text-sm font-semibold">
-                                    @foreach (['Coffee and breakfast', 'Lunch counters', 'Snacks and groceries'] as $kind)
+                                    @foreach (['Coffee and breakfast', 'Flowers and gifts', 'Snacks and groceries'] as $kind)
                                         <li class="flex items-center gap-3">
                                             <span class="grid size-7 place-items-center rounded-full font-mono text-xs ring-2 ring-inset ring-ink">{{ $loop->iteration }}</span>
                                             {{ $kind }}
