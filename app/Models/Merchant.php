@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\Districts\DistrictRules;
 use App\Services\Eligibility\MerchantCandidates;
 use App\Support\DemoMailGuard;
+use App\Support\MerchantGroups;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -47,6 +48,12 @@ class Merchant extends Model
 
         $query->when($districtId !== null, fn (Builder $q) => $q->where('district_id', $districtId)
             ->whereNotNull('district_approved_at')->whereNotNull('live_at'));
+    }
+
+    /** Its display group (Food & drink, Shops, Services, Health & fitness). Display only, never sent to the AI. */
+    public function groupLabel(): string
+    {
+        return MerchantGroups::labelFor((string) $this->category);
     }
 
     public function bid(): BelongsTo
