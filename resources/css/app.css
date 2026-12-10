@@ -2248,7 +2248,14 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
 
   td,
   th {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+    padding-left: 0.3rem !important;
+    padding-right: 0.3rem !important;
+  }
+
+  th {
+    white-space: normal !important;
+    letter-spacing: 0 !important;
   }
 
   .tabular,
@@ -2257,6 +2264,14 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
   [data-money],
   time {
     white-space: nowrap;
+  }
+
+  /* Filled panels and bands (teal, night, coral, status colours) are dark ink
+     on paper: drop the fill, keep the text, and let a thin rule mark the edge.
+     Empty ones (dots, bar fills) stay as they are. */
+  .counter-panel-head,
+  :is([class*='bg-primary'], [class*='bg-night'], [class*='bg-ink'], [class*='bg-accent'], [class*='bg-sign'], [class*='bg-hold'], [class*='bg-ok'], [class*='bg-danger']):not(:empty) {
+    background: none !important;
   }
 
   /* Status badges: plain text in a thin box, so "Waiting for review" and

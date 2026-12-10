@@ -40,6 +40,8 @@ export default async function globalSetup() {
     const passwords = {
         employee: password(),
         merchant: password(),
+        employer: password(),
+        bid: password(),
     };
 
     const env = {
@@ -73,8 +75,8 @@ export default async function globalSetup() {
         PLATFORM_ADMIN_NAME: 'E2E Admin',
         PLATFORM_ADMIN_EMAIL: 'e2e.admin@example.com',
         DEMO_PASSWORD_PLATFORM_ADMIN: password(),
-        DEMO_PASSWORD_BID_ADMIN: password(),
-        DEMO_PASSWORD_EMPLOYER_ADMIN: password(),
+        DEMO_PASSWORD_BID_ADMIN: passwords.bid,
+        DEMO_PASSWORD_EMPLOYER_ADMIN: passwords.employer,
         DEMO_PASSWORD_EMPLOYEE: passwords.employee,
         DEMO_PASSWORD_MERCHANT: passwords.merchant,
         DEMO_PASSWORD_JUDGE: password(),
@@ -129,6 +131,8 @@ export default async function globalSetup() {
 
     process.env.E2E_EMPLOYEE_PASSWORD = passwords.employee;
     process.env.E2E_MERCHANT_PASSWORD = passwords.merchant;
+    process.env.E2E_EMPLOYER_PASSWORD = passwords.employer;
+    process.env.E2E_BID_PASSWORD = passwords.bid;
     process.env.E2E_SCRATCH_DIR = dir;
     console.log(`E2E scratch folder: ${dir}`);
 

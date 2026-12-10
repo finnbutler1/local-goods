@@ -3,6 +3,20 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-09: Print-friendly pages and "Last updated" dates
+
+- **Cmd+P gives a clean printout of any page:** black on white, no menus, buttons,
+  forms or pop-ups, tables whose headings repeat on every page, and every folded
+  "Show all" row and expandable section opened. The first line says "Local Goods ·
+  uselocalgoods.com · Printed [date]" and "Demo: fictional data" with the money mode
+  (Stripe test mode, Simulated payments, or Sandbox), so a printout never looks like
+  real money.
+- **Nothing secret prints:** pay codes, magic and status links, recovery codes and
+  two-step keys are left off the paper (a test fails if a view loses that).
+- **Pages that explain how Local Goods works say when they last changed:** Privacy,
+  Terms, Security & Trust, Coming next, Who does what, the district page, the
+  projection, the business model and the AI eval, each with its own date.
+
 ## 2026-12-09: A pop-up on every merchant page when an employee buys
 
 - **The new-order banner is now the app's own toast,** on every page a merchant has open

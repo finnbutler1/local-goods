@@ -981,3 +981,11 @@ the real `order-alert.js` with node against a fake page, fetch and clock (banner
 polite line, cursor, a refused poll, the tab's own payment). Still not tried in a real
 browser, with a screen reader or on a phone.
 
+### Printing and "Last updated" (2026-12-09)
+
+Checked in Chromium with print media emulated at paper width (`npm run test:e2e`,
+`tests/e2e/print.spec.mjs`): menus, buttons, forms, toasts and the sandbox role
+switcher don't print; the print header and the footer's "fictional" line do; text is
+black on white in either theme; no live pay code prints; the merchant page has no
+horizontal overflow. Not checked on a physical printer or in Safari or Firefox.
+"Last updated" is a plain paragraph with a `<time datetime>`, not a live region.

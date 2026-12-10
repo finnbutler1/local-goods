@@ -5,6 +5,26 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**Print stylesheet and per-page "Last updated" dates — code done (2026-12-09), not
+deployed.** Views, CSS, one small JS handler and tests only: no migration, money, Stripe,
+auth, fraud prompt, AI input, eval data or lock change.
+
+- One `@media print` block at the end of `resources/css/app.css` (Letter, 0.6in margins,
+  black on white by resetting the colour tokens, links as plain text, external URLs
+  after the link). Markers: `.print-hide` (off the paper: every `<x-button>`, copy
+  button and every secret) and `.print-only` (`<x-print-header>`, "Showing N of M" when
+  the server capped a list). `<x-print-header>` is in all three layouts: "Local Goods ·
+  uselocalgoods.com · Printed [DC date]" plus "Demo: fictional data · Stripe test mode /
+  Simulated payments / Sandbox". **A new view that shows a pay code, link, recovery code
+  or key gets `print-hide`** (`PrintSecretsTest`); a new page needs nothing else.
+- `app.js` (`beforeprint`/`afterprint`) opens `<details>` and unfolds "Show all" rows for
+  the print only. Run `npm run build` after CSS changes (`test:e2e` rebuilds only for JS).
+- `<x-last-updated page="…">` reads `config('localgoods.pages_updated')` (privacy/terms:
+  `policies_updated`). Update the date when the meaning changes, not for typos. The
+  Guide and FAQ pages get an entry when they exist (none exist yet).
+- Tests: `PrintStylesheetTest`, `PrintSecretsTest`, `LastUpdatedPagesTest`, and the
+  local browser spec `tests/e2e/print.spec.mjs` (PDFs go to `E2E_PDF_DIR`, never committed).
+
 **Automatic retention and a finished Privacy table — code done (2026-12-09),
 not deployed.** No migration, money rule, Stripe, fraud prompt, AI input,
 eval data or lock change. Finn's decisions: judges anonymized (never

@@ -41,7 +41,7 @@
     </header>
 
     {{-- Pay in person (ADR 0026): the customer shows a pay code, the cashier types it here and confirms. --}}
-    <section id="take-payment" aria-labelledby="take-payment-heading" class="counter-panel scroll-mt-24">
+    <section id="take-payment" aria-labelledby="take-payment-heading" class="print-hide counter-panel scroll-mt-24">
         <div class="counter-panel-head">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-6 shrink-0" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M10 7h4M10 12h4M10 16h4"/></svg>
             <h2 id="take-payment-heading" class="text-2xl font-extrabold tracking-tight">Take a payment</h2>
