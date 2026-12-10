@@ -8,7 +8,6 @@
 @php
     $link = 'font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4 hover:decoration-primary-hover';
     $email = config('localgoods.contact_email');
-    $updated = \Illuminate\Support\Carbon::parse(config('localgoods.policies_updated'))->format('F j, Y');
     $h2 = 'font-display text-2xl font-extrabold';
     $prose = 'mt-3 max-w-[42rem] space-y-3';
     $list = 'mt-3 max-w-[42rem] list-disc space-y-2 pl-5';
@@ -19,8 +18,8 @@
         <header class="page-head">
             <x-station-sign as="p">Terms</x-station-sign>
             <h1 class="page-title">Terms</h1>
+            <x-last-updated page="terms" />
             <p class="page-lede">The ground rules for using Local Goods, in plain English.</p>
-            <p class="mt-2 text-sm text-muted" data-last-updated>Last updated: <time datetime="{{ config('localgoods.policies_updated') }}">{{ $updated }}</time></p>
         </header>
 
         <div class="space-y-12 pb-12">

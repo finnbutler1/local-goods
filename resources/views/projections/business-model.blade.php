@@ -26,6 +26,7 @@
     <header>
         <x-station-sign as="p">Business model</x-station-sign>
         <h1 class="page-title">Business Model</h1>
+        <x-last-updated page="business-model" />
         <p class="mt-3 text-2xl font-bold tracking-tight text-ink">How Local Goods could pay for itself</p>
         <p class="page-lede">
             This is a projected P&amp;L for three ways Local Goods could grow. It is worked out month by month from

@@ -10,6 +10,7 @@
     <header>
         <x-station-sign as="p">Redemption Fraud Detection</x-station-sign>
         <h1 class="page-title">{{ $heading ?? 'How often does the AI agree with a person?' }}</h1>
+        @isset($updatedPage)<x-last-updated :page="$updatedPage" />@endisset
         @isset($subheading)<p class="mt-3 text-2xl font-bold tracking-tight text-ink">{{ $subheading }}</p>@endisset
         <p class="page-lede max-w-[46rem]">
             We wrote 90 synthetic redemptions and a person labeled each one <em>normal</em> or <em>suspicious</em>

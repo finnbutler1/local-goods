@@ -19,6 +19,7 @@
         <header class="page-head">
             <x-station-sign as="p">Coming next</x-station-sign>
             <h1 class="page-title">Coming next</h1>
+            <x-last-updated page="coming-next" />
             <p class="page-lede">
                 Ideas for where Local Goods could go, drawn as sketches so you can picture them.
                 None of them is built, none has a date, and each one says what it would take.

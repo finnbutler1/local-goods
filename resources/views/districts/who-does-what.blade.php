@@ -15,6 +15,7 @@
         <header class="page-head">
             <x-station-sign as="p">For Business Improvement Districts</x-station-sign>
             <h1 class="page-title">Who does what</h1>
+            <x-last-updated page="who-does-what" />
             <p class="page-lede">
                 This page explains why a BID would use Local Goods rather than build this itself. It walks through each step from a
                 shop applying to the BID's report, who handles it and what the software does. The BID keeps the decisions that need local judgment; the rest is software

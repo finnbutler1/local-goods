@@ -17,6 +17,7 @@
         <header class="page-head">
             <x-station-sign as="p">Impact projection</x-station-sign>
             <h1 class="page-title">What the program could mean for independent merchants</h1>
+            <x-last-updated page="projection" />
             <p class="page-lede">
                 A projection from stated assumptions, not a measurement. It shows how much employees might spend at independent
                 businesses, and how many visits that is, if Local Goods grows as each scenario assumes.

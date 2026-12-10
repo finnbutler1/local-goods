@@ -11,6 +11,7 @@
         <header class="page-head">
             <x-station-sign as="p">Security &amp; Trust</x-station-sign>
             <h1 class="page-title">Security &amp; Trust</h1>
+            <x-last-updated page="security" />
             <p class="page-lede">
                 What Local Goods does today to protect money, access, data and decisions, in everyday language. Each item says which file or setting it comes from.
                 We list what is not done yet too. This is a student prototype in Stripe test mode, and nothing here is a promise that it can't go wrong.

@@ -9,9 +9,23 @@ return [
     // under the form. The form itself stores messages and never sends email.
     'contact_email' => 'hello@uselocalgoods.com',
 
-    // The one "Last updated" date shown on /privacy and /terms. Change it
+    // The "Last updated" date shown on /privacy and /terms. Change it
     // whenever either page changes in substance.
     'policies_updated' => '2026-12-09',
+
+    // The "Last updated" date of every other page that shows one
+    // (<x-last-updated page="...">), as YYYY-MM-DD.
+    // Update the date when you change the meaning of the page, not for typo fixes.
+    // The Guide and FAQ pages get an entry here when they exist.
+    'pages_updated' => [
+        'security' => '2026-12-06',
+        'coming-next' => '2026-12-06',
+        'who-does-what' => '2026-11-13',
+        'district' => '2026-12-07',
+        'projection' => '2026-12-06',
+        'business-model' => '2026-12-06',
+        'eval' => '2026-12-06',
+    ],
 
     // `contact:purge` deletes Contact page messages older than this.
     'contact_retention_months' => 12,

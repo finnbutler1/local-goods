@@ -20,6 +20,7 @@
         <header class="page-head">
             <x-station-sign as="p">District map</x-station-sign>
             <h1 class="page-title">{{ $district->name }}</h1>
+            <x-last-updated page="district" />
             <p class="page-lede">
                 Local Goods credits work only at approved independent merchants inside this boundary. The line is the one
                 DC publishes for the Business Improvement District, and the same line decides whether a merchant can join.

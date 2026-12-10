@@ -13,7 +13,6 @@
 @php
     $link = 'font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4 hover:decoration-primary-hover';
     $email = config('localgoods.contact_email');
-    $updated = \Illuminate\Support\Carbon::parse(config('localgoods.policies_updated'))->format('F j, Y');
     $h2 = 'font-display text-2xl font-extrabold';
     $prose = 'mt-3 max-w-[42rem] space-y-3';
     $list = 'mt-3 max-w-[42rem] list-disc space-y-2 pl-5';
@@ -37,8 +36,8 @@
         <header class="page-head">
             <x-station-sign as="p">Privacy Policy</x-station-sign>
             <h1 class="page-title">Privacy Policy</h1>
+            <x-last-updated page="privacy" />
             <p class="page-lede">What Local Goods keeps about you, why, who else sees it, and how to ask us to change it. Plain English, no small print.</p>
-            <p class="mt-2 text-sm text-muted" data-last-updated>Last updated: <time datetime="{{ config('localgoods.policies_updated') }}">{{ $updated }}</time></p>
         </header>
 
         <div class="space-y-12 pb-12">
