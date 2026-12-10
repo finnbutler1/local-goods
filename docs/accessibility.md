@@ -1007,3 +1007,26 @@ switcher don't print; the print header and the footer's "fictional" line do; tex
 black on white in either theme; no live pay code prints; the merchant page has no
 horizontal overflow. Not checked on a physical printer or in Safari or Firefox.
 "Last updated" is a plain paragraph with a `<time datetime>`, not a live region.
+
+## Loading skeletons, hover effects, sticky headers (2026-12-10)
+
+Checked in Chromium only (`tests/e2e/loading-hover-sticky.spec.mjs`, local):
+
+- **Skeleton** (the embedded Stripe Checkout, the only thing that fills in after
+  load): the shapes are `aria-hidden`, the box is `aria-busy` with one polite
+  "Loading…" line, and both go when the form mounts. After 15 seconds it says
+  "This is taking longer than usual. Reload the page." and offers Reload / Try
+  again; it never starts a second Checkout by itself (the test counts the
+  requests). Static grey with reduced motion, a gentle sweep otherwise; not
+  printed; not shown without JavaScript.
+- **Busy buttons** already existed (`form[data-busy]`); the test checks one
+  slow AI form can't be sent twice.
+- **Clickable cards and rows**: one real link per card, stretched over it. The
+  focus ring goes round the whole card. Hover only where a pointer can hover.
+  A new audit rule fails any `.card-link` with a second control.
+- **Sticky headers** from 40rem up, below the top bar; phone cards unchanged.
+  The column names stay `<th scope="col">`, so the reading order is the same.
+
+Not checked: Safari (sticky with `overflow-x: clip`, `position: relative` on a
+table row, `:has()`), VoiceOver reading the stretched links and the loading
+line, a real phone's touch states.

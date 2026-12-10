@@ -5,6 +5,37 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**Loading skeletons, hover on clickable cards, sticky table headers — code done
+(2026-12-10), not deployed.** Views, CSS, JS and tests only: no migration, money,
+Stripe, auth, fraud prompt, AI input, eval data or lock change; no new package.
+
+- `<x-skeleton lines height>` (grey bars, `aria-hidden`, only with `.js`, shimmer only
+  under `prefers-reduced-motion: no-preference`, hidden in print) and
+  `resources/js/skeleton.js` (`startLoading`: `aria-busy`, one "Loading…" status line,
+  15 s timeout). Used only for the embedded Stripe Checkout (`checkout.js`). On the
+  timeout: message + Reload / Try again (+ hosted page in a sandbox), the request is
+  aborted, **never a new Checkout by itself**. A late answer is ignored. Everything
+  else that waits already has `form[data-busy]`; the district map and the other polls
+  need nothing. No page measured over 60 ms locally.
+- `.card-link` + `.stretched-link` (app.css): a card/row with exactly ONE control, a
+  real link stretched over it. Only Admin Home cards (not the public-judge-link card),
+  applications queue rows, wallet merchant stops and judge tour steps.
+  `AccessibilityAudit` fails a `.card-link` with any second control, and a
+  `.stretched-link` outside one. Hover in `@media (hover: hover)` only; `:active` press;
+  focus ring round the whole card; colours only; nothing in print. Put
+  `stretched-link` last in the link's class list (two tests match the start).
+- `<x-rtable sticky>` on 17 long tables: from 40rem up the header sticks below the top
+  bar (`--app-header-h`, 4.125rem = `min-h-16` + 2px rule; also the anchor
+  `scroll-padding-top`). `app.js` sets `data-overflows` when the table is wider than its
+  box: then the box keeps its sideways scroll with a height limit and the header sticks
+  inside it; otherwise the box only clips (`overflow-x: clip`). Phone cards and print
+  are unchanged. The contact and feedback inboxes are card lists, and there is no
+  "tax collected" table, so nothing to make sticky there.
+- Tests: `SkeletonComponentTest`, `ClickableCardsTest`, `StickyTableHeadersTest`, and the
+  local browser spec `tests/e2e/loading-hover-sticky.spec.mjs` (the Checkout cases use
+  a route-intercepted fixture page that mirrors the employer markup with Stripe.js
+  stubbed: change the markup in both places).
+
 **Theme choice and phone menu dialogs — code done (2026-12-10), not deployed.**
 Views, CSS, JS and tests only: no migration, money, Stripe, auth, fraud prompt, AI
 input, eval data or lock change; no new storage key.
