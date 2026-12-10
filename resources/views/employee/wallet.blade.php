@@ -246,7 +246,7 @@
                             <p class="text-[1.0625rem] font-extrabold">{{ $merchant->name }}</p>
                             <p class="text-sm text-muted"><span class="capitalize">{{ $merchant->category }}</span> · {{ $merchant->address }}</p>
                             <a href="{{ route('employee.wallet', ['merchant' => $merchant->id]) }}#redeem"
-                               class="stretched-link tap-target mt-2 min-h-6 self-start text-[0.9375rem] font-bold text-primary underline decoration-2 underline-offset-4 hover:decoration-accent">
+                               class="tap-target mt-2 min-h-6 self-start text-[0.9375rem] font-bold text-primary underline decoration-2 underline-offset-4 hover:decoration-accent stretched-link">
                                 Redeem here<span class="sr-only"> at {{ $merchant->name }}</span>
                             </a>
                         </li>

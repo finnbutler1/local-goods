@@ -129,7 +129,7 @@
                         <x-stop-number :n="$i + 1" />
                         <div class="min-w-0 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-6">
                             <h3 class="flex flex-wrap items-center gap-2 self-start text-lg leading-snug font-bold">
-                                <a href="{{ $step['url'] }}" class="stretched-link tap-target text-primary underline decoration-primary decoration-2 underline-offset-4 hover:decoration-primary-hover">
+                                <a href="{{ $step['url'] }}" class="tap-target text-primary underline decoration-primary decoration-2 underline-offset-4 hover:decoration-primary-hover stretched-link">
                                     <span class="sr-only">Step {{ $i + 1 }}: </span>{{ $step['title'] }}
                                 </a>
                                 @unless ($step['available'])
