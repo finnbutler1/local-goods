@@ -45,7 +45,7 @@ Scored on the official rubric. Judging closed on November 30, 2026, and the judg
 **How to look around.**
 
 - **Try it yourself** (on [uselocalgoods.com](https://uselocalgoods.com)) gives you a private copy of the demo, with no account or password. Nothing you do there reaches the live demo.
-- The read-only judge view, with the guided tour, the AI evaluation and Where the Money Is, was for judging only; its links ended on November 30, 2026. The public pages (`/eval`, `/eval/merchants`, `/security`, `/coming-next`, `/projection`) stay open.
+- The read-only judge view, with the guided tour, the AI evaluation and Where the Money Is, was for judging only; its links ended on November 30, 2026. The public pages (`/eval`, `/eval/merchants`, `/security`, `/faq`, `/coming-next`, `/projection`) stay open.
 - **Security:** the plain-English [Security & Trust](https://uselocalgoods.com/security) page lists the protections and what isn't done yet; [security verification](docs/security-verification.md) shows how to check it yourself.
 - [What is deployed right now](https://uselocalgoods.com/version): the commit this copy was built from and when.
 

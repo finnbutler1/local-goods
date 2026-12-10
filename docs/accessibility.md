@@ -567,6 +567,20 @@ Checked in Chromium by `tests/e2e/theme.spec.mjs` and `tests/e2e/mobile-menu.spe
   inert, dimmed or locked; no slide animation under reduced motion.
 - Not tested: VoiceOver, Safari/iOS, and the "More" sheet in a browser (only judges get it).
 
+### FAQ and Back to top (2026-12-10)
+
+Checked by `FaqPageTest`, `BackToTopTest`, the page sweeps and `tests/e2e/back-to-top.spec.mjs`
+(local only, 390px wide):
+
+- FAQ: one `h1`, five `h2` group headings, each question a native `<details>` whose `<summary>`
+  is the whole question. Enter and Space open and close it with no JavaScript; print opens them all
+  through the existing print handler.
+- Back to top: a real link named "Back to top", 44px, hidden until the page has been scrolled about
+  1.5 screens. Enter on it scrolls to the top and puts focus on `<main>` (the skip link's target).
+  It never overlaps the tab bar, the Feedback button or a toast at 390px, is not printed, and is
+  hidden (and inert) while a phone menu sheet is open. Smooth scrolling only when motion is allowed.
+- Not tested: VoiceOver on either, Safari/iOS, a real phone.
+
 ### Not tested
 
 - **Not tested with a screen reader (when these earlier checks ran).** No

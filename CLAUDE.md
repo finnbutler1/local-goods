@@ -5,6 +5,30 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**Not just restaurants: tagline, FAQ and Back to top — code done (2026-12-10), not
+deployed.** Views, config, CSS, JS and tests only: no migration, money, Stripe, auth, fraud
+prompt, AI input, eval data or lock change; no new package.
+
+- Tagline = `config('localgoods.tagline')` ("Spend where you work."), used by the three layouts
+  and the meta description (no og/twitter tags). **Wording rule:** say "independent shops and
+  services" and give one non-food example (a coffee, a haircut, a birthday card); food stays
+  where it is accurate. `TaglineAndWordingTest` fails on the old food-only phrases. American
+  spelling in user-facing text. "Order to go" is the feature name and stays.
+- `/faq` (`faq`, `Route::view`, `resources/views/faq.blade.php`): five groups of native
+  `<details>`, `<x-last-updated page="faq">`. Employer/BID fee answers use no dollar figures and
+  say the employer fee setting through `EmployerPlatformFee::status()`
+  (`PublicClaimsTest` bans fee + number; never edit the test, reword). Linked from
+  `layouts/app` (footer + nav), `partials/legal-links` (signed-in and sign-in footers), the
+  landing page and a "Questions?" link on the employer, employee and merchant pages. In
+  `SandboxRoutes::ALLOWED` and `KeepPersonalContactsToAdjudication::ALLOWED_ROUTES` (the two
+  pinned allowlist tests were updated).
+- `<x-back-to-top>` (once per layout, direct child of `<body>`, `hidden` until
+  `resources/js/back-to-top.js` shows it after 1.5 screens): focuses `<main>`, smooth only under
+  `prefers-reduced-motion: no-preference`, `.print-hide`, hidden while `body` is position-fixed
+  (a menu sheet) and inert via `modal-menu.js`. CSS `.back-to-top` sits above the Feedback button.
+- Tests: `TaglineAndWordingTest`, `FaqPageTest`, `BackToTopTest`, and the local browser spec
+  `tests/e2e/back-to-top.spec.mjs`. Run `npm run build` after CSS/JS changes.
+
 **Loading skeletons, hover on clickable cards, sticky table headers — code done
 (2026-12-10), not deployed.** Views, CSS, JS and tests only: no migration, money,
 Stripe, auth, fraud prompt, AI input, eval data or lock change; no new package.

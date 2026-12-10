@@ -3,6 +3,21 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-10: Not just restaurants: a new tagline, an FAQ and Back to top
+
+- **Tagline "Spend where you work."** It lives in one place, `config('localgoods.tagline')`,
+  and fills the footer, sidebar, sign-in page and the meta description. "Reroute your lunch."
+  is gone, and a test keeps food-only phrases out of the views, config and README.
+- **Wording for every independent business.** The landing page, README and "Local Goods in one
+  minute" now say shops and services and give a non-food example (a coffee, a haircut, a
+  birthday card). Food stays where it is accurate (menus, the demo café, DC's prepared-food tax).
+- **A public FAQ at /faq:** five groups of questions (employees, employers, businesses, BIDs,
+  money and safety) as native expandable items that work without JavaScript. Linked from every
+  footer, the landing page and a "Questions?" link on the employer, employee and merchant pages.
+- **Back to top:** one link in every layout after about 1.5 screens of scrolling. It moves focus
+  to the page content, smooth-scrolls only when motion is allowed, and is hidden in print and
+  while a phone menu is open.
+
 ## 2026-12-10: Laravel 13.46.0
 
 - **Laravel 13.46.0** for six advisories published 2026-12-09 (forwarded-prefix URL
