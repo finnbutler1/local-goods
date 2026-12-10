@@ -263,8 +263,9 @@
                          role="region" aria-describedby="test-card-hint"
                          data-stripe-key="{{ $checkoutKey }}"
                          data-secret-url="{{ route('employer.purchases.checkout', $buying) }}"
-                         data-csrf="{{ csrf_token() }}">
-                        <p class="flex items-center gap-2 p-4 text-muted" data-checkout-loading><span class="spinner" aria-hidden="true"></span>Loading Stripe's payment form…</p>
+                         data-csrf="{{ csrf_token() }}" data-timeout-ms="15000">
+                        {{-- With JS: a skeleton the height of Stripe's card form (resources/js/skeleton.js). Without JS: the noscript note below. --}}
+                        <x-skeleton lines="6" height="22rem" />
                     </div>
                     {{-- Sandbox only: if Stripe's card form can't load or mount, Stripe's hosted page instead (resources/js/checkout.js). --}}
                     <noscript>
@@ -278,6 +279,7 @@
                     <div hidden tabindex="-1" role="alert" data-checkout-error class="mt-4 rounded-xl border-2 border-hold bg-hold-bg p-4 text-hold">
                         <p class="font-semibold" data-checkout-error-text>Payment didn't start. Nothing was charged.</p>
                         <div class="mt-3 flex flex-wrap gap-2">
+                            <x-button type="button" size="sm" variant="secondary" hidden data-checkout-reload>Reload the page</x-button>
                             <form method="POST" action="{{ route('employer.purchases.pay', $buying) }}" data-busy="Starting again…">
                                 @csrf
                                 <x-button type="submit" size="sm">Try again</x-button>

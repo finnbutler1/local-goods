@@ -1,5 +1,7 @@
 // Buying credits on the employer dashboard (docs/STRIPE.md).
 
+import { startLoading, LOADING_TIMEOUT_MS } from './skeleton.js';
+
 const money = (cents) => (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
 // Platform fee preview, only rendered when the fee is on (ADR 0021): the same
@@ -49,8 +51,26 @@ if (mount) {
     // Our own request for the form failed (closed, already paid, Stripe down): Try again, never the hosted page.
     let secretFailed = false;
 
+    // The card form is a skeleton until Stripe mounts it. If it takes too long
+    // we only say so and offer the person's own choices (Reload, Try again, the
+    // hosted page on a sandbox). We never start a new Checkout by ourselves: a
+    // slow answer may still arrive, and a second session would be a duplicate.
+    let gaveUp = false;
+    const abort = new AbortController();
+    const loading = startLoading(mount, {
+        timeoutMs: Number(mount.dataset.timeoutMs) || LOADING_TIMEOUT_MS,
+        onTimeout: () => {
+            gaveUp = true;
+            abort.abort();
+            failed('This is taking longer than usual. Reload the page.');
+            document.querySelector('[data-checkout-reload]')?.removeAttribute('hidden');
+        },
+    });
+    document.querySelector('[data-checkout-reload]')?.addEventListener('click', () => window.location.reload());
+
     (async () => {
         if (!window.Stripe) {
+            loading.done();
             stripeFailed("Stripe's payment form didn't load. Nothing was charged. Check your connection, then try again.");
             return;
         }
@@ -62,6 +82,7 @@ if (mount) {
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: { Accept: 'application/json', 'X-CSRF-TOKEN': mount.dataset.csrf },
+                    signal: abort.signal,
                 });
                 const body = await response.json().catch(() => ({}));
                 if (!response.ok || !body.client_secret) {
@@ -73,9 +94,16 @@ if (mount) {
             // Stripe.js "endive" (our API version) renamed initEmbeddedCheckout.
             const create = stripe.createEmbeddedCheckoutPage ?? stripe.initEmbeddedCheckout;
             const checkout = await create.call(stripe, { fetchClientSecret });
-            mount.querySelector('[data-checkout-loading]')?.remove();
+            if (gaveUp) {
+                // Too late: the person was already told. Don't show a form under that message.
+                checkout?.destroy?.();
+                return;
+            }
+            loading.done();
             checkout.mount(mount);
         } catch (error) {
+            if (gaveUp) return;
+            loading.done();
             const message = error?.message || "Payment didn't start. Nothing was charged.";
             secretFailed ? failed(message) : stripeFailed(message);
         }
