@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\District;
 use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Services\DemoResetter;
@@ -74,6 +75,17 @@ class DemoLoginMembershipsTest extends TestCase
         $this->assertSame($this->expected(), $this->memberships());
         $hr = User::where('email', config('demo.accounts.employer_admin.email'))->firstOrFail();
         $this->actingAs($hr)->get('/employer')->assertOk()->assertSee('Meridian Policy Group');
+
+        // ADR 0047 step 2: the BID demo login's district membership opens every BID page, its BID runs that district.
+        $bid = User::where('email', config('demo.accounts.bid_admin.email'))->firstOrFail();
+        auth()->logout();
+        $this->post('/login', ['email' => $bid->email, 'password' => 'fake-demo-password-not-a-real-one'])->assertRedirect('/dashboard');
+        $this->get('/dashboard')->assertRedirect(route('bid-admin.home'));
+        $this->assertSame('Golden Triangle', District::where('slug', config('districts.default_slug'))->firstOrFail()->bid->name);
+        foreach (['/bid-admin/home', '/bid-admin', '/bid-admin/applications', '/bid-admin/impact', '/bid-admin/participation', '/bid-admin/partnership', '/bid-admin/program-fee', '/bid-admin/merchants', '/where-the-money-is'] as $uri) {
+            $this->actingAs($bid)->get($uri)->assertOk()->assertDontSee("You're not linked to an organization yet", false)->assertDontSee('data-viewing-district', false);
+        }
+        $this->actingAs($bid)->get('/bid-admin/impact.csv')->assertOk()->assertDownload('golden-triangle-impact-'.now()->setTimezone(config('fraud.timezone'))->format('Y-m-d').'.csv');
     }
 
     public function test_reset_demo_relinks_the_employer_and_merchant_logins(): void

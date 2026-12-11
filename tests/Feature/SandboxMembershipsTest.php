@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\District;
 use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\User;
@@ -19,6 +20,8 @@ use Tests\TestCase;
  * its membership in the template, so the role bar opens every role's page
  * (the employer's comes from the membership now), and Change merchant moves
  * the merchant login's membership with it. Nothing reaches the live tables.
+ * Step 2: the sandbox's BID runs the demo district, so the BID admin's
+ * pages show that district's rows.
  */
 class SandboxMembershipsTest extends TestCase
 {
@@ -73,5 +76,20 @@ class SandboxMembershipsTest extends TestCase
             $login = User::where('email', SandboxRoutes::email('merchant'))->firstOrFail();
             $this->assertSame([$other->id], OrganizationMembership::where('user_id', $login->id)->active()->pluck('organization_id')->all());
         });
+    }
+
+    public function test_the_sandbox_bid_runs_the_demo_district_and_its_pages_open(): void
+    {
+        $this->startSandbox();
+
+        $this->insideSandbox(function () {
+            $district = District::where('slug', config('districts.default_slug'))->firstOrFail();
+            $this->assertSame('Golden Triangle', $district->bid?->name, 'The sandbox BID runs the demo district');
+        });
+
+        $this->switchRole('bid_admin');
+        $this->sandboxGet(route('bid-admin.home'))->assertOk();
+        $this->sandboxGet(route('bid-admin.dashboard'))->assertOk()->assertSee('Golden Triangle BID')->assertSee(config('demo.accounts.merchant.business'));
+        $this->sandboxGet(route('bid-admin.applications'))->assertOk()->assertDontSee("You're not linked to an organization yet", false);
     }
 }
