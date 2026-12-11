@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Merchant\RedemptionsExportController;
 use App\Models\CreditAllocation;
 use App\Models\Employer;
+use App\Support\CurrentOrganization;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,7 +60,7 @@ class PayrollReportController extends Controller
         $to = Carbon::createFromFormat('Y-m-d', $input['to'], $zone)->endOfDay();
 
         // Built before the response, so the rows come from this request's database (a sandbox's, inside one).
-        $rows = self::rows(Employer::orderBy('id')->first(), $from, $to);
+        $rows = self::rows(app(CurrentOrganization::class)->employer(), $from, $to);
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');

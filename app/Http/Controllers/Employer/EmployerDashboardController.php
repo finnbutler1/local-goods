@@ -20,6 +20,7 @@ use App\Services\Sandbox\SandboxCheckoutUnavailable;
 use App\Services\Sandbox\SandboxMerchant;
 use App\Services\Sandbox\SandboxStripe;
 use App\Support\Confirmations;
+use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
 use App\Support\EmployerPlatformFee;
 use App\Support\Money;
@@ -52,9 +53,10 @@ class EmployerDashboardController extends Controller
     /** Dollars with up to two decimals, like the wallet's amount field. */
     private const DOLLARS = 'regex:/^\d{1,6}(\.\d{1,2})?$/';
 
+    /** The HR admin's own employer (their membership), or the demo employer for a judge (ADR 0047). */
     private function employer(): ?Employer
     {
-        return Employer::orderBy('id')->first();
+        return app(CurrentOrganization::class)->employer();
     }
 
     public function show(Request $request, EmployerMetrics $metrics): View
@@ -406,7 +408,7 @@ class EmployerDashboardController extends Controller
     /** "Confirming with Stripe…" asks this every few seconds until the webhook has decided. Reads only. */
     public function purchaseStatus(CreditPurchase $purchase): JsonResponse
     {
-        abort_unless($purchase->employer_id === $this->employer()?->id, 404);
+        Gate::authorize('view', $purchase);
 
         return response()->json([
             'status' => in_array($purchase->status, CreditPurchase::PAID_STATUSES, true) ? 'paid' : $purchase->status,
@@ -528,10 +530,11 @@ class EmployerDashboardController extends Controller
             'Payment cancelled. Nothing was charged for '.$purchase->reference.' ('.Money::format($purchase->amount_cents).' in credits).');
     }
 
+    /** Another employer's purchase is a 404 first (CreditPurchasePolicy); then judges get their read-only 403. */
     private function authorizeOwn(CreditPurchase $purchase): void
     {
+        Gate::authorize('manage', $purchase);
         Gate::authorize('manage-employer-program');
-        abort_unless($purchase->employer_id === $this->employer()?->id, 404);
     }
 
     public function allocate(Request $request, CreditLedger $ledger): RedirectResponse

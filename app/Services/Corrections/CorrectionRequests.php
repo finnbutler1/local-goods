@@ -8,6 +8,7 @@ use App\Models\Employer;
 use App\Models\MerchantPayout;
 use App\Models\Redemption;
 use App\Models\User;
+use App\Support\CurrentOrganization;
 use Illuminate\Database\UniqueConstraintViolationException;
 use InvalidArgumentException;
 use LogicException;
@@ -69,7 +70,8 @@ class CorrectionRequests
 
     public function forEmployer(User $by, Employer $employer, string $reason, ?string $note): Correction
     {
-        if ($by->role !== Role::EmployerAdmin) {
+        // Its own HR admin only: an active membership for this employer (ADR 0047), not just the role.
+        if ($by->role !== Role::EmployerAdmin || ! app(CurrentOrganization::class)->managesEmployer($by, $employer)) {
             throw new LogicException('Only the employer\'s HR admin may ask for unspent credits back.');
         }
 

@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Employer;
 use App\Models\MerchantPayout;
 use App\Models\Redemption;
 use App\Services\Corrections\CorrectionRequests;
 use App\Support\CorrectionReasons;
+use App\Support\CurrentOrganization;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,7 +59,7 @@ class CorrectionRequestController extends Controller
 
     public function employerCredits(Request $request): RedirectResponse
     {
-        $employer = Employer::orderBy('id')->firstOrFail();
+        $employer = app(CurrentOrganization::class)->employer() ?? abort(404);
 
         return $this->ask($request, CorrectionReasons::EMPLOYER_CREDITS, 'employer:'.$employer->id,
             fn ($reason, $note) => $this->requests->forEmployer($request->user(), $employer, $reason, $note),
