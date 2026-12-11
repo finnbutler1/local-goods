@@ -19,6 +19,11 @@ class ResetDemoController extends Controller
             return $ask;
         }
 
+        // Never once a real organization exists (ADR 0047 step 3); reset() refuses too.
+        if (DemoResetter::realOrganizationsExist()) {
+            return redirect()->route('bid-admin.dashboard')->with('error', DemoResetter::REAL_ORGANIZATIONS_EXIST);
+        }
+
         $resetter->reset();
 
         return redirect()->route('bid-admin.dashboard')->with('status', 'Demo data has been reset to the seeded starting point.');

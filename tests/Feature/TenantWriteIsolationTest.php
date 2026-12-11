@@ -44,7 +44,6 @@ class TenantWriteIsolationTest extends TestCase
      * @var array<string, array{0: string, 1: int, 2: string}>
      */
     private const KNOWN_WRITE_LEAKS = [
-        'bid-admin.collusion-example as B:bid_admin' => ['app/Services/Fraud/CollusionExample.php:34', 3, 'Any BID admin runs the example at Farragut Grind in the demo district.'],
     ];
 
     /** Routes no tenant reaches: the webhook (no session, signature only), local file uploads, the old /demo redirect. */
@@ -107,9 +106,13 @@ class TenantWriteIsolationTest extends TestCase
     {
         foreach (self::KNOWN_WRITE_LEAKS as $key => [$at, $step, $why]) {
             $this->assertFileExists(base_path(explode(':', $at)[0]), "{$key}: {$at}");
-            $this->assertContains($step, [1, 2, 3, 4, 9], "{$key}: step");
+            $this->assertContains($step, [4, 9], "{$key}: step (steps 1 to 3 are done)");
             $this->assertNotSame('', trim($why), "{$key}: reason");
         }
+
+        // Step 3 fixed the last write leak step 0 found (the collusion example, now demo world only).
+        $this->assertSame([], array_keys(array_filter(self::KNOWN_WRITE_LEAKS, fn ($leak) => in_array($leak[1], [1, 2, 3], true))),
+            'A step-1, 2 or 3 write leak is listed again');
     }
 
     /** @return array<string, string> leak key => what happened */

@@ -10,6 +10,7 @@ use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\User;
+use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
 use App\Support\RetiredDemoAccounts;
 use Illuminate\Database\Seeder;
@@ -130,7 +131,8 @@ class DemoAccountSeeder extends Seeder
         $user = User::where('email', config('demo.accounts.employee.email'))->first();
 
         if ($user && ! $user->employee()->exists()) {
-            Employee::whereNull('user_id')->orderBy('id')->first()?->update(['user_id' => $user->id]);
+            // The demo world only (ADR 0047 step 3): the demo employer's first unlinked wallet.
+            CurrentOrganization::demoEmployer()?->employees()->whereNull('user_id')->orderBy('id')->first()?->update(['user_id' => $user->id]);
         }
 
         $employer = $user?->employee()->first()?->employer;
@@ -148,8 +150,8 @@ class DemoAccountSeeder extends Seeder
         $user = User::where('email', config('demo.accounts.merchant.email'))->first();
 
         if ($user && ! $user->merchant()->exists()) {
-            Merchant::whereNull('user_id')->where('name', config('demo.accounts.merchant.business'))
-                ->first()?->update(['user_id' => $user->id]);
+            Merchant::whereNull('user_id')->where('is_demo', true)->where('name', config('demo.accounts.merchant.business'))
+                ->orderBy('id')->first()?->update(['user_id' => $user->id]);
         }
 
         if ($user?->role === Role::Merchant) {
@@ -170,8 +172,8 @@ class DemoAccountSeeder extends Seeder
     {
         $organizations = [
             Role::PlatformAdmin->value => fn () => null,
-            Role::BidAdmin->value => fn () => District::where('slug', config('districts.default_slug'))->first(),
-            Role::EmployerAdmin->value => fn () => Employer::where('name', config('demo.accounts.employer_admin.business'))->orderBy('id')->first(),
+            Role::BidAdmin->value => fn () => CurrentOrganization::demoDistrict(),
+            Role::EmployerAdmin->value => fn () => CurrentOrganization::demoEmployer(),
         ];
 
         foreach ($organizations as $role => $find) {

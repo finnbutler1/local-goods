@@ -25,6 +25,7 @@ use App\Services\Payments\StripeReconciliation;
 use App\Services\RedemptionBasket;
 use App\Services\RedemptionService;
 use App\Services\Solvency\SolvencyCheck;
+use App\Support\CurrentOrganization;
 use App\Support\EmployerPlatformFee;
 use App\Support\MerchantFee;
 use App\Support\Money;
@@ -86,7 +87,8 @@ class ActivityGenerator
             }
 
             $matched = $this->reconcile($day);
-            $employer = Employer::orderBy('id')->first();
+            // The demo world only (ADR 0047 step 3): never a real employer or merchant.
+            $employer = CurrentOrganization::demoEmployer();
 
             if ($employer !== null && ! $day->isHalted()) {
                 $sent = $this->sentTransfers();
@@ -311,7 +313,8 @@ class ActivityGenerator
             return;
         }
 
-        $merchant = Merchant::where('name', DatabaseSeeder::DEMO_MERCHANTS[$slot['merchant']][0] ?? null)->first();
+        $merchant = Merchant::where('is_demo', true)->inDistrict($employer->district_id)
+            ->where('name', DatabaseSeeder::DEMO_MERCHANTS[$slot['merchant']][0] ?? null)->first();
         $context = ['merchant_id' => $merchant?->id, 'channel' => $slot['channel'], 'unusual' => (bool) $slot['unusual']];
 
         $this->attempt($day, $slot['slot'], DemoActivityAction::KIND_REDEMPTION, $planned, $context, function (DemoActivityAction $action) use ($day, $employer, $slot, $merchant) {
@@ -423,7 +426,9 @@ class ActivityGenerator
      */
     private function refundRequest(DemoActivityDay $day, array $slot, CarbonImmutable $planned): void
     {
-        $merchant = Merchant::where('name', config('demo.accounts.merchant.business'))->first();
+        $district = CurrentOrganization::demoDistrict();
+        $merchant = $district === null ? null : Merchant::where('is_demo', true)->inDistrict($district)
+            ->where('name', config('demo.accounts.merchant.business'))->first();
 
         $this->attempt($day, $slot['slot'], DemoActivityAction::KIND_REFUND_REQUEST, $planned, ['merchant_id' => $merchant?->id], function (DemoActivityAction $action) use ($merchant, $day) {
             $open = Correction::whereIn('status', Correction::OPEN_STATUSES)->count();
@@ -464,7 +469,7 @@ class ActivityGenerator
     {
         $merchants = MerchantPayout::where('status', MerchantPayout::STATUS_OWED)->distinct()->pluck('merchant_id');
 
-        foreach (Merchant::whereIn('id', $merchants)->get() as $merchant) {
+        foreach (Merchant::where('is_demo', true)->whereIn('id', $merchants)->get() as $merchant) {
             $this->payouts->sendSafely($merchant);
         }
     }

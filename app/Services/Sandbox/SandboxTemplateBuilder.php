@@ -72,6 +72,7 @@ class SandboxTemplateBuilder
             DB::transaction(function () {
                 (new DatabaseSeeder)->run();
                 $this->addSandboxLogins();
+                $this->ensureDemoOnly();
             });
         } catch (Throwable $e) {
             @unlink($tmp);
@@ -112,17 +113,20 @@ class SandboxTemplateBuilder
             ]);
         }
 
-        $employee = Employee::orderBy('id')->firstOrFail();
+        // The demo world only (ADR 0047 step 3): the demo employer's first wallet and the demo merchant.
+        $demoEmployer = CurrentOrganization::demoEmployer() ?? throw new RuntimeException('The demo employer is missing.');
+        $employee = $demoEmployer->employees()->orderBy('id')->firstOrFail();
         $employee->update(['user_id' => $ids['employee']]);
-        $merchant = Merchant::where('name', config('demo.accounts.merchant.business'))->firstOrFail();
+        $merchant = Merchant::where('is_demo', true)->where('district_id', $demoEmployer->district_id)
+            ->where('name', config('demo.accounts.merchant.business'))->firstOrFail();
         $merchant->update(['user_id' => $ids['merchant']]);
 
         // Every sandbox login's membership (ADR 0047), as the demo logins have on live.
         foreach ([
-            'employer' => CurrentOrganization::demoEmployer() ?? throw new RuntimeException('The demo employer is missing.'),
+            'employer' => $demoEmployer,
             'employee' => $employee->employer,
             'merchant' => $merchant,
-            'bid_admin' => District::where('slug', config('districts.default_slug'))->firstOrFail(),
+            'bid_admin' => CurrentOrganization::demoDistrict() ?? throw new RuntimeException('The demo district is missing.'),
             'reviewer' => null,
         ] as $key => $organization) {
             OrganizationMembership::ensure(User::findOrFail($ids[$key]), SandboxRoutes::ROLES[$key][1], $organization);
@@ -130,6 +134,16 @@ class SandboxTemplateBuilder
 
         if (DB::table('users')->where('role', Role::Judge->value)->exists()) {
             throw new RuntimeException('A sandbox template must not contain reviewer accounts.');
+        }
+    }
+
+    /** Sandboxes stay demo-only (ADR 0047 §7): a template never holds a real district, BID, employer or merchant. */
+    private function ensureDemoOnly(): void
+    {
+        foreach (['districts', 'bids', 'employers', 'merchants'] as $table) {
+            if (DB::table($table)->where('is_demo', false)->exists()) {
+                throw new RuntimeException("A sandbox template must hold demo rows only: {$table} has a real one.");
+            }
         }
     }
 }

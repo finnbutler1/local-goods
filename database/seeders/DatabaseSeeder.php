@@ -173,8 +173,12 @@ class DatabaseSeeder extends Seeder
 
     private function seedDemo(): void
     {
-        // The district row comes from the districts migration, never from the seed.
+        // The district row comes from the districts migration, never from the seed. The seed builds
+        // the demo world only (ADR 0047 step 3): everything below takes the district's is_demo.
         $district = District::default();
+        if (! $district->is_demo) {
+            throw new RuntimeException('The default district is not the demo district (is_demo), so the demo seed won\'t build into it. Nothing was seeded.');
+        }
         $bid = Bid::create(['name' => 'Golden Triangle', 'city' => 'Washington, DC', 'district_id' => $district->id]);
         self::seedDistrictExtras($bid, $district);
 

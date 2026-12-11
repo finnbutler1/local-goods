@@ -8,6 +8,7 @@ use App\Services\DemoResetter;
 use App\Services\Sandbox\Sandbox;
 use App\Services\Sandbox\SandboxFiles;
 use App\Services\Sandbox\SandboxTemplateBuilder;
+use App\Support\CurrentOrganization;
 use App\Support\RetiredDemoAccounts;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoAccountSeeder;
@@ -42,7 +43,9 @@ Artisan::command('demo:seed-if-empty', function () {
     // missing. Real applications (sent through /apply) don't stop either.
     $districtless = array_diff($seeded, DemoResetter::DISTRICT_TABLES);
     if (count(array_intersect($districtless, $filled)) === count($districtless)) {
-        $added = DB::transaction(fn () => DatabaseSeeder::seedMissingDistrictExtras(Bid::firstOrFail(), District::default()));
+        // The demo district and its BID only (ADR 0047 step 3).
+        $demo = CurrentOrganization::demoDistrict() ?? throw new RuntimeException('The demo district is missing.');
+        $added = DB::transaction(fn () => DatabaseSeeder::seedMissingDistrictExtras($demo->bid ?? throw new RuntimeException('The demo district has no BID.'), $demo));
         if ($added !== []) {
             $this->info('Added '.implode(' and ', $added).'; nothing else changed.');
 

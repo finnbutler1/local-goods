@@ -8,7 +8,8 @@ use Symfony\Component\Finder\Finder;
 /**
  * ADR 0047, step 0: "the first employer", "the first BID" and "the default
  * district" are how the app picked an organization. Step 1 removed the
- * employer pages' "first employer" (CurrentOrganization). With more than one,
+ * employer pages' "first employer" (CurrentOrganization); step 3 the judges'
+ * fallbacks and the demo machinery's (the is_demo world). With more than one,
  * each of these is a leak, so new code must take the organization from the
  * signed-in login (step 1) or the district (step 2) instead.
  *
@@ -33,17 +34,11 @@ class SingleTenantShortcutsTest extends TestCase
     /** Legitimately global: "path:line" (or a folder ending in /) => why. */
     private const ALLOWED = [
         'app/Console/' => 'Console commands run as the platform, never for a signed-in organization.',
-        'routes/console.php:45' => 'demo:seed-if-empty: adds the demo district\'s extras to the demo BID (console, demo world only).',
         'app/Services/Payments/StripeReconciliation.php:70' => 'Reconciliation is platform-wide by design (one Stripe balance); the first BID\'s date is only its "since".',
-        'app/Services/Sandbox/SandboxTemplateBuilder.php:115' => 'Builds the sandbox template from the demo world (scheduler, never a web request).',
     ];
 
     /** To be removed: "path:line" => [ADR 0047 step, why]. */
     private const KNOWN = [
-        'app/Http/Controllers/Employee/ResolvesEmployee.php:31' => [3, 'Judge fallback: the first employee; should be the is_demo world.'],
-        'app/Http/Controllers/Merchant/ResolvesMerchant.php:14' => [3, 'Judge fallback: the first merchant; should be the is_demo world.'],
-        'app/Http/Controllers/Merchant/MerchantDashboardController.php:38' => [3, 'Judge fallback: the first merchant; should be the is_demo world.'],
-        'app/Services/DemoActivity/ActivityGenerator.php:89' => [3, 'Demo activity buys for the first employer; should be is_demo rows only.'],
         'app/Http/Controllers/Districts/DistrictMapController.php:27' => [4, 'Public district map: the default district (public information).'],
         'app/Http/Controllers/Districts/ApplyController.php:40' => [9, 'The merchant application form shows the default district.'],
         'app/Http/Controllers/SandboxApplyController.php:35' => [9, 'Sandbox application form: the default district.'],
@@ -72,7 +67,7 @@ class SingleTenantShortcutsTest extends TestCase
         $this->assertSame([], array_values(array_intersect(array_keys(self::ALLOWED), array_keys(self::KNOWN))));
 
         foreach (self::KNOWN as $entry => [$step, $why]) {
-            $this->assertContains($step, [1, 2, 3, 4, 9], $entry);
+            $this->assertContains($step, [4, 9], $entry);
             $this->assertNotSame('', trim($why), $entry);
         }
         foreach (self::ALLOWED as $entry => $why) {

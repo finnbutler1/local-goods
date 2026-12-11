@@ -246,9 +246,9 @@ class TenantIsolationTest extends TestCase
             $this->assertNotSame('', trim($why), "{$key}: reason");
         }
 
-        // Steps 1 and 2 fixed every read leak step 0 found; none is fixed by step 1 or 2 any more.
-        $this->assertSame([], array_keys(array_filter(self::KNOWN_READ_LEAKS, fn ($leak) => in_array($leak[1], [1, 2], true))),
-            'A step-1 or step-2 read leak is listed again');
+        // Steps 1 to 3 fixed every read leak step 0 found; none is fixed by steps 1 to 3 any more.
+        $this->assertSame([], array_keys(array_filter(self::KNOWN_READ_LEAKS, fn ($leak) => in_array($leak[1], [1, 2, 3], true))),
+            'A step-1, 2 or 3 read leak is listed again');
     }
 
     /** @return array<string, list<string>> leak key => the other tenant's marked strings seen */

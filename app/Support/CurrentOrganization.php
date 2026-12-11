@@ -5,7 +5,9 @@ namespace App\Support;
 use App\Enums\Role;
 use App\Models\Bid;
 use App\Models\District;
+use App\Models\Employee;
 use App\Models\Employer;
+use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -20,8 +22,10 @@ use Illuminate\Support\Collection;
  * - With several, the one chosen in the session (SESSION_KEY; the
  *   /choose page that sets it is ADR 0047 step 5), otherwise the lowest id.
  * - Judges (read-only) have no membership. They "view as" the demo
- *   organizations: the employer named in demo.accounts.employer_admin.business
- *   and the default district (config districts.default_slug).
+ *   organizations, always is_demo rows (ADR 0047 step 3): the demo district
+ *   (config districts.default_slug), the employer named in
+ *   demo.accounts.employer_admin.business, the demo login's employee and
+ *   the merchant named in demo.accounts.merchant.business.
  * - The platform admin is global by design (ADR 0047 §2.5): lists on BID
  *   pages show every district (listDistrict() is null), and pages about
  *   one district show the demo district (pageDistrict()) until the
@@ -164,25 +168,88 @@ class CurrentOrganization
     }
 
     /**
-     * The demo activity generator acts only in the demo district: everyone
-     * but a BID admin of another district sees what it did.
+     * The demo activity generator acts only in the demo world: the platform
+     * admin and anyone whose district is_demo see what it did; a BID admin
+     * of a real district doesn't (ADR 0047 step 3).
      */
     public function seesDemoActivity(?User $user = null): bool
     {
         $district = $this->listDistrict($user);
 
-        return $district === null || $district->id === self::demoDistrict()?->id;
+        return $district === null || $district->is_demo;
     }
 
-    /** What judges "view as", and the platform admin's one-district pages: the demo district. */
+    /**
+     * Demo Tools (the wallet's "try a suspicious payment" buttons) are for
+     * the demo world only (ADR 0047 step 3): hidden from an employee of a
+     * real employer. Judges and sandboxes always see the demo employee; a
+     * login with no wallet yet has no world and keeps the link.
+     */
+    public function seesDemoTools(?User $user = null): bool
+    {
+        $user ??= auth()->user();
+        if ($user === null) {
+            return false;
+        }
+        if ($user->isReadOnly()) {
+            return true;
+        }
+
+        $employer = $user->employee()->with('employer')->first()?->employer;
+
+        return $employer === null || $employer->is_demo;
+    }
+
+    /** What judges "view as", and the platform admin's one-district pages: the demo district (is_demo). */
     public static function demoDistrict(): ?District
     {
-        return District::where('slug', config('districts.default_slug'))->first();
+        return District::where('is_demo', true)->where('slug', config('districts.default_slug'))->first();
     }
 
-    /** What judges "view as": the demo employer (ADR 0047 §2.2; is_demo replaces the name in step 3). */
+    /** What judges "view as": the demo employer (is_demo, in the demo district, by its configured name). */
     public static function demoEmployer(): ?Employer
     {
-        return Employer::where('name', config('demo.accounts.employer_admin.business'))->orderBy('id')->first();
+        $district = self::demoDistrict();
+        if ($district === null) {
+            return null;
+        }
+
+        return Employer::where('is_demo', true)->inDistrict($district)
+            ->where('name', config('demo.accounts.employer_admin.business'))->orderBy('id')->first();
+    }
+
+    /**
+     * What judges see when viewing as an employee: the demo login's wallet
+     * when its employer is the demo employer, else the demo employer's
+     * first employee. Never a real organization's.
+     */
+    public static function demoEmployee(): ?Employee
+    {
+        $employer = self::demoEmployer();
+        if ($employer === null) {
+            return null;
+        }
+
+        return $employer->employees()->with('employer')
+            ->whereHas('user', fn ($q) => $q->where('email', config('demo.accounts.employee.email')))->first()
+            ?? $employer->employees()->with('employer')->orderBy('id')->first();
+    }
+
+    /**
+     * What judges see when viewing as a merchant: the demo merchant
+     * (demo.accounts.merchant.business) in the demo district, else the
+     * first live demo merchant there. Never a real organization's.
+     */
+    public static function demoMerchant(): ?Merchant
+    {
+        $district = self::demoDistrict();
+        if ($district === null) {
+            return null;
+        }
+
+        $demo = Merchant::where('is_demo', true)->inDistrict($district);
+
+        return (clone $demo)->where('name', config('demo.accounts.merchant.business'))->orderBy('id')->first()
+            ?? (clone $demo)->whereNotNull('live_at')->orderBy('id')->first();
     }
 }

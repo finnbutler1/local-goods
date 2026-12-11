@@ -194,7 +194,9 @@
                                 @if ($inSandbox)
                                     @if ($role === \App\Enums\Role::Employee)
                                         <li><a href="{{ route('employee.credits') }}" class="menu-item" @if ($active === 'employee.credits') aria-current="page" @endif>Receiving Credits</a></li>
-                                        <li><a href="{{ route('employee.demo-tools') }}" class="menu-item" @if ($active === 'demo-tools') aria-current="page" @endif>Demo Tools</a></li>
+                                        @if (app(\App\Support\CurrentOrganization::class)->seesDemoTools())
+                                            <li><a href="{{ route('employee.demo-tools') }}" class="menu-item" @if ($active === 'demo-tools') aria-current="page" @endif>Demo Tools</a></li>
+                                        @endif
                                     @endif
                                     <li>
                                         {{-- Its "are you sure?" dialog sits after the menu: a closed menu hides everything inside it. --}}
@@ -207,7 +209,9 @@
                                 <li><a href="{{ route('account') }}" class="menu-item" @if ($active === 'account') aria-current="page" @endif>Your Account</a></li>
                                 @if (! $votingOnly && ($viewAs ?? $role) === \App\Enums\Role::Employee)
                                     <li><a href="{{ route('employee.credits') }}" class="menu-item" @if ($active === 'employee.credits') aria-current="page" @endif>Receiving Credits</a></li>
-                                    <li><a href="{{ route('employee.demo-tools') }}" class="menu-item" @if ($active === 'demo-tools') aria-current="page" @endif>Demo Tools</a></li>
+                                    @if (app(\App\Support\CurrentOrganization::class)->seesDemoTools())
+                                        <li><a href="{{ route('employee.demo-tools') }}" class="menu-item" @if ($active === 'demo-tools') aria-current="page" @endif>Demo Tools</a></li>
+                                    @endif
                                 @endif
                                 <li><a href="{{ route('account.data') }}" class="menu-item" @if ($active === 'account.data') aria-current="page" @endif>What We Store About You</a></li>
                                 <li>

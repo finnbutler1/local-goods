@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Restores the seeded demo. Only the Local Goods demo tables are cleared;
@@ -75,8 +76,36 @@ class DemoResetter
         'stripe_payouts_enabled', 'stripe_transfers_active', 'stripe_synced_at', 'stripe_set_up_by_platform', 'stripe_tos_accepted_at',
     ];
 
+    public const REAL_ORGANIZATIONS_EXIST = 'Reset demo is off: a real district, BID, employer or merchant exists. Nothing was changed.';
+
+    /** The organization tables whose is_demo decides whether a reset may run (ADR 0047 step 3). */
+    public const WORLD_TABLES = ['districts', 'bids', 'employers', 'merchants'];
+
+    /** True when a real (is_demo = false) district, BID, employer or merchant exists. */
+    public static function realOrganizationsExist(): bool
+    {
+        foreach (self::WORLD_TABLES as $table) {
+            if (DB::table($table)->where('is_demo', false)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Erases and reseeds the demo tables. Refuses outright, changing
+     * nothing, once any real organization exists (ADR 0047 §7): the reset
+     * deletes every row of those tables, not only the demo world's.
+     *
+     * @throws RuntimeException
+     */
     public function reset(): void
     {
+        if (self::realOrganizationsExist()) {
+            throw new RuntimeException(self::REAL_ORGANIZATIONS_EXIST);
+        }
+
         DB::transaction(function () {
             // A demo merchant's Stripe test account outlives the reset, so
             // Farragut Grind doesn't need a new Express account every time.

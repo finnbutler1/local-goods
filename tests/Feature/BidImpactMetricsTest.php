@@ -53,7 +53,9 @@ class BidImpactMetricsTest extends TestCase
     /** A second, hand-built employer, so the rollup adds up more than one HR dashboard. */
     private function secondEmployer(): Employer
     {
-        $employer = Employer::create(['bid_id' => Employer::orderBy('id')->firstOrFail()->bid_id, 'name' => 'Second Test Employer', 'monthly_allowance_cents' => 10000, 'staff_count' => 10]);
+        $first = Employer::orderBy('id')->firstOrFail();
+        // In the same district: an employer with no district program spends nowhere (ADR 0047 step 3).
+        $employer = Employer::create(['bid_id' => $first->bid_id, 'district_id' => $first->district_id, 'name' => 'Second Test Employer', 'monthly_allowance_cents' => 10000, 'staff_count' => 10]);
         $ledger = app(CreditLedger::class);
         $ledger->purchase($employer, 50000, 'TEST-1');
         foreach (['Test One', 'Test Two'] as $name) {

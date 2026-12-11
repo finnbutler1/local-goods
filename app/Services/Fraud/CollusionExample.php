@@ -2,6 +2,7 @@
 
 namespace App\Services\Fraud;
 
+use App\Models\District;
 use App\Models\Employee;
 use App\Models\Merchant;
 use App\Models\Redemption;
@@ -21,22 +22,34 @@ use InvalidArgumentException;
  * Only the seeded synthetic employees (DemoHistorySeeder::NAMES), never
  * Jordan Rivera, whose history other demos depend on. No people, credits or
  * allocations are created: it spends a balance the seed already gave.
+ *
+ * Demo world only (ADR 0047 step 3): it runs in a demo district, at that
+ * district's demo merchant, with synthetic employees of a demo employer in
+ * it; anything else is refused before a row changes.
  */
 class CollusionExample
 {
     /** The smallest example: $20 is where "round number" starts. */
     public const MIN_CENTS = 2000;
 
+    public const NOT_DEMO = 'The collusion example runs only in the demo world. Nothing was changed.';
+
     public function __construct(private RedemptionService $redemptions) {}
 
-    public function run(): Redemption
+    public function run(District $district): Redemption
     {
-        $merchant = Merchant::where('name', config('demo.accounts.merchant.business'))->first()
+        if (! $district->is_demo) {
+            throw new InvalidArgumentException(self::NOT_DEMO);
+        }
+
+        $merchant = Merchant::where('is_demo', true)->inDistrict($district)->where('name', config('demo.accounts.merchant.business'))->first()
             ?? throw new InvalidArgumentException('The demo merchant is missing. Press Reset demo first.');
 
         $step = (int) config('fraud.round_number_step_cents');
 
-        $employee = Employee::whereIn('display_name', DemoHistorySeeder::NAMES)->orderBy('id')->get()
+        $employee = Employee::whereIn('display_name', DemoHistorySeeder::NAMES)
+            ->whereHas('employer', fn ($q) => $q->where('is_demo', true)->where('district_id', $district->id))
+            ->orderBy('id')->get()
             ->map(fn (Employee $e) => [$e, $e->balanceCents()])
             ->filter(fn (array $pair) => $pair[1] >= self::MIN_CENTS)
             ->sortByDesc(fn (array $pair) => $pair[1])

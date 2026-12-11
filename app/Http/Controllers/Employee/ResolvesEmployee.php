@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Employee;
 
 use App\Models\Employee;
+use App\Support\CurrentOrganization;
 use Illuminate\Http\Request;
 
 trait ResolvesEmployee
@@ -23,11 +24,9 @@ trait ResolvesEmployee
         return $employee;
     }
 
-    /** What a judge sees when viewing as an employee: the demo employee's wallet (all synthetic). */
+    /** What a judge sees when viewing as an employee: the demo employee's wallet (all synthetic, is_demo only). */
     private function demoEmployee(): ?Employee
     {
-        return Employee::with('employer')
-            ->whereHas('user', fn ($q) => $q->where('email', config('demo.accounts.employee.email')))
-            ->first() ?? Employee::with('employer')->orderBy('id')->first();
+        return CurrentOrganization::demoEmployee();
     }
 }

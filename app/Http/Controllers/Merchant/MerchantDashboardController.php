@@ -11,6 +11,7 @@ use App\Services\CompletedRefunds;
 use App\Services\EmployerProgram;
 use App\Services\MerchantTaxSummary;
 use App\Services\PayCodes;
+use App\Support\CurrentOrganization;
 use App\Support\MerchantFee;
 use App\Support\MerchantSales;
 use App\Support\ShowMore;
@@ -35,7 +36,7 @@ class MerchantDashboardController extends Controller
     public function __invoke(Request $request): View
     {
         $merchant = $request->user()->isReadOnly()
-            ? Merchant::where('name', config('demo.accounts.merchant.business'))->first() ?? Merchant::orderBy('id')->first()
+            ? CurrentOrganization::demoMerchant()
             : $request->user()->merchant;
 
         if ($merchant === null) {

@@ -53,6 +53,7 @@ use App\Http\Controllers\SandboxController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\StyleguideController;
 use App\Http\Controllers\VersionController;
+use App\Support\CurrentOrganization;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -143,7 +144,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/account/credits', [ReceivingCreditsController::class, 'show'])->name('employee.credits');
         Route::post('/account/credits', [ReceivingCreditsController::class, 'update'])->middleware('throttle:10,1,employee.credits.update')->name('employee.credits.update');
         // Demo controls kept off the wallet (ADR 0038 batch): the suspicious-redemption button.
-        Route::get('/employee/demo-tools', fn () => view('employee.demo-tools'))->name('employee.demo-tools');
+        // Demo world only (ADR 0047 step 3): an employee of a real employer gets 404.
+        Route::get('/employee/demo-tools', fn (CurrentOrganization $current) => $current->seesDemoTools() ? view('employee.demo-tools') : abort(404))->name('employee.demo-tools');
         // One Redemption Fraud Detection call to Claude each, so rate-limited (AppServiceProvider).
         Route::post('/employee/redeem', [EmployeeWalletController::class, 'redeem'])->middleware('throttle:redeem')->name('employee.redeem');
         // Pay in person (ADR 0026): a one-time code for the merchant to confirm. Getting one moves nothing.
