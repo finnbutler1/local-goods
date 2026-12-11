@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\KeepPersonalContactsToAdjudication;
 use App\Http\Middleware\RequireCloudFrontOrigin;
 use App\Http\Middleware\RequireSandbox;
+use App\Http\Middleware\ResolveMembership;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrackLastSeen;
 use App\Http\Middleware\TrustCloudFront;
@@ -39,7 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // "Try it yourself" sandboxes (ADR 0045): after cookies are decrypted, before the session starts.
         $middleware->prependToPriorityList(before: StartSession::class, prepend: UseSandbox::class);
         $middleware->redirectGuestsTo(fn (Request $request) => Sandbox::active() ? route('sandbox.home') : route('login'));
-        $middleware->appendToGroup('web', [UseSandbox::class, EndReviewerSessions::class, BlockJudgeWrites::class, KeepPersonalContactsToAdjudication::class, TrackLastSeen::class, SecurityHeaders::class]);
+        $middleware->appendToGroup('web', [UseSandbox::class, EndReviewerSessions::class, ResolveMembership::class, BlockJudgeWrites::class, KeepPersonalContactsToAdjudication::class, TrackLastSeen::class, SecurityHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // A pay code is never sent back to the page as old input (ADR 0026).

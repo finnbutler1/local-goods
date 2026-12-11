@@ -3,8 +3,11 @@
 namespace Tests;
 
 use App\Enums\Role;
+use App\Models\District;
 use App\Models\Employee;
+use App\Models\Employer;
 use App\Models\Merchant;
+use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Services\ReviewerLinks;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -37,9 +40,34 @@ abstract class TestCase extends BaseTestCase
                 ->first()?->update(['user_id' => $user->id]);
         }
 
+        $this->giveMembership($user);
         $this->actingAs($user);
 
         return $user;
+    }
+
+    /**
+     * The membership today's links imply (ADR 0047), as the migration's
+     * backfill and the demo seeders make them: an HR admin manages the
+     * lowest-id employer, a BID admin the default district. Nothing when
+     * the organization doesn't exist yet. Judges get none.
+     */
+    protected function giveMembership(User $user): void
+    {
+        $organizations = match ($user->role) {
+            Role::PlatformAdmin => [null],
+            Role::BidAdmin => [District::where('slug', config('districts.default_slug'))->first()],
+            Role::EmployerAdmin => [Employer::orderBy('id')->first()],
+            Role::Employee => [$user->employee()->first()?->employer],
+            Role::Merchant => Merchant::where('user_id', $user->id)->orderBy('id')->get()->all(),
+            default => [],
+        };
+
+        foreach ($organizations as $organization) {
+            if ($organization !== null || $user->role === Role::PlatformAdmin) {
+                OrganizationMembership::ensure($user, $user->role, $organization);
+            }
+        }
     }
 
     /**

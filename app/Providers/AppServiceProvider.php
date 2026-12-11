@@ -14,6 +14,7 @@ use App\Services\Sandbox\SandboxFiles;
 use App\Services\Sandbox\SandboxUserProvider;
 use App\Services\Solvency\SolvencyGuard;
 use App\Support\AppUrl;
+use App\Support\CurrentOrganization;
 use App\Support\DemoMailGuard;
 use App\Support\ProductionConfig;
 use Illuminate\Auth\Events\Login;
@@ -51,6 +52,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(Geocoder::class, DcMarGeocoder::class);
         // "Try it yourself" sandboxes (ADR 0045): one per request at most.
         $this->app->singleton(Sandbox::class);
+        // "My organization" for this request (ADR 0047); ResolveMembership re-reads it every request.
+        $this->app->singleton(CurrentOrganization::class);
         $this->app->singleton(SandboxFiles::class);
     }
 

@@ -27,6 +27,8 @@ return [
             'name' => 'Alex Morgan',
             'email' => 'alex.morgan@meridianpolicygroup.com',
             'password' => env('DEMO_PASSWORD_EMPLOYER_ADMIN'),
+            // The fictional demo employer this login runs (DatabaseSeeder), and the one judges view as.
+            'business' => 'Meridian Policy Group',
         ],
         'employee' => [
             'name' => 'Jordan Rivera',
