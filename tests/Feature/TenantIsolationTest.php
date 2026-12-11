@@ -4,12 +4,15 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\Employee;
+use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\User;
+use App\Services\Districts\DistrictRules;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\Concerns\SweepsPages;
@@ -34,8 +37,10 @@ use Tests\TestCase;
  *   links ended with judging (2026-11-30).
  *
  * Step 1 took the HR admin's employer from their membership: the employer
- * pages, payroll CSV and purchase status no longer leak. What step 1 leaves
- * open on purpose is in KNOWN_MEMBERSHIP_GAPS.
+ * pages, payroll CSV and purchase status no longer leak. Step 2 took the
+ * BID admin's district from their membership: every BID page and the
+ * impact CSV show only that district. What they leave open on purpose is in
+ * KNOWN_MEMBERSHIP_GAPS and KNOWN_DISTRICT_GAPS.
  *
  * Today's leaks are listed in KNOWN_READ_LEAKS with the ADR step that
  * removes them. The test fails on a leak that isn't listed, and on a listed
@@ -70,6 +75,20 @@ class TenantIsolationTest extends TestCase
         'memberships:purge does not exist' => [5, 'memberships:purge (--dry-run, DAILY_PURGES, tests) ships with revocation in step 5.'],
     ];
 
+    /**
+     * What step 2 leaves open on purpose (Finn, 2026-12-10). Each is checked
+     * for real: once the step that closes it lands, the test fails until it
+     * is taken off the list. "<what>" => [ADR 0047 step, why].
+     *
+     * @var array<string, array{0: int, 1: string}>
+     */
+    private const KNOWN_DISTRICT_GAPS = [
+        'platform admin district picker on one-district pages' => [7, 'The platform admin sees the demo district on partnership, program fee, impact, participation and eligibility ("Viewing: …"); a picker comes when the platform admin adds a district.'],
+        'Where the Money Is with more than one district' => [4, 'Decide what a BID admin sees there with more than one district (likely: their district\'s figures only, no Operating/Stripe/sweeps rows). Today: the platform-wide totals, with no names.'],
+        '"Golden Triangle" wording on BID pages for another district\'s BID admin' => [4, 'The app-shell default and some BID page headers hard-code the demo district\'s name; step 4 takes view strings from the district. Wording only: no data of the demo district is shown.'],
+        'DistrictRules::ensureRedeemable lets an employee of an employer with no district pay anywhere' => [3, 'A money rule, left unchanged in step 2; the wallet already lists no merchant for such an employee (Merchant::redeemableFor).'],
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -98,6 +117,11 @@ class TenantIsolationTest extends TestCase
             ['B', Role::Merchant, '/merchant', 'ZZTENANTB Cafe'],
             ['A', Role::EmployerAdmin, '/employer', 'ZZTENANTAPUR1'],
             ['A', Role::BidAdmin, '/bid-admin/applications', 'ZZTENANTA Bakery'],
+            ['B', Role::BidAdmin, '/bid-admin', 'ZZTENANTB Cafe'],
+            ['B', Role::BidAdmin, '/bid-admin/applications', 'ZZTENANTB Bakery'],
+            ['B', Role::BidAdmin, '/bid-admin/participation', 'ZZTENANTB Cafe'],
+            ['B', Role::BidAdmin, '/bid-admin/impact', 'ZZTENANTB Employer'],
+            ['B', Role::BidAdmin, '/bid-admin/partnership', 'ZZTENANTB data terms'],
         ];
 
         foreach ($own as [$tenant, $role, $uri, $text]) {
@@ -171,6 +195,55 @@ class TenantIsolationTest extends TestCase
         return $open;
     }
 
+    public function test_the_district_gaps_are_still_open_and_nothing_else(): void
+    {
+        $this->assertSame(array_keys(self::KNOWN_DISTRICT_GAPS), $this->openDistrictGaps(),
+            'A district gap closed: take it off KNOWN_DISTRICT_GAPS (or a new one opened).');
+
+        foreach (self::KNOWN_DISTRICT_GAPS as $gap => [$step, $why]) {
+            $this->assertContains($step, [3, 4, 7], $gap);
+            $this->assertNotSame('', trim($why), $gap);
+        }
+    }
+
+    /** @return list<string> the KNOWN_DISTRICT_GAPS keys that are open today, in list order */
+    private function openDistrictGaps(): array
+    {
+        $open = [];
+
+        // No picker: asking for district B still shows the demo district's partnership.
+        $platform = $this->signIn(Role::PlatformAdmin);
+        $page = $this->body($this->actingAs($platform)->get('/bid-admin/partnership?district='.$this->tenants['B']['district']->slug)->assertOk());
+        if (str_contains($page, self::MARKER_A.' terms') && ! str_contains($page, self::MARKER_B) && str_contains($page, 'data-viewing-district')) {
+            $open[] = 'platform admin district picker on one-district pages';
+        }
+
+        // BID admin B still sees the platform-wide Operating row, and never tenant A's names.
+        $money = $this->body($this->actingAs($this->tenantUser('B', Role::BidAdmin))->get('/where-the-money-is')->assertOk());
+        $this->assertSame([], $this->markedStrings(TestResponse::fromBaseResponse(response($money)), self::markerPatterns('A')));
+        if (str_contains($money, 'data-operating-funds')) {
+            $open[] = 'Where the Money Is with more than one district';
+        }
+
+        // Hard-coded demo district wording on BID admin B's Home (the app-shell default context).
+        if (str_contains($this->body($this->actingAs($this->tenantUser('B', Role::BidAdmin))->get('/bid-admin/home')->assertOk()), 'Golden Triangle')) {
+            $open[] = '"Golden Triangle" wording on BID pages for another district\'s BID admin';
+        }
+
+        // An employer with no district: the rule still lets its employee pay at district B's merchant.
+        $loose = Employer::create(['bid_id' => $this->tenants['B']['bid']->id, 'name' => 'No District Synthetic', 'monthly_allowance_cents' => 1000, 'staff_count' => 2]);
+        $employee = Employee::create(['employer_id' => $loose->id, 'display_name' => 'No District Employee']);
+        try {
+            DistrictRules::ensureRedeemable($employee, $this->tenants['B']['merchant']);
+            $open[] = 'DistrictRules::ensureRedeemable lets an employee of an employer with no district pay anywhere';
+        } catch (ValidationException) {
+            // closed
+        }
+        $this->assertSame(0, Merchant::redeemableFor($employee)->count(), 'The wallet lists no merchant without a district');
+
+        return $open;
+    }
+
     public function test_the_known_leaks_name_real_files_and_steps(): void
     {
         foreach (self::KNOWN_READ_LEAKS as $key => [$at, $step, $why]) {
@@ -178,6 +251,10 @@ class TenantIsolationTest extends TestCase
             $this->assertContains($step, [1, 2, 3, 4, 9], "{$key}: step");
             $this->assertNotSame('', trim($why), "{$key}: reason");
         }
+
+        // Steps 1 and 2 fixed every read leak step 0 found; none is fixed by step 1 or 2 any more.
+        $this->assertSame([], array_keys(array_filter(self::KNOWN_READ_LEAKS, fn ($leak) => in_array($leak[1], [1, 2], true))),
+            'A step-1 or step-2 read leak is listed again');
     }
 
     /** @return array<string, list<string>> leak key => the other tenant's marked strings seen */
