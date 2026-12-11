@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BidAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Services\BidImpactMetrics;
+use App\Support\CurrentOrganization;
 use App\Support\Money;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -18,9 +19,11 @@ class ImpactExportController extends Controller
 {
     public const HEADERS = ['Period', 'Visits', 'Spent at merchants, net of refunds', 'Refunded', 'Merchants reached', 'Employees participating', 'Employers participating'];
 
-    public function __invoke(BidImpactMetrics $metrics): StreamedResponse
+    public function __invoke(BidImpactMetrics $metrics, CurrentOrganization $current): StreamedResponse
     {
-        $m = $metrics->for();
+        // The page's district only, and the file is named after it (ADR 0047 step 2).
+        $district = $current->pageDistrict();
+        $m = $metrics->for(null, $district);
         $tz = config('fraud.timezone');
         $rows = [
             ['Since launch', $m['all_time']['visits'], Money::toDollars($m['all_time']['spent_cents']), Money::toDollars($m['refunded']['all_time']),
@@ -39,6 +42,6 @@ class ImpactExportController extends Controller
                 fputcsv($out, array_map('strval', $row), escape: '');
             }
             fclose($out);
-        }, 'golden-triangle-impact-'.now()->setTimezone($tz)->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }, $district->slug.'-impact-'.now()->setTimezone($tz)->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

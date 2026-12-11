@@ -11,6 +11,7 @@ use App\Services\EmployerMetrics;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Tests\Concerns\PlacesMerchantsInTheDistrict;
 use Tests\TestCase;
 
 /**
@@ -19,7 +20,7 @@ use Tests\TestCase;
  */
 class EmployerMetricsTest extends TestCase
 {
-    use RefreshDatabase;
+    use PlacesMerchantsInTheDistrict, RefreshDatabase;
 
     private Employer $employer;
 
@@ -35,11 +36,12 @@ class EmployerMetricsTest extends TestCase
         parent::setUp();
         $this->travelTo(Carbon::parse('2026-10-15 12:00', 'America/New_York'));
 
-        $bid = Bid::create(['name' => 'Golden Triangle', 'city' => 'Washington, DC']);
-        $this->employer = Employer::create(['bid_id' => $bid->id, 'name' => 'Meridian Policy Group', 'monthly_allowance_cents' => 15000, 'staff_count' => 120]);
+        $district = $this->inTheDistrict()['district_id'];
+        $bid = Bid::create(['name' => 'Golden Triangle', 'city' => 'Washington, DC']);   // not linked: one test seeds the demo BID on top
+        $this->employer = Employer::create(['bid_id' => $bid->id, 'district_id' => $district, 'name' => 'Meridian Policy Group', 'monthly_allowance_cents' => 15000, 'staff_count' => 120]);
         $this->staff = array_map(fn ($n) => Employee::create(['employer_id' => $this->employer->id, 'display_name' => "Employee {$n}"]), [1, 2, 3]);
-        $this->cafe = Merchant::create(['bid_id' => $bid->id, 'name' => 'Farragut Grind', 'category' => 'cafe', 'address' => '1 Test St NW']);
-        $this->books = Merchant::create(['bid_id' => $bid->id, 'name' => 'Page & Quill Books', 'category' => 'retail', 'address' => '2 Test St NW']);
+        $this->cafe = Merchant::create(['bid_id' => $bid->id, 'name' => 'Farragut Grind', 'category' => 'cafe', 'address' => '1 Test St NW', ...$this->inTheDistrict()]);
+        $this->books = Merchant::create(['bid_id' => $bid->id, 'name' => 'Page & Quill Books', 'category' => 'retail', 'address' => '2 Test St NW', ...$this->inTheDistrict()]);
     }
 
     private function redemption(int $employee, Merchant $merchant, int $cents, string $when, string $status = Redemption::STATUS_APPROVED): void
@@ -116,5 +118,19 @@ class EmployerMetricsTest extends TestCase
         foreach (array_slice($m['weeks'], 0, 7) as $week) {
             $this->assertGreaterThan(0, $week['visits'], 'Week of '.$week['start']->toDateString());
         }
+    }
+
+    /** ADR 0047 step 2: participating businesses are approved and live in the employer's district, never by bid_id. */
+    public function test_participating_businesses_are_the_districts_approved_and_live_merchants(): void
+    {
+        $metrics = app(EmployerMetrics::class);
+        $this->assertSame(2, $metrics->for($this->employer)['participating']);
+
+        $this->books->forceFill(['live_at' => null])->saveQuietly();
+        $this->assertSame(1, $metrics->for($this->employer)['participating'], 'Not live yet: not counted');
+
+        $this->employer->update(['district_id' => null]);
+        $this->assertSame(0, $metrics->for($this->employer->fresh())['participating'], 'No district: no participating businesses');
+        $this->assertSame(0, Merchant::redeemableFor($this->staff[0]->fresh())->count(), 'No district: the wallet lists no merchant');
     }
 }

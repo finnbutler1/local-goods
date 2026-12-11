@@ -67,7 +67,9 @@ class EmployerMetrics
             'staff_pct' => $employer->staff_count ? (int) round(100 * $redeemers / $employer->staff_count) : null,
             'visits' => $thisMonth->count(),
             'businesses' => $thisMonth->pluck('merchant_id')->unique()->count(),
-            'participating' => Merchant::where('bid_id', $employer->bid_id)->count(),
+            // Approved and live in the employer's district (ADR 0047 step 2); none without a district.
+            'participating' => $employer->district_id === null ? 0
+                : Merchant::inDistrict($employer->district_id)->whereNotNull('district_approved_at')->whereNotNull('live_at')->count(),
             'first_visits' => $this->firstVisits($thisMonth, $employeeIds, $monthStart),
             'spent_cents' => (int) $thisMonth->sum('amount_cents') - (int) $monthRefunds->sum('cents'),
             'refunded_cents' => (int) $monthRefunds->sum('cents'),

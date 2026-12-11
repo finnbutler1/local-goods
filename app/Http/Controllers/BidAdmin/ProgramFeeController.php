@@ -4,12 +4,12 @@ namespace App\Http\Controllers\BidAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\BidProgramFeePayment;
-use App\Models\District;
 use App\Services\Districts\DistrictProgramSettings;
 use App\Services\Payments\BidProgramFeeCheckout;
 use App\Services\Payments\BidProgramFees;
 use App\Services\Payments\StripeGatewayException;
 use App\Support\BidProgramFee;
+use App\Support\CurrentOrganization;
 use App\Support\MerchantFee;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,12 +25,17 @@ use InvalidArgumentException;
  * district's member businesses and start date (with an audit row) and may
  * write a note on a payment; nobody refunds it in the app. Judges read the
  * page in words, without amounts or buttons.
+ *
+ * It is the page's district (ADR 0047 step 2): a BID admin's own, the demo
+ * district for judges and the platform admin.
  */
 class ProgramFeeController extends Controller
 {
+    public function __construct(private CurrentOrganization $organization) {}
+
     public function index(Request $request): View
     {
-        $district = District::default();
+        $district = $this->organization->pageDistrict();
         $user = $request->user();
         $year = BidProgramFee::programYear($district);
         $current = $year ? BidProgramFeePayment::where('fee_key', BidProgramFee::key($district, $year['year']))->first() : null;
@@ -60,7 +65,7 @@ class ProgramFeeController extends Controller
         abort_unless(BidProgramFee::charges(), 404);
 
         try {
-            $payment = $fees->request(District::default(), $request->user());
+            $payment = $fees->request($this->organization->pageDistrict(), $request->user());
 
             return redirect()->away($checkout->start($payment));
         } catch (InvalidArgumentException|StripeGatewayException $e) {
@@ -79,7 +84,7 @@ class ProgramFeeController extends Controller
         ]);
 
         try {
-            $settings->change($request->user(), District::default(), (int) $data['member_businesses'], $data['program_starts_on'], $data['reason']);
+            $settings->change($request->user(), $this->organization->pageDistrict(), (int) $data['member_businesses'], $data['program_starts_on'], $data['reason']);
         } catch (InvalidArgumentException $e) {
             return redirect()->route('bid-admin.program-fee')->with('error', $e->getMessage());
         }

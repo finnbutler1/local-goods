@@ -53,13 +53,6 @@ class TenantIsolationTest extends TestCase
      * @var array<string, array{0: string, 1: int, 2: string}>
      */
     private const KNOWN_READ_LEAKS = [
-        '/bid-admin/impact as A:bid_admin' => ['app/Services/BidImpactMetrics.php:81', 2, "The per-employer table lists every employer, not the district's."],
-        '/bid-admin/impact.csv as A:bid_admin' => ['app/Services/BidImpactMetrics.php:44', 2, 'Impact figures count every district (no district filter).'],
-        '/bid-admin/impact.csv as B:bid_admin' => ['app/Services/BidImpactMetrics.php:44', 2, 'Impact figures count every district (no district filter).'],
-        '/bid-admin/participation as A:bid_admin' => ['app/Http/Controllers/BidAdmin/ParticipationController.php:30', 2, 'The merchant roster and totals cover every district.'],
-        '/bid-admin/participation as B:bid_admin' => ['app/Http/Controllers/BidAdmin/ParticipationController.php:30', 2, 'The merchant roster and totals cover every district.'],
-        '/bid-admin/partnership as B:bid_admin' => ['app/Http/Controllers/BidAdmin/PartnershipController.php:41', 2, "Every BID admin sees the default district's partnership."],
-        '/bid-admin/program-fee as B:bid_admin' => ['app/Http/Controllers/BidAdmin/ProgramFeeController.php:33', 2, "Every BID admin sees the default district's program fee."],
     ];
 
     /**

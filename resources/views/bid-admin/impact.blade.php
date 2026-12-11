@@ -7,11 +7,12 @@
 @endphp
 
 <x-app-shell title="Impact" active="impact"
-             :context="($bid?->name ?? 'Golden Triangle').' BID · '.($bid?->city ?? 'Washington, DC')">
+             :context="$bid ? $bid->name.' BID · '.$bid->city : $district->name">
 <div class="admin-desk space-y-14">
     <header>
-        <x-station-sign as="p">{{ $bid?->name ?? 'Golden Triangle' }} BID · Impact</x-station-sign>
+        <x-station-sign as="p">{{ $bid ? $bid->name.' BID' : $district->name }} · Impact</x-station-sign>
         <h1 class="page-title">Impact</h1>
+        <x-viewing-district />
         <p class="mt-3 text-2xl font-bold tracking-tight text-ink">What the program did for the district</p>
         <p class="page-lede">
             Dollars spent at independent merchants, and who took part. Every number is read from the credit ledger and uses

@@ -40,16 +40,6 @@ class SingleTenantShortcutsTest extends TestCase
 
     /** To be removed: "path:line" => [ADR 0047 step, why]. */
     private const KNOWN = [
-        'app/Http/Controllers/BidAdmin/ImpactController.php:20' => [2, 'Impact page names the first BID.'],
-        'app/Http/Controllers/BidAdmin/ParticipationController.php:49' => [2, 'Participation page names the first BID.'],
-        'app/Http/Controllers/BidAdmin/MerchantEligibilityController.php:32' => [2, 'Eligibility queue names the first BID.'],
-        'app/Http/Controllers/BidAdmin/PartnershipController.php:41' => [2, 'Partnership review: the default district.'],
-        'app/Http/Controllers/BidAdmin/PartnershipController.php:57' => [2, 'Partnership change: the default district.'],
-        'app/Http/Controllers/BidAdmin/PartnershipController.php:72' => [2, 'A new partnership goes to the first BID.'],
-        'app/Http/Controllers/BidAdmin/PartnershipController.php:134' => [2, 'Partnership page: the default district.'],
-        'app/Http/Controllers/BidAdmin/ProgramFeeController.php:33' => [2, 'Program fee page: the default district.'],
-        'app/Http/Controllers/BidAdmin/ProgramFeeController.php:63' => [2, 'Program fee payment: the default district.'],
-        'app/Http/Controllers/BidAdmin/ProgramFeeController.php:82' => [2, 'District program settings: the default district.'],
         'app/Http/Controllers/Employee/ResolvesEmployee.php:31' => [3, 'Judge fallback: the first employee; should be the is_demo world.'],
         'app/Http/Controllers/Merchant/ResolvesMerchant.php:14' => [3, 'Judge fallback: the first merchant; should be the is_demo world.'],
         'app/Http/Controllers/Merchant/MerchantDashboardController.php:38' => [3, 'Judge fallback: the first merchant; should be the is_demo world.'],

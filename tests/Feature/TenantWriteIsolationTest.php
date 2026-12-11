@@ -45,7 +45,6 @@ class TenantWriteIsolationTest extends TestCase
      */
     private const KNOWN_WRITE_LEAKS = [
         'bid-admin.collusion-example as B:bid_admin' => ['app/Services/Fraud/CollusionExample.php:34', 3, 'Any BID admin runs the example at Farragut Grind in the demo district.'],
-        'bid-admin.partnership.store as B:bid_admin' => ['app/Http/Controllers/BidAdmin/PartnershipController.php:57', 2, "Every BID admin changes the default district's partnership."],
     ];
 
     /** Routes no tenant reaches: the webhook (no session, signature only), local file uploads, the old /demo redirect. */

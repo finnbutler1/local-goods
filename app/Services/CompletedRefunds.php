@@ -19,9 +19,10 @@ class CompletedRefunds
 {
     /**
      * @param  ?iterable<int>  $employeeIds  only these employees' redemptions (one employer)
+     * @param  ?int  $districtId  only refunds at merchants in this district (ADR 0047 step 2)
      * @return Collection<int, object{cents: int, merchant_id: int, employee_id: int, employer_id: int, category: string, at: Carbon}>
      */
-    public static function rows(?Carbon $from = null, ?Carbon $to = null, ?iterable $employeeIds = null): Collection
+    public static function rows(?Carbon $from = null, ?Carbon $to = null, ?iterable $employeeIds = null, ?int $districtId = null): Collection
     {
         return CreditLedgerEntry::query()
             ->where('credit_ledger_entries.type', CreditLedgerEntry::TYPE_MERCHANT_REFUNDED)
@@ -31,6 +32,7 @@ class CompletedRefunds
             ->when($from, fn ($q) => $q->where('credit_ledger_entries.created_at', '>=', $from->copy()->utc()))
             ->when($to, fn ($q) => $q->where('credit_ledger_entries.created_at', '<=', $to->copy()->utc()))
             ->when($employeeIds !== null, fn ($q) => $q->whereIn('redemptions.employee_id', collect($employeeIds)->all()))
+            ->when($districtId !== null, fn ($q) => $q->where('merchants.district_id', $districtId))
             ->select([
                 'credit_ledger_entries.amount_cents', 'credit_ledger_entries.merchant_id', 'credit_ledger_entries.created_at as refunded_at',
                 'redemptions.employee_id', 'employees.employer_id', 'merchants.category',

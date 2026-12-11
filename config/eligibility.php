@@ -18,6 +18,9 @@ return [
     // Business information only: no owner, agent or entity names, and the
     // points file holds no license numbers.
     'candidates_path' => base_path('data/merchant_candidates.csv'),
+    // The district the candidate list was built for (ADR 0047 step 2): only
+    // its BID admin's queue shows it; any other district's queue is empty.
+    'candidates_district' => 'golden-triangle',
     'points_path' => base_path('data/sources/merchant_candidate_points.csv'),
     'report_path' => base_path('data/sources/merchant_candidates_report.md'),
 

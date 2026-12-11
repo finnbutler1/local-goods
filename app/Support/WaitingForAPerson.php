@@ -3,8 +3,10 @@
 namespace App\Support;
 
 use App\Models\Correction;
+use App\Models\District;
 use App\Models\Redemption;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 
 /**
  * What is waiting for a person to decide (ADR 0032): payments Redemption
@@ -12,16 +14,18 @@ use Carbon\CarbonInterface;
  * on the admin homes, the corrections queue and the demo activity page, so
  * the queue never looks neglected. Nothing is ever decided automatically:
  * past overdue_days an item is shown plainly as overdue, not hidden.
+ * With a district, only that district's (ADR 0047 step 2): what its BID
+ * admin sees. Without one, every district (platform admin, console).
  */
 final class WaitingForAPerson
 {
     /**
      * @return array{held: int, held_oldest: ?CarbonInterface, refunds: int, refunds_oldest: ?CarbonInterface, overdue_days: int, overdue: bool, total: int}
      */
-    public static function summary(): array
+    public static function summary(?District $district = null): array
     {
-        $held = Redemption::where('status', Redemption::STATUS_UNDER_REVIEW);
-        $refunds = Correction::where('status', Correction::STATUS_REQUESTED);
+        $held = Redemption::query()->when($district, fn ($q) => $q->inDistrict($district))->where('status', Redemption::STATUS_UNDER_REVIEW);
+        $refunds = Correction::query()->when($district, fn ($q) => $q->inDistrict($district))->where('status', Correction::STATUS_REQUESTED);
         $heldOldest = (clone $held)->min('created_at');
         $refundsOldest = (clone $refunds)->min('created_at');
         $days = (int) config('demo_activity.queue.overdue_days', 3);
@@ -29,9 +33,9 @@ final class WaitingForAPerson
 
         $summary = [
             'held' => $held->count(),
-            'held_oldest' => $heldOldest ? \Illuminate\Support\Carbon::parse($heldOldest) : null,
+            'held_oldest' => $heldOldest ? Carbon::parse($heldOldest) : null,
             'refunds' => $refunds->count(),
-            'refunds_oldest' => $refundsOldest ? \Illuminate\Support\Carbon::parse($refundsOldest) : null,
+            'refunds_oldest' => $refundsOldest ? Carbon::parse($refundsOldest) : null,
             'overdue_days' => $days,
         ];
 

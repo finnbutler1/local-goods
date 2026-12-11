@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\BidAdmin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Bid;
 use App\Models\MerchantReviewDecision;
 use App\Services\Eligibility\MerchantCandidates;
 use App\Services\Eligibility\MerchantReviewQueue;
+use App\Support\CurrentOrganization;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -21,24 +21,31 @@ use Illuminate\View\View;
  *
  * Judges see it read-only. The shared public judge account sees totals
  * only, no business names (User::maySeeCandidateNames).
+ *
+ * The candidate list belongs to one district (ADR 0047 step 2): another
+ * district's BID admin sees an empty queue and can't decide on it (404).
  */
 class MerchantEligibilityController extends Controller
 {
-    public function index(Request $request, MerchantReviewQueue $queue): View
+    public function index(Request $request, MerchantReviewQueue $queue, CurrentOrganization $current): View
     {
-        $items = $queue->items();
+        $district = $current->pageDistrict();
+        $items = $queue->items($district);
 
         return view('bid-admin.merchants', [
-            'bid' => Bid::firstOrFail(),
+            'bid' => $current->bid(),
+            'district' => $district,
+            'hasCandidates' => MerchantReviewQueue::hasCandidatesFor($district),
             'items' => $request->user()->maySeeCandidateNames() ? $items : collect(),
-            'totals' => $queue->totals($items),
+            'totals' => $queue->totals($items, $district),
             'showNames' => $request->user()->maySeeCandidateNames(),
         ]);
     }
 
-    public function decide(Request $request, string $candidate, MerchantReviewQueue $queue): RedirectResponse
+    public function decide(Request $request, string $candidate, MerchantReviewQueue $queue, CurrentOrganization $current): RedirectResponse
     {
         Gate::authorize('decide-merchant-eligibility');
+        abort_unless(MerchantReviewQueue::hasCandidatesFor($current->pageDistrict()), 404);
 
         $assessment = $queue->assessmentFor($candidate);
         $facts = MerchantCandidates::load()[$candidate] ?? null;

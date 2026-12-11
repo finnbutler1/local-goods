@@ -163,6 +163,17 @@ class CurrentOrganization
             && OrganizationMembership::matching($user->id, OrganizationMembership::TYPE_DISTRICT, $districtId, Role::BidAdmin->value)->active()->exists();
     }
 
+    /**
+     * The demo activity generator acts only in the demo district: everyone
+     * but a BID admin of another district sees what it did.
+     */
+    public function seesDemoActivity(?User $user = null): bool
+    {
+        $district = $this->listDistrict($user);
+
+        return $district === null || $district->id === self::demoDistrict()?->id;
+    }
+
     /** What judges "view as", and the platform admin's one-district pages: the demo district. */
     public static function demoDistrict(): ?District
     {

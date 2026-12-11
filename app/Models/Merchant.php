@@ -41,19 +41,28 @@ class Merchant extends Model
         static::saving(fn (Merchant $merchant) => DistrictRules::guardSave($merchant));
     }
 
-    /** Merchants where this employee's credits may be spent (DistrictRules::mayRedeem). */
     /** Merchants placed in $district (ADR 0047 §2.3), approved and live or not. */
     public function scopeInDistrict(Builder $query, District|int $district): void
     {
         $query->where('district_id', $district instanceof District ? $district->id : $district);
     }
 
+    /**
+     * Merchants where this employee's credits may be spent (DistrictRules::mayRedeem):
+     * approved and live in the employer's program district. An employer with
+     * no district gets none (ADR 0047 step 2), never every district's.
+     */
     public function scopeRedeemableFor(Builder $query, Employee $employee): void
     {
         $districtId = DistrictRules::programDistrictId($employee);
 
-        $query->when($districtId !== null, fn (Builder $q) => $q->where('district_id', $districtId)
-            ->whereNotNull('district_approved_at')->whereNotNull('live_at'));
+        if ($districtId === null) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $query->where('district_id', $districtId)->whereNotNull('district_approved_at')->whereNotNull('live_at');
     }
 
     /** Its display group (Food & drink, Shops, Services, Health & fitness). Display only, never sent to the AI. */

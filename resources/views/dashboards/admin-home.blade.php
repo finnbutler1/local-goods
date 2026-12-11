@@ -59,6 +59,7 @@
             </section>
         @endif
 
+        @if ($showsDemoActivity)
         <section aria-labelledby="home-activity-heading" class="rule-top card-link flex flex-col" data-home-card="demo-activity">
             <h2 id="home-activity-heading" class="figure-label">Demo Activity</h2>
             <p class="mt-2"><span class="{{ $status($state === 'on' ? true : null) }}">{{ match ($state) { 'on' => 'On', 'ended' => 'Ended', default => 'Off' } }}</span></p>
@@ -72,6 +73,7 @@
             @endif
             <p class="mt-auto pt-3"><a href="{{ route('bid-admin.demo-activity') }}" class="stretched-link {{ $link }}">Demo Activity <span aria-hidden="true">→</span></a></p>
         </section>
+        @endif
 
         @if ($platform)
             <section aria-labelledby="home-feedback-heading" class="rule-top card-link flex flex-col" data-home-card="feedback">

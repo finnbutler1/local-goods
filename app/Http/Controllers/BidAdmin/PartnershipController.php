@@ -3,11 +3,10 @@
 namespace App\Http\Controllers\BidAdmin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Bid;
-use App\Models\District;
 use App\Models\Partnership;
 use App\Services\Districts\PartnershipRevenueShare;
 use App\Services\Districts\PartnershipSettings;
+use App\Support\CurrentOrganization;
 use App\Support\MerchantFee;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
@@ -22,10 +21,14 @@ use InvalidArgumentException;
  * revenue share would come to. Judges read it; a BID admin or the
  * platform admin changes it, in two steps (review writes nothing, then
  * confirm). Judges count as the public, so they see the revenue share in
- * words, without figures (as with fees, ADR 0029).
+ * words, without figures (as with fees, ADR 0029). It is the page's
+ * district's partnership (ADR 0047 step 2): the BID admin's own, the demo
+ * district for judges and the platform admin.
  */
 class PartnershipController extends Controller
 {
+    public function __construct(private CurrentOrganization $current) {}
+
     public function index(PartnershipRevenueShare $share): View
     {
         return $this->page($share);
@@ -38,7 +41,7 @@ class PartnershipController extends Controller
     public function review(Request $request, PartnershipSettings $settings, PartnershipRevenueShare $share): View
     {
         Gate::authorize('change-partnership');
-        $partnership = Partnership::forDistrict(District::default());
+        $partnership = Partnership::forDistrict($this->current->pageDistrict());
         [$terms, $reason] = $this->validated($request, start: $partnership === null);
 
         try {
@@ -54,7 +57,7 @@ class PartnershipController extends Controller
     public function store(Request $request, PartnershipSettings $settings): RedirectResponse
     {
         Gate::authorize('change-partnership');
-        $district = District::default();
+        $district = $this->current->pageDistrict();
         $partnership = Partnership::forDistrict($district);
         $request->validate([
             'reviewed_change_id' => ['required', 'integer', 'min:0'],
@@ -68,8 +71,13 @@ class PartnershipController extends Controller
                 return redirect()->route('bid-admin.partnership')->with('error', self::STARTED_MEANWHILE);
             }
 
+            // A district with no bids row has no BID partner (ADR 0047 decision 15): nothing to partner with.
+            if ($district->bid === null) {
+                return redirect()->route('bid-admin.partnership')->with('error', self::NO_BID);
+            }
+
             try {
-                $settings->create($request->user(), Bid::orderBy('id')->firstOrFail(), $district, $terms, $reason);
+                $settings->create($request->user(), $district->bid, $district, $terms, $reason);
             } catch (InvalidArgumentException $e) {
                 return redirect()->route('bid-admin.partnership')->with('error', $e->getMessage());
             }
@@ -91,6 +99,8 @@ class PartnershipController extends Controller
 
         return redirect()->route('bid-admin.partnership')->with('status', "Partnership updated: {$what}. Logged with your initials.");
     }
+
+    public const NO_BID = 'This district has no BID partner yet, so a partnership can\'t be started. Nothing was saved.';
 
     public const STARTED_MEANWHILE = 'Someone started a partnership for this district since you reviewed this, so nothing was saved. Review it below.';
 
@@ -131,7 +141,7 @@ class PartnershipController extends Controller
 
     private function page(PartnershipRevenueShare $share, array $extra = []): View
     {
-        $district = District::default();
+        $district = $this->current->pageDistrict();
         $partnership = Partnership::forDistrict($district);
         $figures = MerchantFee::showsFiguresTo(auth()->user());
 

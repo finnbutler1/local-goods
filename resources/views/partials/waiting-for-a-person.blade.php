@@ -1,6 +1,7 @@
-{{-- What is waiting for a person to decide (ADR 0032). Nothing is decided automatically. --}}
+{{-- What is waiting for a person to decide (ADR 0032). Nothing is decided automatically.
+     A BID admin's own district only; the platform admin's every district (ADR 0047 step 2). --}}
 @php
-    $waiting = \App\Support\WaitingForAPerson::summary();
+    $waiting = \App\Support\WaitingForAPerson::summary(app(\App\Support\CurrentOrganization::class)->listDistrict());
     $age = fn ($since) => \App\Support\WaitingForAPerson::age($since);
 @endphp
 <section aria-labelledby="waiting-heading" @class(['border-t-[3px] px-4 py-4 sm:px-5', 'border-hold bg-hold-bg text-hold' => $waiting['overdue'], 'border-ink bg-surface' => ! $waiting['overdue']]) data-waiting="{{ $waiting['total'] }}">

@@ -2,6 +2,7 @@
 
 namespace App\Services\Eligibility;
 
+use App\Models\District;
 use App\Models\MerchantReviewDecision;
 use Illuminate\Support\Collection;
 
@@ -10,6 +11,10 @@ use Illuminate\Support\Collection;
  * the AI has assessed (data/merchant_assessments.json), with its public
  * facts and the log of decisions people made. Never includes hand labels,
  * so a reviewer's decision is not steered by them.
+ *
+ * The candidate list was built for one district (config
+ * eligibility.candidates_district). A BID admin of any other district gets
+ * an empty queue (ADR 0047 step 2) until that district has its own list.
  */
 class MerchantReviewQueue
 {
@@ -19,8 +24,12 @@ class MerchantReviewQueue
      *
      * @return Collection<int, array<string, mixed>>
      */
-    public function items(): Collection
+    public function items(?District $district = null): Collection
     {
+        if ($district !== null && ! self::hasCandidatesFor($district)) {
+            return collect();
+        }
+
         $assessments = MerchantEvalReport::assessments();
         $candidates = MerchantCandidates::load();
         $activity = MerchantCandidates::activity();
@@ -52,11 +61,11 @@ class MerchantReviewQueue
      * @param  Collection<int, array<string, mixed>>  $items
      * @return array<string, mixed>
      */
-    public function totals(Collection $items): array
+    public function totals(Collection $items, ?District $district = null): array
     {
         return [
             'assessed' => $items->count(),
-            'candidates' => count(MerchantCandidates::load()),
+            'candidates' => $district === null || self::hasCandidatesFor($district) ? count(MerchantCandidates::load()) : 0,
             'needs_review' => $items->filter(fn ($i) => $i['assessment']['needs_human_review'])->count(),
             'by_classification' => collect(MerchantEvalReport::CLASS_NAMES)
                 ->map(fn ($name, $class) => $items->where('assessment.classification', $class)->count())->all(),
@@ -71,5 +80,11 @@ class MerchantReviewQueue
     public function assessmentFor(string $candidateId): ?array
     {
         return MerchantEvalReport::assessments()[$candidateId] ?? null;
+    }
+
+    /** Whether the candidate list belongs to $district (the only one it was built for). */
+    public static function hasCandidatesFor(District $district): bool
+    {
+        return $district->slug === config('eligibility.candidates_district');
     }
 }

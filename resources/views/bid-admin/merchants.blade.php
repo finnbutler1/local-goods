@@ -13,11 +13,12 @@
 @endphp
 
 <x-app-shell title="Merchant Eligibility" active="merchants"
-             :context="$bid->name.' BID · '.$bid->city">
+             :context="$bid ? $bid->name.' BID · '.$bid->city : $district->name">
 <div class="admin-desk space-y-12">
     <header>
-        <x-station-sign as="p">{{ $bid->name }} BID · {{ $bid->city }}</x-station-sign>
+        <x-station-sign as="p">{{ $bid ? $bid->name.' BID · '.$bid->city : $district->name }}</x-station-sign>
         <h1 class="page-title">Merchant Eligibility</h1>
+        <x-viewing-district />
         <p class="mt-3 text-2xl font-bold tracking-tight text-ink">Merchant Eligibility Matching</p>
         <p class="page-lede">
             Real businesses inside the BID, taken from DC's public business licenses. For each one the AI says whether it
@@ -40,6 +41,12 @@
             </a>
         </p>
     </header>
+
+    @unless ($hasCandidates)
+        <p class="max-w-[52rem] border-2 border-frame bg-surface px-4 py-3" data-no-candidates>
+            No candidate list for this district yet. The list on this page is built from DC's business licenses inside one district's boundary, and this district doesn't have one.
+        </p>
+    @endunless
 
     <dl class="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
         <div class="rule-top">

@@ -9,6 +9,7 @@ use App\Models\ContactMessage;
 use App\Models\Feedback;
 use App\Models\SolvencyCheckRun;
 use App\Services\DemoActivity\ActivityStatus;
+use App\Support\CurrentOrganization;
 use App\Support\PublicJudgeLink;
 use App\Support\RecentActivity;
 use App\Support\ShowMore;
@@ -20,19 +21,24 @@ use Illuminate\View\View;
  * judges see it as the BID admin, read-only). Each card is a short status
  * from stored data and links to its page. Nothing here calls Stripe or the
  * AI, and the reconciliation card never runs a reconciliation.
+ *
+ * A BID admin's cards count only their own district (ADR 0047 step 2);
+ * the platform admin's count every district.
  */
 class HomeController extends Controller
 {
-    public function __invoke(Request $request, ActivityStatus $activity, PublicJudgeLink $publicJudgeLink): View
+    public function __invoke(Request $request, ActivityStatus $activity, PublicJudgeLink $publicJudgeLink, CurrentOrganization $current): View
     {
         $platform = $request->user()->role === Role::PlatformAdmin;
         $summary = $activity->summary();
+        $district = $current->listDistrict();
 
         return view('dashboards.admin-home', [
             'platform' => $platform,
             'run' => SolvencyCheckRun::latest(),
             'activity' => $summary,
-            'recent' => RecentActivity::for($platform, ShowMore::CAP),
+            'showsDemoActivity' => $current->seesDemoActivity(),
+            'recent' => RecentActivity::for($platform, ShowMore::CAP, $district),
             'unreadFeedback' => $platform ? Feedback::where('status', FeedbackStatus::New)->count() : 0,
             'unreadContact' => $platform ? ContactMessage::unread()->count() : 0,
             'publicJudgeUrl' => $platform ? $publicJudgeLink->url() : null,

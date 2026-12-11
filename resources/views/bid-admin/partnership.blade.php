@@ -17,11 +17,12 @@
     };
 @endphp
 
-<x-app-shell title="Partnership" active="partnership" context="Golden Triangle BID · Washington, DC">
+<x-app-shell title="Partnership" active="partnership" :context="$district->bid ? $district->bid->name.' BID · '.$district->bid->city : $district->name">
 <div class="admin-desk space-y-12">
     <header>
         <x-station-sign as="p">Partnership</x-station-sign>
         <h1 class="page-title">Partnership</h1>
+        <x-viewing-district />
         <p class="mt-3 text-2xl font-bold tracking-tight text-ink">The BID partnership for {{ $district->name }}</p>
         <p class="page-lede">
             The Business Improvement District introduces Local Goods to employers and merchants in its district. This page

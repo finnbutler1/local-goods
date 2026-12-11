@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CreditLedgerEntry;
+use App\Models\District;
 use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\Merchant;
@@ -24,6 +25,11 @@ use Illuminate\Support\Collection;
  * (CompletedRefunds), so the totals, the weekly trend, the employer rows and
  * the recirculation estimate's input all agree. Visits and counts of people
  * and places are unchanged by a refund.
+ *
+ * With a district (ADR 0047 step 2), everything counts only spending at
+ * merchants in that district and only its employers, employees and
+ * merchants: what that district's BID admin sees. Without one, every
+ * district (the public landing page's totals).
  */
 class BidImpactMetrics
 {
@@ -41,14 +47,14 @@ class BidImpactMetrics
      *     recirculation_cents: ?int
      * }
      */
-    public function for(?Carbon $now = null): array
+    public function for(?Carbon $now = null, ?District $district = null): array
     {
         $now = ($now ?? now())->copy()->setTimezone(config('fraud.timezone'));
         [$monthStart] = EmployerProgram::month($now);
         $trendStart = $now->copy()->startOfWeek(Carbon::MONDAY)->subWeeks(EmployerMetrics::TREND_WEEKS - 1);
         $from = $monthStart->copy()->min($trendStart->copy()->utc());
 
-        $recent = $this->earned()
+        $recent = $this->earned($district)
             ->select([
                 'credit_ledger_entries.amount_cents', 'credit_ledger_entries.merchant_id',
                 'redemptions.employee_id', 'employees.employer_id', 'redemptions.created_at as happened_at',
@@ -58,27 +64,29 @@ class BidImpactMetrics
             ->toBase()->get()
             ->each(fn ($row) => $row->happened_at = Carbon::parse($row->happened_at, 'UTC'));
         $thisMonth = $recent->filter(fn ($row) => $row->happened_at->gte($monthStart))->values();
-        $refunds = CompletedRefunds::rows($from, $now);
+        $refunds = CompletedRefunds::rows($from, $now, districtId: $district?->id);
         $monthRefunded = (int) $refunds->filter(fn ($row) => $row->at->gte($monthStart))->sum('cents');
         $month = $this->summarise($thisMonth);
         $month['spent_cents'] -= $monthRefunded;
 
-        $held = Redemption::where('status', Redemption::STATUS_UNDER_REVIEW)->where('created_at', '>=', $monthStart)->get(['amount_cents']);
-        $allTime = $this->totals();
+        $held = Redemption::query()->when($district, fn ($q) => $q->inDistrict($district))
+            ->where('status', Redemption::STATUS_UNDER_REVIEW)->where('created_at', '>=', $monthStart)->get(['amount_cents']);
+        $allTime = $this->totals($district);
+        $employers = fn () => Employer::query()->when($district, fn ($q) => $q->inDistrict($district));
 
         return [
             'month' => $now->copy()->startOfMonth(),
             'has_activity' => $allTime['visits'] > 0,
             'this_month' => $month,
             'all_time' => $allTime,
-            'refunded' => ['this_month' => $monthRefunded, 'all_time' => self::refundedCents()],
-            'enrolled' => Employee::count(),
-            'employers_total' => Employer::count(),
-            'merchants_total' => Merchant::count(),
+            'refunded' => ['this_month' => $monthRefunded, 'all_time' => self::refundedCents($district)],
+            'enrolled' => Employee::query()->when($district, fn ($q) => $q->whereIn('employer_id', $employers()->select('id')))->count(),
+            'employers_total' => $employers()->count(),
+            'merchants_total' => Merchant::query()->when($district, fn ($q) => $q->inDistrict($district))->count(),
             'held_count' => $held->count(),
             'held_cents' => (int) $held->sum('amount_cents'),
             'weeks' => $this->weeks($recent, $trendStart, $refunds),
-            'employers' => Employer::orderBy('id')->get()
+            'employers' => $employers()->orderBy('id')->get()
                 ->map(fn (Employer $employer) => ['employer' => $employer, 'metrics' => $this->employerMetrics->for($employer, $now)])
                 ->all(),
             'recirculation_cents' => $allTime['spent_cents'] > 0 ? self::recirculationCents($allTime['spent_cents']) : null,
@@ -86,20 +94,21 @@ class BidImpactMetrics
     }
 
     /**
-     * Since launch, straight from the ledger: what the landing page shows.
+     * Since launch, straight from the ledger: what the landing page shows
+     * (every district), or one district's.
      *
      * @return array{spent_cents: int, visits: int, merchants: int, employees: int, employers: int}
      */
-    public function totals(): array
+    public function totals(?District $district = null): array
     {
-        $row = $this->earned()->toBase()->selectRaw(
+        $row = $this->earned($district)->toBase()->selectRaw(
             'COALESCE(SUM(credit_ledger_entries.amount_cents), 0) AS spent_cents, COUNT(*) AS visits, '
             .'COUNT(DISTINCT credit_ledger_entries.merchant_id) AS merchants, COUNT(DISTINCT redemptions.employee_id) AS employees, '
             .'COUNT(DISTINCT employees.employer_id) AS employers'
         )->first();
 
         return [
-            'spent_cents' => (int) $row->spent_cents - self::refundedCents(),
+            'spent_cents' => (int) $row->spent_cents - self::refundedCents($district),
             'visits' => (int) $row->visits,
             'merchants' => (int) $row->merchants,
             'employees' => (int) $row->employees,
@@ -107,10 +116,12 @@ class BidImpactMetrics
         ];
     }
 
-    /** Every completed refund since launch (ADR 0028), as a positive number. */
-    public static function refundedCents(): int
+    /** Every completed refund since launch (ADR 0028), as a positive number; at merchants in $district only, if given. */
+    public static function refundedCents(?District $district = null): int
     {
-        return -(int) CreditLedgerEntry::where('type', CreditLedgerEntry::TYPE_MERCHANT_REFUNDED)->sum('amount_cents');
+        return -(int) CreditLedgerEntry::where('type', CreditLedgerEntry::TYPE_MERCHANT_REFUNDED)
+            ->when($district, fn ($q) => $q->whereIn('merchant_id', Merchant::inDistrict($district)->select('id')))
+            ->sum('amount_cents');
     }
 
     /** "If the national study's rate held here": an outside study's rate, never measured by Local Goods. */
@@ -119,11 +130,12 @@ class BidImpactMetrics
         return (int) round($spentCents * config('impact.recirculation.independent_rate'));
     }
 
-    /** Every merchant_earned ledger entry, joined to its redemption and that employee for the employer and date. */
-    private function earned(): Builder
+    /** Every merchant_earned ledger entry (at merchants in $district, if given), joined to its redemption and that employee for the employer and date. */
+    private function earned(?District $district = null): Builder
     {
         return CreditLedgerEntry::query()
             ->where('credit_ledger_entries.type', CreditLedgerEntry::TYPE_MERCHANT_EARNED)
+            ->when($district, fn ($q) => $q->whereIn('credit_ledger_entries.merchant_id', Merchant::inDistrict($district)->select('id')))
             ->join('redemptions', 'redemptions.id', '=', 'credit_ledger_entries.redemption_id')
             ->join('employees', 'employees.id', '=', 'redemptions.employee_id');
     }
