@@ -5,6 +5,42 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**ADR 0047 step 2: every BID page scoped to the BID admin's district — code done (2026-12-10), not
+deployed.** One additive migration (`2026_12_12_000001_add_district_to_bids`, snapshot
+`before-bid-district`). No money rule, Stripe, fraud prompt, AI input, eval data or lock change;
+`users.role` unchanged. ADR 0047 stays Proposed.
+
+- `bids.district_id` (nullable, unique; `Bid::district()`, `District::bid()`). The backfill links
+  the one BID to the default district, does nothing on an empty database (the seed links it) and
+  **throws before any DDL** with more than one BID or no default district. No `bids` row for a
+  district = no BID partner (decision 15): starting a partnership there is refused.
+- `ResolveMembership::ENFORCED_ROLES` = HR admin + BID admin. `CurrentOrganization`:
+  `district()` (membership; judges `demoDistrict()`), `listDistrict()` (lists; **null = every
+  district, platform admin only**), `pageDistrict()` (one-district pages; the platform admin gets
+  the demo district and `<x-viewing-district>` "Viewing: Golden Triangle (demo)"), `bid()`,
+  `managesDistrict()` (DB check, safe in model hooks), `seesDemoActivity()`. **BID code takes the
+  district only from here; never `District::default()` or `Bid::first()` for a signed-in user.**
+- Scopes `inDistrict` on Employer, Merchant, MerchantApplication, Redemption (merchant's district)
+  and Correction (merchant or employer). 404 checks: `RedemptionPolicy::review`,
+  `MerchantApplicationPolicy::view` (show/check/approve/decline), `RedemptionDecision::mayCancel`.
+- Scoped: Fraud Review, applications, corrections queue, participation, impact + CSV
+  (`{slug}-impact-…`), partnership, program fee, eligibility (`eligibility.candidates_district`;
+  other districts get an empty queue and 404 on decide), Home (`WaitingForAPerson::summary(?District)`,
+  `RecentActivity::for(…, ?District)`; the demo activity card/page only for the demo district).
+  `BidImpactMetrics::for/totals/refundedCents` and `CompletedRefunds::rows` take an optional
+  district (none = every district: the landing page). `EmployerMetrics` participating = approved
+  + live in the employer's district. `Merchant::redeemableFor`: no district = no merchants.
+- Where the Money Is unchanged (platform-wide totals, no names). `TenantIsolationTest::KNOWN_DISTRICT_GAPS`
+  (each checked for real, fails once closed): platform admin district picker (step 7), Where the
+  Money Is with more districts (step 4), "Golden Triangle" wording on another district's BID pages
+  (step 4), `DistrictRules::ensureRedeemable` with no district (step 3). `KNOWN_READ_LEAKS` is
+  empty; `KNOWN_WRITE_LEAKS` keeps only the collusion example (step 3).
+- `SandboxOutOfDateTest::makeItOld` names the newest migration: update it with each new one.
+- Tests: `BidTenantIsolationTest`, `BidDistrictMigrationSafetyTest`, `CurrentOrganizationTest`
+  (BID cases), `FraudInputDistrictTest` (two districts), `EmployerMetricsTest`,
+  `SandboxMembershipsTest`, `DemoLoginMembershipsTest`, the step-0 tests. A bare
+  `User::factory()` BID admin gets the not-linked page: call `giveMembership()`.
+
 **ADR 0047 step 1: memberships + "my employer" from the login — code done (2026-12-10), not
 deployed.** One additive migration (`2026_12_11_000001_create_organization_memberships`, snapshot
 `before-memberships`). No money, Stripe, fraud prompt, AI input, eval data or lock change;

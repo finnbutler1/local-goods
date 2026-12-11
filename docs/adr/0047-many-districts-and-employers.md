@@ -1,6 +1,6 @@
 # 0047. Many districts and many employers: memberships, explicit scoping, employer sign-up and invite links
 
-**Status:** Proposed (2026-12-10). Steps 0 and 1 built (step 1 not deployed). Would supersede ADR 0002 once accepted.
+**Status:** Proposed (2026-12-10). Steps 0, 1 and 2 built (steps 1 and 2 not deployed). Would supersede ADR 0002 once accepted.
 
 ## Context: what exists today
 
@@ -360,6 +360,23 @@ or employer is lined up; step 11 at least a month after the new model is live.**
      corrections queue, `WaitingForAPerson`, `RecentActivity` and the Admin Home cards.
    - `RedemptionPolicy::review` checks the district.
    - `Merchant::redeemableFor` stops being unrestricted for an employer with no district.
+   - **Built (2026-12-10, not deployed).** Migration `2026_12_12_000001_add_district_to_bids`
+     (nullable, unique; links the one BID to the default district, does nothing on an empty
+     database, stops before changing anything with more than one BID). `CurrentOrganization`
+     gains `district()`, `listDistrict()` (null = every district, platform admin only),
+     `pageDistrict()` (the platform admin sees the demo district on one-district pages, with
+     "Viewing: Golden Triangle (demo)"), `bid()`, `managesDistrict()` and `demoDistrict()`;
+     named `inDistrict` scopes on Employer, Merchant, MerchantApplication, Redemption and
+     Correction. `RedemptionPolicy::review`, the new `MerchantApplicationPolicy` and
+     `RedemptionDecision::mayCancel` check the district (404). The candidate list belongs to
+     `eligibility.candidates_district`. Every step-2 entry is off the step-0 lists. Left open on
+     purpose, each checked in `TenantIsolationTest::KNOWN_DISTRICT_GAPS`:
+     - the platform admin's district picker on one-district pages (step 7);
+     - what a BID admin sees on Where the Money Is with more than one district (step 4; today the
+       platform-wide totals, with no names);
+     - "Golden Triangle" wording on another district's BID pages (step 4);
+     - `DistrictRules::ensureRedeemable` still lets an employee of an employer with no district pay
+       anywhere (step 3; a money rule, unchanged here).
 3. **Demo/real flag.**
    - Migration: `is_demo` on four tables, backfilled true. Snapshot `before-is-demo`.
    - Same-world rule in `DistrictRules`; `DemoResetter` refusal; generator, seed and

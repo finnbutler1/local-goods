@@ -3,6 +3,24 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-10: Each BID admin sees only their own district (ADR 0047 step 2)
+
+- **Each BID runs a district:** a new link from each BID to its district, filled in by the
+  deploy. Live has one district, so a BID admin sees nothing different.
+- **"My district" from the sign-in:** Fraud Review, the merchant applications queue, the
+  corrections queue, Participation, Impact and its CSV, Partnership, Program Fee, Merchant
+  Eligibility and the Home cards show only the BID admin's own district. Another district's held
+  payment or application answers "not found" and nothing changes. A BID sign-in with no district
+  sees the plain "You're not linked to an organization yet" page. Judges still look at the demo
+  district, read-only.
+- **Platform admin:** lists still cover every district. Pages about one district show the demo
+  district, with "Viewing: Golden Triangle (demo)" under the title.
+- **Smaller fixes:** "participating businesses" on the employer dashboard counts approved, live
+  merchants in the employer's district, and an employer with no district lists no merchants in
+  the wallet.
+- **Unchanged:** Redemption Fraud Detection sees exactly what it saw before (tested with two
+  districts), and no money rule, Stripe call or privacy detail changed.
+
 ## 2026-12-10: Each HR admin sees only their own employer (ADR 0047 step 1)
 
 - **Memberships:** a new table records which organization each sign-in belongs to (the
