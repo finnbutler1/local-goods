@@ -39,7 +39,8 @@ class BidDistrictMigrationSafetyTest extends TestCase
         DB::table('bids')->update(['district_id' => null]);   // as on live: the column arrives empty, the backfill fills it
         $this->rollBackSince(self::MIGRATION);
         $this->assertSame($tables, $this->tables(), 'No table is added or removed');
-        $this->assertSame(['district_id'], array_values(array_diff($bidColumns, Schema::getColumnListing('bids'))));
+        // is_demo (ADR 0047 step 3) is a later migration, rolled back with this one.
+        $this->assertSame(['district_id', 'is_demo'], array_values(array_diff($bidColumns, Schema::getColumnListing('bids'))));
         $this->assertEquals($this->without($rows, 'bids'), $this->without($this->rows($tables), 'bids'), 'Rolling back changes no other row');
 
         $this->migrateAgain();
@@ -57,7 +58,8 @@ class BidDistrictMigrationSafetyTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
         $this->rollBackSince(self::MIGRATION);
-        Bid::create(['name' => 'Second BID (synthetic)', 'city' => 'Washington, DC']);
+        // Query builder: the schema is from before later migrations (is_demo), which the model now writes.
+        DB::table('bids')->insert(['name' => 'Second BID (synthetic)', 'city' => 'Washington, DC', 'created_at' => now(), 'updated_at' => now()]);
 
         try {
             Artisan::call('migrate', ['--force' => true]);

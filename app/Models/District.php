@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Districts\DemoWorld;
 use App\Services\Eligibility\BidBoundary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -16,8 +17,14 @@ class District extends Model
 {
     protected $fillable = [
         'name', 'slug', 'boundary_geojson', 'boundary_sha256', 'description',
-        'source_name', 'source_url', 'source_edited_on', 'retrieved_on',
+        'source_name', 'source_url', 'source_edited_on', 'retrieved_on', 'is_demo',
     ];
+
+    /** Its world can't change once anything belongs to it (ADR 0047 step 3, DemoWorld). */
+    protected static function booted(): void
+    {
+        static::saving(fn (District $district) => DemoWorld::guardDistrict($district));
+    }
 
     protected function casts(): array
     {
@@ -26,6 +33,7 @@ class District extends Model
             'retrieved_on' => 'date',
             'program_starts_on' => 'date',
             'member_businesses' => 'integer',
+            'is_demo' => 'boolean',
         ];
     }
 

@@ -218,6 +218,7 @@ class MerchantApplications
                 'bid_id' => Bid::orderBy('id')->firstOrFail()->id, 'name' => $application->business_name,
                 'category' => $application->category, 'address' => $application->address, 'user_id' => $user->id,
                 'latitude' => $application->latitude, 'longitude' => $application->longitude,
+                'district_id' => $application->district_id,   // its world (demo or real) comes from the district (ADR 0047 step 3)
             ]);
             $approver = $application->events()->where('to_status', Application::BID_APPROVED)->latest('id')->first()?->actorUser;
             DistrictRules::approveMerchant($merchant, $application->district, $approver ?? $user);
@@ -252,6 +253,7 @@ class MerchantApplications
                 'bid_id' => Bid::orderBy('id')->firstOrFail()->id, 'name' => $application->business_name,
                 'category' => $application->category, 'address' => $application->address,
                 'latitude' => $application->latitude, 'longitude' => $application->longitude,
+                'district_id' => $application->district_id,   // its world (demo or real) comes from the district (ADR 0047 step 3)
             ]);
             DistrictRules::approveMerchant($merchant, $application->district, $by);
             Application::whereKey($application->id)->update(['merchant_id' => $merchant->id]);

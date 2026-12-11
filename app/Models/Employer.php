@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Occasion;
+use App\Services\Districts\DemoWorld;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,8 +14,19 @@ class Employer extends Model
 {
     protected $fillable = [
         'bid_id', 'district_id', 'name', 'monthly_allowance_cents', 'staff_count',
-        'monthly_budget_cents', 'welcome_cents', 'birthday_cents', 'recognition_cents',
+        'monthly_budget_cents', 'welcome_cents', 'birthday_cents', 'recognition_cents', 'is_demo',
     ];
+
+    protected function casts(): array
+    {
+        return ['is_demo' => 'boolean'];
+    }
+
+    /** Always the same world (demo or real) as its district (ADR 0047 step 3). */
+    protected static function booted(): void
+    {
+        static::saving(fn (Employer $employer) => DemoWorld::sync($employer));
+    }
 
     /** Employers whose credit program runs in $district (ADR 0047 §2.3). */
     public function scopeInDistrict(Builder $query, District|int $district): void

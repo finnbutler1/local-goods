@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Districts\DemoWorld;
 use App\Services\Districts\DistrictRules;
 use App\Services\Eligibility\MerchantCandidates;
 use App\Support\DemoMailGuard;
@@ -18,7 +19,7 @@ class Merchant extends Model
         'bid_id', 'name', 'category', 'address', 'user_id', 'stripe_account_id', 'stripe_onboarding_key',
         'stripe_details_submitted', 'stripe_payouts_enabled', 'stripe_transfers_active', 'stripe_synced_at',
         'stripe_set_up_by_platform', 'stripe_tos_accepted_at', 'district_id', 'latitude', 'longitude', 'district_approved_at',
-        'district_approved_by_user_id', 'live_at',
+        'district_approved_by_user_id', 'live_at', 'is_demo',
     ];
 
     protected function casts(): array
@@ -32,13 +33,21 @@ class Merchant extends Model
             'stripe_tos_accepted_at' => 'datetime',
             'district_approved_at' => 'datetime',
             'live_at' => 'datetime',
+            'is_demo' => 'boolean',
         ];
     }
 
-    /** An approved merchant's location must be inside its district, however it is saved (ADR 0031). */
+    /**
+     * An approved merchant's location must be inside its district, however it
+     * is saved (ADR 0031), and it is always the same world (demo or real) as
+     * its district (ADR 0047 step 3).
+     */
     protected static function booted(): void
     {
-        static::saving(fn (Merchant $merchant) => DistrictRules::guardSave($merchant));
+        static::saving(function (Merchant $merchant) {
+            DemoWorld::sync($merchant);
+            DistrictRules::guardSave($merchant);
+        });
     }
 
     /** Merchants placed in $district (ADR 0047 §2.3), approved and live or not. */

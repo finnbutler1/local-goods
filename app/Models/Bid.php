@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Districts\DemoWorld;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +14,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Bid extends Model
 {
-    protected $fillable = ['name', 'city', 'district_id'];
+    protected $fillable = ['name', 'city', 'district_id', 'is_demo'];
+
+    protected function casts(): array
+    {
+        return ['is_demo' => 'boolean'];
+    }
+
+    /** Always the same world (demo or real) as its district (ADR 0047 step 3). */
+    protected static function booted(): void
+    {
+        static::saving(fn (Bid $bid) => DemoWorld::sync($bid));
+    }
 
     public function district(): BelongsTo
     {

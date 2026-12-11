@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Employer;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoAccountSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
@@ -68,7 +67,9 @@ class MembershipsMigrationSafetyTest extends TestCase
     {
         $this->seedTheDemoWithLogins();
         $this->rollBackSince(self::MIGRATION);
-        Employer::create(['bid_id' => DB::table('bids')->value('id'), 'name' => 'Second Employer (synthetic)', 'monthly_allowance_cents' => 1000, 'staff_count' => 5]);
+        // Query builder: the schema is from before later migrations (is_demo), which the model now writes.
+        DB::table('employers')->insert(['bid_id' => DB::table('bids')->value('id'), 'name' => 'Second Employer (synthetic)', 'monthly_allowance_cents' => 1000,
+            'staff_count' => 5, 'created_at' => now(), 'updated_at' => now()]);
 
         try {
             Artisan::call('migrate', ['--force' => true]);
