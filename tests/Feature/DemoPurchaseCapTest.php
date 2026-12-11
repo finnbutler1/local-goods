@@ -29,7 +29,10 @@ class DemoPurchaseCapTest extends TestCase
 
     private function demoEmployer(): User
     {
-        return User::factory()->role(Role::EmployerAdmin)->create(['email' => config('demo.accounts.employer_admin.email')]);
+        $user = User::factory()->role(Role::EmployerAdmin)->create(['email' => config('demo.accounts.employer_admin.email')]);
+        $this->giveMembership($user);
+
+        return $user;
     }
 
     public function test_the_cap_is_five_thousand_dollars(): void
@@ -64,7 +67,9 @@ class DemoPurchaseCapTest extends TestCase
 
     public function test_another_employer_admin_keeps_the_normal_limit(): void
     {
-        $this->actingAs(User::factory()->role(Role::EmployerAdmin)->create(['email' => 'hr.lead@example.com']));
+        $hr = User::factory()->role(Role::EmployerAdmin)->create(['email' => 'hr.lead@example.com']);
+        $this->giveMembership($hr);
+        $this->actingAs($hr);
         $before = CreditPurchase::count();
 
         $this->post('/employer/purchases', ['purchase_amount' => '10000'])->assertRedirect()->assertSessionHasNoErrors();

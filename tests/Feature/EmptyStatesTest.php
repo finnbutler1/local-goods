@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\Bid;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\DuringJudging;
 use Tests\Concerns\SweepsPages;
 use Tests\Support\AccessibilityAudit;
 use Tests\TestCase;
@@ -16,6 +17,7 @@ use Tests\TestCase;
  */
 class EmptyStatesTest extends TestCase
 {
+    use DuringJudging;
     use RefreshDatabase;
     use SweepsPages;
 
@@ -55,11 +57,16 @@ class EmptyStatesTest extends TestCase
         $this->get('/bid-admin')->assertOk()->assertSee('No redemptions yet.');
         $this->get('/bid-admin/impact')->assertOk()->assertSee('No cleared redemptions yet');
 
+        // With no employer there is nothing to link an HR admin to (ADR 0047): the plain page.
         $this->actingAs($this->signIn(Role::EmployerAdmin));
-        $this->get('/employer')->assertOk()->assertSee('No employer program is set up yet');
+        $this->get('/employer')->assertForbidden()->assertSee("You're not linked to an organization yet", false);
 
         $this->actingAs($this->signIn(Role::PlatformAdmin));
         $this->get('/admin/feedback')->assertOk();
         $this->get('/admin/reviewers')->assertOk()->assertSee('No reviewers yet.');
+
+        // The empty dashboard is still what a judge sees when no demo employer exists.
+        $this->actingAs($this->signIn(Role::Judge));
+        $this->get('/employer')->assertOk()->assertSee('No employer program is set up yet');
     }
 }
