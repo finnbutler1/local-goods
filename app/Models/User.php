@@ -157,4 +157,10 @@ class User extends Authenticatable
     {
         return $this->hasOne(Merchant::class);
     }
+
+    /** Which organizations this login belongs to, revoked ones included (ADR 0047). */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(OrganizationMembership::class);
+    }
 }
