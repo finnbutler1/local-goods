@@ -8,6 +8,7 @@ use App\Models\CreditPurchase;
 use App\Services\Corrections\CorrectionDecisions;
 use App\Services\Corrections\CorrectionLimits;
 use App\Support\Confirmations;
+use App\Support\CurrentOrganization;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,13 +30,16 @@ class CorrectionsController extends Controller
 
     public function __construct(private CorrectionDecisions $decisions) {}
 
-    public function index(): View
+    /** A BID admin sees only requests about their own district (ADR 0047 step 2); deciding stays the platform admin's. */
+    public function index(CurrentOrganization $current): View
     {
+        $district = $current->listDistrict();
         $with = ['redemption.employee', 'redemption.merchant', 'redemption.items', 'redemption.stripePayout', 'redemption.demoActivity', 'payout.merchant',
             'employer', 'employee', 'merchant', 'items.redemptionItem', 'actions.creditPurchase', 'actions.payout', 'decidedBy'];
+        $scoped = fn () => Correction::with($with)->when($district, fn ($q) => $q->inDistrict($district));
 
-        $open = Correction::with($with)->whereIn('status', Correction::OPEN_STATUSES)->orderBy('id')->get();
-        $done = Correction::with($with)->whereNotIn('status', Correction::OPEN_STATUSES)->latest('updated_at')->latest('id')->take(self::DONE_SHOWN)->get();
+        $open = $scoped()->whereIn('status', Correction::OPEN_STATUSES)->orderBy('id')->get();
+        $done = $scoped()->whereNotIn('status', Correction::OPEN_STATUSES)->latest('updated_at')->latest('id')->take(self::DONE_SHOWN)->get();
 
         return view('bid-admin.corrections', [
             'open' => $open->map(fn (Correction $c) => ['correction' => $c] + $this->preview($c)),

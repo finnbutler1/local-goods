@@ -53,12 +53,6 @@ class TenantIsolationTest extends TestCase
      * @var array<string, array{0: string, 1: int, 2: string}>
      */
     private const KNOWN_READ_LEAKS = [
-        '/bid-admin/applications as A:bid_admin' => ['app/Http/Controllers/BidAdmin/ApplicationController.php:31', 2, "The queue lists every district's applications."],
-        '/bid-admin/applications as B:bid_admin' => ['app/Http/Controllers/BidAdmin/ApplicationController.php:31', 2, "The queue lists every district's applications."],
-        '/bid-admin/applications/{application} as A:bid_admin' => ['app/Http/Controllers/BidAdmin/ApplicationController.php:41', 2, "{application} isn't checked against the BID admin's district."],
-        '/bid-admin/applications/{application} as B:bid_admin' => ['app/Http/Controllers/BidAdmin/ApplicationController.php:41', 2, "{application} isn't checked against the BID admin's district."],
-        '/bid-admin/corrections as A:bid_admin' => ['app/Http/Controllers/BidAdmin/CorrectionsController.php:37', 2, "The corrections queue lists every district's requests."],
-        '/bid-admin/corrections as B:bid_admin' => ['app/Http/Controllers/BidAdmin/CorrectionsController.php:37', 2, "The corrections queue lists every district's requests."],
         '/bid-admin/impact as A:bid_admin' => ['app/Services/BidImpactMetrics.php:81', 2, "The per-employer table lists every employer, not the district's."],
         '/bid-admin/impact.csv as A:bid_admin' => ['app/Services/BidImpactMetrics.php:44', 2, 'Impact figures count every district (no district filter).'],
         '/bid-admin/impact.csv as B:bid_admin' => ['app/Services/BidImpactMetrics.php:44', 2, 'Impact figures count every district (no district filter).'],

@@ -7,6 +7,7 @@ use App\Models\MerchantApplication;
 use App\Services\Districts\MerchantApplications;
 use App\Services\Sandbox\Sandbox;
 use App\Support\Confirmations;
+use App\Support\CurrentOrganization;
 use App\Support\Districts\DistrictMap;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,12 +24,18 @@ use Symfony\Component\HttpFoundation\Response;
  * Eligibility Matching (one AI call), so it is throttled. Only a BID or
  * platform admin approves or declines; judges see it read-only with the
  * contact email masked.
+ *
+ * A BID admin sees and decides only applications to join their own
+ * district; another district's answers 404 (MerchantApplicationPolicy,
+ * ADR 0047 step 2). The platform admin sees every district.
  */
 class ApplicationController extends Controller
 {
-    public function index(): View
+    public function index(CurrentOrganization $current): View
     {
+        $district = $current->listDistrict();
         $applications = MerchantApplication::query()
+            ->when($district, fn ($q) => $q->inDistrict($district))
             ->orderByRaw('CASE status WHEN ? THEN 0 WHEN ? THEN 1 ELSE 2 END', [MerchantApplication::ELIGIBILITY_CHECKED, MerchantApplication::APPLIED])
             ->latest('id')->get();
 
@@ -40,6 +47,7 @@ class ApplicationController extends Controller
 
     public function show(MerchantApplication $application): View
     {
+        Gate::authorize('view', $application);
         $application->load(['events.actorUser', 'district', 'merchant']);
         $hasPoint = $application->latitude !== null;
 
@@ -56,6 +64,7 @@ class ApplicationController extends Controller
     public function check(Request $request, MerchantApplication $application, MerchantApplications $applications): RedirectResponse
     {
         Gate::authorize('decide-merchant-applications');
+        Gate::authorize('view', $application);
 
         return $this->attempt($application, fn () => $applications->runCheck($application, $request->user()),
             'Eligibility check done for '.$application->business_name.'. The AI only suggests: approve or decline below.');
@@ -64,6 +73,7 @@ class ApplicationController extends Controller
     public function approve(Request $request, MerchantApplication $application, MerchantApplications $applications): RedirectResponse
     {
         Gate::authorize('decide-merchant-applications');
+        Gate::authorize('view', $application);
         $reason = $request->validateWithBag('approve', ['reason' => ['required', 'string', 'min:5', 'max:1000']])['reason'];
 
         // Inside a sandbox the shop goes live at once (ADR 0045 addendum); on the live site nothing else happens here.
@@ -80,6 +90,7 @@ class ApplicationController extends Controller
     public function decline(Request $request, MerchantApplication $application, MerchantApplications $applications): Response
     {
         Gate::authorize('decide-merchant-applications');
+        Gate::authorize('view', $application);
         $reason = $request->validateWithBag('decline', ['reason' => ['required', 'string', 'min:5', 'max:1000']])['reason'];
 
         if (in_array($application->status, [MerchantApplication::APPLIED, MerchantApplication::ELIGIBILITY_CHECKED], true) && ($ask = Confirmations::declineApplication($application)->unconfirmed($request))) {
