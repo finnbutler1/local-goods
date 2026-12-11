@@ -7,7 +7,8 @@ use Symfony\Component\Finder\Finder;
 
 /**
  * ADR 0047, step 0: "the first employer", "the first BID" and "the default
- * district" are how the app picks an organization today. With more than one,
+ * district" are how the app picked an organization. Step 1 removed the
+ * employer pages' "first employer" (CurrentOrganization). With more than one,
  * each of these is a leak, so new code must take the organization from the
  * signed-in login (step 1) or the district (step 2) instead.
  *
@@ -34,14 +35,11 @@ class SingleTenantShortcutsTest extends TestCase
         'app/Console/' => 'Console commands run as the platform, never for a signed-in organization.',
         'routes/console.php:45' => 'demo:seed-if-empty: adds the demo district\'s extras to the demo BID (console, demo world only).',
         'app/Services/Payments/StripeReconciliation.php:70' => 'Reconciliation is platform-wide by design (one Stripe balance); the first BID\'s date is only its "since".',
-        'app/Services/Sandbox/SandboxTemplateBuilder.php:111' => 'Builds the sandbox template from the demo world (scheduler, never a web request).',
+        'app/Services/Sandbox/SandboxTemplateBuilder.php:115' => 'Builds the sandbox template from the demo world (scheduler, never a web request).',
     ];
 
     /** To be removed: "path:line" => [ADR 0047 step, why]. */
     private const KNOWN = [
-        'app/Http/Controllers/Employer/EmployerDashboardController.php:57' => [1, 'Every HR admin gets the first employer (all dashboard actions).'],
-        'app/Http/Controllers/Employer/PayrollReportController.php:62' => [1, 'Payroll CSV of the first employer.'],
-        'app/Http/Controllers/CorrectionRequestController.php:62' => [1, 'Unspent-credit refund request for the first employer.'],
         'app/Http/Controllers/BidAdmin/BidAdminController.php:21' => [2, 'Fraud Review header names the first BID.'],
         'app/Http/Controllers/BidAdmin/ImpactController.php:20' => [2, 'Impact page names the first BID.'],
         'app/Http/Controllers/BidAdmin/ParticipationController.php:49' => [2, 'Participation page names the first BID.'],
@@ -62,9 +60,9 @@ class SingleTenantShortcutsTest extends TestCase
         'app/Http/Controllers/SandboxApplyController.php:35' => [9, 'Sandbox application form: the default district.'],
         'app/Http/Controllers/SandboxApplyController.php:45' => [9, 'Sandbox application form: the default district.'],
         'app/Http/Controllers/SandboxApplyController.php:59' => [9, 'Sandbox application form: the default district.'],
-        'app/Services/Districts/MerchantApplications.php:76' => [9, 'Every application goes to the default district.'],
-        'app/Services/Districts/MerchantApplications.php:217' => [9, 'A new merchant gets the first BID.'],
-        'app/Services/Districts/MerchantApplications.php:250' => [9, 'A new merchant gets the first BID.'],
+        'app/Services/Districts/MerchantApplications.php:77' => [9, 'Every application goes to the default district.'],
+        'app/Services/Districts/MerchantApplications.php:218' => [9, 'A new merchant gets the first BID.'],
+        'app/Services/Districts/MerchantApplications.php:252' => [9, 'A new merchant gets the first BID.'],
     ];
 
     public function test_every_single_tenant_shortcut_is_allowed_or_known(): void

@@ -1,6 +1,6 @@
 # 0047. Many districts and many employers: memberships, explicit scoping, employer sign-up and invite links
 
-**Status:** Proposed (2026-12-10). Nothing built. Would supersede ADR 0002 once accepted.
+**Status:** Proposed (2026-12-10). Steps 0 and 1 built (step 1 not deployed). Would supersede ADR 0002 once accepted.
 
 ## Context: what exists today
 
@@ -343,7 +343,17 @@ or employer is lined up; step 11 at least a month after the new model is live.**
    - Removes those entries from the step-0 allowlist.
    - Tests: a second HR admin sees only their own employer.
    - Removes the largest risk.
+   - **Built (2026-12-10, not deployed).** Migration
+     `2026_12_11_000001_create_organization_memberships` (stops before changing anything if an
+     HR admin can't be linked to exactly one employer). `CurrentOrganization` + `ResolveMembership`;
+     only employer pages require a membership so far (`ResolveMembership::ENFORCED_ROLES`).
+     `CreditPurchasePolicy` (404). Sandbox templates carry a schema key; a sandbox from an older
+     template says "out of date" with Start over and Exit. Judges view the demo employer named in
+     `demo.accounts.employer_admin.business` (step 3 replaces this with `is_demo`). Open gaps are
+     listed in `TenantIsolationTest::KNOWN_MEMBERSHIP_GAPS`.
 2. **District scoping of BID pages (one district, no visible change).**
+   - BID pages require an active district membership (`ResolveMembership::ENFORCED_ROLES` gains
+     the BID admin; remove its `KNOWN_MEMBERSHIP_GAPS` entry).
    - Migration `bids.district_id` + backfill. Snapshot `before-bid-district`.
    - Covers Fraud Review, review decisions, applications, participation, impact (page +
      CSV, file name from the district slug), partnership, program fee, eligibility,
@@ -361,6 +371,9 @@ or employer is lined up; step 11 at least a month after the new model is live.**
    - "Golden Triangle" view strings come from the district.
    - Exercises the scoping in a real browser with no live risk.
 5. **Membership switcher.**
+   - Every role page requires an active membership (remove the `KNOWN_MEMBERSHIP_GAPS` entries).
+   - `memberships:purge` (`--dry-run`, `DAILY_PURGES`, tests) ships with revocation: removed
+     memberships kept 7 years if they touched money, otherwise 12 months (§6).
    - No migration.
    - Adds `/choose`, the Account-menu switcher and the `role:` middleware on the current
      membership.

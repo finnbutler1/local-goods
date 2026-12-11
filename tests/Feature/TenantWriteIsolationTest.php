@@ -56,12 +56,6 @@ class TenantWriteIsolationTest extends TestCase
         'bid-admin.deny as A:bid_admin' => ['app/Policies/RedemptionPolicy.php:16', 2, "RedemptionPolicy::review checks the role only, not the payment's district."],
         'bid-admin.deny as B:bid_admin' => ['app/Policies/RedemptionPolicy.php:16', 2, "RedemptionPolicy::review checks the role only, not the payment's district."],
         'bid-admin.partnership.store as B:bid_admin' => ['app/Http/Controllers/BidAdmin/PartnershipController.php:57', 2, "Every BID admin changes the default district's partnership."],
-        'employer.allocations.store as B:employer_admin' => ['app/Http/Controllers/Employer/EmployerDashboardController.php:57', 1, 'Every HR admin gives credits from the first employer.'],
-        'employer.correction.store as B:employer_admin' => ['app/Http/Controllers/CorrectionRequestController.php:62', 1, "Every HR admin asks for the first employer's unspent credits back."],
-        'employer.program.update as B:employer_admin' => ['app/Http/Controllers/Employer/EmployerDashboardController.php:57', 1, "Every HR admin changes the first employer's program."],
-        'employer.purchases.cancel as B:employer_admin' => ['app/Http/Controllers/Employer/EmployerDashboardController.php:57', 1, "Every HR admin cancels the first employer's purchase."],
-        'employer.purchases.pay as B:employer_admin' => ['app/Http/Controllers/Employer/EmployerDashboardController.php:57', 1, "Every HR admin pays the first employer's purchase."],
-        'employer.purchases.store as B:employer_admin' => ['app/Http/Controllers/Employer/EmployerDashboardController.php:57', 1, 'Every HR admin buys credits for the first employer.'],
     ];
 
     /** Routes no tenant reaches: the webhook (no session, signature only), local file uploads, the old /demo redirect. */

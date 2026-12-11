@@ -5,6 +5,42 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**ADR 0047 step 1: memberships + "my employer" from the login — code done (2026-12-10), not
+deployed.** One additive migration (`2026_12_11_000001_create_organization_memberships`, snapshot
+`before-memberships`). No money, Stripe, fraud prompt, AI input, eval data or lock change;
+`users.role`, `employees.user_id` and `merchants.user_id` unchanged. ADR 0047 stays Proposed.
+
+- `organization_memberships` (`OrganizationMembership`, `User::memberships()`): type
+  platform|district|employer|merchant, role, who added it, `revoked_at`; never deleted (Reset
+  demo's query-builder delete of employer/merchant rows is the one exception). The migration
+  backfills from today's links and **throws before creating anything** if an HR admin exists and
+  the employer count isn't 1. The unique index can't see a null `organization_id`: use
+  `OrganizationMembership::ensure()` (idempotent, never revives a revoked row).
+- `App\Support\CurrentOrganization` (`employer()`, `forRole()`, session key `membership_id`, set
+  by nothing until `/choose` in step 5). Judges get `demoEmployer()` (by
+  `demo.accounts.employer_admin.business`), never a membership. **Employer code takes the
+  employer only from here.**
+- `ResolveMembership` (web group after `EndReviewerSessions`): all memberships revoked → signed
+  out, `auth/membership-ended` (403); `ENFORCED_ROLES` (EmployerAdmin only) page without an active
+  membership → `auth/not-linked` (403). Step 2 adds BID admin, step 5 every role.
+- `CreditPurchasePolicy` (`view`/`manage`): another employer's purchase is 404 before the judge
+  403. `CorrectionRequests::forEmployer` checks the membership.
+- Who makes memberships: the backfill, `DemoAccountSeeder` (`linkDemoStaff`, `linkDemoEmployee`,
+  `linkDemoMerchant`, every deploy), `SandboxTemplateBuilder` (all five sandbox logins),
+  `SandboxMerchant::linkTo` (moves it), `MerchantApplications::startOnboarding`. **A new place
+  that creates a login must create its membership.** Tests: `TestCase::signIn()` gives one
+  (HR admin → lowest-id employer); a bare `User::factory()` HR admin gets the not-linked page.
+- Sandbox templates are `template-<DC date>-<schemaKey>.sqlite` (newest migration), so a deploy
+  with a migration makes the scheduler rebuild within 5 min (or `scripts/build-sandbox-template.sh`).
+  A sandbox from an older template shows `sandbox/out-of-date` (Start over and Exit only;
+  `Sandbox::isOutOfDate`, `UseSandbox::OUT_OF_DATE_ROUTES`).
+- /privacy and /account/data list memberships (`policies_updated` 2026-12-10).
+- Step-0 lists lost every step-1 entry. `TenantIsolationTest::KNOWN_MEMBERSHIP_GAPS` (BID pages,
+  step 2; employee/merchant/admin pages and `memberships:purge`, step 5) fails once a gap closes.
+- Tests: `MembershipsMigrationSafetyTest`, `CurrentOrganizationTest`,
+  `EmployerTenantMembershipTest`, `DemoLoginMembershipsTest`, `SandboxMembershipsTest`,
+  `SandboxOutOfDateTest`, plus the step-0 tests, `AccountMenuTest`, `PrivacyAndTermsPagesTest`.
+
 **ADR 0047 step 0: tenant isolation tests — done (2026-12-10), tests only, nothing to deploy.**
 No app code, migration, money, Stripe, fraud prompt, AI input, eval data or lock change. ADR
 0047 stays Proposed (two more answers recorded: "no BID partner" = no `bids` row; a BID admin's

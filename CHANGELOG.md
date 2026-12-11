@@ -3,6 +3,20 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-10: Each HR admin sees only their own employer (ADR 0047 step 1)
+
+- **Memberships:** a new table records which organization each sign-in belongs to (the
+  platform, a district, an employer or a shop), who added it and when. The deploy fills it from
+  today's links. Live has one employer, so nothing looks different.
+- **"My employer" from the sign-in:** the employer dashboard, payroll CSV and unspent-credit
+  refund request use the HR admin's own employer instead of "the first employer". Another
+  employer's purchase answers "not found" and nothing changes. An HR sign-in with no employer
+  sees a plain "You're not linked to an organization yet" page; a removed membership signs the
+  person out on their next click. Judges still look at the demo employer, read-only.
+- **Sandboxes:** every sandbox login has its membership, and a sandbox started before a deploy
+  that changed the database says "This sandbox is out of date" with Start over.
+- **Privacy:** /privacy and What We Store About You list memberships and how long they are kept.
+
 ## 2026-12-10: Shops and services near the top of every merchant list
 
 - **Four groups:** Food & drink, Shops, Services and Health & fitness are shown on the employee

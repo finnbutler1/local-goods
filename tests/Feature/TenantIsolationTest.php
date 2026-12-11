@@ -3,8 +3,12 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\Employee;
+use App\Models\Merchant;
+use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\Concerns\SeedsOnAFixedDate;
@@ -28,6 +32,10 @@ use Tests\TestCase;
  *   balance, solvency and reconciliation stay platform-wide);
  * - judges, who only ever "view as" the demo world, read-only, and whose
  *   links ended with judging (2026-11-30).
+ *
+ * Step 1 took the HR admin's employer from their membership: the employer
+ * pages, payroll CSV and purchase status no longer leak. What step 1 leaves
+ * open on purpose is in KNOWN_MEMBERSHIP_GAPS.
  *
  * Today's leaks are listed in KNOWN_READ_LEAKS with the ADR step that
  * removes them. The test fails on a leak that isn't listed, and on a listed
@@ -60,9 +68,22 @@ class TenantIsolationTest extends TestCase
         '/bid-admin/participation as B:bid_admin' => ['app/Http/Controllers/BidAdmin/ParticipationController.php:30', 2, 'The merchant roster and totals cover every district.'],
         '/bid-admin/partnership as B:bid_admin' => ['app/Http/Controllers/BidAdmin/PartnershipController.php:41', 2, "Every BID admin sees the default district's partnership."],
         '/bid-admin/program-fee as B:bid_admin' => ['app/Http/Controllers/BidAdmin/ProgramFeeController.php:33', 2, "Every BID admin sees the default district's program fee."],
-        '/employer as B:employer_admin' => ['app/Http/Controllers/Employer/EmployerDashboardController.php:57', 1, "Every HR admin gets the first employer's dashboard."],
-        '/employer/payroll.csv as B:employer_admin' => ['app/Http/Controllers/Employer/PayrollReportController.php:62', 1, "Every HR admin gets the first employer's payroll."],
-        '/employer/purchases/{purchase}/status as B:employer_admin' => ['app/Http/Controllers/Employer/EmployerDashboardController.php:57', 1, "The purchase is compared with the first employer, not the HR admin's."],
+    ];
+
+    /**
+     * What step 1 leaves open on purpose (Finn, 2026-12-10): only the
+     * employer pages need a membership yet. Each is checked for real; once a
+     * later step closes it, the test fails until it is taken off the list.
+     * "<what>" => [ADR 0047 step, why].
+     *
+     * @var array<string, array{0: int, 1: string}>
+     */
+    private const KNOWN_MEMBERSHIP_GAPS = [
+        '/bid-admin/home opens for a BID admin with no membership' => [2, 'BID pages require an active district membership from step 2.'],
+        '/employee opens for an employee with no membership' => [5, 'Every role page requires an active membership from step 5.'],
+        '/merchant opens for a merchant with no membership' => [5, 'Every role page requires an active membership from step 5.'],
+        '/admin opens for a platform admin with no membership' => [5, 'Every role page requires an active membership from step 5.'],
+        'memberships:purge does not exist' => [5, 'memberships:purge (--dry-run, DAILY_PURGES, tests) ships with revocation in step 5.'],
     ];
 
     protected function setUp(): void
@@ -99,6 +120,64 @@ class TenantIsolationTest extends TestCase
             $body = $this->body($this->actingAs($this->tenantUser($tenant, $role))->get($uri));
             $this->assertStringContainsString($text, $body, "{$uri} as {$tenant}:{$role->value} should show its own row.");
         }
+    }
+
+    public function test_the_membership_gaps_are_still_open_and_nothing_else(): void
+    {
+        $open = $this->openMembershipGaps();
+
+        $this->assertSame([], array_values(array_diff($open, array_keys(self::KNOWN_MEMBERSHIP_GAPS))), 'Unlisted gap');
+        $this->assertSame([], array_values(array_diff(array_keys(self::KNOWN_MEMBERSHIP_GAPS), $open)),
+            'These membership gaps are closed now: take them off KNOWN_MEMBERSHIP_GAPS.');
+
+        // Closed in step 1: an HR admin with no membership sees the plain page, not an employer.
+        $hr = User::factory()->role(Role::EmployerAdmin)->create();
+        $this->actingAs($hr)->get('/employer')->assertForbidden()->assertSee("You're not linked to an organization yet", false)
+            ->assertDontSee(self::MARKER_A)->assertDontSee(self::MARKER_B);
+
+        foreach (self::KNOWN_MEMBERSHIP_GAPS as $gap => [$step, $why]) {
+            $this->assertContains($step, [2, 5], $gap);
+            $this->assertNotSame('', trim($why), $gap);
+        }
+    }
+
+    /** @return list<string> the KNOWN_MEMBERSHIP_GAPS keys that are open today */
+    private function openMembershipGaps(): array
+    {
+        $employer = $this->tenants['B']['employer'];
+        $district = $this->tenants['B']['district'];
+        $bare = fn (Role $role) => User::factory()->role($role)->create(['name' => 'No Membership '.$role->value]);
+
+        $employee = $bare(Role::Employee);
+        Employee::create(['employer_id' => $employer->id, 'display_name' => 'No Membership Employee', 'user_id' => $employee->id]);
+        $merchant = $bare(Role::Merchant);
+        Merchant::create(['bid_id' => $this->tenants['B']['bid']->id, 'name' => 'No Membership Shop', 'category' => 'retail',
+            'address' => '60 Massachusetts Ave NE', 'user_id' => $merchant->id, 'district_id' => $district->id,
+            'latitude' => 38.8977, 'longitude' => -77.0062, 'district_approved_at' => now(), 'live_at' => now()]);
+
+        $pages = [
+            '/bid-admin/home opens for a BID admin with no membership' => [$bare(Role::BidAdmin), '/bid-admin/home'],
+            '/employee opens for an employee with no membership' => [$employee, '/employee'],
+            '/merchant opens for a merchant with no membership' => [$merchant, '/merchant'],
+            '/admin opens for a platform admin with no membership' => [$bare(Role::PlatformAdmin), '/admin'],
+        ];
+
+        $open = [];
+        foreach ($pages as $gap => [$user, $uri]) {
+            $this->assertSame(0, $user->memberships()->count());
+            $response = $this->actingAs($user)->get($uri);
+            if ($response->isOk()) {
+                $open[] = $gap;
+            } else {
+                $response->assertForbidden()->assertSee("You're not linked to an organization yet", false);
+            }
+        }
+
+        if (! array_key_exists('memberships:purge', Artisan::all())) {
+            $open[] = 'memberships:purge does not exist';
+        }
+
+        return $open;
     }
 
     public function test_the_known_leaks_name_real_files_and_steps(): void
