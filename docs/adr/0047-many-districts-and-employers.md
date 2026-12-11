@@ -329,8 +329,10 @@ Timing (Finn): **steps 0–1 now; steps 2–5 in January; steps 6–10 only once
 or employer is lined up; step 11 at least a month after the new model is live.**
 
 0. **Isolation tests first (tests only, no deploy needed).**
-   - Adds the two-tenant fixture, `TenantIsolationTest`, the write sweep and
-     `SingleTenantShortcutsTest`, with today's offenders allowlisted and listed.
+   - Adds the two-tenant fixture (`Tests\Concerns\TwoTenants`), `TenantIsolationTest`
+     (pages, CSVs, JSON), the write sweep (`TenantWriteIsolationTest`) and
+     `SingleTenantShortcutsTest`, with today's offenders listed as known leaks (each with
+     the step that fixes it). A new leak fails; a fixed leak still listed fails too.
    - No migration.
    - Lowest-cost, highest-value step: it makes every later leak visible.
 1. **Memberships + "my employer" from the login (one employer, no visible change).**
@@ -403,7 +405,7 @@ or employer is lined up; step 11 at least a month after the new model is live.**
 ## Decisions from Finn (2026-12-10)
 
 Status stays Proposed; these answer the open questions and are folded into the
-sections and steps above.
+sections and steps above. Items 15–16 were added later the same day.
 
 1. **Bids and districts stay separate**, linked by `bids.district_id` (one BID per district).
 2. **Real employers: yes, but only for a fictional-money pilot** in Stripe test mode,
@@ -428,9 +430,10 @@ sections and steps above.
     for at least a month with tests green.
 14. **Timing:** steps 0–1 now; steps 2–5 in January; steps 6–10 only once a pilot BID
     or employer is lined up.
+15. **"No BID partner"** means the district has no `bids` row (no BID with that
+    `district_id`), not "no active partnership".
+16. **A BID admin's per-employer view** shows the same figures the impact page shows today
+    (no new figures, no names).
 
-### Still open (smaller, for later)
-- What counts as "no BID partner": no `bids` row for the district, or no active
-  partnership? (Proposed: no `bids` row with that `district_id`.)
-- Does a BID admin's per-employer view include employee counts per employer, or money
-  figures only? (Proposed: the same figures the impact page shows today.)
+### Still open
+None.

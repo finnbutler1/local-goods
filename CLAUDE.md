@@ -5,6 +5,25 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**ADR 0047 step 0: tenant isolation tests — done (2026-12-10), tests only, nothing to deploy.**
+No app code, migration, money, Stripe, fraud prompt, AI input, eval data or lock change. ADR
+0047 stays Proposed (two more answers recorded: "no BID partner" = no `bids` row; a BID admin's
+per-employer view = today's impact figures).
+
+- `Tests\Concerns\TwoTenants` (`buildTwoTenants()` after the seed; **not** `setUpTwoTenants`,
+  Laravel would call that before seeding): tenant A = the seeded world plus `ZZTENANTA` rows,
+  tenant B = a second district/BID/employer/merchant with `ZZTENANTB` everywhere, amounts
+  $43.21 (A) and $37.19 (B). HR and BID admins of B are plain role users (no link exists yet).
+  Stray HTTP fails; Claude and Stripe are fakes.
+- `TenantIsolationTest` (every parameterless GET + CSV/JSON + other-tenant ids, both
+  directions; platform admin and judges excluded), `TenantWriteIsolationTest` (every write
+  route with a bound model, plus first-employer/default-district writes; leak = the other
+  tenant's rows change or a 2xx), `SingleTenantShortcutsTest` (source scan for
+  `Employer::…first`, `Bid::first`, `District::default()`, judge fallbacks).
+- Each has a known list (file:line, ADR step, why). **A new leak fails, and a fixed leak still
+  listed fails**: steps 1–2 remove entries as they fix them. A moved line fails the scan:
+  update its number.
+
 **Merchant groups, shops and services first — code done (2026-12-10), not deployed.**
 Views, one support class, one sandbox sentence and tests: no migration, money, Stripe, fraud
 prompt or config, AI input, tax config, seed data, eval data or lock change.

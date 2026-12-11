@@ -1,0 +1,340 @@
+<?php
+
+namespace Tests\Concerns;
+
+use App\Enums\ContactSenderType;
+use App\Enums\FeedbackCategory;
+use App\Enums\FeedbackSeverity;
+use App\Enums\Role;
+use App\Models\Bid;
+use App\Models\BidProgramFeePayment;
+use App\Models\ContactMessage;
+use App\Models\Correction;
+use App\Models\District;
+use App\Models\Employee;
+use App\Models\Employer;
+use App\Models\Merchant;
+use App\Models\MerchantPayout;
+use App\Models\MerchantProduct;
+use App\Models\Partnership;
+use App\Models\Redemption;
+use App\Models\User;
+use App\Services\Ai\ClaudeClient;
+use App\Services\CreditLedger;
+use App\Services\Districts\MerchantApplications;
+use App\Services\PayCodes;
+use App\Services\Payments\NoticeSafeStripeGateway;
+use App\Services\Payments\StripeGateway;
+use App\Services\RedemptionService;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Tests\Fakes\FakeClaudeClient;
+use Tests\Fakes\FakeStripeGateway;
+
+/**
+ * Two organizations side by side (ADR 0047, step 0), so a page or a write
+ * that crosses from one to the other shows up in a test.
+ *
+ * - Tenant A is the seeded Golden Triangle world (Meridian, Farragut Grind,
+ *   Sam Taylor's BID), plus a few rows carrying the marker "ZZTENANTA".
+ * - Tenant B is a second district, BID, employer (3 employees), merchant and
+ *   their money, applications, partnership, program fee, contact message and
+ *   feedback. Every name and visible value carries the marker "ZZTENANTB".
+ *
+ * Markers have no hyphens or dots: <x-breakable> puts <wbr> after them, and
+ * pages are compared case-insensitively (emails are lower case).
+ *
+ * What today's schema can't express (ADR 0047 step 1 adds memberships):
+ * - Nothing ties an HR admin to an employer, or a BID admin to a BID or
+ *   district. Tenant B's "HR admin" and "BID admin" are plain users with that
+ *   role; the tie exists only here, in $tenants['B'].
+ * - Tenant B's merchant has no menu (Merchant::mayHaveProducts allows the
+ *   demo merchants only).
+ * - BIDs have no district (`bids.district_id` comes in step 2); BID B is only
+ *   linked through employer B, merchant B and the partnership.
+ *
+ * Call buildTwoTenants() after seedOnAFixedDate() and seed(DatabaseSeeder::class). Nothing here
+ * can reach an outside service: stray HTTP fails the test, and Claude and
+ * Stripe are fakes (Stripe keys stay unset, so the app is in simulated mode).
+ */
+trait TwoTenants
+{
+    use FakesDcAddresses, PlacesMerchantsInTheDistrict;
+
+    public const MARKER_A = 'ZZTENANTA';
+
+    public const MARKER_B = 'ZZTENANTB';
+
+    /**
+     * Amounts only one tenant uses, for answers that show figures but no
+     * names (the payroll CSV): $43.21 is an allocation in A, $37.19 in B.
+     */
+    public const AMOUNT_A_CENTS = 4321;
+
+    public const AMOUNT_B_CENTS = 3719;
+
+    /** The roles each tenant has a login for. The platform admin is global by design, so it isn't here. */
+    public const TENANT_ROLES = [Role::EmployerAdmin, Role::Employee, Role::Merchant, Role::BidAdmin];
+
+    /**
+     * tenant => ['users' => role value => User, 'ids' => route parameter => id, 'employer' => Employer, ...]
+     *
+     * @var array<string, array<string, mixed>>
+     */
+    protected array $tenants = [];
+
+    /** Not setUpTwoTenants(): Laravel calls setUp<Trait>() itself, before the seed. */
+    protected function buildTwoTenants(): void
+    {
+        $this->keepOutsideServicesOut();
+
+        // Tenant A's logins first, so signIn() keeps returning them (it takes the lowest id per role).
+        $usersA = [];
+        foreach (self::TENANT_ROLES as $role) {
+            $usersA[$role->value] = $this->signIn($role);
+        }
+
+        $this->tenants['A'] = $this->buildTenantA($usersA);
+        $this->tenants['B'] = $this->buildTenantB();
+        $this->app['auth']->forgetGuards();
+    }
+
+    /** Stray HTTP fails; Claude and Stripe never leave the test, whatever a route does. */
+    protected function keepOutsideServicesOut(): void
+    {
+        Http::preventStrayRequests();
+        $this->fakeDcAddresses();
+        $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(10, 'clear'));
+        $this->app->instance(StripeGateway::class, new NoticeSafeStripeGateway(new FakeStripeGateway));
+    }
+
+    protected function tenantUser(string $tenant, Role $role): User
+    {
+        return $this->tenants[$tenant]['users'][$role->value];
+    }
+
+    /** @return array<string, int> route parameter name => id of that tenant's row */
+    protected function tenantIds(string $tenant): array
+    {
+        return $this->tenants[$tenant]['ids'];
+    }
+
+    protected static function otherTenant(string $tenant): string
+    {
+        return $tenant === 'A' ? 'B' : 'A';
+    }
+
+    protected static function markerOf(string $tenant): string
+    {
+        return $tenant === 'A' ? self::MARKER_A : self::MARKER_B;
+    }
+
+    /**
+     * Patterns that only this tenant's rows produce: its marker (any case,
+     * emails are lower case) and its allocation amount.
+     *
+     * @return list<string>
+     */
+    protected static function markerPatterns(string $tenant): array
+    {
+        [$marker, $cents] = $tenant === 'A' ? [self::MARKER_A, self::AMOUNT_A_CENTS] : [self::MARKER_B, self::AMOUNT_B_CENTS];
+        $amount = preg_quote(number_format($cents / 100, 2, '.', ''), '/');
+
+        return ['/'.$marker.'[A-Za-z0-9 .]{0,24}/i', '/(?<![\d.])'.$amount.'(?!\d)/'];
+    }
+
+    /** @param  array<string, User>  $users */
+    private function buildTenantA(array $users): array
+    {
+        $employer = Employer::orderBy('id')->firstOrFail();     // Meridian, the seeded employer
+        $bid = Bid::orderBy('id')->firstOrFail();
+        $farragut = Merchant::where('name', config('demo.accounts.merchant.business'))->firstOrFail();
+        $ledger = app(CreditLedger::class);
+
+        // A marked shop in the Golden Triangle, and a marked purchase on Meridian's dashboard.
+        $shop = Merchant::create(['bid_id' => $bid->id, 'name' => self::MARKER_A.' Shop', 'category' => 'retail',
+            'address' => '1 '.self::MARKER_A.' St NW', ...$this->inTheDistrict()]);
+        $pending = $ledger->requestPurchase($employer, 20000, self::MARKER_A.'PUR1');
+
+        // A held and a cleared payment at it, by a seeded employee who isn't Jordan (the first employee).
+        $shopper = Employee::where('employer_id', $employer->id)->orderBy('id')->skip(1)->firstOrFail();
+        $ledger->allocate($employer, $shopper, self::AMOUNT_A_CENTS);
+        $cleared = $this->redeemAs($shopper, $shop, 1100, 'clear');
+        $held = $this->redeemAs($shopper, $shop, 1300, 'hold');
+        $correction = $this->refundRequestFor($cleared, $users[Role::Employee->value], self::MARKER_A.' correction note');
+
+        [$application] = app(MerchantApplications::class)->submit([
+            'business_name' => self::MARKER_A.' Bakery', 'address' => '1700 K St NW', 'category' => 'cafe',
+            'contact_email' => strtolower(self::MARKER_A).'.bakery@example.test', 'independence_answer' => self::MARKER_A.' one shop, locally owned.',
+        ]);
+        $this->eligibilityFake();
+        $application = app(MerchantApplications::class)->runCheck($application, $users[Role::BidAdmin->value]);
+        $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(10, 'clear'));
+
+        $payCode = app(PayCodes::class)->issue(Employee::whereKey($users[Role::Employee->value]->employee->id)->firstOrFail(), $farragut, 500);
+        // The seeded demo partnership, so a page showing it to tenant B can be seen.
+        $partnership = Partnership::forDistrict(District::default());
+        $partnership->update(['data_terms' => $partnership->data_terms.' '.self::MARKER_A.' terms.']);
+        $payment = $this->programFeePayment(District::default(), self::MARKER_A);
+        $this->contactAndFeedback(self::MARKER_A, $users[Role::EmployerAdmin->value]);
+
+        return [
+            'users' => $users,
+            'employer' => $employer,
+            'merchant' => $farragut,
+            'district' => District::default(),
+            'ids' => [
+                'redemption' => $held->id,
+                'purchase' => $pending->id,
+                'application' => $application->id,
+                'correction' => $correction->id,
+                'payment' => $payment->id,
+                'payCode' => $payCode->id,
+                // The sweeps ask tenant A's merchant login about these, so they are Farragut Grind's.
+                'merchantPayout' => MerchantPayout::where('merchant_id', $farragut->id)->orderBy('id')->value('id'),
+                'product' => MerchantProduct::where('merchant_id', $farragut->id)->orderBy('id')->value('id'),
+                'feedback' => $users[Role::EmployerAdmin->value]->feedback()->orderBy('id')->value('id'),
+                'contactMessage' => ContactMessage::where('name', self::MARKER_A.' Contact')->value('id'),
+                'clearedRedemption' => $cleared->id,
+                'merchantRedemption' => Redemption::where('merchant_id', $farragut->id)->where('status', Redemption::STATUS_APPROVED)->orderBy('id')->value('id'),
+            ],
+        ];
+    }
+
+    private function buildTenantB(): array
+    {
+        $m = self::MARKER_B;
+        $ledger = app(CreditLedger::class);
+
+        // A small square around Union Station, well away from the Golden Triangle.
+        $geojson = json_encode(['type' => 'FeatureCollection', 'features' => [['type' => 'Feature', 'properties' => ['name' => "{$m} District"],
+            'geometry' => ['type' => 'Polygon', 'coordinates' => [[[-77.0100, 38.8930], [-77.0000, 38.8930], [-77.0000, 38.9020], [-77.0100, 38.9020], [-77.0100, 38.8930]]]]]]]);
+        $district = District::create([
+            'name' => "{$m} District", 'slug' => strtolower($m), 'boundary_geojson' => $geojson, 'boundary_sha256' => hash('sha256', $geojson),
+            'description' => "{$m} test district around Union Station.", 'source_name' => "{$m} test fixture",
+            'source_url' => 'https://example.test/'.strtolower($m), 'source_edited_on' => '2026-10-01', 'retrieved_on' => '2026-10-01',
+        ]);
+        $district->forceFill(['member_businesses' => 400, 'program_starts_on' => '2026-10-01'])->save();
+
+        $bid = Bid::create(['name' => "{$m} BID", 'city' => "{$m} City"]);
+        $employer = Employer::create(['bid_id' => $bid->id, 'district_id' => $district->id, 'name' => "{$m} Employer",
+            'monthly_allowance_cents' => 5000, 'staff_count' => 10]);
+
+        $users = [
+            Role::EmployerAdmin->value => $this->tenantLogin(Role::EmployerAdmin, "{$m} Hradmin"),
+            Role::Employee->value => $this->tenantLogin(Role::Employee, "{$m} Employeeone"),
+            Role::Merchant->value => $this->tenantLogin(Role::Merchant, "{$m} Merchantlogin"),
+            Role::BidAdmin->value => $this->tenantLogin(Role::BidAdmin, "{$m} Bidadmin"),
+        ];
+        $employees = [
+            Employee::create(['employer_id' => $employer->id, 'display_name' => "{$m} Employee One", 'user_id' => $users[Role::Employee->value]->id]),
+            Employee::create(['employer_id' => $employer->id, 'display_name' => "{$m} Employee Two", 'user_id' => $this->tenantLogin(Role::Employee, "{$m} Employeetwo")->id]),
+            Employee::create(['employer_id' => $employer->id, 'display_name' => "{$m} Employee Three", 'user_id' => $this->tenantLogin(Role::Employee, "{$m} Employeethree")->id]),
+        ];
+
+        // Union Station: inside the square, and a DC address FakesDcAddresses knows.
+        $merchant = Merchant::create(['bid_id' => $bid->id, 'name' => "{$m} Cafe", 'category' => 'cafe', 'address' => '50 Massachusetts Ave NE',
+            'user_id' => $users[Role::Merchant->value]->id, 'district_id' => $district->id, 'latitude' => 38.89761945, 'longitude' => -77.00617579,
+            'district_approved_at' => now(), 'live_at' => now()]);
+
+        $ledger->purchase($employer, 100000, "{$m}PUR1");
+        $pending = $ledger->requestPurchase($employer, 20000, "{$m}PUR2");
+        foreach ($employees as $employee) {
+            $ledger->allocate($employer, $employee, self::AMOUNT_B_CENTS);
+        }
+
+        $cleared = $this->redeemAs($employees[0], $merchant, 1200, 'clear');
+        $held = $this->redeemAs($employees[1], $merchant, 1500, 'hold');
+        $correction = $this->refundRequestFor($cleared, $users[Role::Employee->value], "{$m} correction note");
+        $payCode = app(PayCodes::class)->issue($employees[2]->fresh(), $merchant, 700);
+
+        [$application] = app(MerchantApplications::class)->submit([
+            'business_name' => "{$m} Bakery", 'address' => '50 Massachusetts Ave NE', 'category' => 'cafe',
+            'contact_email' => strtolower($m).'.bakery@example.test', 'independence_answer' => "{$m} one shop, locally owned.",
+        ]);
+        $application->forceFill(['district_id' => $district->id])->save();
+        $this->eligibilityFake();
+        $application = app(MerchantApplications::class)->runCheck($application, $users[Role::BidAdmin->value]);
+        $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(10, 'clear'));
+
+        Partnership::create(['bid_id' => $bid->id, 'district_id' => $district->id, 'exclusive' => false, 'starts_on' => '2026-10-01',
+            'revenue_share_bps' => 0, 'data_terms' => "{$m} data terms.", 'status' => Partnership::STATUS_ACTIVE, 'is_demo' => true]);
+        $payment = $this->programFeePayment($district, $m);
+        $this->contactAndFeedback($m, $users[Role::EmployerAdmin->value]);
+
+        // A simulated payout of part of what merchant B earned (clearing makes none in simulated mode).
+        $payout = $ledger->payout($merchant->fresh(), 1000, MerchantPayout::STATUS_SIMULATED)->id;
+
+        return [
+            'users' => $users,
+            'employer' => $employer,
+            'merchant' => $merchant,
+            'district' => $district,
+            'bid' => $bid,
+            'ids' => [
+                'redemption' => $held->id,
+                'purchase' => $pending->id,
+                'application' => $application->id,
+                'correction' => $correction->id,
+                'payment' => $payment->id,
+                'payCode' => $payCode->id,
+                'merchantPayout' => $payout,
+                'product' => null,
+                'feedback' => $users[Role::EmployerAdmin->value]->feedback()->orderBy('id')->value('id'),
+                'contactMessage' => ContactMessage::where('name', "{$m} Contact")->value('id'),
+                'clearedRedemption' => $cleared->id,
+                'merchantRedemption' => $cleared->id,
+            ],
+        ];
+    }
+
+    private function tenantLogin(Role $role, string $name): User
+    {
+        return User::factory()->role($role)->create(['name' => $name, 'email' => Str::slug($name, '.').'@example.test']);
+    }
+
+    private function redeemAs(Employee $employee, Merchant $merchant, int $cents, string $verdict): Redemption
+    {
+        $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict($verdict === 'hold' ? 90 : 10, $verdict));
+        $redemption = app(RedemptionService::class)->redeem($employee->fresh(), $merchant, $cents);
+        $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(10, 'clear'));
+
+        return $redemption;
+    }
+
+    private function refundRequestFor(Redemption $redemption, User $by, string $note): Correction
+    {
+        return Correction::create([
+            'type' => Correction::TYPE_REDEMPTION_REFUND, 'status' => Correction::STATUS_REQUESTED,
+            'open_key' => Correction::openKeyFor(Correction::TYPE_REDEMPTION_REFUND, $redemption->id),
+            'requested_by_user_id' => $by->id, 'requested_by_role' => Role::Employee->value, 'reason_category' => 'wrong_amount',
+            'note' => $note, 'redemption_id' => $redemption->id, 'merchant_id' => $redemption->merchant_id, 'employee_id' => $redemption->employee_id,
+        ]);
+    }
+
+    private function programFeePayment(District $district, string $marker): BidProgramFeePayment
+    {
+        return BidProgramFeePayment::create([
+            'district_id' => $district->id, 'program_year' => 1, 'period_starts_on' => '2026-10-01', 'period_ends_on' => '2027-09-30',
+            'tier' => "{$marker} Tier", 'member_businesses' => 400, 'amount_cents' => 250000, 'currency' => 'usd',
+            'status' => BidProgramFeePayment::STATUS_PENDING, 'fee_key' => $district->id.':1', 'payment_token' => (string) Str::uuid(),
+        ]);
+    }
+
+    private function contactAndFeedback(string $marker, User $by): void
+    {
+        ContactMessage::create(['name' => "{$marker} Contact", 'email' => strtolower($marker).'.contact@example.test',
+            'organisation' => "{$marker} Organisation", 'sender_type' => ContactSenderType::Employer->value, 'message' => "{$marker} contact message."]);
+        $by->feedback()->create(['page_url' => url('/employer'), 'category' => FeedbackCategory::Functionality, 'rating' => 3,
+            'severity' => FeedbackSeverity::ShouldFix, 'comment' => "{$marker} feedback comment."]);
+    }
+
+    private function eligibilityFake(): void
+    {
+        $this->app->instance(ClaudeClient::class, new FakeClaudeClient(json_encode([
+            'eligible' => true, 'classification' => 'independent', 'confidence' => 0.9,
+            'reasoning' => 'A single shop run by a local owner, as far as I know.', 'needs_human_review' => false,
+        ])));
+    }
+}
