@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\CorrectionReasons;
 use App\Support\Money;
 use App\Support\TaxBreakdown;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -85,6 +86,16 @@ class Correction extends Model
     public function redemption(): BelongsTo
     {
         return $this->belongsTo(Redemption::class);
+    }
+
+    /**
+     * Requests about $district (ADR 0047 §2.3): a refund or adjustment at a
+     * merchant there, or an employer refund of an employer there.
+     */
+    public function scopeInDistrict(Builder $query, District|int $district): void
+    {
+        $query->where(fn (Builder $q) => $q->whereIn('merchant_id', Merchant::inDistrict($district)->select('id'))
+            ->orWhereIn('employer_id', Employer::inDistrict($district)->select('id')));
     }
 
     public function payout(): BelongsTo

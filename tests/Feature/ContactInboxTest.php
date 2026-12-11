@@ -71,7 +71,9 @@ class ContactInboxTest extends TestCase
             ->assertSee('data-home-card="contact"', false)
             ->assertSee('2 unread messages from the Contact page.');
 
-        $this->actingAs(User::factory()->role(Role::BidAdmin)->create())->get(route('bid-admin.home'))->assertOk()
+        $bidAdmin = User::factory()->role(Role::BidAdmin)->create();
+        $this->giveMembership($bidAdmin);
+        $this->actingAs($bidAdmin)->get(route('bid-admin.home'))->assertOk()
             ->assertDontSee('data-home-card="contact"', false);
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -59,6 +60,12 @@ class MerchantApplication extends Model
             'ai_needs_review' => 'boolean',
             'is_sample' => 'boolean',
         ];
+    }
+
+    /** Applications to join $district (ADR 0047 §2.3). */
+    public function scopeInDistrict(Builder $query, District|int $district): void
+    {
+        $query->where('district_id', $district instanceof District ? $district->id : $district);
     }
 
     public function district(): BelongsTo

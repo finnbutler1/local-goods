@@ -142,7 +142,9 @@ class DemoAccountsTest extends TestCase
         Route::middleware(['web', 'auth', 'role:platform_admin'])->get('/_admin-check', fn () => 'ok');
 
         foreach (Role::cases() as $role) {
-            $this->actingAs(User::factory()->role($role)->create());
+            $user = User::factory()->role($role)->create();
+            $this->giveMembership($user);   // BID pages need a district membership (ADR 0047 step 2)
+            $this->actingAs($user);
 
             $response = $this->get('/_role-check');
             in_array($role, [Role::BidAdmin, Role::PlatformAdmin, Role::Judge], true)

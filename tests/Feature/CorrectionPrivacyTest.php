@@ -45,6 +45,7 @@ class CorrectionPrivacyTest extends TestCase
         $this->get(route('merchant.redemptions.csv'))->assertOk()->assertDontSee($name);
 
         foreach ([User::factory()->role(Role::PlatformAdmin)->create(), User::factory()->role(Role::BidAdmin)->create()] as $viewer) {
+            $this->giveMembership($viewer);
             $this->actingAs($viewer);
             $this->get(route('bid-admin.corrections'))->assertOk()
                 ->assertDontSee($name)->assertDontSee('Harriet Quill-Admin')

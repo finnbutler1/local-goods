@@ -236,6 +236,7 @@ class BidProgramFeeChargeTest extends TestCase
     public function test_the_demo_bid_admin_pays_up_to_the_demo_cap(): void
     {
         $demo = User::factory()->role(Role::BidAdmin)->create(['email' => config('demo.accounts.bid_admin.email')]);
+        $this->giveMembership($demo);
 
         config(['demo.bid_program_fee_cap_cents' => 100000]);
         $this->actingAs($demo)->post(route('bid-admin.program-fee.pay'))->assertSessionHas('error', fn ($m) => str_contains($m, 'demo BID admin can pay up to $1,000.00'));

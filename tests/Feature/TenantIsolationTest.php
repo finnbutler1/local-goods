@@ -71,15 +71,14 @@ class TenantIsolationTest extends TestCase
     ];
 
     /**
-     * What step 1 leaves open on purpose (Finn, 2026-12-10): only the
-     * employer pages need a membership yet. Each is checked for real; once a
+     * What steps 1 and 2 leave open on purpose (Finn, 2026-12-10): only the
+     * employer and BID pages need a membership yet. Each is checked for real; once a
      * later step closes it, the test fails until it is taken off the list.
      * "<what>" => [ADR 0047 step, why].
      *
      * @var array<string, array{0: int, 1: string}>
      */
     private const KNOWN_MEMBERSHIP_GAPS = [
-        '/bid-admin/home opens for a BID admin with no membership' => [2, 'BID pages require an active district membership from step 2.'],
         '/employee opens for an employee with no membership' => [5, 'Every role page requires an active membership from step 5.'],
         '/merchant opens for a merchant with no membership' => [5, 'Every role page requires an active membership from step 5.'],
         '/admin opens for a platform admin with no membership' => [5, 'Every role page requires an active membership from step 5.'],
@@ -131,12 +130,20 @@ class TenantIsolationTest extends TestCase
             'These membership gaps are closed now: take them off KNOWN_MEMBERSHIP_GAPS.');
 
         // Closed in step 1: an HR admin with no membership sees the plain page, not an employer.
-        $hr = User::factory()->role(Role::EmployerAdmin)->create();
-        $this->actingAs($hr)->get('/employer')->assertForbidden()->assertSee("You're not linked to an organization yet", false)
-            ->assertDontSee(self::MARKER_A)->assertDontSee(self::MARKER_B);
+        // Closed in step 2: a BID admin with no district membership, on every BID page.
+        $closed = [
+            [User::factory()->role(Role::EmployerAdmin)->create(), '/employer'],
+            [User::factory()->role(Role::BidAdmin)->create(), '/bid-admin/home'],
+            [User::factory()->role(Role::BidAdmin)->create(), '/bid-admin'],
+            [User::factory()->role(Role::BidAdmin)->create(), '/bid-admin/impact.csv'],
+        ];
+        foreach ($closed as [$user, $uri]) {
+            $this->actingAs($user)->get($uri)->assertForbidden()->assertSee("You're not linked to an organization yet", false)
+                ->assertDontSee(self::MARKER_A)->assertDontSee(self::MARKER_B);
+        }
 
         foreach (self::KNOWN_MEMBERSHIP_GAPS as $gap => [$step, $why]) {
-            $this->assertContains($step, [2, 5], $gap);
+            $this->assertContains($step, [5], $gap);
             $this->assertNotSame('', trim($why), $gap);
         }
     }
@@ -156,7 +163,6 @@ class TenantIsolationTest extends TestCase
             'latitude' => 38.8977, 'longitude' => -77.0062, 'district_approved_at' => now(), 'live_at' => now()]);
 
         $pages = [
-            '/bid-admin/home opens for a BID admin with no membership' => [$bare(Role::BidAdmin), '/bid-admin/home'],
             '/employee opens for an employee with no membership' => [$employee, '/employee'],
             '/merchant opens for a merchant with no membership' => [$merchant, '/merchant'],
             '/admin opens for a platform admin with no membership' => [$bare(Role::PlatformAdmin), '/admin'],

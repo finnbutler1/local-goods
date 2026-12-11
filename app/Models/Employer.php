@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Occasion;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,6 +15,12 @@ class Employer extends Model
         'bid_id', 'district_id', 'name', 'monthly_allowance_cents', 'staff_count',
         'monthly_budget_cents', 'welcome_cents', 'birthday_cents', 'recognition_cents',
     ];
+
+    /** Employers whose credit program runs in $district (ADR 0047 §2.3). */
+    public function scopeInDistrict(Builder $query, District|int $district): void
+    {
+        $query->where('district_id', $district instanceof District ? $district->id : $district);
+    }
 
     public function bid(): BelongsTo
     {

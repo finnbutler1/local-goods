@@ -7,6 +7,7 @@ use App\Services\Corrections\CorrectionLimits;
 use App\Services\Fraud\FraudVerdict;
 use App\Support\Money;
 use App\Support\TaxBreakdown;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -43,6 +44,12 @@ class Redemption extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
+    }
+
+    /** Payments at a merchant in $district (ADR 0047 §2.3). */
+    public function scopeInDistrict(Builder $query, District|int $district): void
+    {
+        $query->whereIn('merchant_id', Merchant::inDistrict($district)->select('id'));
     }
 
     public function merchant(): BelongsTo

@@ -42,6 +42,12 @@ class Merchant extends Model
     }
 
     /** Merchants where this employee's credits may be spent (DistrictRules::mayRedeem). */
+    /** Merchants placed in $district (ADR 0047 §2.3), approved and live or not. */
+    public function scopeInDistrict(Builder $query, District|int $district): void
+    {
+        $query->where('district_id', $district instanceof District ? $district->id : $district);
+    }
+
     public function scopeRedeemableFor(Builder $query, Employee $employee): void
     {
         $districtId = DistrictRules::programDistrictId($employee);

@@ -21,15 +21,15 @@ use Symfony\Component\HttpFoundation\Response;
  *   that role sees "You're not linked to an organization yet" (403), never
  *   another organization's data.
  *
- * Only the employer pages are enforced in step 1, because only they read
- * the membership. Step 2 adds the BID admin (district membership), step 5
- * every role (TenantIsolationTest::KNOWN_MEMBERSHIP_GAPS lists the rest).
+ * Enforced: the employer pages (step 1) and the BID pages (step 2, a
+ * district membership), because only they read the membership. Step 5
+ * adds every role (TenantIsolationTest::KNOWN_MEMBERSHIP_GAPS lists the rest).
  * Judges have no membership and keep their read-only "view as".
  */
 class ResolveMembership
 {
     /** @var list<Role> */
-    public const ENFORCED_ROLES = [Role::EmployerAdmin];
+    public const ENFORCED_ROLES = [Role::EmployerAdmin, Role::BidAdmin];
 
     public function __construct(private CurrentOrganization $current) {}
 
