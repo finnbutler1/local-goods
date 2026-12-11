@@ -18,7 +18,7 @@
 @endphp
 
 <x-app-shell title="Employer dashboard" active="dashboard"
-             :context="($employer?->name ?? 'Employer').' · Golden Triangle BID'">
+             :context="collect([$employer?->name ?? 'Employer', $employer?->district?->name])->filter()->implode(' · ')">
 @if ($employer === null)
     <section aria-labelledby="empty-heading" class="ledger-note border-dashed px-6 py-12">
         <h1 id="empty-heading" class="text-2xl font-extrabold tracking-tight">No employer program is set up yet</h1>
@@ -30,7 +30,7 @@
         <x-station-sign as="p">Employer dashboard · {{ $employer->name }}</x-station-sign>
         <h1 class="page-title">Your team got out into the neighborhood.</h1>
         <p class="page-lede">
-            {{ $metrics['month']->format('F') }} so far: who used their perk, where they went, and how much stayed with independent Golden Triangle businesses.
+            {{ $metrics['month']->format('F') }} so far: who used their perk, where they went, and how much stayed with independent {{ $employer->district ? $employer->district->shortName().' ' : 'local ' }}businesses.
             Every number is worked out from the credit ledger, and each one says how.
             <a href="{{ route('faq') }}" class="font-semibold text-primary underline underline-offset-4">Questions?</a>
         </p>

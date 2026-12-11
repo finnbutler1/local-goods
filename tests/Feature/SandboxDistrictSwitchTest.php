@@ -247,7 +247,7 @@ class SandboxDistrictSwitchTest extends TestCase
         foreach ($pages as $uri) {
             $html = $this->withoutDistrictChoice($this->sandboxGet($uri)->assertOk()->getContent());
             $seen .= $html;
-            foreach (self::GOLDEN_ONLY as $name) {
+            foreach ([...self::GOLDEN_ONLY, 'Golden Triangle'] as $name) {
                 $this->assertStringNotContainsString($name, $html, "{$uri} as Larkspur Row's BID admin");
             }
         }
@@ -275,7 +275,8 @@ class SandboxDistrictSwitchTest extends TestCase
         $out = preg_replace('#<nav aria-label="Sandbox districts".*?</nav>#s', '', $html, 1, $count);
         $this->assertSame(1, $count, 'The district choice is on the page');
 
-        return $out;
+        // And the applications page says where the sandbox's new shops join (step 9 changes that).
+        return preg_replace('#<p[^>]*data-sandbox-apply-elsewhere>.*?</p>#s', '', $out);
     }
 
     /** Every parameterless BID admin GET a sandbox opens, plus Where the Money Is. @return list<string> */

@@ -11,7 +11,7 @@
     $confidenceWords = fn (float $c) => $c >= 0.9 ? 'high' : ($c >= 0.7 ? 'medium' : 'low');
 @endphp
 
-<x-app-shell :title="$a->business_name.' · Merchant Applications'" active="applications" context="Golden Triangle BID · Washington, DC">
+<x-app-shell :title="$a->business_name.' · Merchant Applications'" active="applications">
 <div class="admin-desk space-y-12">
     <header>
         <p class="mb-4"><a href="{{ route('bid-admin.applications') }}" class="tap-target {{ $link }}"><span aria-hidden="true">←</span> All applications</a></p>

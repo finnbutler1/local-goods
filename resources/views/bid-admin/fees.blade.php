@@ -8,7 +8,7 @@
     $show = fn (int $bps, int $fixed) => \App\Http\Controllers\BidAdmin\MerchantFeeController::short(new MerchantFee($bps, $fixed));
 @endphp
 
-<x-app-shell title="Fee Settings" active="fees" context="Golden Triangle BID · Washington, DC">
+<x-app-shell title="Fee Settings" active="fees">
 <div class="admin-desk space-y-12">
     <header>
         <x-station-sign as="p">Fee Settings</x-station-sign>

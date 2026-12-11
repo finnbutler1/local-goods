@@ -1,7 +1,8 @@
 @props([
     'title',
     'active' => null,
-    'context' => 'Golden Triangle BID · Washington, DC',
+    // The district the page is about (ADR 0047 step 4): CurrentOrganization::contextLine() when not given.
+    'context' => null,
     // Only for the signed-out /styleguide: which role's menu to show.
     'preview' => null,
 ])
@@ -11,6 +12,7 @@
      from the user's role (App\Enums\Role::navigation()). --}}
 @php
     $user = auth()->user();
+    $context ??= app(\App\Support\CurrentOrganization::class)->contextLine($user);
     $userName = $user?->name ?? 'Design system';
     $role = $user?->role ?? $preview;
     // A judge viewing as another role sees that role's menu, read-only.

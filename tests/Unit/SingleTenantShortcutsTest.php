@@ -39,7 +39,6 @@ class SingleTenantShortcutsTest extends TestCase
 
     /** To be removed: "path:line" => [ADR 0047 step, why]. */
     private const KNOWN = [
-        'app/Http/Controllers/Districts/DistrictMapController.php:27' => [4, 'Public district map: the default district (public information).'],
         'app/Http/Controllers/Districts/ApplyController.php:40' => [9, 'The merchant application form shows the default district.'],
         'app/Http/Controllers/SandboxApplyController.php:35' => [9, 'Sandbox application form: the default district.'],
         'app/Http/Controllers/SandboxApplyController.php:45' => [9, 'Sandbox application form: the default district.'],

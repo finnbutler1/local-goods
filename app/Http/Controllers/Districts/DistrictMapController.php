@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Districts;
 
 use App\Http\Controllers\Controller;
-use App\Models\District;
 use App\Models\Merchant;
 use App\Services\Districts\DistrictCheck;
 use App\Services\Geo\AddressLookup;
+use App\Support\CurrentOrganization;
 use App\Support\Districts\DistrictMap;
 use App\Support\MerchantGroups;
 use Illuminate\Http\Request;
@@ -21,10 +21,12 @@ use Illuminate\View\View;
  */
 class DistrictMapController extends Controller
 {
-    public function __invoke(Request $request, DistrictCheck $check): View
+    public function __invoke(Request $request, DistrictCheck $check, CurrentOrganization $current): View
     {
         $data = $request->validate(['address' => ['nullable', 'string', 'max:200']]);
-        $district = District::default();
+        // Signed in: the login's own district (ADR 0047 step 4). Signed out, judges and the platform admin: the demo district.
+        $district = ($request->user() !== null ? $current->homeDistrict($request->user()) : null)
+            ?? CurrentOrganization::demoDistrict() ?? abort(404);
         $address = trim((string) ($data['address'] ?? ''));
 
         return view('districts.map', [

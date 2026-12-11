@@ -83,7 +83,6 @@ class TenantIsolationTest extends TestCase
     private const KNOWN_DISTRICT_GAPS = [
         'platform admin district picker on one-district pages' => [7, 'The platform admin sees the demo district on partnership, program fee, impact, participation and eligibility ("Viewing: …"); a picker comes when the platform admin adds a district.'],
         'Where the Money Is with more than one district' => [4, 'Decide what a BID admin sees there with more than one district (likely: their district\'s figures only, no Operating/Stripe/sweeps rows). Today: the platform-wide totals, with no names.'],
-        '"Golden Triangle" wording on BID pages for another district\'s BID admin' => [4, 'The app-shell default and some BID page headers hard-code the demo district\'s name; step 4 takes view strings from the district. Wording only: no data of the demo district is shown.'],
         'honesty labels must follow the world (demo vs real) before a real organization exists' => [8, 'Every page says "Demo: fictional data" and "All people and transactions are fictional", which is true while only the demo world exists (step 3 marks tenant B real for the tests). Before employer sign-up lets a real organization in, the labels must say so only in the demo world.'],
     ];
 
@@ -223,11 +222,6 @@ class TenantIsolationTest extends TestCase
             $open[] = 'Where the Money Is with more than one district';
         }
 
-        // Hard-coded demo district wording on BID admin B's Home (the app-shell default context).
-        if (str_contains($this->body($this->actingAs($this->tenantUser('B', Role::BidAdmin))->get('/bid-admin/home')->assertOk()), 'Golden Triangle')) {
-            $open[] = '"Golden Triangle" wording on BID pages for another district\'s BID admin';
-        }
-
         // Tenant B is a real organization (is_demo false, ADR 0047 step 3), yet its pages say the data is fictional.
         $this->assertFalse($this->tenants['B']['district']->fresh()->is_demo, 'Tenant B is the real world');
         $wallet = $this->body($this->actingAs($this->tenantUser('B', Role::Employee))->get('/employee')->assertOk());
@@ -236,6 +230,46 @@ class TenantIsolationTest extends TestCase
         }
 
         return $open;
+    }
+
+    /**
+     * Closed in step 4: the signed-in pages of another district's organizations take the
+     * district's name from the data. Only the signed-in app pages (x-app-shell); the
+     * public pages keep the pilot's marketing copy and the "Not affiliated" footer.
+     */
+    private const KEPT_GOLDEN_TRIANGLE_PAGES = [
+        '/business-model' => 'The projection is modelled on the Golden Triangle pilot (marketing, kept on purpose).',
+        '/projection' => 'The public projection describes the Golden Triangle pilot (marketing, kept on purpose).',
+        '/eval/merchants' => 'Finn labelled 60 real Golden Triangle businesses: a fact about the eval.',
+        '/who-does-what' => 'The disclaimer that the demo Golden Triangle partnership is not an actual agreement.',
+    ];
+
+    public function test_no_signed_in_page_of_another_district_says_golden_triangle(): void
+    {
+        $checked = 0;
+        foreach (self::TENANT_ROLES as $role) {
+            $user = $this->tenantUser('B', $role);
+            foreach ($this->pages() as $uri) {
+                if (array_key_exists($uri, self::KEPT_GOLDEN_TRIANGLE_PAGES)) {
+                    continue;
+                }
+                $response = $this->actingAs($user)->get($uri);
+                $html = $this->body($response);
+                if (! $response->isOk() || ! str_contains($html, '<body class="min-h-screen bg-page')) {
+                    continue;
+                }
+                $checked++;
+                if (str_contains($html, 'Golden Triangle')) {
+                    $found[] = "{$uri} as B:{$role->value}";
+                }
+            }
+        }
+        $this->assertSame([], $found ?? [], 'Hard-coded "Golden Triangle" on another district\'s signed-in pages');
+        $this->assertGreaterThan(20, $checked, 'The sweep reached the signed-in pages');
+
+        // The header line says tenant B's own district.
+        $this->assertStringContainsString(self::MARKER_B.' BID BID · '.self::MARKER_B.' City',
+            $this->body($this->actingAs($this->tenantUser('B', Role::BidAdmin))->get('/bid-admin/home')->assertOk()));
     }
 
     public function test_the_known_leaks_name_real_files_and_steps(): void

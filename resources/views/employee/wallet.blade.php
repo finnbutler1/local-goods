@@ -1,7 +1,7 @@
 @php use App\Support\Money; @endphp
 
 <x-app-shell title="My wallet" active="wallet"
-             :context="$employee->employer->name.' · Golden Triangle BID'">
+             :context="collect([$employee->employer->name, $employee->employer->district?->name])->filter()->implode(' · ')">
 <header class="pb-6">
     <x-station-sign as="p">Employee</x-station-sign>
     <h1 class="page-title">My wallet</h1>
@@ -194,17 +194,18 @@
 
         <section id="browse" aria-labelledby="browse-heading" class="scroll-mt-24">
             <x-station-sign heading-id="browse-heading">Where you can spend</x-station-sign>
-            <p class="mt-3 text-[0.9375rem] text-muted">Independent businesses in the Golden Triangle BID. All are fictional in this demo.</p>
+            <p class="mt-3 text-[0.9375rem] text-muted">Independent businesses in the {{ $employee->employer->district?->name ?? 'district' }}. All are fictional in this demo.</p>
 
             @php
+                $walletDistrict = $employee->employer->district;
                 // The merchants listed below, as stops on the stored district boundary (no outside map service).
                 $mapStops = $browse->filter(fn ($m) => $m->latitude !== null && $m->longitude !== null)->map(fn ($m) => [
                     'name' => $m->name, 'lat' => (float) $m->latitude, 'lng' => (float) $m->longitude, 'href' => '#merchant-'.$m->id,
                 ])->values()->all();
             @endphp
             @if ($mapStops !== [])
-                <x-district-diagram id="wallet-map" class="mt-4" :stops="$mapStops" local=""
-                    :title="'Map of the Golden Triangle district with '.count($mapStops).' demo merchants you can spend at. Each stop links to the merchant in the list below.'">
+                <x-district-diagram id="wallet-map" class="mt-4" :stops="$mapStops" local="" :district="$walletDistrict"
+                    :title="'Map of the '.($walletDistrict?->shortName() ?? 'local').' district with '.count($mapStops).' demo merchants you can spend at. Each stop links to the merchant in the list below.'">
                     {{-- The same stops as plain text: each links to its place in the list, with its block when we have one. --}}
                     <ul class="mt-3 grid gap-x-6 sm:grid-cols-2" aria-label="Merchants on the map" data-map-stops>
                         @foreach ($mapStops as $stop)

@@ -12,7 +12,7 @@
     $name = Str::before(auth()->user()->name, ' ');
 @endphp
 
-<x-app-shell title="Home" active="home" :context="$platform ? 'Local Goods platform' : 'Golden Triangle BID · Washington, DC'">
+<x-app-shell title="Home" active="home" :context="$platform ? 'Local Goods platform' : null">
 <div class="admin-desk space-y-12">
     <header>
         <x-station-sign as="p">{{ $platform ? 'Platform Admin' : 'BID Admin' }}</x-station-sign>

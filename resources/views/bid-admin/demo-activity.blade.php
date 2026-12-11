@@ -24,7 +24,7 @@
     $time = fn ($at) => $at?->setTimezone('America/New_York')->format('M j, g:i A');
 @endphp
 
-<x-app-shell title="Demo Activity" active="demo-activity" context="Golden Triangle BID · Washington, DC">
+<x-app-shell title="Demo Activity" active="demo-activity">
 <div class="admin-desk space-y-12">
     <header>
         <x-station-sign as="p">Generated demo activity</x-station-sign>

@@ -1,7 +1,7 @@
 @php use App\Support\Money; use App\Support\SalesTax; $figures = \App\Support\MerchantFee::showsFiguresTo(auth()->user()); @endphp
 
 <x-app-shell title="Merchant dashboard" active="dashboard"
-             :context="($merchant?->name ?? 'Merchant').' · Golden Triangle BID'">
+             :context="collect([$merchant?->name ?? 'Merchant', $merchant?->district?->name])->filter()->implode(' · ')">
 @if ($merchant === null)
     <section aria-labelledby="empty-heading" class="ledger-note border-dashed px-6 py-12">
         <h1 id="empty-heading" class="text-2xl font-extrabold tracking-tight">No business is linked to this login yet</h1>

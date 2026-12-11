@@ -26,7 +26,7 @@
     };
 @endphp
 
-<x-app-shell title="Corrections" active="corrections" context="Golden Triangle BID · Washington, DC">
+<x-app-shell title="Corrections" active="corrections">
 <div class="admin-desk space-y-12">
     <header>
         <x-station-sign as="p">Refunds and corrections</x-station-sign>

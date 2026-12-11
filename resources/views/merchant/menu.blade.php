@@ -1,6 +1,6 @@
 @php use App\Support\Money; @endphp
 
-<x-app-shell title="Menu" active="menu" :context="$merchant->name.' · Golden Triangle BID'">
+<x-app-shell title="Menu" active="menu" :context="collect([$merchant->name, $merchant->district?->name])->filter()->implode(' · ')">
 <div class="mx-auto max-w-2xl space-y-8">
     <header>
         <x-station-sign as="p">Merchant</x-station-sign>

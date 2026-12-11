@@ -2,6 +2,7 @@
 
 namespace App\View\Components;
 
+use App\Models\District;
 use App\Services\Eligibility\BidBoundary;
 use App\Support\Districts\DistrictMap;
 use Illuminate\Contracts\View\View;
@@ -32,6 +33,9 @@ class DistrictDiagram extends Component
 
     public readonly DistrictMap $map;
 
+    /** Only the Golden Triangle has street lines and labels. */
+    public readonly bool $drawsStreets;
+
     /** @var list<array{name: string, lines: list<string>, x: float, y: float, side: string, local: bool, href: ?string}> */
     public readonly array $points;
 
@@ -40,9 +44,14 @@ class DistrictDiagram extends Component
      *                                                                                                                        href: an optional #fragment that makes the stop a link (the wallet's merchant list)
      *                                                                                                                        side: right, left, above, below, below-left or below-right (where the label goes)
      */
-    public function __construct(public array $stops, public string $local, public string $title)
+    public function __construct(public array $stops, public string $local, public string $title, public ?District $district = null)
     {
-        $this->map = new DistrictMap(BidBoundary::fromFile(config('districts.golden_triangle.boundary_path'))->outerRings());
+        // Another district (the sandbox's second demo district, ADR 0047 step 4) is drawn from its
+        // stored boundary, without the Golden Triangle's four streets.
+        $this->drawsStreets = $district === null || $district->slug === config('districts.default_slug');
+        $this->map = new DistrictMap($this->drawsStreets
+            ? BidBoundary::fromFile(config('districts.golden_triangle.boundary_path'))->outerRings()
+            : $district->outerRings());
         $shown = array_values(array_filter($stops, fn (array $stop) => $this->map->shows($stop['lat'], $stop['lng'])));
         $projected = array_map(function (array $stop) {
             [$x, $y] = $this->map->project($stop['lat'], $stop['lng']);
@@ -159,7 +168,7 @@ class DistrictDiagram extends Component
     public function streets(): array
     {
         return array_map(fn (array $street) => 'M'.implode(' L', array_map(
-            fn (array $point) => implode(' ', $this->map->project(...$point)), $street[1])), self::STREETS);
+            fn (array $point) => implode(' ', $this->map->project(...$point)), $street[1])), $this->drawsStreets ? self::STREETS : []);
     }
 
     /** @return list<array{text: string, x: float, y: float, angle: float, anchor: string}> */
@@ -170,7 +179,7 @@ class DistrictDiagram extends Component
             [$x, $y] = $this->map->project(...$street[2]);
 
             return ['text' => $street[0], 'x' => $x, 'y' => $y, 'angle' => round(rad2deg(atan2($y2 - $y1, $x2 - $x1)), 2), 'anchor' => $street[3]];
-        }, self::STREETS);
+        }, $this->drawsStreets ? self::STREETS : []);
     }
 
     /** Where a stop's label starts: x, y, text-anchor. */

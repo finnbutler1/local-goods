@@ -14,7 +14,7 @@
     $joinsHere = $joinDistrict !== null && $joinDistrict->is(app(\App\Support\CurrentOrganization::class)->pageDistrict());
 @endphp
 
-<x-app-shell title="Merchant Applications" active="applications" context="Golden Triangle BID · Washington, DC">
+<x-app-shell title="Merchant Applications" active="applications">
 <div class="admin-desk space-y-12">
     <header>
         <x-station-sign as="p">Applications</x-station-sign>

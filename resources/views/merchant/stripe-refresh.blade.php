@@ -1,4 +1,4 @@
-<x-app-shell title="Continue Stripe onboarding" active="dashboard" context="Merchant · Golden Triangle BID">
+<x-app-shell title="Continue Stripe onboarding" active="dashboard" :context="collect(['Merchant', auth()->user()?->merchant?->district?->name])->filter()->implode(' · ')">
     <section aria-labelledby="refresh-heading" class="max-w-2xl">
     <header class="mb-6">
         <x-station-sign as="p">Merchant</x-station-sign>

@@ -207,7 +207,7 @@
             <section aria-labelledby="estimate-heading" class="border-2 border-dashed border-edge bg-band p-6 sm:p-8" data-recirculation-estimate>
                 <h2 id="estimate-heading" class="stop-subtitle">How much of this spending might stay local</h2>
                 <div class="mt-3">
-                    @include('partials.recirculation-evidence')
+                    @include('partials.recirculation-evidence', ['districtName' => $district->shortName()])
                 </div>
                 <p class="mt-3 max-w-3xl text-lg">
                     If the national study's rate held here, about

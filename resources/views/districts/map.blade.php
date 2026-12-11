@@ -34,7 +34,7 @@
                 <x-station-sign heading-id="map-heading">The boundary</x-station-sign>
                 <div class="mt-6 lg:col-span-7">
                     <p id="map-title" class="sr-only">Map of the {{ $district->name }} boundary with {{ $merchants->count() }} merchant pins{{ $result?->lookup->isFound() ? ' and the address you checked' : '' }}. The same information is listed in text on this page.</p>
-                    <x-district-map :map="$map" :pins="$pins" :streets="true" labelled-by="map-title" described-by="boundary-description" />
+                    <x-district-map :map="$map" :pins="$pins" :streets="$district->slug === config('districts.default_slug')" labelled-by="map-title" described-by="boundary-description" />
                 </div>
                 <div class="mt-4 lg:col-span-4 lg:col-start-8 lg:mt-6">
                     <p class="text-sm text-muted">
@@ -96,8 +96,13 @@
                 <x-station-sign heading-id="about-heading">About the boundary</x-station-sign>
                 <p id="boundary-description" class="stop-body mt-6 lg:col-span-7 lg:col-start-1 lg:mt-6">{{ $district->description }}</p>
                 <p class="mt-4 max-w-[42rem] text-sm text-muted lg:col-span-7">
+                    @if ($district->slug === config('districts.default_slug'))
                     Source: <a href="{{ $district->source_url }}" class="{{ $link }}" rel="noopener">{{ $district->source_name }}</a>,
                     last edited by DC on {{ $district->source_edited_on->format('F j, Y') }}, downloaded {{ $district->retrieved_on->format('F j, Y') }}.
+                    @else
+                    {{-- The sandbox's second demo district (ADR 0047 step 4): drawn by Local Goods, not published by DC. --}}
+                    {{ $district->source_name }}
+                    @endif
                     A point exactly on the line could fall either side; real addresses are never that precise.
                 </p>
             </section>

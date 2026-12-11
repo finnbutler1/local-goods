@@ -15,7 +15,7 @@
     </p>
     <p class="mt-3 max-w-3xl text-sm text-muted">
         In the study, independent retailers and restaurants recirculated {{ $independent }}% of their revenue locally, against {{ $chain }}%
-        for chains: about {{ $ratio }} times as much. Local Goods has not measured this in the Golden Triangle. Real results will be
+        for chains: about {{ $ratio }} times as much. Local Goods has not measured this in the {{ $districtName ?? 'Golden Triangle' }}. Real results will be
         measured in a pilot.
     </p>
     <p class="mt-3 max-w-3xl text-sm text-ink">

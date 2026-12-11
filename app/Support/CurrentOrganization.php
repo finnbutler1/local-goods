@@ -176,7 +176,46 @@ class CurrentOrganization
     {
         $district = $this->listDistrict($user);
 
-        return $district === null || $district->is_demo;
+        // The generator runs only in the demo district: not in the sandbox's second demo district (ADR 0047 step 4).
+        return $district === null || ($district->is_demo && $district->is(self::demoDistrict()));
+    }
+
+    /**
+     * The district a signed-in page is about, for its wording (ADR 0047 step
+     * 4): the BID admin's district, the HR admin's employer's, the
+     * employee's employer's, the merchant's own. Judges and the platform
+     * admin get the demo district, as every page showed before. Null for
+     * anyone with none.
+     */
+    public function homeDistrict(?User $user = null): ?District
+    {
+        $user ??= auth()->user();
+        if ($user === null) {
+            return null;
+        }
+        if ($user->isReadOnly() || $user->role === Role::PlatformAdmin) {
+            return self::demoDistrict();
+        }
+
+        return match ($user->role) {
+            Role::BidAdmin => $this->district($user),
+            Role::EmployerAdmin => $this->employer($user)?->district,
+            Role::Employee => $user->employee?->employer?->district,
+            Role::Merchant => $user->merchant?->district,
+            default => null,
+        };
+    }
+
+    /**
+     * "Golden Triangle BID · Washington, DC": the header line of a signed-in
+     * page (app-shell's default). Signed out (the local styleguide): the demo district's.
+     */
+    public function contextLine(?User $user = null): string
+    {
+        $user ??= auth()->user();
+        $district = $user === null ? self::demoDistrict() : $this->homeDistrict($user);
+
+        return $district?->contextLine() ?? 'Washington, DC';
     }
 
     /**
