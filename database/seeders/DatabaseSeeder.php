@@ -173,9 +173,9 @@ class DatabaseSeeder extends Seeder
 
     private function seedDemo(): void
     {
-        $bid = Bid::create(['name' => 'Golden Triangle', 'city' => 'Washington, DC']);
         // The district row comes from the districts migration, never from the seed.
         $district = District::default();
+        $bid = Bid::create(['name' => 'Golden Triangle', 'city' => 'Washington, DC', 'district_id' => $district->id]);
         self::seedDistrictExtras($bid, $district);
 
         $employer = Employer::create([

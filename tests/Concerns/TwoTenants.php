@@ -49,13 +49,12 @@ use Tests\Fakes\FakeStripeGateway;
  * Every tenant login has its membership (ADR 0047 step 1): tenant A's come
  * from TestCase::signIn(), tenant B's are made here (HR admin and employees
  * to employer B, merchant to merchant B, BID admin to district B). BID pages
- * don't read the district membership until step 2.
+ * take the district from that membership (step 2).
  *
- * What today's schema can't express yet:
- * - Tenant B's merchant has no menu (Merchant::mayHaveProducts allows the
- *   demo merchants only).
- * - BIDs have no district (`bids.district_id` comes in step 2); BID B is only
- *   linked through employer B, merchant B and the partnership.
+ * Each BID runs its district (`bids.district_id`, ADR 0047 step 2).
+ *
+ * What today's schema can't express yet: tenant B's merchant has no menu
+ * (Merchant::mayHaveProducts allows the demo merchants only).
  *
  * Call buildTwoTenants() after seedOnAFixedDate() and seed(DatabaseSeeder::class). Nothing here
  * can reach an outside service: stray HTTP fails the test, and Claude and
@@ -220,7 +219,7 @@ trait TwoTenants
         ]);
         $district->forceFill(['member_businesses' => 400, 'program_starts_on' => '2026-10-01'])->save();
 
-        $bid = Bid::create(['name' => "{$m} BID", 'city' => "{$m} City"]);
+        $bid = Bid::create(['name' => "{$m} BID", 'city' => "{$m} City", 'district_id' => $district->id]);
         $employer = Employer::create(['bid_id' => $bid->id, 'district_id' => $district->id, 'name' => "{$m} Employer",
             'monthly_allowance_cents' => 5000, 'staff_count' => 10]);
 

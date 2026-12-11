@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\Eligibility\BidBoundary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A Business Improvement District and its official boundary (ADR 0031).
@@ -67,6 +68,12 @@ class District extends Model
     public function merchants(): HasMany
     {
         return $this->hasMany(Merchant::class);
+    }
+
+    /** The BID that runs it (ADR 0047), or none: a district with no BID partner. */
+    public function bid(): HasOne
+    {
+        return $this->hasOne(Bid::class);
     }
 
     public function partnerships(): HasMany
