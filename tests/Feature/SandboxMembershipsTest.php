@@ -47,6 +47,11 @@ class SandboxMembershipsTest extends TestCase
             SandboxRoutes::email('merchant') => [Role::Merchant, config('demo.accounts.merchant.business')],
             SandboxRoutes::email('bid_admin') => [Role::BidAdmin, 'Golden Triangle BID'],
             SandboxRoutes::email('reviewer') => [Role::PlatformAdmin, 'Local Goods'],
+            // The second demo district's logins (ADR 0047 step 4).
+            SandboxRoutes::email('employer', 'larkspur-row') => [Role::EmployerAdmin, 'Tallowbrook Partners'],
+            SandboxRoutes::email('employee', 'larkspur-row') => [Role::Employee, 'Tallowbrook Partners'],
+            SandboxRoutes::email('merchant', 'larkspur-row') => [Role::Merchant, 'Kettlewhistle Café'],
+            SandboxRoutes::email('bid_admin', 'larkspur-row') => [Role::BidAdmin, 'Larkspur Row BID'],
         ], $memberships);
         $this->assertSame(0, DB::table('organization_memberships')->count(), 'Nothing in the live table');
     }

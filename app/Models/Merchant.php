@@ -8,6 +8,7 @@ use App\Services\Eligibility\MerchantCandidates;
 use App\Support\DemoMailGuard;
 use App\Support\MerchantGroups;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\SandboxSecondDistrictSeeder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -118,7 +119,8 @@ class Merchant extends Model
     {
         $name = mb_strtolower($this->name);
 
-        return in_array($this->name, array_column(DatabaseSeeder::DEMO_MERCHANTS, 0), true)
+        // The sandbox's second demo district has its own fictional menus (ADR 0047 step 4).
+        return in_array($this->name, [...array_column(DatabaseSeeder::DEMO_MERCHANTS, 0), ...SandboxSecondDistrictSeeder::merchantNames()], true)
             && ! in_array($name, array_map(fn ($c) => mb_strtolower($c['name']), MerchantCandidates::load()), true);
     }
 

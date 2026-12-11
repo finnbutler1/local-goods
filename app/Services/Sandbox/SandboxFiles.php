@@ -60,10 +60,14 @@ class SandboxFiles
         return $latest;
     }
 
-    /** First 8 hex of the newest migration's name: changes whenever a deploy adds a migration. */
+    /**
+     * First 8 hex of the newest migration's name and the template's content
+     * version: changes whenever a deploy adds a migration or changes what the
+     * template holds (SandboxTemplateBuilder::CONTENT_VERSION).
+     */
     public static function schemaKey(): string
     {
-        return substr(hash('sha256', self::latestMigration()), 0, 8);
+        return substr(hash('sha256', self::latestMigration().'|'.SandboxTemplateBuilder::CONTENT_VERSION), 0, 8);
     }
 
     public function hasTodaysTemplate(): bool

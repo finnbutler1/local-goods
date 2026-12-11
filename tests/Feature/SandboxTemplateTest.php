@@ -67,9 +67,11 @@ class SandboxTemplateTest extends TestCase
             $this->assertTrue($db->getSchemaBuilder()->hasTable($table), "The sandbox cache store needs {$table}");
         }
         $this->assertSame(
-            ['bid_admin@sandbox.invalid', 'employee@sandbox.invalid', 'employer@sandbox.invalid', 'merchant@sandbox.invalid', 'reviewer@sandbox.invalid'],
+            ['bid_admin-larkspur-row@sandbox.invalid', 'bid_admin@sandbox.invalid', 'employee-larkspur-row@sandbox.invalid', 'employee@sandbox.invalid',
+                'employer-larkspur-row@sandbox.invalid', 'employer@sandbox.invalid', 'merchant-larkspur-row@sandbox.invalid', 'merchant@sandbox.invalid',
+                'reviewer@sandbox.invalid'],
             $db->table('users')->orderBy('email')->pluck('email')->all(),
-            'Only the five sandbox logins: no reviewer, judge or live account',
+            'Only the sandbox logins (five, plus four for the second demo district, ADR 0047 step 4): no reviewer, judge or live account',
         );
         $this->assertSame('Jordan Rivera (demo)', $db->table('employees')->join('users', 'users.id', '=', 'employees.user_id')->where('users.email', 'employee@sandbox.invalid')->value('display_name'));
         $this->assertSame('Farragut Grind', $db->table('merchants')->join('users', 'users.id', '=', 'merchants.user_id')->where('users.email', 'merchant@sandbox.invalid')->value('merchants.name'));

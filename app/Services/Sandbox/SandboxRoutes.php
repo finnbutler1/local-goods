@@ -144,10 +144,19 @@ final class SandboxRoutes
         return false;
     }
 
-    /** The sandbox login for a role key: e.g. employer@sandbox.invalid. */
-    public static function email(string $key): string
+    /** Role keys that have their own login in every sandbox district (ADR 0047 step 4); the reviewer is one, platform-wide. */
+    public const DISTRICT_ROLES = ['employer', 'employee', 'merchant', 'bid_admin'];
+
+    /**
+     * The sandbox login for a role key: e.g. employer@sandbox.invalid in the
+     * demo district, employer-larkspur-row@sandbox.invalid in another one.
+     */
+    public static function email(string $key, ?string $districtSlug = null): string
     {
-        return $key.'@'.config('sandbox.email_domain');
+        $suffix = $districtSlug === null || $districtSlug === config('districts.default_slug') || ! in_array($key, self::DISTRICT_ROLES, true)
+            ? '' : '-'.$districtSlug;
+
+        return $key.$suffix.'@'.config('sandbox.email_domain');
     }
 
     public static function keyForRole(?Role $role): ?string

@@ -5,11 +5,13 @@ namespace App\Services\Sandbox;
 use App\Enums\Role;
 use App\Models\District;
 use App\Models\Employee;
+use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Support\CurrentOrganization;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\SandboxSecondDistrictSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +35,13 @@ class SandboxTemplateBuilder
 {
     public const CONNECTION = 'sandbox_build';
 
+    /**
+     * Bumped when the template's contents change without a migration, so the
+     * template file name changes and the scheduler builds a new one (2: the
+     * second demo district, ADR 0047 step 4).
+     */
+    public const CONTENT_VERSION = 2;
+
     /** Fictional names for the sandbox logins (the live demo names come from settings). */
     private const USERS = [
         'employer' => 'Alex Morgan',
@@ -40,6 +49,14 @@ class SandboxTemplateBuilder
         'merchant' => 'Priya Natarajan',
         'bid_admin' => 'Sam Taylor',
         'reviewer' => 'Riley Chen',
+    ];
+
+    /** The second demo district's logins (ADR 0047 step 4), fictional too. */
+    private const SECOND_DISTRICT_USERS = [
+        'employer' => 'Dana Whitfield',
+        'employee' => 'Avery Lindqvist',
+        'merchant' => 'Marisol Ibarra',
+        'bid_admin' => 'Kofi Mensah',
     ];
 
     public function __construct(private SandboxFiles $files) {}
@@ -72,6 +89,7 @@ class SandboxTemplateBuilder
             DB::transaction(function () {
                 (new DatabaseSeeder)->run();
                 $this->addSandboxLogins();
+                $this->addSecondDistrict((new SandboxSecondDistrictSeeder)->run());
                 $this->ensureDemoOnly();
             });
         } catch (Throwable $e) {
@@ -134,6 +152,43 @@ class SandboxTemplateBuilder
 
         if (DB::table('users')->where('role', Role::Judge->value)->exists()) {
             throw new RuntimeException('A sandbox template must not contain reviewer accounts.');
+        }
+    }
+
+    /**
+     * The second demo district's four logins (ADR 0047 step 4), each with its
+     * membership: its HR admin and first employee at its employer, its
+     * merchant login at its first merchant, its BID admin in the district.
+     */
+    private function addSecondDistrict(District $district): void
+    {
+        $employer = Employer::where('district_id', $district->id)->orderBy('id')->firstOrFail();
+        $employee = $employer->employees()->orderBy('id')->firstOrFail();
+        $merchant = Merchant::where('district_id', $district->id)->where('name', SandboxSecondDistrictSeeder::merchantNames()[0])->firstOrFail();
+
+        $now = now();
+        foreach (self::SECOND_DISTRICT_USERS as $key => $name) {
+            $user = User::findOrFail(DB::table('users')->insertGetId([
+                'name' => $name,
+                'email' => SandboxRoutes::email($key, $district->slug),
+                'password' => '!sandbox-login-has-no-password',
+                'role' => SandboxRoutes::ROLES[$key][1]->value,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]));
+            $organization = match ($key) {
+                'employer' => $employer,
+                'employee' => $employer,
+                'merchant' => $merchant,
+                'bid_admin' => $district,
+            };
+            if ($key === 'employee') {
+                $employee->update(['user_id' => $user->id]);
+            }
+            if ($key === 'merchant') {
+                $merchant->update(['user_id' => $user->id]);
+            }
+            OrganizationMembership::ensure($user, SandboxRoutes::ROLES[$key][1], $organization);
         }
     }
 
