@@ -1,0 +1,436 @@
+# 0047. Many districts and many employers: memberships, explicit scoping, employer sign-up and invite links
+
+**Status:** Proposed (2026-12-10). Nothing built. Would supersede ADR 0002 once accepted.
+
+## Context: what exists today
+
+### Districts and BIDs: two singletons
+- `bids` (`name`, `city`; `2026_10_10_000001_create_local_goods_tables.php:11`) is the
+  organization. `districts` (`2026_10_30_000001_add_districts.php:48`) is the boundary
+  (`boundary_geojson`, `boundary_sha256`, source, dates), plus `member_businesses` and
+  `program_starts_on` (`2026_11_15_000001_add_bid_program_fee.php:28`).
+  **Nothing links a BID to a district directly.** Only `partnerships` carries both
+  `bid_id` and `district_id`.
+- Employers and merchants carry both `bid_id` and `district_id`.
+- The fee tier comes from `district.member_businesses` (`BidProgramFee::tierFor`,
+  `app/Support/BidProgramFee.php:77`). The program fee's key is `district_id:year`.
+  `BidProgramFees::request(District, User)` and `DistrictProgramSettings::change` already
+  take the district as a parameter. `config/projections.php:117` names the pilot "Golden Triangle".
+- One-district assumptions:
+  - `District::default()` (`app/Models/District.php:46`, from `config('districts.default_slug')`),
+    called from:
+    - `DistrictMapController:27`, `ApplyController:40` and `SandboxApplyController:35,45,59`
+    - `PartnershipController:41,57,134` and `ProgramFeeController:33,63,82`
+    - `MerchantApplications:76` (every application goes to the default district)
+    - `routes/console.php:45` and `DatabaseSeeder:178`
+  - `DistrictDiagram.php:45` reads the geojson from config instead of the database.
+- One-BID assumptions: `Bid::first()`/`firstOrFail()` in:
+  - `BidAdminController:21`, `MerchantEligibilityController:32`, `ImpactController:20`,
+    `ParticipationController:49` and `PartnershipController:72`
+  - `MerchantApplications:217,250` (new merchants get the first BID)
+  - `StripeReconciliation:70` (its "since" date)
+- No BID-admin route has a district in it. Views hard-code "Golden Triangle" in about
+  20 places (app-shell default, bid-admin headers, wallet, landing, one-minute summary)
+  and say "the district" 45 times in 18 views.
+
+### Employers: one, and no login is tied to it
+- The seed creates one employer, Meridian Policy Group (`DatabaseSeeder.php:181`), with 40
+  employees (`DemoHistorySeeder`).
+- These tables point at an employer by `employer_id`: `employees`, `credit_purchases`,
+  `credit_allocations`, `credit_ledger_entries` (employer account), `corrections`,
+  plus the platform fee columns on `credit_purchases` (key `employer_id:month`).
+  `CreditLedger`, `EmployerProgram`, `ParticipatingEmployees` and `EmployerMetrics`
+  already take an `Employer` and scope correctly.
+- **The employer login has no link to an employer.** Every HR admin gets
+  `Employer::orderBy('id')->first()`:
+  - `EmployerDashboardController:55` (every action: show, program, purchase, pay, cancel, allocate)
+  - `PayrollReportController:62`
+  - `CorrectionRequestController:62`
+  - `ActivityGenerator:89`
+- Today this is harmless because there is one employer. With a second one it is the
+  biggest leak in the app.
+
+### Users, roles and sign-in
+- One `users.role` column (six roles, `App\Enums\Role`; "each user has exactly one role").
+  No pivot tables.
+- Links to organizations:
+  - Employee: `employees.user_id` (unique).
+  - Merchant: `merchants.user_id` (not unique).
+  - BID admin and employer admin: none.
+- Sign-in: one Fortify `/login` with passwords for everyone, no registration, and
+  password reset only when a real mailer is set (`PasswordResets`).
+  - Optional two-step sign-in for staff (`GuardTwoStepSignIn`).
+  - Judges use magic links (`ReviewerLinks`, `/judge-access#id.token`, hash only,
+    `EndReviewerSessions`). They have ended; links answer 410.
+  - Demo logins: `DemoLogins`, `config/demo.php`.
+  - The sandbox has its own guard (`SandboxUserProvider`, `@sandbox.invalid`).
+  - The only invite concept is the retired reviewer invite.
+- Mail: `MAIL_MAILER=log`. An SES stub exists in `config/mail.php` but is unused.
+  `DemoMailGuard` blocks demo domains.
+
+### Merchant joining (reusable pattern)
+`/apply` → `MerchantApplications` → BID queue → Stripe onboarding → live.
+
+Reusable as they are:
+- The status link (`statusLink`, `forKey`, `hashToken`: fragment token, sha256, `hash_equals`).
+- Conditional-update transitions (`claim`/`move`/`log`) with an append-only event model.
+- `ensureStaff` and `reason`, the controller's `attempt()` and `Confirmations`.
+- The honeypot, and Contact's encrypted timing token (`ContactController:94`).
+- `applications:purge`.
+
+Merchant-only: `runCheck` (`MerchantEligibilityMatcher`), the categories,
+`startOnboarding`/`goLiveIfReady`. One gap: the new merchant login gets a random
+password and can only get back in through the status link.
+
+### Data isolation today
+- No global scopes, and every gate and policy checks role only.
+- Employee and merchant data is scoped explicitly and tested. Examples:
+  - `CorrectionRequestTest` (another employee's or merchant's item answers 404)
+  - `MerchantNewOrdersTest` and `PayCodeTest`
+  - `DistrictRulesTest`
+- Places that rely on "there is only one":
+
+| Where | Shows | Today | Risk with many |
+|---|---|---|---|
+| `EmployerDashboardController:55` (all actions) | roster, balances, purchases, allocations, opted-out list | first employer | **High**: every HR admin sees and acts on employer #1 |
+| `PayrollReportController:62` | payroll CSV | first employer | **High** |
+| `CorrectionRequestController:62` + `CorrectionRequests::forEmployer` | unspent-credit refund | first employer, role check only | **High** |
+| `BidAdminController:14` + `RedemptionPolicy::review` | Fraud Review queue, approve/deny | unscoped, role only | **High**: decide another district's payments |
+| `ApplicationController` (bid-admin) | merchant applications | unscoped, binding unchecked | **High** |
+| `ParticipationController:30` | roster, counts, totals | unscoped + `Bid::first` | **High** |
+| `ImpactController`, `ImpactExportController`, `BidImpactMetrics:44` | impact page and CSV, per-employer metrics | unscoped (file name "golden-triangle-…") | **High** |
+| `PartnershipController`, `ProgramFeeController` | partnership, program fee | `District::default()` | **High** |
+| `MerchantEligibilityController` + `MerchantReviewQueue` | candidates | one CSV, `Bid::first` | High |
+| `CorrectionsController:37` | corrections queue (read) | unscoped | High for BID admins |
+| `RedemptionDecision::mayCancel` | cancel a held sale | any, for BID/platform admin | Medium |
+| `EmployerMetrics:70` | "participating businesses" | `bid_id`, not district/approved/live | Medium |
+| `Merchant::redeemableFor` | wallet list | district-scoped, but **unfiltered when the employer has no district** | Medium |
+| `WaitingForAPerson`, `RecentActivity`, Admin Home cards, `ActivityStatus` | counts, recent events | unscoped | Medium |
+| `WhereTheMoneyIsController` / `SolvencyCheck` | solvency by employer/merchant name | platform-wide | Medium–High for BID admins |
+| `ResolvesEmployee:30`, `ResolvesMerchant:15` | judge fallback | first row | Low (demo only) |
+| `StripeReconciliation`, `/admin/accounts`, merchant fee | platform pages | global | by design (platform admin) |
+| `LandingController` → `BidImpactMetrics::totals()` | public totals | global | Low (aggregate) |
+
+The existing "second employer" tests (`EmployerDashboardTest:160`, `PayrollReportTest:141`,
+`ConfirmActionsTest:89`, `MoneyGuardsTest:207`) pass only because the other employer
+has a higher id. None signs in a second HR admin.
+
+## Decision (proposed)
+
+### 1. Data model
+- **The district is the tenant root.** It holds the boundary, which every money rule
+  already enforces (`DistrictRules`). `bids` stays the organization that runs a
+  district: add `bids.district_id` (nullable, unique; backfilled to Golden Triangle).
+  New code reads an employer's or merchant's district through `district_id`, never
+  `bid_id`. `bid_id` stays (no drop) until a later cleanup.
+- **`organization_memberships`** (new, additive): `user_id`, `organization_type`
+  (`platform` | `district` | `employer` | `merchant`), `organization_id` (null for platform),
+  `role` (the existing `Role` values), `created_by_user_id`, `invitation_id` (nullable),
+  `revoked_at`, `revoked_by_user_id`, timestamps. Unique
+  `(user_id, organization_type, organization_id, role)`.
+  - The backfill in the same migration writes one row per existing user:
+    - platform_admin → platform
+    - bid_admin → Golden Triangle district
+    - employer_admin → Meridian
+    - employee → `employees.user_id`'s employer
+    - merchant → `merchants.user_id`'s merchant
+  - Judges get no row; they keep "view as" on the demo organizations.
+  - `employees.user_id` and `merchants.user_id` stay the link for the wallet and the
+    merchant record. A membership says what a login may manage.
+- **`users.role`** stays for now as the role of the user's *default* membership.
+  Nothing new reads it; it is removed in a later cleanup.
+- **`is_demo`** boolean on `districts`, `bids`, `employers`, `merchants` (default false;
+  backfill **true** for every existing row, because everything on live is fictional).
+- **`employers.status`** (`active` | `suspended`; existing rows `active`), and the
+  terms acceptance: `terms_accepted_at`, `terms_version`, `terms_accepted_by_user_id`,
+  `terms_accepted_by_name`, `terms_accepted_by_title` (the attesting person and job title).
+- **Cleanup later:** `users.role`, `employers.bid_id` and `merchants.bid_id` are dropped
+  only after the new model has run on live for at least a month with tests green.
+- **Zero downtime, no data loss:** every migration is additive (new tables, nullable
+  columns or columns with defaults), and every backfill runs inside the migration on
+  small tables (a few hundred rows). Code reads the new columns only in the step after
+  the backfill ships. Nothing is dropped or renamed. Each step takes an RDS snapshot
+  first. MySQL adds these columns as online DDL on tables this size.
+
+### 2. Tenancy rule: explicit scoping, never global scopes
+- **Why not global scopes:** the money services (`CreditLedger`, `SolvencyCheck`,
+  reconciliation, the webhook, the scheduler, the sandbox template build) must see every
+  row. Global scopes would quietly hide rows there and are easy to bypass by accident.
+- **Instead:**
+  1. A `CurrentOrganization` service, set per request by `ResolveMembership` middleware
+     from the session's chosen membership. It checks the membership is still active on
+     every request, as `EndReviewerSessions` does.
+  2. Controllers get "my employer" or "my district" only from it. The judge fallback
+     goes to the `is_demo` organizations.
+  3. Each scoped model gets named scopes: `Employer::inDistrict($d)`,
+     `Redemption::inDistrict($d)` (through the merchant), `MerchantApplication::inDistrict`.
+     BID pages use them explicitly.
+  4. Route-model bindings for `{purchase}`, `{redemption}`, `{application}`,
+     `{correction}` and `{payment}` are checked by policies that compare
+     `organization_id`. **Any mismatch answers 404, not 403**, matching
+     `CorrectionRequestTest`.
+  5. The platform admin stays global by design. Solvency and reconciliation stay
+     platform-wide (one Stripe customer-funds balance); BID admins get a district view
+     with no other district's names.
+- **Proof in tests:**
+  - `TenantIsolationTest`: a fixture with two of everything (districts A/B, BIDs,
+    employers, HR admins, employees, merchants), each with unique marker strings. It
+    reuses `SweepsPages` to open every parameterless GET page as each tenant's roles and
+    asserts the other tenant's markers never appear. Same approach as
+    `EmployeeNamePrivacyTest`.
+  - A write sweep, like `JudgeReadOnlyTest`: every write route with a bound model
+    belonging to tenant B, posted as tenant A, answers 404 and changes nothing.
+  - CSV exports are checked the same way (payroll, impact, merchant redemptions).
+  - A source scan (`SingleTenantShortcutsTest`) fails on `Employer::orderBy('id')->first`,
+    `Bid::first`, `Bid::firstOrFail`, `District::default()` outside an allowlist (seeders,
+    console, the public landing).
+  - Fraud input stays identical with two districts (extends `FraudInputDistrictTest`).
+    **No district, employer or membership field ever reaches signals or the AI.**
+
+### 3. Employer self sign-up
+- **Form** `/employers/apply`, behind `EMPLOYER_SIGNUP_ENABLED` (exactly `true`; default
+  off; Beanstalk only). Fields:
+  - organization name, district (only those open to sign-up), office address (where its
+    employees work; must be inside the district)
+  - contact name, work email, approximate headcount
+  - **attestation:** the attesting person's full name and job title, plus a checkbox "I
+    can act for this organization". The application stores the name, title, time
+    (`attested_at`) and `terms_version`.
+  - a checkbox "I understand this is a pilot in Stripe test mode with no real money"
+  - a plain note, repeated in the employer terms: "The district's BID can see your
+    organization's participation figures."
+  - the terms version shown
+
+  Spam guards: the honeypot, Contact's timing token, and `throttle:3,10`. Address check:
+  `CappedGeocoder` → `DistrictCheck` (outside the district = the form says so and saves
+  nothing). Answer: a status link `/employers/apply/status#id.token` (hash only).
+- **Pipeline:** `employer_applications` + append-only `employer_application_events`.
+  Statuses: applied → address_checked → approved | declined → admin_invited → active.
+  The conditional-update and event helpers are lifted from `MerchantApplications` into
+  a shared `ApplicationPipeline` trait (`claim`, `move`, `log`, `reason`, `ensureStaff`),
+  so merchant behavior is unchanged (its tests stay green).
+- **No AI at first.** The address check is rule-based. A later suggestion, for example
+  "does this look like a real employer?", would only suggest, never decide, and send
+  name and address only.
+- **Review:** the queue `/bid-admin/employer-applications`, scoped to the BID admin's
+  district. The platform admin sees all and may decide any. In a district with no BID
+  partner (no `bids` row for it), only the platform admin decides. Approve and decline use `Confirmations`, a
+  reason, and named error bags.
+- **Approval** creates the `Employer` (`is_demo=false`, `status=active`, `district_id`)
+  and the first employer-admin invitation in one transaction. The invite link is shown
+  once to the BID admin, and the applicant's status page offers "Set up your sign-in"
+  (the status token proves they own the application). That covers both copy-paste and
+  "come back later" without email.
+- **Unapproved:** no `Employer` row exists, so there is nothing to sign in to, buy, give
+  or charge. The status page shows the step only.
+- **Approved but terms not accepted:** the dashboard opens read-only with a
+  terms-acceptance step. `storePurchase`, allocation and invites are refused until
+  `terms_accepted_at` is set. **No charge of any kind happens before approval and
+  accepted terms.** The employer platform fee keeps its own switch and first-purchase rule.
+
+### 4. Invite links
+- **Table `invitations`:** `id`, `token_hash` (sha256, unique), `organization_type`/`_id`,
+  `role`, `email` (lower-cased; the invite is for this address), `invited_by_user_id`,
+  `expires_at` (7 days), `accepted_at`, `accepted_by_user_id`, `revoked_at`,
+  `revoked_by_user_id`, timestamps. **The token is never stored, logged or put in a query
+  string**: the link is `/invite#<id>.<token>` and a small form posts it, as judge links
+  and status links do.
+- **Who may invite whom (one table in code, `InvitationRules`):**
+
+  | Inviter | May invite |
+  |---|---|
+  | platform admin | BID admins (any district), anyone |
+  | BID admin | employer admins of employers in its district; merchant logins for approved merchants in its district |
+  | employer admin | employees and other employer admins of its own employer |
+  | merchant | none at first |
+
+  Demo logins and judges can't invite on live (like `DemoLogins::mayChangeCreditSetting`).
+- **Single use:** acceptance is a conditional UPDATE
+  `WHERE accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now`. A second use,
+  revoked or expired link gets the same "This invite link isn't valid" page (no detail),
+  like `PayCodes::NOT_VALID`.
+  - Revoke: from a "Pending invites" list on the inviter's page (`Confirmations`).
+  - New link: revokes the old one.
+- **Rate limits:**
+  - Create: `throttle:30,60,invitations.store` per user.
+  - At most 200 open invites per organization.
+  - Accept: `throttle:10,1` per IP plus `auth-forms`.
+- **Invitee setup:**
+  - **New email:** the page asks for a name and password (Fortify's
+    `CreateNewUser`-style rules, not registration) and confirms the email the invite
+    names. It creates the user and the membership, links `employees.user_id` for an
+    employee invite (the employer admin picks the roster row when inviting), and signs
+    them in.
+  - **Existing account:** "Sign in to accept". After sign-in the membership is added to
+    that account.
+  - Two-step sign-in can be turned on from Your account afterwards, as today.
+- **Now (no email):** the link is shown **once** to the inviter, with a Copy button and
+  `print-hide`, to pass on themselves. After that only Revoke or New link.
+- **Later (SES):** the same link is emailed through Laravel's SES mailer from
+  `uselocalgoods.com` (SPF/DMARC already set), after `DemoMailGuard`. The copy option
+  stays. Email verification, password reset and the employee roster upload come with
+  it. **Not yet:** SES is decided when the first real pilot organization is about to
+  join.
+
+### 5. One sign-in, several memberships
+- `/login` stays the only sign-in for every role. Judges' magic links have ended, and
+  the sandbox stays separate.
+- After sign-in:
+  - **One active membership:** go to its dashboard.
+  - **More than one:** a "Choose where to go" page (`/choose`). The choice is stored in
+    the session as `membership_id`. A switcher appears in the Account menu
+    ("Switch to: Meridian (HR) / your wallet").
+- The `role:` middleware reads the current membership's role, not `users.role`.
+  Switching re-renders the shell. No session regeneration is needed, but the
+  membership is re-checked each request.
+- Typical multi-membership users: an HR admin who is also an employee of the same
+  employer, or a BID admin who also runs a merchant.
+
+### 6. Privacy, Terms and retention
+
+| Step | New data | Privacy/Terms change |
+|---|---|---|
+| Memberships | which organizations a login belongs to, who added it | Privacy "What we collect" + retention row |
+| Invitations | invitee email, inviter, times | Privacy row; Terms: "only invite people you're allowed to" |
+| Employer sign-up | org name, contact name, work email, office address, headcount, terms acceptance | Privacy section like merchant applications; Terms: employer program terms, prototype, test mode, no real money, who may accept for an organization |
+| SES | email delivery logs at AWS | Privacy "Third parties" adds Amazon SES |
+
+Retention (`config/retention.php`, new purge commands in `RetentionPreview::DAILY_PURGES`
+with `--dry-run`, tests, and a /privacy row each):
+- Invitations: unaccepted are deleted 30 days after expiry or revocation. On accepted
+  ones the token hash is cleared at once, and the row is kept while the membership exists
+  (it shows who added whom).
+- Employer applications:
+  - declined: 12 months after the decision (as merchants)
+  - abandoned (approved but no admin set up): invite expired + 90 days
+  - finished: kept with the employer record
+- Revoked memberships: the row is kept for 7 years if it touched money (audit), else
+  12 months.
+
+### 7. Demo world vs real organizations
+- The `is_demo` flag splits the worlds.
+  - `DistrictRules::ensureRedeemable` refuses a demo employee at a real merchant and the
+    reverse, and the wallet lists only the same world.
+  - Demo activity, demo logins, the collusion example, the sandbox template and the
+    seeders touch `is_demo` rows only.
+  - `DemoResetter` refuses outright if any non-demo organization exists. It is already
+    off in production.
+- **The current Golden Triangle row stays the demo district.** A real Golden Triangle
+  program would be a separate row with the same boundary and `is_demo=false`.
+- Real organizations still run in Stripe test mode with no real money until live mode
+  is a separate, later decision. Every screen keeps the test-mode labels.
+- Sandboxes stay demo-only and never see a real organization (the template is built from
+  demo rows only).
+
+## Order of small, shippable steps
+
+Each step deploys on its own and keeps the live site looking the same unless noted.
+Timing (Finn): **steps 0–1 now; steps 2–5 in January; steps 6–10 only once a pilot BID
+or employer is lined up; step 11 at least a month after the new model is live.**
+
+0. **Isolation tests first (tests only, no deploy needed).**
+   - Adds the two-tenant fixture, `TenantIsolationTest`, the write sweep and
+     `SingleTenantShortcutsTest`, with today's offenders allowlisted and listed.
+   - No migration.
+   - Lowest-cost, highest-value step: it makes every later leak visible.
+1. **Memberships + "my employer" from the login (one employer, no visible change).**
+   - Migration `organization_memberships` + backfill. Snapshot `before-memberships`.
+   - Adds `CurrentOrganization` and `ResolveMembership`.
+   - Replaces `Employer::orderBy('id')->first()` in the employer dashboard, payroll and
+     correction controllers. Adds 404 policies on `{purchase}`.
+   - Removes those entries from the step-0 allowlist.
+   - Tests: a second HR admin sees only their own employer.
+   - Removes the largest risk.
+2. **District scoping of BID pages (one district, no visible change).**
+   - Migration `bids.district_id` + backfill. Snapshot `before-bid-district`.
+   - Covers Fraud Review, review decisions, applications, participation, impact (page +
+     CSV, file name from the district slug), partnership, program fee, eligibility,
+     corrections queue, `WaitingForAPerson`, `RecentActivity` and the Admin Home cards.
+   - `RedemptionPolicy::review` checks the district.
+   - `Merchant::redeemableFor` stops being unrestricted for an employer with no district.
+3. **Demo/real flag.**
+   - Migration: `is_demo` on four tables, backfilled true. Snapshot `before-is-demo`.
+   - Same-world rule in `DistrictRules`; `DemoResetter` refusal; generator, seed and
+     sandbox restricted to demo rows.
+   - Tests: a demo employee can't pay a real merchant; fraud input unchanged.
+4. **Second demo district in the sandbox only.**
+   - No live migration.
+   - The sandbox template gains a second fictional district, BID, employer and merchant.
+   - "Golden Triangle" view strings come from the district.
+   - Exercises the scoping in a real browser with no live risk.
+5. **Membership switcher.**
+   - No migration.
+   - Adds `/choose`, the Account-menu switcher and the `role:` middleware on the current
+     membership.
+   - Tests: two memberships, switching, a revoked membership ends access next request.
+6. **Invitations, employer admin → employees and admins (copyable links).**
+   - Migration `invitations`. Snapshot `before-invitations`.
+   - Adds the accept page, the pending list, revoke, rate limits and the purge command.
+   - Updates Privacy and Terms.
+   - Live demo logins can't invite (sandbox can).
+7. **BID → employer admin and BID → merchant invites; platform admin adds a district.**
+   - No migration beyond step 6.
+   - `districts:add` command (boundary file + hash, dry run, `artisan-as-webapp.sh`
+     allowlist).
+8. **Employer self sign-up**, behind `EMPLOYER_SIGNUP_ENABLED` (off).
+   - Migration `employer_applications` + events + employer status/terms columns.
+     Snapshot `before-employer-signup`.
+   - Adds the shared `ApplicationPipeline` trait, queue, status page, terms acceptance
+     gate, purge, and Privacy/Terms/FAQ updates.
+9. **Merchant applications choose a district** (`MerchantApplications:76`, `:217`, `:250`
+   stop using the defaults). No migration.
+10. **Email delivery through SES (paid).** Decided when the first real pilot
+    organization is about to join. Invites, then password reset, email verification and
+    the employee roster upload.
+11. **Cleanup.** Migration dropping `users.role`, `employers.bid_id` and
+    `merchants.bid_id`, only after at least a month of the new model on live with tests
+    green. Snapshot `before-role-cleanup`. Tests: migration safety, and a source scan for
+    the removed columns.
+
+## Risks
+- A missed unscoped query leaks one organization's data to another. The step-0 sweeps
+  and source scan are the defense, and must stay green.
+- Backfill mistakes on live: covered by snapshots plus `*MigrationSafetyTest`s for each
+  migration (SQLite and MySQL).
+- Copy-paste invite links can be forwarded. They are single use, tied to an email,
+  expire in 7 days and can be revoked, but the email isn't verified without SES.
+- Real organizations next to fictional ones on one site could confuse people or mix
+  money worlds. The `is_demo` rule and labels address this.
+- Solvency and reconciliation stay one pool; a per-district view is display only.
+- The frozen fraud prompt has one set of category ranges for all districts. That is
+  fine as long as no district field is ever sent.
+
+## Decisions from Finn (2026-12-10)
+
+Status stays Proposed; these answer the open questions and are folded into the
+sections and steps above.
+
+1. **Bids and districts stay separate**, linked by `bids.district_id` (one BID per district).
+2. **Real employers: yes, but only for a fictional-money pilot** in Stripe test mode,
+   behind `EMPLOYER_SIGNUP_ENABLED` (off until a pilot BID agrees). No live money
+   without a separate decision.
+3. **Golden Triangle:** the current row stays the demo district; a real program is a
+   separate row.
+4. **Who approves an employer:** the district's BID admin, or the platform admin. In a
+   district with no BID partner, only the platform admin.
+5. **Location:** the employer's office (where its employees work) must be inside the district.
+6. **BID visibility:** a BID admin may see per-employer figures for employers in its
+   district. This is stated plainly in the employer terms and on the sign-up form.
+7. **Invites:** 7 days, tied to one email, 200 open per organization.
+8. **Employees:** one invite each for now; a roster upload comes later, after SES.
+9. **Multiple memberships:** one login may hold memberships in different
+   organizations, using the switcher.
+10. **SES: not yet.** Decide when the first real pilot organization is about to join.
+11. **Retention periods** in section 6 are accepted.
+12. **Attestation:** a named person, with their job title, attests they can act for the
+    organization. Store name, title, time and terms version.
+13. **Cleanup:** drop `users.role` and `bid_id` only after the new model has run on live
+    for at least a month with tests green.
+14. **Timing:** steps 0–1 now; steps 2–5 in January; steps 6–10 only once a pilot BID
+    or employer is lined up.
+
+### Still open (smaller, for later)
+- What counts as "no BID partner": no `bids` row for the district, or no active
+  partnership? (Proposed: no `bids` row with that `district_id`.)
+- Does a BID admin's per-employer view include employee counts per employer, or money
+  figures only? (Proposed: the same figures the impact page shows today.)
