@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\DuringJudging;
 use Tests\TestCase;
@@ -67,6 +68,19 @@ class AccountMenuTest extends TestCase
 
         $this->actingAs(User::factory()->role(Role::Judge)->create())->get('/account/data')
             ->assertOk()->assertSee('Your magic link')->assertSee('hash')->assertSee('Votes in the independent check');
+    }
+
+    public function test_the_store_page_lists_the_logins_organizations(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $this->signIn(Role::EmployerAdmin);
+        $this->get('/account/data')->assertOk()->assertSee('Your organizations')
+            ->assertSee('Meridian Policy Group, as Employer admin, since', false)->assertSee('who added you and when');
+
+        $this->actingAs(User::factory()->role(Role::Employee)->create())->get('/account/data')
+            ->assertOk()->assertSee("None yet: your sign-in isn't linked to an organization.");
+        $this->actingAs(User::factory()->role(Role::Judge)->create())->get('/account/data')
+            ->assertOk()->assertSee("None: reviewer accounts aren't linked to an organization.");
     }
 
     public function test_the_store_page_is_a_get_only_page(): void

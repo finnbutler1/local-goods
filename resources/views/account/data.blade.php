@@ -31,6 +31,23 @@
         </ul>
     </x-card>
 
+    @php
+        $memberships = $user->memberships()->active()->orderBy('id')->get();
+    @endphp
+    <x-card as="section" aria-labelledby="data-organizations-heading" data-memberships>
+        <h2 id="data-organizations-heading" class="text-2xl font-semibold text-primary">Your organizations</h2>
+        @if ($memberships->isEmpty())
+            <p class="mt-3">{{ $isJudge ? "None: reviewer accounts aren't linked to an organization." : "None yet: your sign-in isn't linked to an organization." }}</p>
+        @else
+            <ul class="mt-3 list-disc space-y-1.5 pl-5">
+                @foreach ($memberships as $membership)
+                    <li>{{ $membership->organizationName() }}, as {{ $membership->role->label() }}, since {{ $membership->created_at?->timezone('America/New_York')->format('F j, Y') }}.</li>
+                @endforeach
+            </ul>
+            <p class="mt-3 text-muted">We also keep who added you and when, so there is a record of who gave access to whom.</p>
+        @endif
+    </x-card>
+
     @if ($isJudge)
         <x-card as="section" aria-labelledby="data-link-heading">
             <h2 id="data-link-heading" class="text-2xl font-semibold text-primary">Your magic link</h2>

@@ -95,6 +95,7 @@ class PrivacyAndTermsPagesTest extends TestCase
             '12 months after the last step',
             'Applications sent on or before December 31, 2026 are deleted once that date has passed',
             'Accounts As long as the account exists Deleted on request: email hello@uselocalgoods.com.',
+            'Organization memberships As long as the account exists Deleted with the account. Removing a membership isn\'t possible yet; once it is, a removed membership is kept 7 years if it touched money, otherwise 12 months.',
             'Switched off after judging ended on November 30, 2026. Names and email addresses removed on or after January 31, 2027',
             'Anonymized',
             'Kept for 7 years for accounting and fraud prevention',
@@ -117,7 +118,7 @@ class PrivacyAndTermsPagesTest extends TestCase
     {
         $text = $this->text('/privacy');
 
-        foreach (['Reviewer and judge accounts', 'Employee records', 'latitude and longitude', "the AI's eligibility suggestion", 'Stripe account id',
+        foreach (['Reviewer and judge accounts', 'Employee records', 'Organization memberships', 'who added you and when', 'latitude and longitude', "the AI's eligibility suggestion", 'Stripe account id',
             'audit logs', 'scheduler.log', 'demo-activity.log', 'laravel.log', "visitor's IP address", 'keyed to your IP address',
             'addresses typed into the address checker and the Apply form', 'For the Apply form we keep the address as typed'] as $phrase) {
             $this->assertStringContainsString($phrase, $text);
