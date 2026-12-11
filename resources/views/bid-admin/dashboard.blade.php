@@ -1,10 +1,10 @@
 @php use App\Support\Money; use App\Support\SignalPresenter; @endphp
 
 <x-app-shell title="Fraud Review" active="fraud-review"
-             :context="$bid->name.' BID · '.$bid->city">
+             :context="($bid?->name ?? $district->name).' BID · '.($bid?->city ?? 'Washington, DC')">
 <div class="admin-desk space-y-12">
     <header>
-        <x-station-sign as="p">{{ $bid->name }} BID · {{ $bid->city }}</x-station-sign>
+        <x-station-sign as="p">{{ $bid?->name ?? $district->name }} BID · {{ $bid?->city ?? 'Washington, DC' }}</x-station-sign>
         <h1 class="page-title">Fraud Review</h1>
         <p class="mt-3 text-2xl font-bold tracking-tight text-ink">Redemption Fraud Detection</p>
         <p class="page-lede">

@@ -160,7 +160,7 @@ class JudgeReadOnlyTest extends TestCase
             $this->assertTrue(Gate::forUser($this->judge)->denies($ability), "Gate {$ability} let a judge through.");
         }
 
-        $this->assertFalse((new RedemptionPolicy)->review($this->judge));
+        $this->assertTrue((new RedemptionPolicy)->review($this->judge, Redemption::orderBy('id')->firstOrFail())->denied());
     }
 
     public function test_the_allowlist_is_short_and_known(): void

@@ -40,7 +40,6 @@ class SingleTenantShortcutsTest extends TestCase
 
     /** To be removed: "path:line" => [ADR 0047 step, why]. */
     private const KNOWN = [
-        'app/Http/Controllers/BidAdmin/BidAdminController.php:21' => [2, 'Fraud Review header names the first BID.'],
         'app/Http/Controllers/BidAdmin/ImpactController.php:20' => [2, 'Impact page names the first BID.'],
         'app/Http/Controllers/BidAdmin/ParticipationController.php:49' => [2, 'Participation page names the first BID.'],
         'app/Http/Controllers/BidAdmin/MerchantEligibilityController.php:32' => [2, 'Eligibility queue names the first BID.'],

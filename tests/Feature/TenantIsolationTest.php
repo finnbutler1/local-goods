@@ -53,8 +53,6 @@ class TenantIsolationTest extends TestCase
      * @var array<string, array{0: string, 1: int, 2: string}>
      */
     private const KNOWN_READ_LEAKS = [
-        '/bid-admin as A:bid_admin' => ['app/Http/Controllers/BidAdmin/BidAdminController.php:14', 2, "Fraud Review lists every district's payments."],
-        '/bid-admin as B:bid_admin' => ['app/Http/Controllers/BidAdmin/BidAdminController.php:14', 2, "Fraud Review lists every district's payments."],
         '/bid-admin/applications as A:bid_admin' => ['app/Http/Controllers/BidAdmin/ApplicationController.php:31', 2, "The queue lists every district's applications."],
         '/bid-admin/applications as B:bid_admin' => ['app/Http/Controllers/BidAdmin/ApplicationController.php:31', 2, "The queue lists every district's applications."],
         '/bid-admin/applications/{application} as A:bid_admin' => ['app/Http/Controllers/BidAdmin/ApplicationController.php:41', 2, "{application} isn't checked against the BID admin's district."],

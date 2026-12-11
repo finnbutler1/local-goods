@@ -50,11 +50,7 @@ class TenantWriteIsolationTest extends TestCase
         'bid-admin.applications.check as B:bid_admin' => ['app/Providers/AppServiceProvider.php:90', 2, "decide-merchant-applications checks the role only, not the application's district."],
         'bid-admin.applications.decline as A:bid_admin' => ['app/Providers/AppServiceProvider.php:90', 2, "decide-merchant-applications checks the role only, not the application's district."],
         'bid-admin.applications.decline as B:bid_admin' => ['app/Providers/AppServiceProvider.php:90', 2, "decide-merchant-applications checks the role only, not the application's district."],
-        'bid-admin.approve as A:bid_admin' => ['app/Policies/RedemptionPolicy.php:16', 2, "RedemptionPolicy::review checks the role only, not the payment's district."],
-        'bid-admin.approve as B:bid_admin' => ['app/Policies/RedemptionPolicy.php:16', 2, "RedemptionPolicy::review checks the role only, not the payment's district."],
         'bid-admin.collusion-example as B:bid_admin' => ['app/Services/Fraud/CollusionExample.php:34', 3, 'Any BID admin runs the example at Farragut Grind in the demo district.'],
-        'bid-admin.deny as A:bid_admin' => ['app/Policies/RedemptionPolicy.php:16', 2, "RedemptionPolicy::review checks the role only, not the payment's district."],
-        'bid-admin.deny as B:bid_admin' => ['app/Policies/RedemptionPolicy.php:16', 2, "RedemptionPolicy::review checks the role only, not the payment's district."],
         'bid-admin.partnership.store as B:bid_admin' => ['app/Http/Controllers/BidAdmin/PartnershipController.php:57', 2, "Every BID admin changes the default district's partnership."],
     ];
 

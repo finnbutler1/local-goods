@@ -87,7 +87,10 @@ class HeldPaymentCancelTest extends TestCase
 
     private function admin(): User
     {
-        return User::where('role', Role::BidAdmin)->first() ?? User::factory()->role(Role::BidAdmin)->create(['name' => 'Sam Taylor']);
+        $admin = User::where('role', Role::BidAdmin)->first() ?? User::factory()->role(Role::BidAdmin)->create(['name' => 'Sam Taylor']);
+        $this->giveMembership($admin);   // a BID admin cancels only in their own district (ADR 0047 step 2)
+
+        return $admin;
     }
 
     /** Paid purchases − payouts sent or simulated − amounts under review = sum of every entry (ADR 0012). */

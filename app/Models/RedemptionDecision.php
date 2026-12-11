@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Support\CurrentOrganization;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -78,8 +79,9 @@ class RedemptionDecision extends Model
     /**
      * Cancel (ADR 0026): only an in-person payment, and only its own merchant's
      * login, or a BID or platform admin. Never the employee: they ask the shop.
-     * Approving and denying stay BID and platform admins only. Whether it's
-     * still held is checked when deciding.
+     * Approving and denying stay BID and platform admins only. A BID admin
+     * cancels only at a merchant in their own district (ADR 0047 step 2).
+     * Whether it's still held is checked when deciding.
      */
     public static function mayCancel(User $person, Redemption $redemption): bool
     {
@@ -89,9 +91,17 @@ class RedemptionDecision extends Model
 
         return match ($person->role) {
             Role::Merchant => $person->merchant?->id === $redemption->merchant_id,
-            Role::BidAdmin, Role::PlatformAdmin => true,
+            Role::PlatformAdmin => true,
+            Role::BidAdmin => app(CurrentOrganization::class)->managesDistrict($person, self::districtOf($redemption)),
             default => false,
         };
+    }
+
+    private static function districtOf(Redemption $redemption): ?int
+    {
+        $id = Merchant::whereKey($redemption->merchant_id)->value('district_id');
+
+        return $id === null ? null : (int) $id;
     }
 
     /** "BID admin S.T.": the role and initials, for audit trails. Backfilled rows have no role. */
