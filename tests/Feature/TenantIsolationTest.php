@@ -7,12 +7,10 @@ use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\User;
-use App\Services\Districts\DistrictRules;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Testing\TestResponse;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\Concerns\SweepsPages;
@@ -86,7 +84,7 @@ class TenantIsolationTest extends TestCase
         'platform admin district picker on one-district pages' => [7, 'The platform admin sees the demo district on partnership, program fee, impact, participation and eligibility ("Viewing: …"); a picker comes when the platform admin adds a district.'],
         'Where the Money Is with more than one district' => [4, 'Decide what a BID admin sees there with more than one district (likely: their district\'s figures only, no Operating/Stripe/sweeps rows). Today: the platform-wide totals, with no names.'],
         '"Golden Triangle" wording on BID pages for another district\'s BID admin' => [4, 'The app-shell default and some BID page headers hard-code the demo district\'s name; step 4 takes view strings from the district. Wording only: no data of the demo district is shown.'],
-        'DistrictRules::ensureRedeemable lets an employee of an employer with no district pay anywhere' => [3, 'A money rule, left unchanged in step 2; the wallet already lists no merchant for such an employee (Merchant::redeemableFor).'],
+        'honesty labels must follow the world (demo vs real) before a real organization exists' => [8, 'Every page says "Demo: fictional data" and "All people and transactions are fictional", which is true while only the demo world exists (step 3 marks tenant B real for the tests). Before employer sign-up lets a real organization in, the labels must say so only in the demo world.'],
     ];
 
     protected function setUp(): void
@@ -201,7 +199,7 @@ class TenantIsolationTest extends TestCase
             'A district gap closed: take it off KNOWN_DISTRICT_GAPS (or a new one opened).');
 
         foreach (self::KNOWN_DISTRICT_GAPS as $gap => [$step, $why]) {
-            $this->assertContains($step, [3, 4, 7], $gap);
+            $this->assertContains($step, [4, 7, 8], $gap);
             $this->assertNotSame('', trim($why), $gap);
         }
     }
@@ -230,16 +228,12 @@ class TenantIsolationTest extends TestCase
             $open[] = '"Golden Triangle" wording on BID pages for another district\'s BID admin';
         }
 
-        // An employer with no district: the rule still lets its employee pay at district B's merchant.
-        $loose = Employer::create(['bid_id' => $this->tenants['B']['bid']->id, 'name' => 'No District Synthetic', 'monthly_allowance_cents' => 1000, 'staff_count' => 2]);
-        $employee = Employee::create(['employer_id' => $loose->id, 'display_name' => 'No District Employee']);
-        try {
-            DistrictRules::ensureRedeemable($employee, $this->tenants['B']['merchant']);
-            $open[] = 'DistrictRules::ensureRedeemable lets an employee of an employer with no district pay anywhere';
-        } catch (ValidationException) {
-            // closed
+        // Tenant B is a real organization (is_demo false, ADR 0047 step 3), yet its pages say the data is fictional.
+        $this->assertFalse($this->tenants['B']['district']->fresh()->is_demo, 'Tenant B is the real world');
+        $wallet = $this->body($this->actingAs($this->tenantUser('B', Role::Employee))->get('/employee')->assertOk());
+        if (str_contains($wallet, 'All people and transactions are fictional.') || str_contains($wallet, 'Demo: fictional data')) {
+            $open[] = 'honesty labels must follow the world (demo vs real) before a real organization exists';
         }
-        $this->assertSame(0, Merchant::redeemableFor($employee)->count(), 'The wallet lists no merchant without a district');
 
         return $open;
     }

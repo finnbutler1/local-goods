@@ -58,20 +58,22 @@ class Merchant extends Model
 
     /**
      * Merchants where this employee's credits may be spent (DistrictRules::mayRedeem):
-     * approved and live in the employer's program district. An employer with
-     * no district gets none (ADR 0047 step 2), never every district's.
+     * approved and live in the employer's program district, and of the same
+     * world (demo or real, ADR 0047 step 3). An employer with no district
+     * gets none (ADR 0047 step 2), never every district's.
      */
     public function scopeRedeemableFor(Builder $query, Employee $employee): void
     {
-        $districtId = DistrictRules::programDistrictId($employee);
+        $employer = $employee->employer()->first(['district_id', 'is_demo']);
 
-        if ($districtId === null) {
+        if ($employer?->district_id === null) {
             $query->whereRaw('1 = 0');
 
             return;
         }
 
-        $query->where('district_id', $districtId)->whereNotNull('district_approved_at')->whereNotNull('live_at');
+        $query->where('district_id', $employer->district_id)->whereNotNull('district_approved_at')->whereNotNull('live_at')
+            ->where('is_demo', (bool) $employer->is_demo);
     }
 
     /** Its display group (Food & drink, Shops, Services, Health & fitness). Display only, never sent to the AI. */

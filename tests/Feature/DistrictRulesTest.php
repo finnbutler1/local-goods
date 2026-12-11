@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\PlacesMerchantsInTheDistrict;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\TestCase;
@@ -136,7 +137,7 @@ class DistrictRulesTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('notRedeemable')]
+    #[DataProvider('notRedeemable')]
     public function test_credits_are_refused_at_a_shop_that_is_not_approved_and_live_here(array $columns): void
     {
         $shop = $this->newMerchant([...$this->inTheDistrict(), ...$columns]);
@@ -175,12 +176,14 @@ class DistrictRulesTest extends TestCase
         $this->assertCount(1, $this->claude->calls);
     }
 
-    public function test_an_employer_with_no_district_program_is_not_restricted(): void
+    public function test_an_employer_with_no_district_program_spends_nowhere(): void
     {
         $employer = Employer::create(['bid_id' => Bid::value('id'), 'name' => 'No Program Co', 'monthly_allowance_cents' => 1000]);
         $employee = Employee::create(['employer_id' => $employer->id, 'display_name' => 'Test Person']);
 
-        $this->assertTrue(DistrictRules::mayRedeem($employee, $this->newMerchant()));
+        // ADR 0047 step 3: no district program, no merchant (it used to be anywhere).
+        $this->assertFalse(DistrictRules::mayRedeem($employee, $this->newMerchant()));
+        $this->assertFalse(DistrictRules::mayRedeem($employee, Merchant::where('name', 'Farragut Grind')->firstOrFail()));
         $this->assertFalse(DistrictRules::mayRedeem($this->jordan(), $this->newMerchant()));
     }
 

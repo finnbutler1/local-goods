@@ -9,6 +9,7 @@ use App\Models\Bid;
 use App\Models\CreditAllocation;
 use App\Models\CreditLedgerEntry;
 use App\Models\CreditPurchase;
+use App\Models\District;
 use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\Merchant;
@@ -24,6 +25,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use LogicException;
+use Tests\Concerns\PlacesMerchantsInTheDistrict;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\TestCase;
 
@@ -33,6 +35,7 @@ use Tests\TestCase;
  */
 class CreditLedgerTest extends TestCase
 {
+    use PlacesMerchantsInTheDistrict;
     use RefreshDatabase;
 
     private Employer $employer;
@@ -46,9 +49,11 @@ class CreditLedgerTest extends TestCase
         parent::setUp();
 
         $bid = Bid::create(['name' => 'Golden Triangle', 'city' => 'Washington, DC']);
-        $this->employer = Employer::create(['bid_id' => $bid->id, 'name' => 'Meridian Policy Group', 'monthly_allowance_cents' => 15000, 'staff_count' => 120]);
+        // In the demo district: an employer with no district program spends nowhere (ADR 0047 step 3).
+        $this->employer = Employer::create(['bid_id' => $bid->id, 'district_id' => District::default()->id, 'name' => 'Meridian Policy Group',
+            'monthly_allowance_cents' => 15000, 'staff_count' => 120]);
         $this->employee = Employee::create(['employer_id' => $this->employer->id, 'display_name' => 'Test Employee']);
-        $this->merchant = Merchant::create(['bid_id' => $bid->id, 'name' => 'Farragut Grind', 'category' => 'cafe', 'address' => '1 Test St NW']);
+        $this->merchant = Merchant::create(['bid_id' => $bid->id, 'name' => 'Farragut Grind', 'category' => 'cafe', 'address' => '1 Test St NW', ...$this->inTheDistrict()]);
     }
 
     private function ledger(): CreditLedger

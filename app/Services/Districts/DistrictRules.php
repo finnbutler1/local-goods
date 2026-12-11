@@ -19,6 +19,9 @@ use InvalidArgumentException;
  *    merchants approved and live in that district (ensureRedeemable, called
  *    first thing in RedemptionService::redeem and before a pay code is
  *    issued or claimed).
+ *    An employer with no district program spends nowhere, and money never
+ *    crosses between the demo world and real organizations (ADR 0047
+ *    step 3): the employer and the merchant must share is_demo.
  * 3. One active exclusive BID partnership per district lives in the
  *    database (partnerships.exclusive_active_key is unique), see
  *    PartnershipSettings.
@@ -33,6 +36,8 @@ class DistrictRules
     public const NO_LOCATION = 'This merchant has no location yet, so it can\'t be approved for a district.';
 
     public const NOT_REDEEMABLE = 'That shop isn\'t an approved Local Goods merchant in the :district, so your credits can\'t be spent there. Nothing was charged.';
+
+    public const NO_PROGRAM = 'Your employer doesn\'t run a Local Goods program in a district yet, so your credits can\'t be spent anywhere. Nothing was charged.';
 
     /** Is this point inside the district? Missing or impossible coordinates are never inside. */
     public static function isInside(District $district, mixed $latitude, mixed $longitude): bool
@@ -92,16 +97,22 @@ class DistrictRules
         return $id === null ? null : (int) $id;
     }
 
-    /** May this employee's credits be spent at this merchant? */
+    /**
+     * May this employee's credits be spent at this merchant? Only at an
+     * approved, live merchant in the employer's program district, in the
+     * same world (demo or real). The district decides the world (DemoWorld),
+     * so a merchant in the same district is always the same world; the world
+     * check is a second line for a row written around the model hooks.
+     */
     public static function mayRedeem(Employee $employee, Merchant $merchant): bool
     {
-        $districtId = self::programDistrictId($employee);
+        $employer = $employee->employer()->first(['district_id', 'is_demo']);
 
-        return $districtId === null || (
-            (int) $merchant->district_id === $districtId
+        return $employer?->district_id !== null
+            && (int) $merchant->district_id === (int) $employer->district_id
             && $merchant->district_approved_at !== null
             && $merchant->live_at !== null
-        );
+            && (bool) $merchant->is_demo === (bool) $employer->is_demo;
     }
 
     /**
@@ -111,10 +122,17 @@ class DistrictRules
      */
     public static function ensureRedeemable(Employee $employee, Merchant $merchant, string $field = 'merchant_id'): void
     {
-        if (! self::mayRedeem($employee, $merchant)) {
-            $name = District::find(self::programDistrictId($employee))?->name ?? 'district';
-
-            throw ValidationException::withMessages([$field => str_replace(':district', $name, self::NOT_REDEEMABLE)]);
+        if (self::mayRedeem($employee, $merchant)) {
+            return;
         }
+
+        $districtId = self::programDistrictId($employee);
+        if ($districtId === null) {
+            throw ValidationException::withMessages([$field => self::NO_PROGRAM]);
+        }
+
+        $name = District::find($districtId)?->name ?? 'district';
+
+        throw ValidationException::withMessages([$field => str_replace(':district', $name, self::NOT_REDEEMABLE)]);
     }
 }
