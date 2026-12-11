@@ -382,6 +382,37 @@ or employer is lined up; step 11 at least a month after the new model is live.**
    - Same-world rule in `DistrictRules`; `DemoResetter` refusal; generator, seed and
      sandbox restricted to demo rows.
    - Tests: a demo employee can't pay a real merchant; fraud input unchanged.
+   - **Built (2026-12-11, not deployed).** Migration `2026_12_13_000001_add_is_demo_to_organizations`
+     (snapshot `before-is-demo`): not-null `is_demo` (default false) on the four tables; every row
+     that exists when the column arrives is marked true; a table that already has it is skipped,
+     so a second run changes nothing. Choices made:
+     - **The district decides the world, enforced by a model hook** (`DemoWorld::sync` on Bid,
+       Employer and Merchant saving; `DemoWorld::guardDistrict` on District) rather than in each
+       service, because about fifteen places create these rows (seeders, merchant applications
+       live and in a sandbox, the sandbox template, tests) and there are no model factories. A new
+       row, or one getting its first district, takes the district's flag; any other save where they
+       differ is refused; a district's flag can't change once anything belongs to it. A row with no
+       district keeps what it was given (default real). Merchant applications also pass the
+       district when they create the shop.
+     - **Same-world money rule:** `DistrictRules::mayRedeem` needs the employer's district (none =
+       spends nowhere, new `NO_PROGRAM` message) and the same `is_demo` on employer and merchant;
+       `Merchant::redeemableFor` filters by it. Since the district decides the world, the flag check
+       is a second line for rows written around the hooks.
+     - **Demo machinery:** `CurrentOrganization::demoDistrict/demoEmployer/demoEmployee/demoMerchant`
+       select `is_demo` rows (judges' fallbacks, the generator, the sandbox template, demo logins);
+       the collusion example runs only in a demo district (404 for a real district's BID admin);
+       `DemoResetter` refuses when any real organization exists; the seed refuses a non-demo default
+       district; Demo Tools and the demo activity page follow the world.
+     - **Tests:** the two-tenant fixture's tenant B is a real organization, so the isolation sweeps
+       cover both worlds. The step-3 entries are off the step-0 lists. New known gap for step 8 in
+       `TenantIsolationTest::KNOWN_DISTRICT_GAPS`: the honesty labels ("Demo: fictional data", "All
+       people and transactions are fictional") must follow the world before a real organization
+       exists.
+     - **Fraud:** the AI input for a demo merchant equals a recording made before the change, and is
+       the same with the world flipped to real (`FraudInputDistrictTest`). No prompt, input, eval
+       or lock change.
+     - **Privacy:** the flag describes organizations, not people; nothing new is collected, so
+       /privacy and /account/data are unchanged.
 4. **Second demo district in the sandbox only.**
    - No live migration.
    - The sandbox template gains a second fictional district, BID, employer and merchant.

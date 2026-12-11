@@ -23,7 +23,10 @@ use Tests\TestCase;
  * Districts (ADR 0031) never reach Redemption Fraud Detection: a merchant's
  * district, coordinates and approval dates change nothing the AI sees. Nor
  * does a second district with its own BID and BID admin (ADR 0047 step 2):
- * no district, BID or membership field reaches signals or the AI.
+ * no district, BID or membership field reaches signals or the AI. Nor does
+ * the demo/real flag (ADR 0047 step 3): the AI input for a demo merchant is
+ * byte for byte what it was before is_demo existed, and the same in a real
+ * world.
  */
 class FraudInputDistrictTest extends TestCase
 {
@@ -106,6 +109,47 @@ class FraudInputDistrictTest extends TestCase
         foreach (['district', 'bid_id', 'membership', 'organization', 'golden-triangle', 'second-synthetic', 'Second', 'Golden Triangle'] as $word) {
             $this->assertStringNotContainsStringIgnoringCase($word, $claude->calls[1]['user']);
             $this->assertStringNotContainsStringIgnoringCase($word, json_encode($again->signals));
+        }
+    }
+
+    /**
+     * tests/Fixtures/fraud/demo-merchant-ai-input.json was recorded from this
+     * exact redemption before the is_demo column existed (ADR 0047 step 3).
+     */
+    public function test_is_demo_never_reaches_the_ai_and_the_input_is_unchanged(): void
+    {
+        $fixture = json_decode((string) file_get_contents(base_path('tests/Fixtures/fraud/demo-merchant-ai-input.json')), true, flags: JSON_THROW_ON_ERROR);
+        $claude = FakeClaudeClient::verdict(5, 'clear');
+        $this->app->instance(ClaudeClient::class, $claude);
+        $employee = Employee::orderBy('id')->firstOrFail();
+        $grind = Merchant::where('name', 'Farragut Grind')->firstOrFail();
+        $this->assertTrue($grind->is_demo);
+        $lastRedemption = Redemption::max('id');
+        $lastEntry = DB::table('credit_ledger_entries')->max('id');
+
+        $demo = app(RedemptionService::class)->redeem($employee, $grind, 1265);
+
+        $this->assertSame($fixture['system'], $claude->calls[0]['system'], 'The system prompt is what it was before step 3');
+        $this->assertSame($fixture['user'], $claude->calls[0]['user'], 'The AI input is what it was before step 3');
+        $this->assertSameIgnoringKeyOrder($fixture['signals'], $demo->signals);
+
+        DB::table('merchant_payouts')->where('redemption_id', $demo->id)->delete();
+        DB::table('credit_ledger_entries')->where('id', '>', $lastEntry)->delete();
+        DB::table('redemptions')->where('id', '>', $lastRedemption)->delete();
+        // The whole world made real at once, around the model hooks (a consistent world, not a mix).
+        foreach (['districts', 'bids', 'employers', 'merchants'] as $table) {
+            DB::table($table)->update(['is_demo' => false]);
+        }
+
+        $real = app(RedemptionService::class)->redeem($employee->fresh(), $grind->fresh(), 1265);
+
+        $this->assertFalse($grind->fresh()->is_demo);
+        $this->assertCount(2, $claude->calls);
+        $this->assertSame($claude->calls[0]['user'], $claude->calls[1]['user']);
+        $this->assertSameIgnoringKeyOrder($demo->signals, $real->signals);
+        foreach (['is_demo', 'demo', 'real', 'world', 'fictional'] as $word) {
+            $this->assertStringNotContainsStringIgnoringCase($word, $claude->calls[1]['user']);
+            $this->assertStringNotContainsStringIgnoringCase($word, json_encode($real->signals));
         }
     }
 }

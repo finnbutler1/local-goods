@@ -3,6 +3,26 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-11: The demo world and real organizations kept apart (ADR 0047 step 3)
+
+- **A demo/real flag:** districts, BIDs, employers and merchants now carry a "demo" flag. The
+  deploy marks everything that exists as demo, because everything on the live site is fictional,
+  so nothing looks different.
+- **The district decides:** a BID, employer or merchant always has its district's flag. It is set
+  when the row is made, and any save that would mix them is refused.
+- **Money stays in its world:** an employee can't pay a merchant of the other world, on either
+  channel (order to go or pay code), and an employee whose employer runs no district program
+  can't pay anywhere. The refusal says "Nothing was charged" and writes nothing. The wallet and
+  both pickers list only the employee's own world.
+- **Demo tools stay in the demo world:** the judges' "view as" pages, the demo activity
+  generator, the collusion example, the sandbox template, the seeders and Demo Tools use demo
+  rows only. Reset demo (local only) refuses once any real organization exists.
+- **Unchanged:** Redemption Fraud Detection sees exactly what it saw before (checked against a
+  recording made before the change), amounts, fees, holds, Stripe, payouts and reconciliation.
+  The "fictional data" labels stay as they are for now; they must follow the world before a
+  real organization can join (a tracked gap for employer sign-up). No new personal data, so
+  /privacy is unchanged.
+
 ## 2026-12-10: Each BID admin sees only their own district (ADR 0047 step 2)
 
 - **Each BID runs a district:** a new link from each BID to its district, filled in by the

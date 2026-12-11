@@ -5,6 +5,34 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**ADR 0047 step 3: the demo/real flag — code done (2026-12-11), not deployed.** One additive
+migration (`2026_12_13_000001_add_is_demo_to_organizations`, snapshot `before-is-demo`). No
+fraud prompt, AI input, eval data, lock, fee, Stripe or privacy change; nothing visible changes on
+live (every existing row is marked demo). ADR 0047 stays Proposed.
+
+- `is_demo` (not null, default false) on districts, bids, employers, merchants. **The district
+  decides the world:** `App\Services\Districts\DemoWorld` (saving hook on Bid, Employer,
+  Merchant; `guardDistrict` on District). New row or first district = takes the district's flag;
+  any other mismatch is refused (`DemoWorld::MISMATCH`); a district's flag is fixed once anything
+  belongs to it. No district = what it was given (default real). Only the backfill and
+  DemoResetter write around the hooks. **Never pass `is_demo` to signals or the AI.**
+- `DistrictRules::mayRedeem`: employer needs a district (`NO_PROGRAM`) and employer and merchant
+  share `is_demo`; `Merchant::redeemableFor` filters by it. Both channels, refused before scoring.
+- Demo machinery uses `CurrentOrganization::demoDistrict()/demoEmployer()/demoEmployee()/demoMerchant()`
+  (is_demo rows only): judges' fallbacks, `ActivityGenerator`, `SandboxTemplateBuilder` (refuses a
+  real row), `DemoAccountSeeder`, `demo:seed-if-empty`. `CollusionExample::run(District)` demo
+  only (controller 404s a real district first). `DemoResetter` refuses with
+  `REAL_ORGANIZATIONS_EXIST` when any real row exists. `DatabaseSeeder` refuses a non-demo default
+  district. Demo Tools (`seesDemoTools()`) and the demo activity page (`seesDemoActivity()`) follow
+  the world. **A new demo-only feature must select `is_demo` rows.**
+- `TwoTenants`' tenant B is real (district default false). Step-3 entries are off the step-0 lists;
+  new known gap (step 8) in `KNOWN_DISTRICT_GAPS`: honesty labels must follow the world.
+- Migration safety tests must insert with the query builder after rolling back (the models write
+  `is_demo`). `SandboxOutOfDateTest::makeItOld` drops the four columns.
+- Tests: `IsDemoMigrationSafetyTest`, `DemoWorldConsistencyTest`, `SameWorldRedemptionTest`,
+  `DemoMachineryWorldTest`, `FraudInputDistrictTest` (fixture
+  `tests/Fixtures/fraud/demo-merchant-ai-input.json`, recorded before the change).
+
 **ADR 0047 step 2: every BID page scoped to the BID admin's district — code done (2026-12-10), not
 deployed.** One additive migration (`2026_12_12_000001_add_district_to_bids`, snapshot
 `before-bid-district`). No money rule, Stripe, fraud prompt, AI input, eval data or lock change;
@@ -33,8 +61,8 @@ deployed.** One additive migration (`2026_12_12_000001_add_district_to_bids`, sn
 - Where the Money Is unchanged (platform-wide totals, no names). `TenantIsolationTest::KNOWN_DISTRICT_GAPS`
   (each checked for real, fails once closed): platform admin district picker (step 7), Where the
   Money Is with more districts (step 4), "Golden Triangle" wording on another district's BID pages
-  (step 4), `DistrictRules::ensureRedeemable` with no district (step 3). `KNOWN_READ_LEAKS` is
-  empty; `KNOWN_WRITE_LEAKS` keeps only the collusion example (step 3).
+  (step 4); the no-district `ensureRedeemable` gap and the collusion example write leak were
+  closed in step 3. `KNOWN_READ_LEAKS` and `KNOWN_WRITE_LEAKS` are empty.
 - `SandboxOutOfDateTest::makeItOld` names the newest migration: update it with each new one.
 - Tests: `BidTenantIsolationTest`, `BidDistrictMigrationSafetyTest`, `CurrentOrganizationTest`
   (BID cases), `FraudInputDistrictTest` (two districts), `EmployerMetricsTest`,

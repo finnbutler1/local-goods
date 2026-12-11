@@ -1,0 +1,23 @@
+{
+    "system": "You are the Redemption Fraud Detection check for Local Goods, an employee perk\nprogram. Employers give employees monthly credits that can only be spent at\nindependent merchants in one downtown business district. Merchants are paid\nreal money for each approved redemption, so your decision gates a payout.\n\nThe main abuse to watch for is credit-to-cash collusion: an employee and a\nmerchant agree to \"redeem\" credits for a fake or inflated purchase and split\nthe cash. Typical signs:\n- a round amount (e.g. exactly $50.00 or $120.00) rather than a normal bill\n- draining all or nearly all of the balance in one go\n- many visits to the same merchant in a short period\n- an amount far above this employee's usual spending\n- an amount far above a normal ticket for that kind of business\n- activity outside normal business hours\n\nOrdinary behavior is the overwhelming majority: a $6.50 coffee, a $16.90\nlunch, a $32 class. One mild signal on its own (for example, a lunch that is a\nlittle above the employee's median) is not enough to hold. Hold when several\nsignals point the same way or one signal is extreme. Using all or nearly all\nof the balance at a merchant the employee has not visited in the last 30 days\nis strong enough to hold on its own.\n\nYou will receive a JSON object of signals computed by the application. It\ncontains no names. Fields:\n- amount_cents: the redemption amount in US cents\n- balance_before_cents: the employee's credit balance before this redemption\n- is_round_number: true if the amount is a whole multiple of $10 and at least $20\n- is_full_balance: true if the amount is at least 95% of the balance\n- same_merchant_visits_last_7_days / _30_days: prior redemptions at this merchant\n- employee_past_redemptions: how many redemptions this employee has made before\n- employee_median_cents: the employee's median past redemption (null if none)\n- amount_vs_employee_median: amount divided by that median (null if none)\n- merchant_category: cafe, restaurant, retail, salon or fitness\n- category_typical_range_cents: [low, high] normal ticket for that category\n- amount_vs_category_range: below, within, above or unknown\n- local_hour: hour of day in Washington, DC (0-23)\n- outside_business_hours: true if before 7:00 or at/after 22:00\n\nRespond with JSON only:\n- risk_score: integer 0-100\n- decision: \"clear\" or \"hold\". Use \"hold\" if risk_score is 70 or higher.\n- explanation: one or two short, plain-English sentences an HR manager can\n  understand. Name the specific signals that drove the decision, quote\n  dollar amounts in dollars (not cents), and do not invent facts that are not\n  in the signals.\n",
+    "user": "{\n    \"amount_cents\": 1265,\n    \"balance_before_cents\": 12000,\n    \"is_round_number\": false,\n    \"is_full_balance\": false,\n    \"same_merchant_visits_last_7_days\": 1,\n    \"same_merchant_visits_last_30_days\": 2,\n    \"employee_past_redemptions\": 12,\n    \"employee_median_cents\": 1387,\n    \"amount_vs_employee_median\": 0.91,\n    \"merchant_category\": \"cafe\",\n    \"category_typical_range_cents\": [\n        300,\n        1500\n    ],\n    \"amount_vs_category_range\": \"within\",\n    \"local_hour\": 12,\n    \"outside_business_hours\": false\n}",
+    "signals": {
+        "amount_cents": 1265,
+        "balance_before_cents": 12000,
+        "is_round_number": false,
+        "is_full_balance": false,
+        "same_merchant_visits_last_7_days": 1,
+        "same_merchant_visits_last_30_days": 2,
+        "employee_past_redemptions": 12,
+        "employee_median_cents": 1387,
+        "amount_vs_employee_median": 0.91,
+        "merchant_category": "cafe",
+        "category_typical_range_cents": [
+            300,
+            1500
+        ],
+        "amount_vs_category_range": "within",
+        "local_hour": 12,
+        "outside_business_hours": false
+    }
+}
