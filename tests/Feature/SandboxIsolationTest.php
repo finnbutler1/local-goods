@@ -188,9 +188,11 @@ class SandboxIsolationTest extends TestCase
             foreach ([route('sandbox.home'), $landing] as $uri) {
                 $html = $this->sandboxGet($uri)->assertOk()->getContent();
                 $this->assertSame([], AccessibilityAudit::problems($html), "{$uri} as {$role}");
-                // The role bar: a labelled list of buttons, the current one marked.
+                // The role bar: a labelled list of buttons, the current one marked; the same for the
+                // district choice (ADR 0047 step 4), so one current role and one current district.
                 $this->assertStringContainsString('aria-label="Sandbox roles"', $html);
-                $this->assertSame(1, substr_count($html, 'aria-pressed="true"'), "{$uri} as {$role}");
+                $this->assertStringContainsString('aria-label="Sandbox districts"', $html);
+                $this->assertSame(2, substr_count($html, 'aria-pressed="true"'), "{$uri} as {$role}");
             }
         }
         $this->assertSame([], AccessibilityAudit::problems($this->sandboxGet('/admin')->getContent()), 'not part of the sandbox');

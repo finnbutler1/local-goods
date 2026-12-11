@@ -21,7 +21,7 @@ class CollusionExampleController extends Controller
     public function __invoke(CollusionExample $example, CurrentOrganization $current): RedirectResponse
     {
         $district = $current->pageDistrict();
-        abort_unless($district->is_demo, 404);
+        abort_unless(CollusionExample::availableIn($district), 404);
 
         Gate::authorize('run-collusion-example');
 

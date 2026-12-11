@@ -331,6 +331,8 @@ Route::middleware('sandbox:enabled')->prefix('sandbox')->name('sandbox.')->group
     Route::middleware('sandbox:active')->group(function () {
         Route::get('/home', [SandboxController::class, 'home'])->name('home');
         Route::post('/role', [SandboxController::class, 'role'])->middleware('throttle:60,1,sandbox.role')->name('role');
+        // Which demo district to play in (ADR 0047 step 4): the same role, that district's login.
+        Route::post('/district', [SandboxController::class, 'district'])->middleware('throttle:60,1,sandbox.district')->name('district');
         Route::post('/exit', [SandboxController::class, 'exit'])->middleware('throttle:30,1,sandbox.exit')->name('exit');
         // A new shop joins (ADR 0045 addendum): the sandbox's own Apply to join, saved in the sandbox file only.
         Route::get('/apply', [SandboxApplyController::class, 'create'])->name('apply');

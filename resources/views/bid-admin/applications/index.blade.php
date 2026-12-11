@@ -9,6 +9,9 @@
     };
     // Inside a sandbox (ADR 0045 addendum) shops apply on the sandbox's own form; the public one isn't part of it.
     $inSandbox = \App\Services\Sandbox\Sandbox::active();
+    // The sandbox's Apply to join places every new shop in the demo district (ADR 0047 step 9 changes that).
+    $joinDistrict = $inSandbox ? \App\Support\CurrentOrganization::demoDistrict() : null;
+    $joinsHere = $joinDistrict !== null && $joinDistrict->is(app(\App\Support\CurrentOrganization::class)->pageDistrict());
 @endphp
 
 <x-app-shell title="Merchant Applications" active="applications" context="Golden Triangle BID · Washington, DC">
@@ -27,8 +30,10 @@
             The AI never decides.
         </p>
         <p class="mt-4 max-w-[52rem] text-sm text-muted">{{ MerchantApplication::APPLICANT_LABEL }} Shops become participants only once approved and set up with Stripe.</p>
-        @if ($inSandbox)
+        @if ($inSandbox && $joinsHere)
             <p class="mt-6"><x-button :href="route('sandbox.apply')" variant="secondary" data-sandbox-apply>Apply as a new shop</x-button></p>
+        @elseif ($inSandbox)
+            <p class="mt-6 font-semibold" data-sandbox-apply-elsewhere>In the sandbox, new shops join {{ $joinDistrict?->name }} only.</p>
         @endif
     </header>
 

@@ -3,6 +3,10 @@
      while Sandbox::active(); the forms' routes are 404 anywhere else. --}}
 @php
     $current = \App\Services\Sandbox\SandboxRoutes::keyForRole(auth()->user()?->role);
+    // Which demo district (ADR 0047 step 4); shown only when the sandbox has more than one.
+    $sandboxDistricts = app(\App\Services\Sandbox\SandboxDistricts::class);
+    $districtChoices = $sandboxDistricts->offersChoice() ? $sandboxDistricts->all() : collect();
+    $currentDistrict = $districtChoices->isNotEmpty() ? $sandboxDistricts->current() : null;
 @endphp
 <div data-sandbox-bar class="border-b-2 border-accent bg-surface">
     <div class="wrap flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -31,6 +35,26 @@
             <x-confirm :confirmation="$exitSandbox" :id="$exitSandbox->dialogId().'-bar'" :form="$exitSandbox->formId().'-bar'" />
         </div>
     </div>
+    @if ($districtChoices->isNotEmpty())
+        <nav aria-label="Sandbox districts" class="wrap pb-3" data-sandbox-districts>
+            <p id="sandbox-districts-label" class="mb-1.5 text-sm text-muted">District (each BID sees only its own):</p>
+            <ul class="flex flex-wrap gap-2" aria-labelledby="sandbox-districts-label">
+                @foreach ($districtChoices as $choice)
+                    @php($isCurrent = $currentDistrict?->is($choice))
+                    <li>
+                        <form method="POST" action="{{ route('sandbox.district') }}" data-busy="Switching…">
+                            @csrf
+                            <input type="hidden" name="district" value="{{ $choice->slug }}">
+                            <x-button type="submit" size="sm" :variant="$isCurrent ? 'primary' : 'secondary'"
+                                aria-pressed="{{ $isCurrent ? 'true' : 'false' }}">
+                                <span class="sr-only">Switch to </span>{{ $choice->name }}@if ($isCurrent)<span class="sr-only"> (current)</span>@endif
+                            </x-button>
+                        </form>
+                    </li>
+                @endforeach
+            </ul>
+        </nav>
+    @endif
     <nav aria-label="Sandbox roles" class="wrap pb-3">
         <p id="sandbox-roles-label" class="mb-1.5 text-sm text-muted">Switch role (no password needed):</p>
         <ul class="flex flex-wrap gap-2" aria-labelledby="sandbox-roles-label">

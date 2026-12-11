@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\Merchant;
 use App\Models\Redemption;
 use App\Services\RedemptionService;
+use App\Support\CurrentOrganization;
 use Database\Seeders\DemoHistorySeeder;
 use InvalidArgumentException;
 
@@ -35,6 +36,15 @@ class CollusionExample
     public const NOT_DEMO = 'The collusion example runs only in the demo world. Nothing was changed.';
 
     public function __construct(private RedemptionService $redemptions) {}
+
+    /**
+     * Offered only in the demo district, which holds the demo merchant and its
+     * seeded history: not in the sandbox's second demo district (ADR 0047 step 4).
+     */
+    public static function availableIn(District $district): bool
+    {
+        return $district->is_demo && $district->is(CurrentOrganization::demoDistrict());
+    }
 
     public function run(District $district): Redemption
     {

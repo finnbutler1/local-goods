@@ -6,6 +6,7 @@ use App\Http\Controllers\Merchant\PayCodeController;
 use App\Models\User;
 use App\Services\Sandbox\Sandbox;
 use App\Services\Sandbox\SandboxAiBudget;
+use App\Services\Sandbox\SandboxDistricts;
 use App\Services\Sandbox\SandboxFiles;
 use App\Services\Sandbox\SandboxMerchant;
 use App\Services\Sandbox\SandboxRoutes;
@@ -31,7 +32,7 @@ class SandboxController extends Controller
 {
     public const PREPARING = 'The sandbox is being prepared — try again in a minute.';
 
-    public function __construct(private Sandbox $sandbox, private SandboxFiles $files) {}
+    public function __construct(private Sandbox $sandbox, private SandboxFiles $files, private SandboxDistricts $districts) {}
 
     /** The explainer with the Start button. Inside a sandbox, its checklist instead. */
     public function show(Request $request): View|RedirectResponse
@@ -88,6 +89,8 @@ class SandboxController extends Controller
         }
 
         $this->sandbox->activate($id);
+        // A fresh copy starts in the demo district (ADR 0047 step 4).
+        $this->districts->forget();
         $this->signInAs('employer');
         $request->session()->regenerate();
 
@@ -149,6 +152,30 @@ class SandboxController extends Controller
         return redirect()->to(route($landing).$fragment)->with('status', "You're now the {$label}.");
     }
 
+    /**
+     * The district choice (ADR 0047 step 4): remember the district and sign in
+     * as the same role there (the reviewer is the same login in every district).
+     */
+    public function district(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['district' => ['required', 'string', 'max:100']]);
+        $district = $this->districts->all()->firstWhere('slug', $data['district']);
+        abort_if($district === null, 404);
+
+        $this->districts->choose($district);
+        $key = SandboxRoutes::keyForRole($request->user()?->role) ?? 'employer';
+        $user = $this->signInAs($key);
+        [$label, , $landing] = SandboxRoutes::ROLES[$key];
+        if ($key === 'merchant') {
+            $label .= ' ('.$user->merchant?->name.')';
+        }
+        // A pay code looked up as another district's merchant isn't carried over.
+        $request->session()->forget(PayCodeController::SESSION_KEY);
+        $request->session()->regenerate();
+
+        return redirect()->route($landing)->with('status', "You're now the {$label} in {$district->name}.");
+    }
+
     /** Delete this sandbox and go back to the live site, signed in (or not) as before. */
     public function exit(Request $request): Response
     {
@@ -169,7 +196,8 @@ class SandboxController extends Controller
 
     private function signInAs(string $key): User
     {
-        $user = User::where('email', SandboxRoutes::email($key))->first();
+        // That district's login for the role (ADR 0047 step 4); the reviewer is one for every district.
+        $user = User::where('email', $this->districts->email($key))->first();
         abort_unless(SandboxUserProvider::isSandboxUser($user), 404);
         Auth::guard(Sandbox::GUARD)->login($user);
 

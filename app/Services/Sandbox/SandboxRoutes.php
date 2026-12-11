@@ -89,6 +89,11 @@ final class SandboxRoutes
 
     public const PAY_STEP = 'Spend credits at any participating merchant (try Farragut Grind for a coffee, K Street Cuts for a haircut or Triangle Stems for a birthday card): pick items from its menu, or get a pay code to pay in person. Then press Merchant, or "See this as the merchant", to see the sale from the shop\'s side.';
 
+    /** The impact step, which mentions the second demo district (ADR 0047 step 4). */
+    public const IMPACT_STEP = 4;
+
+    public const SECOND_DISTRICT_HINT = 'Then choose %s under District and press BID admin: each BID sees only its own district.';
+
     /** The optional last step: the sandbox's own Apply to join, then the BID admin decides (ADR 0045 addendum). */
     public const JOIN_STEP = 7;
 
@@ -124,6 +129,11 @@ final class SandboxRoutes
         $steps = self::CHECKLIST;
         if (SandboxStripe::available()) {
             $steps[0][1] = self::CHECKLIST_STRIPE_BUY;
+        }
+        // Mentioned once, on the impact step, when this sandbox has the second demo district (ADR 0047 step 4).
+        $districts = app(SandboxDistricts::class);
+        if (Sandbox::active() && $districts->offersChoice()) {
+            $steps[self::IMPACT_STEP][1] .= ' '.sprintf(self::SECOND_DISTRICT_HINT, $districts->all()->last()->shortName());
         }
 
         return $steps;

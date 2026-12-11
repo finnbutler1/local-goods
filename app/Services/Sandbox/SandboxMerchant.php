@@ -26,7 +26,7 @@ use LogicException;
  */
 class SandboxMerchant
 {
-    public function __construct(private Sandbox $sandbox, private SandboxFiles $files) {}
+    public function __construct(private Sandbox $sandbox, private SandboxFiles $files, private SandboxDistricts $districts) {}
 
     /**
      * The merchants the role bar offers: where the sandbox employee can pay,
@@ -66,11 +66,17 @@ class SandboxMerchant
         return $merchantId === null ? null : $this->pickable()->firstWhere('id', $merchantId);
     }
 
-    /** What the Merchant button opens: where the money last went, else the demo merchant. */
+    /**
+     * What the Merchant button opens: where the money last went, else the demo
+     * merchant, else (in the second demo district, ADR 0047 step 4) the
+     * merchant the district's login runs in the template.
+     */
     public function default(): ?Merchant
     {
         return $this->lastPaid()
-            ?? $this->pickable()->firstWhere('name', config('demo.accounts.merchant.business'));
+            ?? $this->pickable()->firstWhere('name', config('demo.accounts.merchant.business'))
+            ?? $this->viewed()
+            ?? $this->pickable()->first();
     }
 
     /** Point the sandbox merchant login at this merchant (and away from any other). */
@@ -100,10 +106,10 @@ class SandboxMerchant
         $user->unsetRelation('merchant');
     }
 
-    /** The employee the visitor plays (Jordan Rivera in the template). */
+    /** The employee the visitor plays in the current district (Jordan Rivera in the demo district). */
     public function employee(): ?Employee
     {
-        $id = User::where('email', SandboxRoutes::email('employee'))->value('id');
+        $id = User::where('email', $this->districts->email('employee'))->value('id');
 
         return $id === null ? null : Employee::where('user_id', $id)->first();
     }
@@ -124,7 +130,7 @@ class SandboxMerchant
 
     private function merchantUser(): ?User
     {
-        $user = User::where('email', SandboxRoutes::email('merchant'))->first();
+        $user = User::where('email', $this->districts->email('merchant'))->first();
 
         return SandboxUserProvider::isSandboxUser($user) ? $user : null;
     }

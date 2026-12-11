@@ -51,6 +51,20 @@ class District extends Model
 
     private ?BidBoundary $boundary = null;
 
+    /** "Golden Triangle": the BID's name, else the district's without " BID" (ADR 0047 step 4). */
+    public function shortName(): string
+    {
+        return $this->bid?->name ?? preg_replace('/\s+BID$/', '', $this->name);
+    }
+
+    /** "Golden Triangle BID · Washington, DC": the header line of a page about this district. */
+    public function contextLine(): string
+    {
+        $bid = $this->bid;
+
+        return $bid !== null ? $bid->name.' BID · '.$bid->city : $this->name;
+    }
+
     /** The one district of the MVP. */
     public static function default(): self
     {

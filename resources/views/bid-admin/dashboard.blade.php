@@ -54,7 +54,7 @@
         </dl>
 
         <div class="col-span-12 flex flex-wrap items-start gap-x-8 gap-y-6 lg:col-span-7 lg:justify-end lg:pt-4">
-        @if ($district->is_demo && Gate::allows('run-collusion-example'))
+        @if (\App\Services\Fraud\CollusionExample::availableIn($district) && Gate::allows('run-collusion-example'))
             <form method="POST" action="{{ route('bid-admin.collusion-example') }}" data-busy="Asking the AI… this can take a few seconds">
                 @csrf
                 <x-button type="submit" variant="accent" aria-describedby="example-help">Run a collusion example</x-button>
