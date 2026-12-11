@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * A sandbox copied from a template built before a deploy that added a
- * migration (here: before bids.district_id, ADR 0047 step 2) must
+ * migration (here: before is_demo, ADR 0047 step 3) must
  * neither crash nor say "not linked": it shows "This sandbox is out of date"
  * with Start over and Exit, and Start over gives a working one. A template
  * from older code isn't today's, so the scheduler builds a new one.
@@ -32,16 +32,17 @@ class SandboxOutOfDateTest extends TestCase
 
     /**
      * Makes the running sandbox look like a copy of a template from before
-     * the newest migration (bids.district_id): its BID runs no district and
-     * the newest migration isn't recorded. SQLite can't drop a column that a
-     * foreign key uses, so the column stays, empty.
+     * the newest migration (is_demo, ADR 0047 step 3): the four is_demo
+     * columns are gone and the newest migration isn't recorded.
      */
     private function makeItOld(): void
     {
         $path = app(SandboxFiles::class)->databasePath($this->sandboxId());
         $pdo = new \PDO('sqlite:'.$path);
-        $this->assertSame('2026_12_12_000001_add_district_to_bids', SandboxFiles::latestMigration(), 'Point makeItOld at the newest migration');
-        $pdo->exec('UPDATE bids SET district_id = NULL');
+        $this->assertSame('2026_12_13_000001_add_is_demo_to_organizations', SandboxFiles::latestMigration(), 'Point makeItOld at the newest migration');
+        foreach (['districts', 'bids', 'employers', 'merchants'] as $table) {
+            $pdo->exec("ALTER TABLE {$table} DROP COLUMN is_demo");
+        }
         $pdo->exec("DELETE FROM migrations WHERE migration = '".SandboxFiles::latestMigration()."'");
         $pdo = null;
         DB::purge(Sandbox::CONNECTION);
