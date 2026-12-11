@@ -32,12 +32,38 @@ class SandboxFiles
         return $dir;
     }
 
-    /** The template for a DC date (default: today in DC). */
+    /**
+     * The template for a DC date (default: today in DC) and this code's
+     * schema: template-<date>-<schemaKey>.sqlite. After a deploy that adds a
+     * migration there is no template for "today" any more, so the scheduler's
+     * sandbox:build-template makes a new one within five minutes; prune()
+     * deletes the old one.
+     */
     public function templatePath(?Carbon $day = null): string
     {
         $day ??= Carbon::now(self::TIMEZONE);
 
-        return $this->dir().'/template-'.$day->copy()->setTimezone(self::TIMEZONE)->toDateString().'.sqlite';
+        return $this->dir().'/template-'.$day->copy()->setTimezone(self::TIMEZONE)->toDateString().'-'.self::schemaKey().'.sqlite';
+    }
+
+    /** The newest migration's name (no .php), as the migrations table records it. */
+    public static function latestMigration(): string
+    {
+        static $latest = null;
+
+        if ($latest === null) {
+            $files = glob(database_path('migrations/*.php')) ?: [];
+            sort($files);
+            $latest = basename((string) end($files), '.php');
+        }
+
+        return $latest;
+    }
+
+    /** First 8 hex of the newest migration's name: changes whenever a deploy adds a migration. */
+    public static function schemaKey(): string
+    {
+        return substr(hash('sha256', self::latestMigration()), 0, 8);
     }
 
     public function hasTodaysTemplate(): bool

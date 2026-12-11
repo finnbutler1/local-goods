@@ -83,6 +83,10 @@ class DemoResetter
             $stripe = DB::table('merchants')->whereNotNull('stripe_account_id')
                 ->get(['name', ...self::KEPT_STRIPE_COLUMNS])->keyBy('name');
 
+            // Memberships aren't demo data (accounts survive a reset), but these point at
+            // employers and merchants about to be deleted; the seed re-adds the demo logins' (ADR 0047).
+            DB::table('organization_memberships')->whereIn('organization_type', ['employer', 'merchant'])->delete();
+
             foreach (self::DEMO_TABLES as $table) {
                 // Query-builder delete on purpose: the ledger model refuses
                 // deletes, and this demo reset is the one sanctioned exception.

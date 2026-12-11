@@ -16,6 +16,7 @@ use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\MerchantPayout;
 use App\Models\MerchantProduct;
+use App\Models\OrganizationMembership;
 use App\Models\Partnership;
 use App\Models\Redemption;
 use App\Models\User;
@@ -45,10 +46,12 @@ use Tests\Fakes\FakeStripeGateway;
  * Markers have no hyphens or dots: <x-breakable> puts <wbr> after them, and
  * pages are compared case-insensitively (emails are lower case).
  *
- * What today's schema can't express (ADR 0047 step 1 adds memberships):
- * - Nothing ties an HR admin to an employer, or a BID admin to a BID or
- *   district. Tenant B's "HR admin" and "BID admin" are plain users with that
- *   role; the tie exists only here, in $tenants['B'].
+ * Every tenant login has its membership (ADR 0047 step 1): tenant A's come
+ * from TestCase::signIn(), tenant B's are made here (HR admin and employees
+ * to employer B, merchant to merchant B, BID admin to district B). BID pages
+ * don't read the district membership until step 2.
+ *
+ * What today's schema can't express yet:
  * - Tenant B's merchant has no menu (Merchant::mayHaveProducts allows the
  *   demo merchants only).
  * - BIDs have no district (`bids.district_id` comes in step 2); BID B is only
@@ -237,6 +240,13 @@ trait TwoTenants
         $merchant = Merchant::create(['bid_id' => $bid->id, 'name' => "{$m} Cafe", 'category' => 'cafe', 'address' => '50 Massachusetts Ave NE',
             'user_id' => $users[Role::Merchant->value]->id, 'district_id' => $district->id, 'latitude' => 38.89761945, 'longitude' => -77.00617579,
             'district_approved_at' => now(), 'live_at' => now()]);
+
+        OrganizationMembership::ensure($users[Role::EmployerAdmin->value], Role::EmployerAdmin, $employer);
+        OrganizationMembership::ensure($users[Role::BidAdmin->value], Role::BidAdmin, $district);
+        OrganizationMembership::ensure($users[Role::Merchant->value], Role::Merchant, $merchant);
+        foreach ($employees as $employee) {
+            OrganizationMembership::ensure($employee->user, Role::Employee, $employer);
+        }
 
         $ledger->purchase($employer, 100000, "{$m}PUR1");
         $pending = $ledger->requestPurchase($employer, 20000, "{$m}PUR2");

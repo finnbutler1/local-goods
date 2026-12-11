@@ -21,12 +21,18 @@ use Symfony\Component\HttpFoundation\Response;
  * /sandbox pages, and every request inside a sandbox, use the sandbox's own
  * session cookie: the live login's session is never read or written.
  *
+ * A sandbox copied from a template older than the code's newest migration
+ * shows only "This sandbox is out of date" with Start over and Exit.
+ *
  * A cookie that doesn't open a live sandbox (ended, deleted, or tampered
  * with: Laravel encrypts and signs it, so a changed value reads as nothing)
  * is cleared, and the visitor is sent to /sandbox to start again.
  */
 class UseSandbox
 {
+    /** What still opens in a sandbox made from an older template (Sandbox::isOutOfDate). */
+    public const OUT_OF_DATE_ROUTES = ['sandbox.start', 'sandbox.exit'];
+
     public function __construct(private Sandbox $sandbox, private SandboxFiles $files) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -66,6 +72,11 @@ class UseSandbox
 
             $this->sandbox->activate($id);
             $route = $request->route()?->getName();
+
+            // Started before a deploy that changed the database: only Start over and Exit work.
+            if ($this->sandbox->isOutOfDate() && ! in_array($route, self::OUT_OF_DATE_ROUTES, true)) {
+                return response()->view('sandbox.out-of-date');
+            }
 
             if (in_array($route, ['home', 'dashboard'], true)) {
                 return redirect()->route('sandbox.home');

@@ -3,8 +3,12 @@
 namespace App\Services\Sandbox;
 
 use App\Enums\Role;
+use App\Models\District;
 use App\Models\Employee;
 use App\Models\Merchant;
+use App\Models\OrganizationMembership;
+use App\Models\User;
+use App\Support\CurrentOrganization;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -108,8 +112,21 @@ class SandboxTemplateBuilder
             ]);
         }
 
-        Employee::orderBy('id')->firstOrFail()->update(['user_id' => $ids['employee']]);
-        Merchant::where('name', config('demo.accounts.merchant.business'))->firstOrFail()->update(['user_id' => $ids['merchant']]);
+        $employee = Employee::orderBy('id')->firstOrFail();
+        $employee->update(['user_id' => $ids['employee']]);
+        $merchant = Merchant::where('name', config('demo.accounts.merchant.business'))->firstOrFail();
+        $merchant->update(['user_id' => $ids['merchant']]);
+
+        // Every sandbox login's membership (ADR 0047), as the demo logins have on live.
+        foreach ([
+            'employer' => CurrentOrganization::demoEmployer() ?? throw new RuntimeException('The demo employer is missing.'),
+            'employee' => $employee->employer,
+            'merchant' => $merchant,
+            'bid_admin' => District::where('slug', config('districts.default_slug'))->firstOrFail(),
+            'reviewer' => null,
+        ] as $key => $organization) {
+            OrganizationMembership::ensure(User::findOrFail($ids[$key]), SandboxRoutes::ROLES[$key][1], $organization);
+        }
 
         if (DB::table('users')->where('role', Role::Judge->value)->exists()) {
             throw new RuntimeException('A sandbox template must not contain reviewer accounts.');

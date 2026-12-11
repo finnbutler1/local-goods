@@ -45,6 +45,8 @@ class Sandbox
 
     private ?string $id = null;
 
+    private ?bool $outOfDate = null;
+
     /** A sandbox to delete once this request is done with it (Exit). */
     private ?string $endAfterRequest = null;
 
@@ -68,6 +70,22 @@ class Sandbox
     public function id(): ?string
     {
         return $this->id;
+    }
+
+    /**
+     * True when the active sandbox was copied from a template built before
+     * the code's newest migration (a deploy since it started): its file lacks
+     * that schema (for example organization_memberships, ADR 0047). UseSandbox
+     * then shows only "This sandbox is out of date" with Start over and Exit;
+     * nothing migrates a sandbox in a web request. Read once per activation.
+     */
+    public function isOutOfDate(): bool
+    {
+        if ($this->id === null) {
+            return false;
+        }
+
+        return $this->outOfDate ??= DB::connection(self::CONNECTION)->table('migrations')->max('migration') !== SandboxFiles::latestMigration();
     }
 
     /** The cache store that was the default before the sandbox (creation limits live there). */
@@ -150,6 +168,7 @@ class Sandbox
 
     public function deactivate(): void
     {
+        $this->outOfDate = null;
         if ($this->id === null) {
             return;
         }

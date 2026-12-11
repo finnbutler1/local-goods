@@ -273,6 +273,7 @@ class DatabaseSeeder extends Seeder
 
         DemoAccountSeeder::linkDemoEmployee();
         DemoAccountSeeder::linkDemoMerchant();
+        DemoAccountSeeder::linkDemoStaff();
     }
 
     /** What ADR 0031 added to the demo, for demo:seed-if-empty on a demo seeded before it. */

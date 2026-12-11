@@ -8,6 +8,7 @@ use App\Models\District;
 use App\Models\Merchant;
 use App\Models\MerchantApplication as Application;
 use App\Models\MerchantApplicationEvent as Event;
+use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Services\Eligibility\MerchantEligibilityMatcher;
 use App\Services\Geo\AddressLookup;
@@ -220,6 +221,7 @@ class MerchantApplications
             ]);
             $approver = $application->events()->where('to_status', Application::BID_APPROVED)->latest('id')->first()?->actorUser;
             DistrictRules::approveMerchant($merchant, $application->district, $approver ?? $user);
+            OrganizationMembership::ensure($user, Role::Merchant, $merchant, $approver);   // the new login manages this shop (ADR 0047)
 
             Application::whereKey($application->id)->update(['user_id' => $user->id, 'merchant_id' => $merchant->id]);
             $this->log($application, Application::BID_APPROVED, Application::STRIPE_ONBOARDING, Event::ACTOR_APPLICANT, null,

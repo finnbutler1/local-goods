@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Enums\Role;
+use App\Services\Sandbox\Sandbox;
 use App\Support\CurrentOrganization;
 use App\Support\ViewAs;
 use Closure;
@@ -37,7 +38,8 @@ class ResolveMembership
         $this->current->forget();
         $user = $request->user();
 
-        if ($user === null || $user->isReadOnly()) {
+        // A sandbox from an older template has no memberships table; it only offers Start over and Exit (UseSandbox).
+        if ($user === null || $user->isReadOnly() || app(Sandbox::class)->isOutOfDate()) {
             return $next($request);
         }
 

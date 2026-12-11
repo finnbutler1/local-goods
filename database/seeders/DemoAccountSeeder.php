@@ -4,8 +4,11 @@ namespace Database\Seeders;
 
 use App\Enums\ReviewerType;
 use App\Enums\Role;
+use App\Models\District;
 use App\Models\Employee;
+use App\Models\Employer;
 use App\Models\Merchant;
+use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Support\DemoLogins;
 use App\Support\RetiredDemoAccounts;
@@ -78,6 +81,7 @@ class DemoAccountSeeder extends Seeder
 
         self::linkDemoEmployee();
         self::linkDemoMerchant();
+        self::linkDemoStaff();
 
         return ['saved' => $saved, 'skipped' => $skipped, 'needs_email_update' => $needsEmailUpdate];
     }
@@ -128,6 +132,11 @@ class DemoAccountSeeder extends Seeder
         if ($user && ! $user->employee()->exists()) {
             Employee::whereNull('user_id')->orderBy('id')->first()?->update(['user_id' => $user->id]);
         }
+
+        $employer = $user?->employee()->first()?->employer;
+        if ($user?->role === Role::Employee && $employer !== null) {
+            OrganizationMembership::ensure($user, Role::Employee, $employer);
+        }
     }
 
     /**
@@ -141,6 +150,37 @@ class DemoAccountSeeder extends Seeder
         if ($user && ! $user->merchant()->exists()) {
             Merchant::whereNull('user_id')->where('name', config('demo.accounts.merchant.business'))
                 ->first()?->update(['user_id' => $user->id]);
+        }
+
+        if ($user?->role === Role::Merchant) {
+            foreach (Merchant::where('user_id', $user->id)->orderBy('id')->get() as $merchant) {
+                OrganizationMembership::ensure($user, Role::Merchant, $merchant);
+            }
+        }
+    }
+
+    /**
+     * The platform admin, BID admin and HR admin logins' memberships (ADR
+     * 0047): the platform, the demo district and the demo employer
+     * (demo.accounts.employer_admin.business). Skipped while the
+     * organization doesn't exist yet; DatabaseSeeder calls this again after
+     * seeding, so either order works. Never revives a revoked membership.
+     */
+    public static function linkDemoStaff(): void
+    {
+        $organizations = [
+            Role::PlatformAdmin->value => fn () => null,
+            Role::BidAdmin->value => fn () => District::where('slug', config('districts.default_slug'))->first(),
+            Role::EmployerAdmin->value => fn () => Employer::where('name', config('demo.accounts.employer_admin.business'))->orderBy('id')->first(),
+        ];
+
+        foreach ($organizations as $role => $find) {
+            $user = User::where('email', config("demo.accounts.{$role}.email"))->where('role', $role)->first();
+            $organization = $find();
+
+            if ($user !== null && ($organization !== null || $role === Role::PlatformAdmin->value)) {
+                OrganizationMembership::ensure($user, Role::from($role), $organization);
+            }
         }
     }
 }

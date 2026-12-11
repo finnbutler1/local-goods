@@ -5,6 +5,7 @@ namespace App\Services\Sandbox;
 use App\Enums\Role;
 use App\Models\Employee;
 use App\Models\Merchant;
+use App\Models\OrganizationMembership;
 use App\Models\Redemption;
 use App\Models\User;
 use App\Support\MerchantGroups;
@@ -89,6 +90,12 @@ class SandboxMerchant
         DB::connection(Sandbox::CONNECTION)->transaction(function () use ($merchant, $user) {
             Merchant::where('user_id', $user->id)->whereKeyNot($merchant->id)->update(['user_id' => null]);
             Merchant::whereKey($merchant->id)->update(['user_id' => $user->id]);
+            // The login's merchant membership follows it (ADR 0047): one, for this merchant.
+            $moved = OrganizationMembership::where('user_id', $user->id)->where('organization_type', OrganizationMembership::TYPE_MERCHANT)
+                ->update(['organization_id' => $merchant->id, 'revoked_at' => null, 'updated_at' => now()]);
+            if ($moved === 0) {
+                OrganizationMembership::ensure($user, Role::Merchant, $merchant);
+            }
         });
         $user->unsetRelation('merchant');
     }
