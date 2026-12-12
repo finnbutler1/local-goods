@@ -3,6 +3,36 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-12: BID invites, adding a district, a district picker (ADR 0047 step 7)
+
+- **District People:** a BID admin opens District People to invite the HR admin of an employer
+  in its district, or the login for one of its approved, live merchants. The link is shown once,
+  as in step 6. The page lists pending invites (Revoke, New link) and everyone with access in the
+  district, by initials, with their organization. Another district's employer, merchant, invite or
+  person is not found.
+- **One login per shop:** accepting a merchant invite makes that login the shop's one login. A
+  shop whose login still has access can't be invited again until that access is removed. A login
+  that already runs a shop can't take a second one.
+- **Removing access:** a BID admin removes merchant logins and HR admins in its own district, with
+  a reason. A BID admin can remove their own access too, but never as the district's last BID
+  admin.
+- **Platform admin:** Invitations can now invite a BID admin to any district and a merchant login
+  for any live shop. Every pending invite shows its organization. On one-district pages
+  (participation, impact and its CSV, partnership, program fee, eligibility, District People) a
+  district picker shows "Viewing: …" and links to the other districts. BID admins never see it.
+- **districts:add:** a server command that adds a district and its BID from a boundary file in
+  `database/districts/`. It is a dry run unless `--apply`. It checks the shape, size, place and
+  source of the boundary, and refuses an overlap with another district of the same world (demo or
+  real). Real districts are refused on the live site until the "fictional" labels follow the
+  world (step 8). It creates no employers, merchants or logins. Program Fee says "Set the number
+  of member businesses first." until the count is set.
+- **Landing page:** "For employers in DC's business improvement districts · demo set in the
+  Golden Triangle". The meta description and the BID card are worded so nothing implies the
+  Golden Triangle BID is a partner.
+- **Try it yourself:** District People works in both sandbox districts.
+- **Unchanged:** Redemption Fraud Detection, its inputs, money rules, fees, Stripe and Privacy/Terms
+  wording. No migration. No employer is created here; employers join through self sign-up (step 8).
+
 ## 2026-12-11: Invite links for employers (ADR 0047 step 6)
 
 - **Invite your team:** an HR admin opens People, adds someone to the roster, and makes an invite

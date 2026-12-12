@@ -5,6 +5,49 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**ADR 0047 step 7: BID invites, platform admin invites BID admins, `districts:add`, the platform
+admin's district picker, district-neutral landing copy — code done (2026-12-12), not deployed.**
+No migration (so no snapshot). No fraud prompt, AI input, eval data, lock, money rule, fee,
+Stripe or Privacy/Terms wording change. No district is added on live by this step.
+
+- `InvitationRules` takes an Employer, Merchant or District (`ROLES_FOR`). A BID admin acting for
+  district D invites HR admins of D's employers (never employees) and logins for D's
+  `approvedAndLive()` merchants; the platform admin also invites BID admins (district invites).
+  **No employer is created by an invite** (employers come with self sign-up, step 8).
+- Merchant invite accept sets `merchants.user_id` (one login per shop: `SHOP_HAS_LOGIN`,
+  `ALREADY_PENDING_SHOP`, `ALREADY_RUNS_A_SHOP`; `Merchant::hasActiveLogin()`). Removing access never
+  clears `user_id`. Name an invite's organization with `Invitation::organization()/organizationName()`,
+  **never `->employer`** (only right for employer invites).
+- `RevokeMembership`: a BID admin removes HR admin and merchant memberships in its district and its
+  own BID access, never as the last one (`OWN_LAST_DISTRICT_ADMIN`); removing an HR or BID admin
+  revokes their open invites (`revokeAllMadeBy($user, $membership, $by)`).
+- District People `bid-admin.people` (`BidAdmin\PeopleController`, menu "District People"; also in
+  the platform admin's People & Access), routes `bid-admin.invitations.*`, `bid-admin.memberships.*`
+  (other district = 404). `/admin/invitations`: BID admin and merchant forms (error bags
+  `invite-bid`, `invite-shop`), every open invite with its organization.
+- Picker: `RememberPlatformDistrict` on the `bid-admin.` group stores `?district=<slug>` for the
+  platform admin only (`CurrentOrganization::PLATFORM_DISTRICT_KEY`, `platformDistrict()`, default
+  demo); `<x-viewing-district>` shows "Viewing: … (demo|real)" + links. `viewingDemoAsPlatform()` is
+  now `viewingAsPlatform()`.
+- `districts:add` (`AddDistrict`, `DistrictBoundaryFile`): boundary `database/districts/<slug>.geojson`
+  with properties description/source_name/source_url/source_edited_on (see the folder's README),
+  dry run unless `--apply`, same-world overlap refused, **`--real` refused in production while
+  `HonestyLabels::FOLLOW_THE_WORLD` is false (step 8 flips it)**, never in a sandbox, district + BID
+  only. Tests read boundaries from `config('districts.boundary_dir')`. Program Fee:
+  `BidProgramFee::MEMBERS_NOT_SET` until the member count is set.
+- `artisan-as-webapp.sh` allows `districts:add` (each argument checked) and passes arguments as an
+  array (`printf %q` for su). **Never paste arguments into a command string.**
+- Landing (Finn's wording): "For employers in DC's business improvement districts · demo set in
+  the Golden Triangle", meta "(the demo is set in the Golden Triangle)", BID card "For business
+  improvement districts"; nothing may imply the Golden Triangle BID is a partner. Both step-7 gaps
+  are off `KNOWN_DISTRICT_GAPS` (the step-8 honesty-label gap stays).
+- Sandbox: `bid-admin.people`, `bid-admin.invitations.*`, `bid-admin.memberships.*` in
+  `SandboxRoutes::ALLOWED`; both districts.
+- Tests: `BidInvitationRulesTest`, `MerchantInvitationTest`, `BidRemoveAccessTest`,
+  `BidPeoplePageTest`, `AdminBidInvitationsTest`, `AddDistrictTest`, `ArtisanAsWebappScriptTest`,
+  `PlatformDistrictPickerTest`, `SandboxBidInvitationTest`, `LandingPageTest`, local e2e
+  `tests/e2e/bid-invitations.spec.mjs`.
+
 **ADR 0047 step 6: invite links for employers; HR admins remove access; no more top-up — code
 done (2026-12-11), not deployed.** One additive migration (`2026_12_15_000001_create_invitations`,
 snapshot `before-invitations`). No fraud prompt, AI input, eval data, lock, money rule, fee or

@@ -1,6 +1,6 @@
 # 0047. Many districts and many employers: memberships, explicit scoping, employer sign-up and invite links
 
-**Status:** Proposed (2026-12-10). Steps 0 to 6 built; steps 1 to 4 deployed and checked on live; steps 5 and 6 not deployed. Would supersede ADR 0002 once accepted.
+**Status:** Proposed (2026-12-10). Steps 0 to 7 built; steps 1 to 4 deployed and checked on live; steps 5, 6 and 7 not deployed. Would supersede ADR 0002 once accepted.
 
 ## Context: what exists today
 
@@ -548,6 +548,65 @@ or employer is lined up; step 11 at least a month after the new model is live.**
    - No migration beyond step 6.
    - `districts:add` command (boundary file + hash, dry run, `artisan-as-webapp.sh`
      allowlist).
+   - **Built 2026-12-12, not deployed.** No migration: `invitations.organization_type` already holds
+     `district` and `merchant`.
+     - **Rules (`InvitationRules`, one table):** an employer's HR admin invites its employees and HR
+       admins. A BID admin acting for district D invites HR admins of D's employers (never their
+       employees) and the login for D's approved, live merchants. The platform admin invites all of
+       these, plus BID admins for any district. Judges never invite; shared demo logins not on live
+       (`INVITES_LOCKED`), yes in a sandbox. Another district's anything is a 404 on the pages.
+     - **No employer is created in this step.** BID invites are for employers that already exist;
+       adding employers comes with self sign-up (step 8).
+     - **Merchant invites:** accepting makes the login the shop's `merchants.user_id`, as
+       `MerchantApplications::startOnboarding` does, with its merchant membership. One login per
+       shop is kept:
+       - a shop whose login still has access is refused (`SHOP_HAS_LOGIN`), and it has at most one
+         open invite;
+       - a login that already runs another shop can't accept (`ALREADY_RUNS_A_SHOP`, because
+         `User::merchant` is one shop);
+       - when a removed login's shop is invited again, the link moves to the new login, and the old
+         login keeps its revoked membership;
+       - removing access doesn't clear `user_id`: the membership check already stops that login.
+     - **Removing access (`RevokeMembership`):** a BID admin of D removes HR admin and merchant
+       memberships in D, and their own BID access unless they are D's last BID admin
+       (`OWN_LAST_DISTRICT_ADMIN`). Never employees or other BID admins; only the platform admin
+       removes those. Removing an HR or BID admin revokes the open invites they made with that
+       access.
+     - **Pages:**
+       - District People (`bid-admin.people`): invite, pending invites (HR admin and merchant only),
+         people with access (initials and organization), remove access.
+       - `/admin/invitations` gains BID admin and merchant forms and shows every open invite with
+         its organization.
+     - **District picker:** the platform admin's one-district pages take `?district=<slug>` and
+       remember it in the session (`RememberPlatformDistrict`,
+       `CurrentOrganization::PLATFORM_DISTRICT_KEY`); the demo district is the default.
+       `<x-viewing-district>` shows "Viewing: … (demo|real)" and plain links. For BID admins and
+       judges `?district=` does nothing.
+     - **`districts:add`:**
+       - dry run unless `--apply`; `--demo` or `--real`;
+       - the boundary is `database/districts/<slug>.geojson`, with provenance in the Feature's
+         properties (`DistrictBoundaryFile`: one closed Polygon ring inside DC, no crossing edges,
+         0.02 to 15 km²; https source; a demo description says fictional);
+       - the stored bytes and SHA-256 are the file's, as for the Golden Triangle;
+       - it refuses a taken slug or name, and an overlap of more than 1% with a district of the same
+         world (decision 3: the other world may share a boundary);
+       - `--real` is refused in production while the honesty labels still say "fictional"
+         (`HonestyLabels::FOLLOW_THE_WORLD`, step 8); never in a sandbox;
+       - it creates the district and its BID only; `member_businesses` stays empty until set on
+         Program Fee ("Set the number of member businesses first." refuses a checkout);
+       - `artisan-as-webapp.sh` checks each argument and now passes arguments as an array (quoted
+         with `%q` for `su`).
+     - **Landing copy (Finn's wording):** "For employers in DC's business improvement districts ·
+       demo set in the Golden Triangle", a matching meta description, and "For business improvement
+       districts" on the BID card. The footer, one-minute summary and README are unchanged.
+     - Both step-7 entries are off `KNOWN_DISTRICT_GAPS` (only the step-8 honesty-label gap is
+       left). Privacy and Terms already say "the role and organization", so their wording and date
+       are unchanged; /account/data names the invite's organization.
+     - **Tests:** `BidInvitationRulesTest`, `MerchantInvitationTest`, `BidRemoveAccessTest`,
+       `BidPeoplePageTest`, `AdminBidInvitationsTest`, `AddDistrictTest`,
+       `ArtisanAsWebappScriptTest`, `PlatformDistrictPickerTest`, `SandboxBidInvitationTest`,
+       `LandingPageTest`, local e2e `tests/e2e/bid-invitations.spec.mjs`. No fraud prompt, AI input,
+       eval data, lock, money rule, fee or Stripe change.
 8. **Employer self sign-up**, behind `EMPLOYER_SIGNUP_ENABLED` (off).
    - Migration `employer_applications` + events + employer status/terms columns.
      Snapshot `before-employer-signup`.
