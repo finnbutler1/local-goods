@@ -37,6 +37,7 @@
                     <li>Use it to look around and try it out. Do not enter real card numbers, real bank details or other people's personal information.</li>
                     <li>Do not try to turn credits into cash, work around the fraud check, break into accounts, overload the site or probe it for weaknesses outside what <a href="{{ route('security') }}" class="{{ $link }}">Security &amp; Trust</a> invites.</li>
                     <li>Do not use the shared demo sign-ins to change things for other people. Sandboxes are there for experiments.</li>
+                    <li>Only invite people you're allowed to add to your organization.</li>
                     <li>We may refuse or end access to anyone who breaks these rules.</li>
                 </ul>
             </section>

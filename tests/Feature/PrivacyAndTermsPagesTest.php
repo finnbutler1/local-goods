@@ -96,6 +96,7 @@ class PrivacyAndTermsPagesTest extends TestCase
             'Applications sent on or before December 31, 2026 are deleted once that date has passed',
             'Accounts As long as the account exists Deleted on request: email hello@uselocalgoods.com.',
             'Organization memberships As long as the account exists Deleted with the account. A removed membership, with the reason given, is kept 7 years if it touched money (you made or approved a purchase, allocation, payment, payout, correction or decision there, or your wallet or shop had money in it), otherwise 12 months, then deleted.',
+            'Invitations An unused invite: 30 days after it expired or was revoked. A used one: as long as the membership it made exists Deleted automatically every day.',
             'Switched off after judging ended on November 30, 2026. Names and email addresses removed on or after January 31, 2027',
             'Anonymized',
             'Kept for 7 years for accounting and fraud prevention',
@@ -118,7 +119,8 @@ class PrivacyAndTermsPagesTest extends TestCase
     {
         $text = $this->text('/privacy');
 
-        foreach (['Reviewer and judge accounts', 'Employee records', 'Organization memberships', 'who added you and when', 'latitude and longitude', "the AI's eligibility suggestion", 'Stripe account id',
+        foreach (['Reviewer and judge accounts', 'Employee records', 'Organization memberships', 'who added you and when',
+            'Invitations:', 'the email address they typed', 'we can\'t yet check that an address belongs to the person', 'latitude and longitude', "the AI's eligibility suggestion", 'Stripe account id',
             'audit logs', 'scheduler.log', 'demo-activity.log', 'laravel.log', "visitor's IP address", 'keyed to your IP address',
             'addresses typed into the address checker and the Apply form', 'For the Apply form we keep the address as typed'] as $phrase) {
             $this->assertStringContainsString($phrase, $text);
@@ -167,6 +169,7 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
         $this->assertStringContainsString("Fees (the employer platform fee and the BID program fee) can't be refunded through the app: email hello@uselocalgoods.com and we'll review any request.", $text);
         $this->assertStringNotContainsString('not refunded', $text);
+        $this->assertStringContainsString("Only invite people you're allowed to add to your organization.", $text);
     }
 
     public function test_the_footer_links_are_on_public_and_signed_in_pages(): void

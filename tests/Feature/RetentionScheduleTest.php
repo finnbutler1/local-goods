@@ -37,7 +37,7 @@ class RetentionScheduleTest extends TestCase
         $this->assertFalse($events->contains(fn ($e) => str_contains((string) $e->command, 'reviewers:retire')));
         $purges = RetentionPreview::DAILY_PURGES;
         sort($purges);
-        $this->assertSame(['address-lookups:purge', 'applications:purge', 'cache:purge-expired', 'contact:purge', 'feedback:purge', 'memberships:purge', 'sessions:purge'], $purges);
+        $this->assertSame(['address-lookups:purge', 'applications:purge', 'cache:purge-expired', 'contact:purge', 'feedback:purge', 'invitations:purge', 'memberships:purge', 'sessions:purge'], $purges);
     }
 
     public function test_the_preview_writes_nothing(): void
@@ -56,7 +56,7 @@ class RetentionScheduleTest extends TestCase
 
     private function rowCounts(): array
     {
-        return collect(['organization_memberships', 'feedback', 'contact_messages', 'merchant_applications', 'merchant_application_events', 'address_lookups', 'sessions', 'cache', 'users'])
+        return collect(['organization_memberships', 'invitations', 'feedback', 'contact_messages', 'merchant_applications', 'merchant_application_events', 'address_lookups', 'sessions', 'cache', 'users'])
             ->filter(fn ($t) => Schema::hasTable($t))
             ->mapWithKeys(fn ($t) => [$t => DB::table($t)->count()])->all();
     }

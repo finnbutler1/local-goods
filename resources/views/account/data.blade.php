@@ -41,7 +41,16 @@
         @else
             <ul class="mt-3 list-disc space-y-1.5 pl-5">
                 @foreach ($memberships as $membership)
-                    <li>{{ $membership->organizationName() }}, as {{ $membership->role->label() }}, since {{ $membership->created_at?->timezone('America/New_York')->format('F j, Y') }}.</li>
+                    @php
+                        $via = $membership->invitation_id ? \App\Models\Invitation::with('invitedBy')->find($membership->invitation_id) : null;
+                    @endphp
+                    <li data-how-you-joined>{{ $membership->organizationName() }}, as {{ $membership->role->label() }}, since {{ $membership->created_at?->timezone('America/New_York')->format('F j, Y') }}.
+                        @if ($via)
+                            You joined with an invite{{ $via->invitedBy ? ' from '.\App\Models\User::initialsOf($via->invitedBy->name) : '' }}, used {{ $via->accepted_at?->timezone('America/New_York')->format('F j, Y') }}.
+                        @else
+                            Added by Local Goods.
+                        @endif
+                    </li>
                 @endforeach
             </ul>
             <p class="mt-3 text-muted">We also keep who added you and when, so there is a record of who gave access to whom.</p>
@@ -60,7 +69,36 @@
             </ul>
             <p class="mt-3 text-muted">A removed membership and its reason are kept {{ config('retention.financial_record_years') }} years if it touched money, otherwise {{ config('retention.membership_removed_months') }} months, then deleted.</p>
         @endif
+        @php
+            $restored = \App\Models\Invitation::where('accepted_by_user_id', $user->id)->whereNotNull('previous_revoked_at')->with('previousRevokedBy')->orderBy('id')->get();
+        @endphp
+        @if ($restored->isNotEmpty())
+            <h3 class="mt-5 font-semibold">Access removed, then restored by an invite</h3>
+            <ul class="mt-2 list-disc space-y-1.5 pl-5" data-restored-memberships>
+                @foreach ($restored as $invite)
+                    <li>
+                        {{ $invite->employer?->name ?? 'An organization that no longer exists' }}, as {{ $invite->role->label() }}: access removed on {{ $invite->previous_revoked_at->timezone('America/New_York')->format('F j, Y') }}{{ $invite->previousRevokedBy ? ' by '.\App\Models\User::initialsOf($invite->previousRevokedBy->name) : '' }}{{ $invite->previous_revoke_reason ? ' (reason given: “'.$invite->previous_revoke_reason.'”)' : '' }}, restored on {{ $invite->accepted_at->timezone('America/New_York')->format('F j, Y') }} by invite.
+                    </li>
+                @endforeach
+            </ul>
+        @endif
     </x-card>
+
+    @php
+        $sent = \App\Models\Invitation::where('invited_by_user_id', $user->id)->open()->with('employer')->orderBy('expires_at')->get();
+    @endphp
+    @if ($sent->isNotEmpty())
+        <x-card as="section" aria-labelledby="data-invites-heading" data-invites-sent>
+            <h2 id="data-invites-heading" class="text-2xl font-semibold text-primary">Invites you sent</h2>
+            <p class="mt-3">Pending invite links you made. For each we keep the email you typed, the role, who made it and when, and a fingerprint of the link (never the link itself).</p>
+            <ul class="mt-3 list-disc space-y-1.5 pl-5">
+                @foreach ($sent as $invite)
+                    <li>{{ $invite->email }}, as {{ $invite->role->label() }} at {{ $invite->employer?->name }}, until {{ $invite->expires_at->timezone('America/New_York')->format('F j, Y') }}.</li>
+                @endforeach
+            </ul>
+            <p class="mt-3 text-muted">An invite nobody used is deleted {{ config('retention.invitation_days') }} days after it expires or is revoked.</p>
+        </x-card>
+    @endif
 
     @if ($isJudge)
         <x-card as="section" aria-labelledby="data-link-heading">
