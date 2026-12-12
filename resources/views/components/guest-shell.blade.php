@@ -17,6 +17,11 @@
 
     <x-print-header />
 
+    {{-- Only the invite pages open inside a "Try it yourself" sandbox (ADR 0047 step 6): same bar as app-shell. --}}
+    @if (\App\Services\Sandbox\Sandbox::active())
+        @include('partials.sandbox-bar')
+    @endif
+
     <header class="mx-auto flex w-full max-w-md items-center justify-between gap-4 px-4 pt-6 pb-8">
         <div>
             <a href="{{ route('home') }}" class="inline-block rounded-lg max-sm:py-0.5" aria-label="Local Goods home"><x-logo class="h-10 w-auto" /></a>

@@ -33,6 +33,14 @@ final class SandboxRoutes
         'employer.allocations.store',
         'employer.correction.store',
         'employer.payroll.csv',
+        // People (ADR 0047 step 6): invite links, the roster and removing access. An invite made
+        // here lives in this sandbox's file and is accepted in this same browser (/invite).
+        'employer.people',
+        'employer.invitations.*',
+        'employer.roster.*',
+        'employer.memberships.*',
+        'invite',
+        'invite.*',
         // Employee
         'employee.wallet',
         'employee.demo-tools',
