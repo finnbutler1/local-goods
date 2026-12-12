@@ -12,6 +12,7 @@ use App\Models\CreditPurchase;
 use App\Models\District;
 use App\Models\Employee;
 use App\Models\Employer;
+use App\Models\EmployerApplication;
 use App\Models\Merchant;
 use App\Models\MerchantApplication;
 use App\Models\MerchantProduct;
@@ -86,6 +87,14 @@ class JudgeReadOnlyTest extends TestCase
         // A merchant application (ADR 0031), so check, approve and decline have one to change.
         app(MerchantApplications::class)->submit(['business_name' => 'Test Shop', 'address' => '1700 K St NW', 'category' => 'cafe',
             'contact_email' => 'shop@example.com', 'independence_answer' => 'One shop, locally owned, no franchise.']);
+
+        // An employer application in the demo district (ADR 0047 step 8), so approve and decline have one to change.
+        EmployerApplication::create([
+            'organization_name' => 'Test Employer', 'district_id' => District::default()->id, 'office_address' => '1700 K St NW',
+            'latitude' => 38.90217607, 'longitude' => -77.0398332, 'contact_name' => 'Sam Example', 'contact_title' => 'HR Lead',
+            'contact_email' => 'hr@example.com', 'headcount' => 20, 'status' => EmployerApplication::APPLIED,
+            'status_token_hash' => hash('sha256', 'judge-sweep-token'), 'terms_version' => '2026-12-12',
+        ]);
 
         // A BID program fee payment (ADR 0044), so the note route has one to change.
         BidProgramFeePayment::create([
@@ -233,6 +242,10 @@ class JudgeReadOnlyTest extends TestCase
             'payment' => BidProgramFeePayment::value('id'),
             'membership' => OrganizationMembership::orderBy('id')->value('id'),
         ];
+
+        if (str_contains($uri, 'employer-applications/')) {
+            $ids['application'] = EmployerApplication::value('id');
+        }
 
         return preg_replace_callback('/\{(\w+)\??\}/', function ($m) use ($ids) {
             $table = (string) str($m[1])->plural()->snake();

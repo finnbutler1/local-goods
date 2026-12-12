@@ -8,6 +8,7 @@ use App\Models\AdjudicationSet;
 use App\Models\Correction;
 use App\Models\CreditPurchase;
 use App\Models\Employee;
+use App\Models\EmployerApplication;
 use App\Models\Invitation;
 use App\Models\MerchantApplication;
 use App\Models\OrganizationMembership;
@@ -62,6 +63,10 @@ final class Confirmations
     public const NEW_INVITATION_LINK = 'new-invitation-link';
 
     public const REMOVE_ROSTER_ROW = 'remove-roster-row';
+
+    public const APPROVE_EMPLOYER_APPLICATION = 'approve-employer-application';
+
+    public const DECLINE_EMPLOYER_APPLICATION = 'decline-employer-application';
 
     private const CANT_UNDO = "This can't be undone.";
 
@@ -300,6 +305,29 @@ final class Confirmations
             "Make a new invite link for {$invitation->email}? The old link stops working at once, and the new one works for ".(int) config('invitations.days', 7).' days.',
             'Make a new link',
             $invitation->id,
+        );
+    }
+
+    public static function approveEmployerApplication(EmployerApplication $application): Confirmation
+    {
+        return new Confirmation(
+            self::APPROVE_EMPLOYER_APPLICATION,
+            "Approve {$application->organization_name}?",
+            "Approve {$application->organization_name} for the {$application->district->name}? This creates the employer and an HR admin invite for {$application->contact_email}. "
+                .'Nothing can be bought or given until an HR admin accepts the employer terms. '.self::CANT_UNDO,
+            'Approve and create the employer',
+            $application->id,
+        );
+    }
+
+    public static function declineEmployerApplication(EmployerApplication $application): Confirmation
+    {
+        return new Confirmation(
+            self::DECLINE_EMPLOYER_APPLICATION,
+            "Decline {$application->organization_name}?",
+            "Decline the application from {$application->organization_name}? They see your reason, nothing is created, and the application can't be reopened. ".self::CANT_UNDO,
+            'Decline application',
+            $application->id,
         );
     }
 

@@ -71,6 +71,7 @@ enum Role: string
                 'fraud-review' => $item('Fraud Review', 'Review', 'bid-admin.dashboard', $i['shield']),
                 'corrections' => $item('Corrections', 'Fixes', 'bid-admin.corrections', $i['scales']),
                 'applications' => $item('Merchant Applications', 'Apply', 'bid-admin.applications', $i['inbox']),
+                'employer-applications' => $item('Employer Applications', 'Employers', 'bid-admin.employer-applications', $i['inbox']),
                 'merchants' => $item('Merchant Eligibility', 'Merchants', 'bid-admin.merchants', $i['store']),
             ]],
             'money' => ['label' => 'Money', 'items' => array_filter([

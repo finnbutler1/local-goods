@@ -361,6 +361,7 @@ class TenantIsolationTest extends TestCase
         if ($other !== null) {
             $ids = $this->tenantIds($other);
             $uris['/bid-admin/applications/{application}'] = "/bid-admin/applications/{$ids['application']}";
+            $uris['/bid-admin/employer-applications/{application}'] = "/bid-admin/employer-applications/{$ids['employerApplication']}";
             $uris['/employer/purchases/{purchase}/status'] = "/employer/purchases/{$ids['purchase']}/status";
             $uris['/employee/pay-code/{payCode}/status'] = "/employee/pay-code/{$ids['payCode']}/status";
         }

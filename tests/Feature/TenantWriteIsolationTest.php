@@ -53,6 +53,8 @@ class TenantWriteIsolationTest extends TestCase
     private const ID_FOR_ROUTE = [
         'employee.correction.store' => 'clearedRedemption',
         'merchant.correction.redemption' => 'merchantRedemption',
+        'bid-admin.employer-applications.approve' => 'employerApplication',
+        'bid-admin.employer-applications.decline' => 'employerApplication',
     ];
 
     /** The confirmation key a route asks for (Confirmations), so the "Are you sure?" page isn't what stops it. */
@@ -61,6 +63,8 @@ class TenantWriteIsolationTest extends TestCase
         'merchant.redemption.cancel' => Confirmations::CANCEL_HELD_PAYMENT,
         'bid-admin.deny' => Confirmations::DENY_HELD_PAYMENT,
         'bid-admin.applications.decline' => Confirmations::DECLINE_APPLICATION,
+        'bid-admin.employer-applications.approve' => Confirmations::APPROVE_EMPLOYER_APPLICATION,
+        'bid-admin.employer-applications.decline' => Confirmations::DECLINE_EMPLOYER_APPLICATION,
         'bid-admin.corrections.reject' => Confirmations::REJECT_CORRECTION,
         'bid-admin.corrections.close' => Confirmations::CLOSE_CORRECTION,
     ];

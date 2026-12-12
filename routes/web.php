@@ -16,6 +16,7 @@ use App\Http\Controllers\BidAdmin\BidAdminController;
 use App\Http\Controllers\BidAdmin\CollusionExampleController;
 use App\Http\Controllers\BidAdmin\CorrectionsController;
 use App\Http\Controllers\BidAdmin\DemoActivityController;
+use App\Http\Controllers\BidAdmin\EmployerApplicationController;
 use App\Http\Controllers\BidAdmin\ImpactController;
 use App\Http\Controllers\BidAdmin\ImpactExportController;
 use App\Http\Controllers\BidAdmin\MerchantEligibilityController;
@@ -221,6 +222,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/applications/{application}/check', [ApplicationController::class, 'check'])->whereNumber('application')->middleware('throttle:10,1,bid-admin.applications.check')->name('applications.check');
         Route::post('/applications/{application}/approve', [ApplicationController::class, 'approve'])->whereNumber('application')->middleware('throttle:30,1,bid-admin.applications.approve')->name('applications.approve');
         Route::post('/applications/{application}/decline', [ApplicationController::class, 'decline'])->whereNumber('application')->middleware('throttle:30,1,bid-admin.applications.decline')->name('applications.decline');
+        // Employer applications (ADR 0047 step 8): the district's BID admin (when it has a BID row) or the
+        // platform admin approves or declines. No AI. The platform admin also opens real districts to sign-up.
+        Route::get('/employer-applications', [EmployerApplicationController::class, 'index'])->name('employer-applications');
+        Route::get('/employer-applications/{application}', [EmployerApplicationController::class, 'show'])->whereNumber('application')->name('employer-applications.show');
+        Route::post('/employer-applications/{application}/approve', [EmployerApplicationController::class, 'approve'])->whereNumber('application')->middleware('throttle:30,1,bid-admin.employer-applications.approve')->name('employer-applications.approve');
+        Route::post('/employer-applications/{application}/decline', [EmployerApplicationController::class, 'decline'])->whereNumber('application')->middleware('throttle:30,1,bid-admin.employer-applications.decline')->name('employer-applications.decline');
+        Route::post('/employer-signup/{district}', [EmployerApplicationController::class, 'signup'])->whereNumber('district')->middleware('throttle:10,1,bid-admin.employer-signup')->name('employer-signup');
         // The BID partnership (ADR 0031): judges read it; a BID admin or the platform admin changes it in two steps.
         Route::get('/partnership', [PartnershipController::class, 'index'])->name('partnership');
         Route::post('/partnership/review', [PartnershipController::class, 'review'])->middleware('throttle:20,1,bid-admin.partnership.review')->name('partnership.review');

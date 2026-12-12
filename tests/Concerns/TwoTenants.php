@@ -13,6 +13,7 @@ use App\Models\Correction;
 use App\Models\District;
 use App\Models\Employee;
 use App\Models\Employer;
+use App\Models\EmployerApplication;
 use App\Models\Merchant;
 use App\Models\MerchantPayout;
 use App\Models\MerchantProduct;
@@ -174,6 +175,7 @@ trait TwoTenants
         $application = app(MerchantApplications::class)->runCheck($application, $users[Role::BidAdmin->value]);
         $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(10, 'clear'));
 
+        $employerApplication = $this->employerApplicationIn(District::default(), self::MARKER_A, 38.90217607, -77.0398332);
         $payCode = app(PayCodes::class)->issue(Employee::whereKey($users[Role::Employee->value]->employee->id)->firstOrFail(), $farragut, 500);
         // The seeded demo partnership, so a page showing it to tenant B can be seen.
         $partnership = Partnership::forDistrict(District::default());
@@ -190,6 +192,7 @@ trait TwoTenants
                 'redemption' => $held->id,
                 'purchase' => $pending->id,
                 'application' => $application->id,
+                'employerApplication' => $employerApplication->id,
                 'correction' => $correction->id,
                 'payment' => $payment->id,
                 'payCode' => $payCode->id,
@@ -267,6 +270,8 @@ trait TwoTenants
         $application = app(MerchantApplications::class)->runCheck($application, $users[Role::BidAdmin->value]);
         $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(10, 'clear'));
 
+        $employerApplication = $this->employerApplicationIn($district, $m, 38.89761945, -77.00617579);
+
         Partnership::create(['bid_id' => $bid->id, 'district_id' => $district->id, 'exclusive' => false, 'starts_on' => '2026-10-01',
             'revenue_share_bps' => 0, 'data_terms' => "{$m} data terms.", 'status' => Partnership::STATUS_ACTIVE, 'is_demo' => true]);
         $payment = $this->programFeePayment($district, $m);
@@ -285,6 +290,7 @@ trait TwoTenants
                 'redemption' => $held->id,
                 'purchase' => $pending->id,
                 'application' => $application->id,
+                'employerApplication' => $employerApplication->id,
                 'correction' => $correction->id,
                 'payment' => $payment->id,
                 'payCode' => $payCode->id,
@@ -296,6 +302,18 @@ trait TwoTenants
                 'merchantRedemption' => $cleared->id,
             ],
         ];
+    }
+
+    /** A marked employer application waiting for review (ADR 0047 step 8), written directly: no address lookup. */
+    private function employerApplicationIn(District $district, string $marker, float $lat, float $lng): EmployerApplication
+    {
+        return EmployerApplication::create([
+            'organization_name' => "{$marker} Employer Applicant", 'district_id' => $district->id, 'office_address' => "1 {$marker} Office St NW",
+            'matched_address' => "1 {$marker} OFFICE STREET NW", 'latitude' => $lat, 'longitude' => $lng,
+            'contact_name' => "{$marker} Applicant", 'contact_title' => "{$marker} HR Lead", 'contact_email' => strtolower($marker).'.employer@example.test',
+            'headcount' => 25, 'status' => EmployerApplication::APPLIED, 'status_token_hash' => hash('sha256', $marker.'-employer-application'),
+            'terms_version' => (string) config('employer_signup.terms_version'),
+        ]);
     }
 
     private function tenantLogin(Role $role, string $name): User
