@@ -22,6 +22,7 @@ use App\Http\Controllers\BidAdmin\MerchantEligibilityController;
 use App\Http\Controllers\BidAdmin\MerchantFeeController;
 use App\Http\Controllers\BidAdmin\ParticipationController;
 use App\Http\Controllers\BidAdmin\PartnershipController;
+use App\Http\Controllers\BidAdmin\PeopleController as BidPeopleController;
 use App\Http\Controllers\BidAdmin\ProgramFeeController;
 use App\Http\Controllers\BidAdmin\ResetDemoController;
 use App\Http\Controllers\BidAdmin\ReviewRedemptionController;
@@ -217,6 +218,15 @@ Route::middleware('auth')->group(function () {
         Route::post('/program-fee/pay', [ProgramFeeController::class, 'pay'])->middleware('throttle:10,1,bid-admin.program-fee.pay')->name('program-fee.pay');
         Route::post('/program-fee/district', [ProgramFeeController::class, 'district'])->middleware('throttle:10,1,bid-admin.program-fee.district')->name('program-fee.district');
         Route::post('/program-fee/{payment}/note', [ProgramFeeController::class, 'note'])->whereNumber('payment')->middleware('throttle:10,1,bid-admin.program-fee.note')->name('program-fee.note');
+
+        // People (ADR 0047 step 7): invite an employer's HR admin or a merchant's login in this district,
+        // pending invites, who has access, removing access. Another district's anything is a 404.
+        Route::get('/people', [BidPeopleController::class, 'show'])->name('people');
+        Route::post('/invitations', [BidPeopleController::class, 'storeInvitation'])->middleware('throttle:30,60,bid-admin.invitations.store')->name('invitations.store');
+        Route::post('/invitations/{invitation}/revoke', [BidPeopleController::class, 'revoke'])->whereNumber('invitation')->middleware('throttle:30,1,bid-admin.invitations.revoke')->name('invitations.revoke');
+        Route::post('/invitations/{invitation}/new-link', [BidPeopleController::class, 'renew'])->whereNumber('invitation')->middleware('throttle:30,60,bid-admin.invitations.renew')->name('invitations.renew');
+        Route::get('/memberships/{membership}/remove', [BidPeopleController::class, 'editAccess'])->whereNumber('membership')->name('memberships.edit');
+        Route::post('/memberships/{membership}/remove', [BidPeopleController::class, 'revokeAccess'])->whereNumber('membership')->middleware('throttle:10,1,bid-admin.memberships.revoke')->name('memberships.revoke');
 
         // Merchant Eligibility Matching review queue: real candidates, never participants.
         Route::get('/merchants', [MerchantEligibilityController::class, 'index'])->name('merchants');

@@ -8,6 +8,7 @@ use App\Models\Employer;
 use App\Models\Invitation;
 use App\Services\Invitations\Invitations;
 use App\Support\Confirmations;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -16,7 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Making, revoking and renewing invite links, shared by the employer's
- * People page and the platform admin's Invitations page (ADR 0047 step 6).
+ * People page, the BID People page and the platform admin's Invitations
+ * page (ADR 0047 steps 6 and 7).
  * The link is flashed once (new_invitation_link) and never shown again.
  */
 trait MakesInvitations
@@ -38,6 +40,26 @@ trait MakesInvitations
 
         try {
             $made = $invitations->create($request->user(), $employer, $role, $data['email'], $employee);
+        } catch (InvalidArgumentException $e) {
+            return redirect()->to($this->backTo().'#invite')->withInput()
+                ->withErrors([$this->fieldFor($e->getMessage()) => $e->getMessage()], 'invite');
+        }
+
+        return $this->showLinkOnce($made['invitation'], $made['link'], 'Invite made for '.$made['invitation']->email.'.');
+    }
+
+    /**
+     * An invite for one role at a merchant or district, or for an HR admin
+     * at an employer (BID People, the platform admin's Invitations page,
+     * ADR 0047 step 7): an email only, no roster row. The controller has
+     * already checked the organization is one it may show (else 404).
+     */
+    protected function createInvitationFor(Request $request, Model $organization, Role $role, Invitations $invitations): RedirectResponse
+    {
+        $email = $request->validateWithBag('invite', ['email' => ['required', 'string', 'email:rfc', 'max:254']])['email'];
+
+        try {
+            $made = $invitations->create($request->user(), $organization, $role, $email);
         } catch (InvalidArgumentException $e) {
             return redirect()->to($this->backTo().'#invite')->withInput()
                 ->withErrors([$this->fieldFor($e->getMessage()) => $e->getMessage()], 'invite');

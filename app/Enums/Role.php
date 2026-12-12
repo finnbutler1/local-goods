@@ -96,11 +96,19 @@ enum Role: string
             ])],
         ];
 
+        if (! $platform) {
+            // ADR 0047 step 7: the district's HR admins and merchant logins (invites, removing access).
+            $groups['people'] = ['label' => null, 'items' => [
+                'district-people' => $item('District People', 'People', 'bid-admin.people', $i['people']),
+            ]];
+        }
+
         if ($platform) {
             $groups['people'] = ['label' => 'People & Access', 'items' => [
                 'reviewers' => $item('Reviewers', 'Reviewers', 'admin.reviewers.index', $i['people']),
                 'accounts' => $item('Accounts', 'Accounts', 'admin.accounts', $i['people']),
                 'invitations' => $item('Invitations', 'Invites', 'admin.invitations', $i['people']),
+                'district-people' => $item('District People', 'District', 'bid-admin.people', $i['people']),
                 'feedback' => $item('Feedback', 'Feedback', 'admin.feedback.index', $i['inbox']),
                 'contact' => $item('Contact Messages', 'Contact', 'admin.contact.index', $i['inbox']),
                 'changelog' => $item('Changelog', 'Changelog', 'admin.changelog.index', $i['inbox']),

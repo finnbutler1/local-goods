@@ -261,7 +261,8 @@ final class Confirmations
     }
 
     /**
-     * An HR admin removing someone in their own employer (ADR 0047 step 6).
+     * An HR admin removing someone in their own employer (ADR 0047 step 6),
+     * or a BID admin in their own district (step 7).
      * $who is how the page names them (initials, never an employee's name).
      */
     public static function removeEmployerAccess(OrganizationMembership $membership, string $who): Confirmation
