@@ -22,6 +22,9 @@ class BidProgramFee
     /** A sanity ceiling on a tier's annual fee; anything above it stops a deploy. */
     public const MAX_FEE_CENTS = 2_500_000;
 
+    /** A district added with districts:add starts with no member count (ADR 0047 step 7): nothing can be charged until it is set. */
+    public const MEMBERS_NOT_SET = 'Set the number of member businesses first.';
+
     public static function enabled(): bool
     {
         return config('payments.bid_program_fee_enabled') === true;

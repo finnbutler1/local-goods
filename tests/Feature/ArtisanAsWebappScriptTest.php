@@ -79,6 +79,61 @@ class ArtisanAsWebappScriptTest extends TestCase
         $this->assertFileDoesNotExist($this->tmp.'/ran');
     }
 
+    /** districts:add (ADR 0047 step 7): the dry run and --apply, demo and real, each argument passed on exactly as given. */
+    public static function districtsAddAllowed(): array
+    {
+        $base = ['districts:add', '--slug=dupont-circle', '--name=Dupont Circle Main Streets', '--bid-name=Dupont Circle BID', '--city=Washington, DC',
+            '--boundary=database/districts/dupont-circle.geojson'];
+
+        return [[[...$base, '--demo']], [[...$base, '--real']], [[...$base, '--real', '--apply']],
+            [['districts:add', '--apply', '--demo', '--boundary=database/districts/ab1.geojson', '--city=Washington, DC', '--bid-name=A.B. BID', '--name=A-B', '--slug=ab1']]];
+    }
+
+    #[DataProvider('districtsAddAllowed')]
+    public function test_districts_add_passes_each_argument_on_unchanged(array $args): void
+    {
+        foreach (['runuser' => [], 'su' => ['RUNUSER_PATHS' => $this->tmp.'/missing/runuser', 'SU_PATHS' => $this->tmp.'/fake/su']] as $switcher => $env) {
+            File::delete($this->tmp.'/ran');
+            $process = $this->runRecordingArguments($args, $env);
+
+            $this->assertSame(0, $process->getExitCode(), $switcher.': '.$process->getErrorOutput());
+            $this->assertSame(['artisan', ...$args, '--no-interaction'], explode("\n", trim(File::get($this->tmp.'/ran'))), $switcher);
+        }
+    }
+
+    public static function districtsAddRefused(): array
+    {
+        $ok = ['--slug=dupont', '--name=Dupont', '--bid-name=Dupont BID', '--city=Washington, DC', '--boundary=database/districts/dupont.geojson', '--demo'];
+        $without = fn (string $prefix) => array_values(array_filter($ok, fn ($a) => ! str_starts_with($a, $prefix)));
+
+        return [
+            'no world' => [['districts:add', ...$without('--demo')]],
+            'both worlds' => [['districts:add', ...$ok, '--real']],
+            'no slug' => [['districts:add', ...$without('--slug')]],
+            'no name' => [['districts:add', ...$without('--name')]],
+            'no city' => [['districts:add', ...$without('--city')]],
+            'no boundary' => [['districts:add', ...$without('--boundary')]],
+            'bad slug' => [['districts:add', '--slug=Dupont_Circle', ...array_slice($ok, 1)]],
+            'boundary for another slug' => [['districts:add', ...$without('--boundary'), '--boundary=database/districts/other.geojson']],
+            'boundary outside the folder' => [['districts:add', ...$without('--boundary'), '--boundary=../../etc/passwd']],
+            'boundary path climbing' => [['districts:add', ...$without('--boundary'), '--boundary=database/districts/../dupont.geojson']],
+            'repeated flag' => [['districts:add', ...$ok, '--apply', '--apply']],
+            'repeated slug' => [['districts:add', ...$ok, '--slug=dupont']],
+            'unknown option' => [['districts:add', ...$ok, '--env=local']],
+            'shell in a name' => [['districts:add', ...$without('--name'), '--name=$(id)']],
+            'quote in a name' => [['districts:add', ...$without('--name'), "--name=O'Hare"]],
+            'semicolon in a city' => [['districts:add', ...$without('--city'), '--city=DC; rm -rf /']],
+            'newline in a name' => [['districts:add', ...$without('--name'), "--name=A\nB"]],
+            'one joined argument' => [['districts:add '.implode(' ', $ok)]],
+        ];
+    }
+
+    #[DataProvider('districtsAddRefused')]
+    public function test_districts_add_refuses_anything_off_the_pattern(array $args): void
+    {
+        $this->test_it_refuses_anything_else_before_php_starts($args);
+    }
+
     public function test_it_fails_loudly_when_it_cannot_read_the_properties(): void
     {
         $process = $this->run_(['demo:check-mail-guard'], ['GET_CONFIG' => $this->tmp.'/missing']);
@@ -93,6 +148,31 @@ class ArtisanAsWebappScriptTest extends TestCase
         $process = $this->run_(['demo:check-mail-guard'], [], 3);
 
         $this->assertSame(3, $process->getExitCode());
+    }
+
+    /**
+     * Fake runuser and su that run a fake php printing each argument on its
+     * own line, so a lost boundary between arguments shows.
+     */
+    private function runRecordingArguments(array $args, array $env): Process
+    {
+        $ran = $this->tmp.'/ran';
+        File::put($this->tmp.'/fake/php', "#!/usr/bin/env bash\nprintf '%s\\n' \"\$@\" > '{$ran}'\n");
+        // The script puts the system folders first on PATH, so each fake puts the fake php before them.
+        $fakes = $this->tmp.'/fake';
+        File::put($fakes.'/runuser', "#!/usr/bin/env bash\nexport PATH='{$fakes}':\"\$PATH\"\nshift 4\nexec \"\$@\"\n");   // -u webapp -m --
+        File::put($fakes.'/su', "#!/usr/bin/env bash\nexport PATH='{$fakes}':\"\$PATH\"\nexec bash -c \"\$5\"\n");      // -m -s /bin/bash -c <command> webapp
+        foreach (['php', 'runuser', 'su'] as $fake) {
+            chmod($this->tmp.'/fake/'.$fake, 0755);
+        }
+
+        $process = new Process(['bash', base_path(self::SCRIPT), ...$args], base_path(), $env + [
+            'APP_DIR' => $this->tmp, 'GET_CONFIG' => $this->tmp.'/get-config', 'PATH' => $this->tmp.'/fake:'.getenv('PATH'),
+            'RUNUSER_PATHS' => $this->tmp.'/fake/runuser', 'SU_PATHS' => $this->tmp.'/missing/su', 'SUDO_PATHS' => $this->tmp.'/missing/sudo',
+        ]);
+        $process->run();
+
+        return $process;
     }
 
     private function run_(array $args, array $env = [], int $exit = 0): Process

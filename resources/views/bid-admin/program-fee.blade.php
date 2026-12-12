@@ -41,6 +41,9 @@
     <section aria-labelledby="tier-heading" class="rule-heavy" data-program-fee-state="{{ $state }}">
         <h2 id="tier-heading" class="stop-subtitle">This program year</h2>
         @if (! $setUp)
+            @if ($district->member_businesses === null)
+                <p class="mt-3 font-semibold" data-members-not-set>{{ \App\Support\BidProgramFee::MEMBERS_NOT_SET }}</p>
+            @endif
             <p class="mt-3 text-muted" data-not-set>Not set yet: Local Goods hasn't entered this district's member businesses and program start date, so nothing is due.</p>
         @else
             <dl class="mt-4 grid max-w-[60rem] border-t border-ink sm:grid-cols-[14rem_1fr] [&>dd]:border-b [&>dd]:border-line [&>dd]:py-2.5 [&>dt]:pt-2.5 sm:[&>dt]:border-b sm:[&>dt]:border-line sm:[&>dt]:pb-2.5">

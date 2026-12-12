@@ -51,6 +51,9 @@ class BidProgramFees
                 $current = District::whereKey($district->id)->lockForUpdate()->firstOrFail();
                 $year = BidProgramFee::programYear($current);
 
+                if ($current->member_businesses === null) {
+                    throw new InvalidArgumentException(BidProgramFee::MEMBERS_NOT_SET);
+                }
                 if (! BidProgramFee::isSetUp($current)) {
                     throw new InvalidArgumentException('Local Goods hasn\'t set this district\'s member businesses and program start date yet, so nothing is due.');
                 }

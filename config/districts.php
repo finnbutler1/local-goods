@@ -23,6 +23,10 @@ return [
             .'Dupont Circle on the north. The exact line is the polygon DC publishes (216 points).',
     ],
 
+    // Where `districts:add` reads boundary files (ADR 0047 step 7): database/districts/<slug>.geojson.
+    // Not an environment setting; tests point it at a scratch folder.
+    'boundary_dir' => base_path('database/districts'),
+
     // DC's Master Address Repository (MAR) address points, published by DC GIS.
     // Keyless. The older keyless MAR verifier (citizenatlas.dc.gov) has been
     // retired, and MAR 2's API needs a key, so we query MAR's own address
