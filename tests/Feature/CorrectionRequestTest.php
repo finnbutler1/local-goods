@@ -103,8 +103,9 @@ class CorrectionRequestTest extends TestCase
         $this->post(route('merchant.correction.redemption', $redemption), ['reason' => 'duplicate'])
             ->assertSessionHas('error', 'There\'s already an open request for this. Its status shows here.');
 
-        $this->actingAs($employeeUser = User::factory()->role(Role::Employee)->create());
+        $employeeUser = User::factory()->role(Role::Employee)->create();
         $redemption->employee->update(['user_id' => $employeeUser->id]);
+        $this->actingAs($employeeUser);
         $this->post(route('employee.correction.store', $redemption), ['reason' => 'wrong_amount'])
             ->assertSessionHas('error', 'There\'s already an open request for this. Its status shows here.');
 

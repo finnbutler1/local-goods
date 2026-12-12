@@ -18,9 +18,14 @@ use Illuminate\Support\Collection;
  * first row". ResolveMembership re-reads the memberships on every request,
  * so a revoked one stops counting at once.
  *
- * - With one active membership of a role, that one.
- * - With several, the one chosen in the session (SESSION_KEY; the
- *   /choose page that sets it is ADR 0047 step 5), otherwise the lowest id.
+ * - current(): the membership the login acts for, and so its role
+ *   (User::actingRole(), which every access check reads since ADR 0047
+ *   step 5; users.role no longer decides access). The one chosen in the
+ *   session (SESSION_KEY, set by /choose, the Account-menu switcher and the
+ *   sandbox's switchers) if it is still one of the login's active ones;
+ *   else the only active one; else, with several and no choice (role pages
+ *   send the login to /choose first), the default one: users.role's, lowest
+ *   id. Outside a request (console, the demo generator) the same fallback.
  * - Judges (read-only) have no membership. They "view as" the demo
  *   organizations, always is_demo rows (ADR 0047 step 3): the demo district
  *   (config districts.default_slug), the employer named in
@@ -54,13 +59,60 @@ class CurrentOrganization
         return $this->loaded[$user->id] ??= OrganizationMembership::where('user_id', $user->id)->orderBy('id')->get();
     }
 
-    /** The user's active membership for $role this request, or null. */
-    public function forRole(Role $role, ?User $user = null): ?OrganizationMembership
+    /** @return Collection<int, OrganizationMembership> the user's active memberships, by id */
+    public function active(?User $user = null): Collection
     {
-        $active = $this->memberships($user)->filter(fn (OrganizationMembership $m) => $m->isActive() && $m->role === $role)->values();
+        return $this->memberships($user)->filter(fn (OrganizationMembership $m) => $m->isActive())->values();
+    }
+
+    /** The membership id chosen in this session, if any (not checked: current() checks it). */
+    public function chosenId(): ?int
+    {
         $chosen = request()->hasSession() ? request()->session()->get(self::SESSION_KEY) : null;
 
-        return $active->firstWhere('id', $chosen) ?? $active->first();
+        return is_numeric($chosen) ? (int) $chosen : null;
+    }
+
+    /**
+     * The membership $user acts for on this request, or null (judges, and a
+     * login with no active membership). A chosen id that isn't one of the
+     * user's own active rows is ignored.
+     */
+    public function current(?User $user = null): ?OrganizationMembership
+    {
+        $user ??= auth()->user();
+        if ($user === null || $user->isReadOnly()) {
+            return null;
+        }
+
+        $active = $this->active($user);
+        $chosen = $this->chosenId();
+
+        return ($chosen !== null ? $active->firstWhere('id', $chosen) : null)
+            ?? ($active->count() === 1 ? $active->first() : null)
+            ?? $active->first(fn (OrganizationMembership $m) => $m->role === $user->role)   // users.role: the default membership (ADR 0047 §1)
+            ?? $active->first();
+    }
+
+    /** True when $user has several active memberships and hasn't chosen one of them in this session. */
+    public function needsChoice(?User $user = null): bool
+    {
+        $user ??= auth()->user();
+        if ($user === null || $user->isReadOnly()) {
+            return false;
+        }
+        $active = $this->active($user);
+        $chosen = $this->chosenId();
+
+        return $active->count() > 1 && ($chosen === null || ! $active->contains('id', $chosen));
+    }
+
+    /** The current membership if it is for $role, else null: acting as one role gives none of another's powers. */
+    public function forRole(Role $role, ?User $user = null): ?OrganizationMembership
+    {
+        $current = $this->current($user);
+
+        return $current?->role === $role ? $current : null;
     }
 
     /**
@@ -104,7 +156,7 @@ class CurrentOrganization
             return self::demoDistrict();
         }
 
-        return $user->role === Role::BidAdmin ? $this->forRole(Role::BidAdmin, $user)?->district() : null;
+        return $this->forRole(Role::BidAdmin, $user)?->district();
     }
 
     /**
@@ -116,7 +168,7 @@ class CurrentOrganization
     public function listDistrict(?User $user = null): ?District
     {
         $user ??= auth()->user();
-        if ($user?->role === Role::PlatformAdmin && ! $user->isReadOnly()) {
+        if ($user?->hasRole(Role::PlatformAdmin)) {
             return null;
         }
 
@@ -140,7 +192,7 @@ class CurrentOrganization
     {
         $user ??= auth()->user();
 
-        return $user?->role === Role::PlatformAdmin && ! $user->isReadOnly();
+        return $user?->hasRole(Role::PlatformAdmin) ?? false;
     }
 
     /** The BID that runs the page's district, or null when it has no BID partner (ADR 0047 decision 15). */
@@ -159,11 +211,11 @@ class CurrentOrganization
         if ($user->isReadOnly()) {
             return false;
         }
-        if ($user->role === Role::PlatformAdmin) {
+        if ($user->hasRole(Role::PlatformAdmin)) {
             return true;
         }
 
-        return $user->role === Role::BidAdmin && $districtId !== null
+        return $user->hasRole(Role::BidAdmin) && $districtId !== null
             && OrganizationMembership::matching($user->id, OrganizationMembership::TYPE_DISTRICT, $districtId, Role::BidAdmin->value)->active()->exists();
     }
 
@@ -193,11 +245,11 @@ class CurrentOrganization
         if ($user === null) {
             return null;
         }
-        if ($user->isReadOnly() || $user->role === Role::PlatformAdmin) {
+        if ($user->isReadOnly() || $user->hasRole(Role::PlatformAdmin)) {
             return self::demoDistrict();
         }
 
-        return match ($user->role) {
+        return match ($user->actingRole()) {
             Role::BidAdmin => $this->district($user),
             Role::EmployerAdmin => $this->employer($user)?->district,
             Role::Employee => $user->employee?->employer?->district,

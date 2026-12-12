@@ -300,7 +300,8 @@ trait TwoTenants
 
     private function tenantLogin(Role $role, string $name): User
     {
-        return User::factory()->role($role)->create(['name' => $name, 'email' => Str::slug($name, '.').'@example.test']);
+        // Its membership is made for tenant B below, never the default district's.
+        return User::factory()->role($role)->withoutMembership()->create(['name' => $name, 'email' => Str::slug($name, '.').'@example.test']);
     }
 
     private function redeemAs(Employee $employee, Merchant $merchant, int $cents, string $verdict): Redemption

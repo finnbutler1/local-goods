@@ -74,7 +74,7 @@ class RedemptionReviewService
      */
     public function cancel(Redemption $redemption, User $by): Redemption
     {
-        $who = $by->role === Role::Merchant ? 'the merchant' : 'a '.$by->role->label();
+        $who = $by->hasRole(Role::Merchant) ? 'the merchant' : 'a '.$by->actingRole()?->label();
 
         return $this->decide($redemption, $by, "Cancelled at the counter by {$who}: paid another way.", RedemptionDecision::CANCEL, 'employee', $who, fn (Redemption $r) => [
             'employee_id' => $r->employee_id,
@@ -132,7 +132,7 @@ class RedemptionReviewService
                 'credit_returned_to' => $returnsTo,
                 'decided_by_user_id' => $reviewer->id,
                 'decided_by_name' => $reviewer->name,
-                'decided_by_role' => $reviewer->role->value,
+                'decided_by_role' => $reviewer->actingRole()?->value,
                 'ai_decision' => $redemption->ai_decision,
                 'ai_risk_score' => $redemption->risk_score,
                 'ai_scored_by' => $redemption->scored_by,

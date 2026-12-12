@@ -1,6 +1,6 @@
 @php
     $user = auth()->user();
-    $role = $user->role;
+    $role = $user->role;   // the account's stored role: this page describes what is stored
     $isJudge = $role === \App\Enums\Role::Judge;
 @endphp
 

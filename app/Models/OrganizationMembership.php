@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Support\CurrentOrganization;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -62,6 +63,8 @@ class OrganizationMembership extends Model
             }
         });
         static::deleting(fn () => throw new LogicException('Memberships are revoked, never deleted.'));
+        // CurrentOrganization keeps each login's rows for the request: a change counts at once.
+        static::saved(fn () => app(CurrentOrganization::class)->forget());
     }
 
     /**

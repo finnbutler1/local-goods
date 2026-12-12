@@ -112,8 +112,19 @@ abstract class TestCase extends BaseTestCase
             }
 
             $this->withSession([ReviewerLinks::SESSION_KEY => $links->sessionFingerprint($user)]);
+        } elseif ($user instanceof User && $user->exists && ! $user->memberships()->exists()) {
+            // Every role page needs a membership (ADR 0047 step 5), and every place
+            // that makes a login makes one: a test login gets the one its role
+            // would have. actingAsWithoutMembership() for a login with none.
+            $this->giveMembership($user);
         }
 
+        return parent::actingAs($user, $guard);
+    }
+
+    /** Signs in as $user exactly as it is: no membership is added (the not-linked page). */
+    protected function actingAsWithoutMembership(User $user, $guard = null): static
+    {
         return parent::actingAs($user, $guard);
     }
 }

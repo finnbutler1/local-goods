@@ -89,7 +89,7 @@ class RedemptionDecision extends Model
             return false;
         }
 
-        return match ($person->role) {
+        return match ($person->actingRole()) {
             Role::Merchant => $person->merchant?->id === $redemption->merchant_id,
             Role::PlatformAdmin => true,
             Role::BidAdmin => app(CurrentOrganization::class)->managesDistrict($person, self::districtOf($redemption)),

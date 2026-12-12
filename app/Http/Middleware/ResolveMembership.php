@@ -15,21 +15,27 @@ use Symfony\Component\HttpFoundation\Response;
  * Reads the signed-in login's memberships afresh on every request (ADR 0047
  * §2.1), like EndReviewerSessions does for judges:
  *
- * - A login whose memberships have all been revoked is signed out on its
+ * - A login whose memberships have all been removed is signed out on its
  *   next request and sees a plain "Your access has ended" page.
- * - On a page for an enforced role, a login with no active membership of
- *   that role sees "You're not linked to an organization yet" (403), never
- *   another organization's data.
+ * - A session choice (membership_id) that is no longer one of the login's
+ *   active memberships is dropped.
+ * - On a page for any role (ADR 0047 step 5: every role page needs an
+ *   active membership), the current membership must be for one of the
+ *   page's roles:
+ *   - no active membership at all: "You're not linked to an organization
+ *     yet" (403), never another organization's data;
+ *   - several and none chosen yet: /choose, then back to this page;
+ *   - acting as another role, with a membership that fits this page:
+ *     "Switch to …" (403, auth/switch-needed);
+ *   - otherwise the role: middleware refuses (403).
  *
- * Enforced: the employer pages (step 1) and the BID pages (step 2, a
- * district membership), because only they read the membership. Step 5
- * adds every role (TenantIsolationTest::KNOWN_MEMBERSHIP_GAPS lists the rest).
- * Judges have no membership and keep their read-only "view as".
+ * Judges have no membership and keep their read-only "view as". A sandbox
+ * from an older template has no memberships table and is left alone.
  */
 class ResolveMembership
 {
-    /** @var list<Role> */
-    public const ENFORCED_ROLES = [Role::EmployerAdmin, Role::BidAdmin];
+    /** @var list<Role> every role but the judge's */
+    public const ENFORCED_ROLES = [Role::PlatformAdmin, Role::BidAdmin, Role::EmployerAdmin, Role::Employee, Role::Merchant];
 
     public function __construct(private CurrentOrganization $current) {}
 
@@ -38,7 +44,6 @@ class ResolveMembership
         $this->current->forget();
         $user = $request->user();
 
-        // A sandbox from an older template has no memberships table; it only offers Start over and Exit (UseSandbox).
         if ($user === null || $user->isReadOnly() || app(Sandbox::class)->isOutOfDate()) {
             return $next($request);
         }
@@ -54,11 +59,29 @@ class ResolveMembership
             return response()->view('auth.membership-ended', status: 403);
         }
 
-        $role = $user->role;
-        if (in_array($role, self::ENFORCED_ROLES, true)
-            && in_array($role, ViewAs::pageRoles($request), true)
-            && $this->current->forRole($role, $user) === null) {
+        $active = $this->current->active($user);
+        $chosen = $this->current->chosenId();
+        if ($chosen !== null && ! $active->contains('id', $chosen)) {
+            $request->session()->forget(CurrentOrganization::SESSION_KEY);
+        }
+
+        $pageRoles = array_values(array_filter(ViewAs::pageRoles($request), fn (Role $r) => in_array($r, self::ENFORCED_ROLES, true)));
+        if ($pageRoles === []) {
+            return $next($request);
+        }
+
+        if ($active->isEmpty()) {
             return response()->view('auth.not-linked', status: 403);
+        }
+
+        $fits = $active->filter(fn ($m) => in_array($m->role, $pageRoles, true))->values();
+        if ($fits->isNotEmpty() && $this->current->needsChoice($user)) {
+            return $request->isMethodSafe() ? redirect()->guest(route('choose')) : redirect()->route('choose');
+        }
+
+        $current = $this->current->current($user);
+        if ($current !== null && ! $fits->contains('id', $current->id) && $fits->isNotEmpty()) {
+            return response()->view('auth.switch-needed', ['current' => $current, 'memberships' => $fits], 403);
         }
 
         return $next($request);

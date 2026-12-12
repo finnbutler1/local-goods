@@ -23,6 +23,7 @@ use App\Http\Controllers\BidAdmin\PartnershipController;
 use App\Http\Controllers\BidAdmin\ProgramFeeController;
 use App\Http\Controllers\BidAdmin\ResetDemoController;
 use App\Http\Controllers\BidAdmin\ReviewRedemptionController;
+use App\Http\Controllers\ChooseMembershipController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CorrectionRequestController;
 use App\Http\Controllers\Districts\ApplyController;
@@ -108,9 +109,11 @@ Route::post('/judge-access', [JudgeLinkController::class, 'store'])->middleware(
 Route::get('/invite/{any}', [JudgeLinkController::class, 'ended'])->where('any', '.*');
 
 Route::middleware('auth')->group(function () {
-    // Where Fortify sends people after logging in: each role's own dashboard.
-    Route::get('/dashboard', fn (Request $request) => redirect()->route($request->user()->role->dashboardRoute()))
-        ->name('dashboard');
+    // Where Fortify sends people after logging in: the current membership's dashboard, or
+    // "Choose where to go" with more than one (ADR 0047 step 5).
+    Route::get('/dashboard', [ChooseMembershipController::class, 'dashboard'])->name('dashboard');
+    Route::get('/choose', [ChooseMembershipController::class, 'show'])->name('choose');
+    Route::post('/choose', [ChooseMembershipController::class, 'store'])->middleware('throttle:30,1,choose.store')->name('choose.store');
 
     // Every role: change your own password (the form posts to Fortify's user-password.update).
     Route::get('/account', fn (Request $request) => view('account.show', [

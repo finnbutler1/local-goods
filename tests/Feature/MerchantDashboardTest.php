@@ -90,11 +90,13 @@ class MerchantDashboardTest extends TestCase
         $this->get('/merchant')->assertSee('Merchant dashboard · Farragut Grind')->assertDontSee('Merchant dashboard · K Street Cuts');
     }
 
-    public function test_a_merchant_login_with_no_business_gets_an_empty_state(): void
+    public function test_a_merchant_login_with_no_business_gets_the_not_linked_page(): void
     {
+        // A merchant membership needs a shop, and since ADR 0047 step 5 the page needs the membership.
         $this->actingAs(User::factory()->role(Role::Merchant)->create());
 
-        $this->get('/merchant')->assertOk()->assertSee('No business is linked to this login yet');
+        $this->get('/merchant')->assertForbidden()->assertSee("You're not linked to an organization yet", false)
+            ->assertDontSee('Farragut Grind');
     }
 
     public function test_a_judge_sees_the_demo_merchant_read_only(): void

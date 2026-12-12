@@ -35,7 +35,7 @@ final class SaleAlert
             return app(SandboxMerchant::class)->viewed();
         }
 
-        if ($user->role !== Role::Merchant || $user->isReadOnly()) {
+        if (! $user->hasRole(Role::Merchant)) {
             return null;
         }
 
@@ -50,7 +50,7 @@ final class SaleAlert
      */
     public static function forPage(?User $user, mixed $own = null): ?array
     {
-        if ($user === null || $user->role !== Role::Merchant || $user->isReadOnly()) {
+        if ($user === null || ! $user->hasRole(Role::Merchant)) {
             return null;
         }
 

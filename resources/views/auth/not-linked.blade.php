@@ -3,7 +3,7 @@
 <x-guest-shell title="Not linked yet">
     <h1 class="guest-title">You're not linked to an organization yet</h1>
     <p class="mt-2 text-muted">
-        Your sign-in works, but it isn't linked to an employer or a district, so there is nothing to show here.
+        Your sign-in works, but it isn't linked to an organization (Local Goods, a district, an employer or a shop) for this page, so there is nothing to show here.
         Ask the person who set up your account to add you, or contact Local Goods.
     </p>
     <div class="mt-6 flex flex-col gap-3">

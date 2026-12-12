@@ -14,7 +14,8 @@
     $user = auth()->user();
     $context ??= app(\App\Support\CurrentOrganization::class)->contextLine($user);
     $userName = $user?->name ?? 'Design system';
-    $role = $user?->role ?? $preview;
+    // The current membership's role (ADR 0047 step 5); users.role only for a login with none yet.
+    $role = $user?->actingRole() ?? $user?->role ?? $preview;
     // A judge viewing as another role sees that role's menu, read-only.
     $viewAs = \App\Support\ViewAs::current(request());
     $menuRole = $viewAs ?? $role;
@@ -216,6 +217,21 @@
                                     @endif
                                 @endif
                                 <li><a href="{{ route('account.data') }}" class="menu-item" @if ($active === 'account.data') aria-current="page" @endif>What We Store About You</a></li>
+                                {{-- The login's other organizations (ADR 0047 step 5): hidden with only one. --}}
+                                @php
+                                    $currentOrganization = app(\App\Support\CurrentOrganization::class);
+                                    $inUse = $user->isReadOnly() ? null : $currentOrganization->current($user);
+                                    $switchTo = $user->isReadOnly() ? collect() : $currentOrganization->active($user)->reject(fn ($m) => $m->id === $inUse?->id);
+                                @endphp
+                                @foreach ($switchTo as $m)
+                                    <li>
+                                        <form method="POST" action="{{ route('choose.store') }}" data-busy="Switching…">
+                                            @csrf
+                                            <input type="hidden" name="membership_id" value="{{ $m->id }}">
+                                            <button type="submit" class="menu-item" data-switch-membership="{{ $m->id }}">Switch to {{ $m->organizationName() }} ({{ $m->role->label() }})</button>
+                                        </form>
+                                    </li>
+                                @endforeach
                                 <li>
                                     <form method="POST" action="{{ route('logout') }}">
                                         @csrf

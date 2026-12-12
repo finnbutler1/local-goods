@@ -42,7 +42,7 @@ class WhereTheMoneyIsController extends Controller
         // A BID admin sees their own district only (ADR 0047 step 4, Finn's decision): its employers',
         // employees' and merchants' money, none of Local Goods' own. Judges and the platform admin: unchanged.
         $user = $request->user();
-        if ($user->role === Role::BidAdmin && ! $user->isReadOnly()) {
+        if ($user->hasRole(Role::BidAdmin)) {
             $district = $current->pageDistrict($user);
 
             return view('money.district', ['district' => $district, 'funds' => $funds->for($district)]);

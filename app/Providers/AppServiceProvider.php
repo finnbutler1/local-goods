@@ -145,6 +145,13 @@ class AppServiceProvider extends ServiceProvider
                 'previous_visit_at' => $event->user->last_seen_at,
                 'last_seen_at' => now(),
             ])->saveQuietly();
+
+            // A new sign-in starts with no organization chosen (ADR 0047 step 5): one membership
+            // is used at once, several go to "Choose where to go".
+            if (request()->hasSession()) {
+                request()->session()->forget(CurrentOrganization::SESSION_KEY);
+            }
+            app(CurrentOrganization::class)->forget();
         });
     }
 }

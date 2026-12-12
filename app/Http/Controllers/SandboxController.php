@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Merchant\PayCodeController;
+use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Services\Sandbox\Sandbox;
 use App\Services\Sandbox\SandboxAiBudget;
@@ -12,6 +13,7 @@ use App\Services\Sandbox\SandboxMerchant;
 use App\Services\Sandbox\SandboxRoutes;
 use App\Services\Sandbox\SandboxUserProvider;
 use App\Support\Confirmations;
+use App\Support\CurrentOrganization;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -163,7 +165,7 @@ class SandboxController extends Controller
         abort_if($district === null, 404);
 
         $this->districts->choose($district);
-        $key = SandboxRoutes::keyForRole($request->user()?->role) ?? 'employer';
+        $key = SandboxRoutes::keyForRole($request->user()?->actingRole()) ?? 'employer';
         $user = $this->signInAs($key);
         [$label, , $landing] = SandboxRoutes::ROLES[$key];
         if ($key === 'merchant') {
@@ -200,6 +202,14 @@ class SandboxController extends Controller
         $user = User::where('email', $this->districts->email($key))->first();
         abort_unless(SandboxUserProvider::isSandboxUser($user), 404);
         Auth::guard(Sandbox::GUARD)->login($user);
+
+        // The session acts for that login's membership in the role (ADR 0047 step 5): every
+        // sandbox login has exactly one, so no "Choose where to go" in a sandbox.
+        $membership = OrganizationMembership::where('user_id', $user->id)->active()
+            ->where('role', SandboxRoutes::ROLES[$key][1]->value)->orderBy('id')->first();
+        $membership === null
+            ? session()->forget(CurrentOrganization::SESSION_KEY)
+            : session()->put(CurrentOrganization::SESSION_KEY, $membership->id);
 
         return $user;
     }

@@ -8,7 +8,7 @@
         <p class="page-lede text-muted"><x-breakable :value="auth()->user()->email" /></p>
     </header>
 
-    @if (auth()->user()->role === \App\Enums\Role::Employee && ($ownEmployee = auth()->user()->employee) !== null)
+    @if (auth()->user()->hasRole(\App\Enums\Role::Employee) && ($ownEmployee = auth()->user()->employee) !== null)
         <x-card as="section" aria-labelledby="receiving-credits-heading" class="max-w-xl">
             <h2 id="receiving-credits-heading" class="text-2xl font-semibold text-primary">Receiving credits</h2>
             <p class="mt-2">{{ $ownEmployee->hasOptedOutOfCredits() ? 'You have stopped receiving credits.' : 'You receive credits from your employer.' }}</p>

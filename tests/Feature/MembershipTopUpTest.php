@@ -38,15 +38,15 @@ class MembershipTopUpTest extends TestCase
     private function bareLogins(): array
     {
         $employer = Employer::orderBy('id')->first();
-        $employee = User::factory()->role(Role::Employee)->create(['name' => 'Topup Employee Person', 'email' => 'topup-employee@example.test']);
+        $employee = User::factory()->withoutMembership()->role(Role::Employee)->create(['name' => 'Topup Employee Person', 'email' => 'topup-employee@example.test']);
         Employee::create(['employer_id' => $employer->id, 'display_name' => 'Topup Employee Person', 'user_id' => $employee->id]);
-        $merchant = User::factory()->role(Role::Merchant)->create(['name' => 'Topup Merchant Person', 'email' => 'topup-merchant@example.test']);
+        $merchant = User::factory()->withoutMembership()->role(Role::Merchant)->create(['name' => 'Topup Merchant Person', 'email' => 'topup-merchant@example.test']);
         Merchant::whereNull('user_id')->orderBy('id')->first()->update(['user_id' => $merchant->id]);
 
         return [
-            'platform_admin' => User::factory()->role(Role::PlatformAdmin)->create(['name' => 'Topup Platform Person', 'email' => 'topup-platform@example.test']),
-            'bid_admin' => User::factory()->role(Role::BidAdmin)->create(['name' => 'Topup Bid Person', 'email' => 'topup-bid@example.test']),
-            'employer_admin' => User::factory()->role(Role::EmployerAdmin)->create(['name' => 'Topup Hr Person', 'email' => 'topup-hr@example.test']),
+            'platform_admin' => User::factory()->withoutMembership()->role(Role::PlatformAdmin)->create(['name' => 'Topup Platform Person', 'email' => 'topup-platform@example.test']),
+            'bid_admin' => User::factory()->withoutMembership()->role(Role::BidAdmin)->create(['name' => 'Topup Bid Person', 'email' => 'topup-bid@example.test']),
+            'employer_admin' => User::factory()->withoutMembership()->role(Role::EmployerAdmin)->create(['name' => 'Topup Hr Person', 'email' => 'topup-hr@example.test']),
             'employee' => $employee,
             'merchant' => $merchant,
         ];
@@ -55,7 +55,7 @@ class MembershipTopUpTest extends TestCase
     public function test_it_adds_each_role_its_membership_once_and_prints_counts_only(): void
     {
         $logins = $this->bareLogins();
-        $judge = User::factory()->role(Role::Judge)->create();
+        $judge = User::factory()->withoutMembership()->role(Role::Judge)->create();
         $before = OrganizationMembership::count();
 
         Artisan::call('memberships:top-up');
@@ -84,7 +84,7 @@ class MembershipTopUpTest extends TestCase
 
     public function test_a_removed_membership_is_never_revived_or_replaced(): void
     {
-        $user = User::factory()->role(Role::PlatformAdmin)->create();
+        $user = User::factory()->withoutMembership()->role(Role::PlatformAdmin)->create();
         $m = OrganizationMembership::ensure($user, Role::PlatformAdmin, null);
         $m->forceFill(['revoked_at' => now()])->save();
 
@@ -98,7 +98,7 @@ class MembershipTopUpTest extends TestCase
     {
         $this->buildTwoTenants();   // a second district and employer: an HR admin can't be placed for sure
         $logins = $this->bareLogins();
-        $orphan = User::factory()->role(Role::Employee)->create();   // no employee record
+        $orphan = User::factory()->withoutMembership()->role(Role::Employee)->create();   // no employee record
         $before = OrganizationMembership::count();
 
         $this->assertSame(1, Artisan::call('memberships:top-up', ['--apply' => true]));
@@ -119,7 +119,7 @@ class MembershipTopUpTest extends TestCase
         $this->assertStringContainsString('Every login has an active membership for its role.', Artisan::output());
 
         $logins = $this->bareLogins();
-        $removed = User::factory()->role(Role::PlatformAdmin)->create(['email' => 'topup-removed@example.test']);
+        $removed = User::factory()->withoutMembership()->role(Role::PlatformAdmin)->create(['email' => 'topup-removed@example.test']);
         OrganizationMembership::ensure($removed, Role::PlatformAdmin, null)->forceFill(['revoked_at' => now()])->save();
         $before = OrganizationMembership::count();
 

@@ -29,7 +29,7 @@ class HomeController extends Controller
 {
     public function __invoke(Request $request, ActivityStatus $activity, PublicJudgeLink $publicJudgeLink, CurrentOrganization $current): View
     {
-        $platform = $request->user()->role === Role::PlatformAdmin;
+        $platform = $request->user()->hasRole(Role::PlatformAdmin);
         $summary = $activity->summary();
         $district = $current->listDistrict();
 

@@ -67,9 +67,6 @@ class TenantIsolationTest extends TestCase
      * @var array<string, array{0: int, 1: string}>
      */
     private const KNOWN_MEMBERSHIP_GAPS = [
-        '/employee opens for an employee with no membership' => [5, 'Every role page requires an active membership from step 5.'],
-        '/merchant opens for a merchant with no membership' => [5, 'Every role page requires an active membership from step 5.'],
-        '/admin opens for a platform admin with no membership' => [5, 'Every role page requires an active membership from step 5.'],
         'memberships:purge does not exist' => [5, 'memberships:purge (--dry-run, DAILY_PURGES, tests) ships with revocation in step 5.'],
         'the predeploy hook still runs memberships:top-up' => [6, 'Remove memberships:top-up from the predeploy hook once invites create memberships; after that, memberships come only from invites or an admin. memberships:audit stays.'],
     ];
@@ -138,14 +135,15 @@ class TenantIsolationTest extends TestCase
 
         // Closed in step 1: an HR admin with no membership sees the plain page, not an employer.
         // Closed in step 2: a BID admin with no district membership, on every BID page.
+        // Closed in step 5: every other role page (the employee, merchant and platform admin pages).
         $closed = [
-            [User::factory()->role(Role::EmployerAdmin)->create(), '/employer'],
-            [User::factory()->role(Role::BidAdmin)->create(), '/bid-admin/home'],
-            [User::factory()->role(Role::BidAdmin)->create(), '/bid-admin'],
-            [User::factory()->role(Role::BidAdmin)->create(), '/bid-admin/impact.csv'],
+            [User::factory()->role(Role::EmployerAdmin)->withoutMembership()->create(), '/employer'],
+            [User::factory()->role(Role::BidAdmin)->withoutMembership()->create(), '/bid-admin/home'],
+            [User::factory()->role(Role::BidAdmin)->withoutMembership()->create(), '/bid-admin'],
+            [User::factory()->role(Role::BidAdmin)->withoutMembership()->create(), '/bid-admin/impact.csv'],
         ];
         foreach ($closed as [$user, $uri]) {
-            $this->actingAs($user)->get($uri)->assertForbidden()->assertSee("You're not linked to an organization yet", false)
+            $this->actingAsWithoutMembership($user)->get($uri)->assertForbidden()->assertSee("You're not linked to an organization yet", false)
                 ->assertDontSee(self::MARKER_A)->assertDontSee(self::MARKER_B);
         }
 
@@ -160,7 +158,7 @@ class TenantIsolationTest extends TestCase
     {
         $employer = $this->tenants['B']['employer'];
         $district = $this->tenants['B']['district'];
-        $bare = fn (Role $role) => User::factory()->role($role)->create(['name' => 'No Membership '.$role->value]);
+        $bare = fn (Role $role) => User::factory()->role($role)->withoutMembership()->create(['name' => 'No Membership '.$role->value]);
 
         $employee = $bare(Role::Employee);
         Employee::create(['employer_id' => $employer->id, 'display_name' => 'No Membership Employee', 'user_id' => $employee->id]);
@@ -178,7 +176,7 @@ class TenantIsolationTest extends TestCase
         $open = [];
         foreach ($pages as $gap => [$user, $uri]) {
             $this->assertSame(0, $user->memberships()->count());
-            $response = $this->actingAs($user)->get($uri);
+            $response = $this->actingAsWithoutMembership($user)->get($uri);
             if ($response->isOk()) {
                 $open[] = $gap;
             } else {

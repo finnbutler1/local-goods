@@ -2,7 +2,7 @@
      the role bar (one click, no password) and Start over / Exit. Only rendered
      while Sandbox::active(); the forms' routes are 404 anywhere else. --}}
 @php
-    $current = \App\Services\Sandbox\SandboxRoutes::keyForRole(auth()->user()?->role);
+    $current = \App\Services\Sandbox\SandboxRoutes::keyForRole(auth()->user()?->actingRole());
     // Which demo district (ADR 0047 step 4); shown only when the sandbox has more than one.
     $sandboxDistricts = app(\App\Services\Sandbox\SandboxDistricts::class);
     $districtChoices = $sandboxDistricts->offersChoice() ? $sandboxDistricts->all() : collect();

@@ -145,10 +145,10 @@ class BidTenantIsolationTest extends TestCase
 
     public function test_a_bid_admin_with_no_membership_gets_the_plain_page(): void
     {
-        $bare = User::factory()->role(Role::BidAdmin)->create();
+        $bare = User::factory()->role(Role::BidAdmin)->withoutMembership()->create();
 
         foreach (self::PAGES as $uri) {
-            $this->actingAs($bare)->get($uri)->assertForbidden()->assertSee("You're not linked to an organization yet", false)
+            $this->actingAsWithoutMembership($bare)->get($uri)->assertForbidden()->assertSee("You're not linked to an organization yet", false)
                 ->assertDontSee(self::MARKER_A)->assertDontSee(self::MARKER_B);
         }
     }

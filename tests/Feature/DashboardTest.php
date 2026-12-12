@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\Employee;
+use App\Models\Merchant;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -51,11 +53,27 @@ class DashboardTest extends TestCase
     public function test_each_role_logs_in_to_its_own_dashboard(Role $role): void
     {
         $user = User::factory()->role($role)->create(['password' => 'test-only-password']);
+        if ($role === Role::Employee) {
+            Employee::whereNull('user_id')->orderBy('id')->first()->update(['user_id' => $user->id]);
+        }
+        if ($role === Role::Merchant) {
+            Merchant::whereNull('user_id')->orderBy('id')->first()->update(['user_id' => $user->id]);
+        }
+        $this->giveMembership($user);
 
         $this->post('/login', ['email' => $user->email, 'password' => 'test-only-password'])
             ->assertRedirect('/dashboard');
 
         $this->get('/dashboard')->assertRedirect(route($role->dashboardRoute()));
+    }
+
+    #[DataProvider('passwordRoles')]
+    public function test_a_login_with_no_membership_signs_in_to_the_not_linked_page(Role $role): void
+    {
+        $user = User::factory()->role($role)->withoutMembership()->create(['password' => 'test-only-password']);
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'test-only-password'])->assertRedirect('/dashboard');
+        $this->get('/dashboard')->assertForbidden()->assertSee("You're not linked to an organization yet", false);
     }
 
     #[DataProvider('roles')]

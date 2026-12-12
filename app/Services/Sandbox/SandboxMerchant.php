@@ -8,6 +8,7 @@ use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\Redemption;
 use App\Models\User;
+use App\Support\CurrentOrganization;
 use App\Support\MerchantGroups;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -83,7 +84,7 @@ class SandboxMerchant
     public function linkTo(Merchant $merchant, User $user): void
     {
         $this->ensureActive();
-        if (! SandboxUserProvider::isSandboxUser($user) || $user->role !== Role::Merchant) {
+        if (! SandboxUserProvider::isSandboxUser($user) || $user->role !== Role::Merchant) {   // the login's own role (which login), not access
             throw new LogicException('Only the sandbox merchant login can be linked.');
         }
         if ($merchant->getConnectionName() !== Sandbox::CONNECTION) {
@@ -104,6 +105,7 @@ class SandboxMerchant
             }
         });
         $user->unsetRelation('merchant');
+        app(CurrentOrganization::class)->forget();
     }
 
     /** The employee the visitor plays in the current district (Jordan Rivera in the demo district). */

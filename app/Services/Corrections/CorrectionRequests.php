@@ -27,7 +27,7 @@ class CorrectionRequests
 
     public function forRedemption(User $by, Redemption $redemption, string $reason, ?string $note): Correction
     {
-        $owns = match ($by->role) {
+        $owns = match ($by->actingRole()) {
             Role::Employee => $by->employee?->id === $redemption->employee_id,
             Role::Merchant => $by->merchant?->id === $redemption->merchant_id,
             default => false,
@@ -53,7 +53,7 @@ class CorrectionRequests
 
     public function forPayout(User $by, MerchantPayout $payout, string $reason, ?string $note): Correction
     {
-        if ($by->role !== Role::Merchant || $by->merchant?->id !== $payout->merchant_id) {
+        if (! $by->hasRole(Role::Merchant) || $by->merchant?->id !== $payout->merchant_id) {
             throw new LogicException('Only the merchant a payout belongs to may ask about it.');
         }
 
@@ -71,7 +71,7 @@ class CorrectionRequests
     public function forEmployer(User $by, Employer $employer, string $reason, ?string $note): Correction
     {
         // Its own HR admin only: an active membership for this employer (ADR 0047), not just the role.
-        if ($by->role !== Role::EmployerAdmin || ! app(CurrentOrganization::class)->managesEmployer($by, $employer)) {
+        if (! $by->hasRole(Role::EmployerAdmin) || ! app(CurrentOrganization::class)->managesEmployer($by, $employer)) {
             throw new LogicException('Only the employer\'s HR admin may ask for unspent credits back.');
         }
 
@@ -90,7 +90,7 @@ class CorrectionRequests
                 'status' => Correction::STATUS_REQUESTED,
                 'open_key' => Correction::openKeyFor($type, $itemId),
                 'requested_by_user_id' => $by->id,
-                'requested_by_role' => $by->role->value,
+                'requested_by_role' => $by->actingRole()?->value,
                 'reason_category' => $reason,
                 'note' => ($note = trim((string) $note)) === '' ? null : $note,
             ]);

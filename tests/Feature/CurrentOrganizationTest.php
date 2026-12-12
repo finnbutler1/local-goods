@@ -42,7 +42,7 @@ class CurrentOrganizationTest extends TestCase
 
     private function hrAdmin(Employer ...$employers): User
     {
-        $user = User::factory()->role(Role::EmployerAdmin)->create();
+        $user = User::factory()->role(Role::EmployerAdmin)->withoutMembership()->create();
         foreach ($employers as $employer) {
             OrganizationMembership::ensure($user, Role::EmployerAdmin, $employer);
         }
@@ -56,36 +56,38 @@ class CurrentOrganizationTest extends TestCase
             ->assertOk()->assertSee('Second Employer Synthetic')->assertDontSee('Meridian Policy Group');
     }
 
-    public function test_with_two_the_session_choice_wins_otherwise_the_lowest_id(): void
+    public function test_with_two_the_session_choice_wins_otherwise_choose_where_to_go(): void
     {
         $user = $this->hrAdmin($this->meridian, $this->second);
         $current = app(CurrentOrganization::class);
 
-        $this->actingAs($user)->get('/employer')->assertOk()->assertSee('Meridian Policy Group');
+        // Step 5: with two and no choice, a role page asks first.
+        $this->actingAs($user)->get('/employer')->assertRedirect(route('choose'));
 
         $chosen = OrganizationMembership::where('user_id', $user->id)->where('organization_id', $this->second->id)->value('id');
         $this->withSession([CurrentOrganization::SESSION_KEY => $chosen])->get('/employer')
             ->assertOk()->assertSee('Second Employer Synthetic');
 
         // A chosen id that isn't the user's (or is revoked) is ignored.
-        $someoneElse = OrganizationMembership::ensure(User::factory()->role(Role::EmployerAdmin)->create(), Role::EmployerAdmin, $this->second);
+        $someoneElse = OrganizationMembership::ensure(User::factory()->role(Role::EmployerAdmin)->withoutMembership()->create(), Role::EmployerAdmin, $this->second);
         $current->forget();
         $this->withSession([CurrentOrganization::SESSION_KEY => $someoneElse->id])->get('/employer')
-            ->assertOk()->assertSee('Meridian Policy Group');
+            ->assertRedirect(route('choose'))->assertSessionMissing(CurrentOrganization::SESSION_KEY);
+        $this->assertSame($this->meridian->id, $current->current($user)->organization_id, 'Outside a role page: the default, lowest id');
     }
 
     public function test_no_membership_gets_the_plain_not_linked_page_and_no_employer_data(): void
     {
-        $user = User::factory()->role(Role::EmployerAdmin)->create();
+        $user = User::factory()->role(Role::EmployerAdmin)->withoutMembership()->create();
 
         foreach (['/employer', '/employer/payroll.csv'] as $uri) {
-            $this->actingAs($user)->get($uri)->assertForbidden()
+            $this->actingAsWithoutMembership($user)->get($uri)->assertForbidden()
                 ->assertSee("You're not linked to an organization yet", false)
                 ->assertDontSee('Meridian Policy Group')->assertDontSee('Second Employer Synthetic');
         }
 
         $before = CreditPurchase::where('employer_id', $this->meridian->id)->count();
-        $this->actingAs($user)->post('/employer/purchases', ['purchase_amount' => '100.00'])->assertForbidden();
+        $this->actingAsWithoutMembership($user)->post('/employer/purchases', ['purchase_amount' => '100.00'])->assertForbidden();
         $this->assertSame($before, CreditPurchase::where('employer_id', $this->meridian->id)->count());
 
         // Pages without an enforced role are unchanged (step 1 enforces only the employer pages).
@@ -143,7 +145,7 @@ class CurrentOrganizationTest extends TestCase
 
     private function bidAdmin(District ...$districts): User
     {
-        $user = User::factory()->role(Role::BidAdmin)->create();
+        $user = User::factory()->role(Role::BidAdmin)->withoutMembership()->create();
         foreach ($districts as $district) {
             OrganizationMembership::ensure($user, Role::BidAdmin, $district);
         }
@@ -181,9 +183,9 @@ class CurrentOrganizationTest extends TestCase
         $user = $this->bidAdmin();
 
         foreach (['/bid-admin/home', '/bid-admin', '/bid-admin/applications', '/bid-admin/impact.csv', '/where-the-money-is'] as $uri) {
-            $this->actingAs($user)->get($uri)->assertForbidden()
+            $this->actingAsWithoutMembership($user)->get($uri)->assertForbidden()
                 ->assertSee("You're not linked to an organization yet", false)
-                ->assertSee('an employer or a district')
+                ->assertSee('a district, an employer or a shop')
                 ->assertDontSee('Meridian Policy Group');
         }
     }

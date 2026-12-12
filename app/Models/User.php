@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ReviewerType;
 use App\Enums\Role;
+use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
 use App\Support\DemoMailGuard;
 use Database\Factories\UserFactory;
@@ -53,9 +54,31 @@ class User extends Authenticatable
             ->implode('');
     }
 
+    /**
+     * True if the login acts as one of $roles on this request: the role of
+     * its current membership (ADR 0047 step 5), not users.role.
+     */
     public function hasRole(Role ...$roles): bool
     {
-        return in_array($this->role, $roles, true);
+        return in_array($this->actingRole(), $roles, true);
+    }
+
+    /**
+     * The role this login acts as now: Judge for reviewers (they have no
+     * membership and keep their read-only "view as"), otherwise the role of
+     * the current membership (CurrentOrganization::current), or null with no
+     * active membership. users.role is still written, as the default
+     * membership's role, but no longer decides access.
+     */
+    public function actingRole(): ?Role
+    {
+        if ($this->isReadOnly()) {
+            return Role::Judge;
+        }
+
+        $m = app(CurrentOrganization::class)->current($this);
+
+        return $m?->role;
     }
 
     /** Judges (every invited reviewer) can look at everything but change nothing. */

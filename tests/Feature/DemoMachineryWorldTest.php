@@ -75,7 +75,7 @@ class DemoMachineryWorldTest extends TestCase
 
     private function realBidAdmin(): User
     {
-        $user = User::factory()->role(Role::BidAdmin)->create();
+        $user = User::factory()->role(Role::BidAdmin)->withoutMembership()->create();
         OrganizationMembership::ensure($user, Role::BidAdmin, $this->real['district']);
 
         return $user;

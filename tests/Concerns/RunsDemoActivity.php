@@ -5,6 +5,7 @@ namespace Tests\Concerns;
 use App\Enums\Role;
 use App\Models\Employee;
 use App\Models\Merchant;
+use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
 use App\Services\DemoActivity\ActivityGenerator;
@@ -44,6 +45,8 @@ trait RunsDemoActivity
 
         $login = User::factory()->role(Role::Merchant)->create(['name' => 'Priya Natarajan']);
         Merchant::where('name', config('demo.accounts.merchant.business'))->update(['user_id' => $login->id]);
+        // As DemoAccountSeeder links it: the login manages the shop (ADR 0047), so it may file a refund request.
+        OrganizationMembership::ensure($login, Role::Merchant, Merchant::where('name', config('demo.accounts.merchant.business'))->firstOrFail());
     }
 
     /** One tick at this DC time, then the webhooks Stripe would send for the payments it made. */
