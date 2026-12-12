@@ -28,6 +28,7 @@
                             <th scope="col" class="px-5 py-3 font-semibold">Name</th>
                             <th scope="col" class="px-5 py-3 font-semibold">Email</th>
                             <th scope="col" class="px-5 py-3 font-semibold">Role</th>
+                            <th scope="col" class="px-5 py-3 font-semibold">Organizations</th>
                             <th scope="col" class="px-5 py-3 font-semibold">Status</th>
                         </tr>
                     </thead>
@@ -37,6 +38,20 @@
                                 <td data-primary class="px-5 py-3 font-semibold">{{ $user->adminLabel() }}</td>
                                 <td data-label="Email" class="px-5 py-3">@if ($user->adminEmail())<x-breakable :value="$user->adminEmail()" />@else—@endif</td>
                                 <td data-label="Role" class="px-5 py-3"><x-badge tone="primary">{{ $user->role->label() }}</x-badge></td>
+                                <td data-label="Organizations" class="px-5 py-3">
+                                    @forelse ($user->memberships as $m)
+                                        <p class="text-sm" data-account-membership="{{ $m->id }}">
+                                            {{ $m->role->label() }} at {{ $m->organizationName() }}
+                                            @if ($m->isActive())
+                                                · <a href="{{ route('admin.memberships.edit', $m) }}" class="tap-target font-semibold text-primary underline">Remove<span class="sr-only"> {{ $user->adminLabel() }}'s access as {{ $m->role->label() }} at {{ $m->organizationName() }}</span></a>
+                                            @else
+                                                · <span class="text-muted">removed {{ $m->revoked_at->timezone('America/New_York')->format('M j, Y') }}</span>
+                                            @endif
+                                        </p>
+                                    @empty
+                                        <span class="text-muted">{{ $user->isReadOnly() ? 'None (reviewer)' : 'None' }}</span>
+                                    @endforelse
+                                </td>
                                 <td data-label="Status" class="px-5 py-3">
                                     @if ($user->isRevoked())
                                         <x-badge tone="neutral">Revoked</x-badge>

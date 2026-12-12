@@ -7,6 +7,7 @@ use App\Models\AdjudicationSet;
 use App\Models\Correction;
 use App\Models\CreditPurchase;
 use App\Models\MerchantApplication;
+use App\Models\OrganizationMembership;
 use App\Models\Redemption;
 use App\Models\User;
 
@@ -50,6 +51,8 @@ final class Confirmations
     public const EXIT_SANDBOX = 'exit-sandbox';
 
     public const STOP_RECEIVING_CREDITS = 'stop-receiving-credits';
+
+    public const REMOVE_MEMBERSHIP = 'remove-membership';
 
     private const CANT_UNDO = "This can't be undone.";
 
@@ -232,6 +235,20 @@ final class Confirmations
                 'Revoke access',
                 $reviewer->id,
             );
+    }
+
+    public static function removeMembership(OrganizationMembership $membership): Confirmation
+    {
+        $who = $membership->user?->adminLabel() ?? 'this login';
+        $what = $membership->role->label().' at '.$membership->organizationName();
+
+        return new Confirmation(
+            self::REMOVE_MEMBERSHIP,
+            "Remove {$who}'s access as {$what}?",
+            "Remove {$who}'s access as {$what}? It ends on their next page; with no other access they are signed out. They see your reason on What We Store About You. ".self::CANT_UNDO,
+            'Remove access',
+            $membership->id,
+        );
     }
 
     public static function startSandboxOver(): Confirmation

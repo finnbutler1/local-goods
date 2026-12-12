@@ -21,6 +21,12 @@ return [
     // feedback:purge: Feedback button entries.
     'feedback_months' => 12,
 
+    // memberships:purge: a removed membership (and the reason given) is deleted
+    // this many months after removal, or after financial_record_years if it
+    // touched money (App\Services\Memberships\MembershipRetention). Active
+    // memberships are kept as long as the account exists.
+    'membership_removed_months' => 12,
+
     // Money records, staff decisions and audit logs are append-only and are
     // not deleted by any command. Stated keep period on /privacy.
     'financial_record_years' => 7,

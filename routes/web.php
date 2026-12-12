@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\ChangelogController;
 use App\Http\Controllers\Admin\ContactInboxController;
 use App\Http\Controllers\Admin\FeedbackInboxController;
 use App\Http\Controllers\Admin\HomeController as AdminHomeController;
+use App\Http\Controllers\Admin\MembershipController as AdminMembershipController;
 use App\Http\Controllers\Admin\ReconciliationController;
 use App\Http\Controllers\Admin\ReviewerController;
 use App\Http\Controllers\BidAdmin\ApplicationController;
@@ -286,6 +287,10 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:platform_admin')->group(function () {
         Route::get('/admin', AdminHomeController::class)->name('admin.dashboard');
         Route::get('/admin/accounts', AccountController::class)->name('admin.accounts');
+        // Removing a membership (ADR 0047 step 5): reason, "are you sure?", never deleted.
+        Route::get('/admin/memberships/{membership}/remove', [AdminMembershipController::class, 'edit'])->name('admin.memberships.edit');
+        Route::post('/admin/memberships/{membership}/remove', [AdminMembershipController::class, 'revoke'])
+            ->middleware('throttle:10,1,admin.memberships.revoke')->name('admin.memberships.revoke');
 
         Route::prefix('admin/reviewers')->name('admin.reviewers.')->group(function () {
             Route::get('/', [ReviewerController::class, 'index'])->name('index');

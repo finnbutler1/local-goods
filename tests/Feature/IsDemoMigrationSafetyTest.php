@@ -35,7 +35,9 @@ class IsDemoMigrationSafetyTest extends TestCase
         $this->rollBackSince(self::MIGRATION);
         $this->assertSame($tables, $this->tables(), 'No table is added or removed');
         foreach ($tables as $table) {
-            $expected = in_array($table, self::TABLES, true) ? array_values(array_diff($columns[$table], ['is_demo'])) : $columns[$table];
+            // A later migration rolls back with it: revoke_reason (ADR 0047 step 5).
+            $later = ['organization_memberships' => ['revoke_reason']][$table] ?? [];
+            $expected = array_values(array_diff($columns[$table], in_array($table, self::TABLES, true) ? ['is_demo', ...$later] : $later));
             $this->assertEqualsCanonicalizing($expected, Schema::getColumnListing($table), "{$table}: rolling back drops is_demo only");
         }
         $before = $this->rows($tables);

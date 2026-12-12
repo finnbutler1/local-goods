@@ -46,6 +46,20 @@
             </ul>
             <p class="mt-3 text-muted">We also keep who added you and when, so there is a record of who gave access to whom.</p>
         @endif
+        @php $removed = $user->memberships()->whereNotNull('revoked_at')->orderBy('id')->get(); @endphp
+        @if ($removed->isNotEmpty())
+            <h3 class="mt-5 font-semibold">Removed access</h3>
+            <ul class="mt-2 list-disc space-y-1.5 pl-5" data-removed-memberships>
+                @foreach ($removed as $membership)
+                    @php $by = $membership->revoked_by_user_id ? \App\Models\User::find($membership->revoked_by_user_id) : null; @endphp
+                    <li>
+                        {{ $membership->organizationName() }}, as {{ $membership->role->label() }}: removed {{ $membership->revoked_at->timezone('America/New_York')->format('F j, Y') }}{{ $by ? ' by '.\App\Models\User::initialsOf($by->name) : '' }}.
+                        @if ($membership->revoke_reason) Reason given: “{{ $membership->revoke_reason }}” @endif
+                    </li>
+                @endforeach
+            </ul>
+            <p class="mt-3 text-muted">A removed membership and its reason are kept {{ config('retention.financial_record_years') }} years if it touched money, otherwise {{ config('retention.membership_removed_months') }} months, then deleted.</p>
+        @endif
     </x-card>
 
     @if ($isJudge)
