@@ -47,12 +47,13 @@ class InvitationRulesTest extends TestCase
     public function test_each_role_may_or_may_not_invite(): void
     {
         $employer = $this->firstEmployer();
-        $expect = ['employer_admin' => true, 'platform_admin' => true, 'bid_admin' => false, 'merchant' => false, 'employee' => false];
-        foreach ($expect as $value => $may) {
+        // [employee invite, HR admin invite]: since step 7 the district's BID admin invites HR admins, never employees.
+        $expect = ['employer_admin' => [true, true], 'platform_admin' => [true, true], 'bid_admin' => [false, true], 'merchant' => [false, false], 'employee' => [false, false]];
+        foreach ($expect as $value => [$employee, $admin]) {
             $user = $this->signIn(Role::from($value));
-            $this->assertSame($may, InvitationRules::mayInvite($user, $employer, Role::Employee), $value);
-            $this->assertSame($may, InvitationRules::mayInvite($user, $employer, Role::EmployerAdmin), $value);
-            $this->assertFalse(InvitationRules::mayInvite($user, $employer, Role::BidAdmin), "{$value}: no BID invites in step 6");
+            $this->assertSame($employee, InvitationRules::mayInvite($user, $employer, Role::Employee), $value);
+            $this->assertSame($admin, InvitationRules::mayInvite($user, $employer, Role::EmployerAdmin), $value);
+            $this->assertFalse(InvitationRules::mayInvite($user, $employer, Role::BidAdmin), "{$value}: a BID admin invite is to a district, not an employer");
         }
 
         $judge = User::factory()->role(Role::Judge)->create();

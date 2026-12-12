@@ -6,6 +6,7 @@ use App\Enums\Role;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use InvalidArgumentException;
 
 /**
  * An invite link (ADR 0047 §4, step 6): for one email, one role, one
@@ -42,9 +43,42 @@ class Invitation extends Model
         return $this->accepted_at === null && $this->revoked_at === null && $this->expires_at->isFuture();
     }
 
+    /** The model class behind each organization_type an invite can be for. */
+    public const MODEL_OF_TYPE = [
+        OrganizationMembership::TYPE_EMPLOYER => Employer::class,
+        OrganizationMembership::TYPE_MERCHANT => Merchant::class,
+        OrganizationMembership::TYPE_DISTRICT => District::class,
+    ];
+
+    /** The organization_type for an employer, merchant or district. */
+    public static function typeOf(Model $organization): string
+    {
+        return array_search($organization::class, self::MODEL_OF_TYPE, true)
+            ?: throw new InvalidArgumentException('An invite is for an employer, a merchant or a district.');
+    }
+
+    /**
+     * Only for an employer invite (organization_type employer): the id would
+     * name some other employer for a merchant or district invite. Anything
+     * that names the organization uses organization() or organizationName().
+     */
     public function employer(): BelongsTo
     {
         return $this->belongsTo(Employer::class, 'organization_id');
+    }
+
+    /** The employer, merchant or district this invite is for, or null if it no longer exists. */
+    public function organization(): ?Model
+    {
+        $class = self::MODEL_OF_TYPE[$this->organization_type] ?? null;
+
+        return $class === null ? null : $class::find($this->organization_id);
+    }
+
+    /** "Meridian Policy Group", "Farragut Grind", "Golden Triangle BID". */
+    public function organizationName(): string
+    {
+        return $this->organization()?->name ?? 'An organization that no longer exists';
     }
 
     public function employee(): BelongsTo

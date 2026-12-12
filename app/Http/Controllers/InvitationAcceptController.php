@@ -75,7 +75,7 @@ class InvitationAcceptController extends Controller
             $request->session()->put('url.intended', route('invite.show'));
         }
 
-        return view('invite.accept', ['invitation' => $invitation->load('employer', 'invitedBy'), 'state' => $state, 'user' => $user]);
+        return view('invite.accept', ['invitation' => $invitation->load('invitedBy'), 'state' => $state, 'user' => $user]);
     }
 
     public function store(Request $request, Invitations $invitations): Response

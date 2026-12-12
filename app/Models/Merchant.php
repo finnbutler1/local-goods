@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
 use App\Services\Districts\DemoWorld;
 use App\Services\Districts\DistrictRules;
 use App\Services\Eligibility\MerchantCandidates;
@@ -55,6 +56,28 @@ class Merchant extends Model
     public function scopeInDistrict(Builder $query, District|int $district): void
     {
         $query->where('district_id', $district instanceof District ? $district->id : $district);
+    }
+
+    /** Placed in a district, approved there and live (ADR 0047 step 7: only these get a login invite). */
+    public function scopeApprovedAndLive(Builder $query): void
+    {
+        $query->whereNotNull('district_id')->whereNotNull('district_approved_at')->whereNotNull('live_at');
+    }
+
+    public function isApprovedAndLive(): bool
+    {
+        return $this->district_id !== null && $this->district_approved_at !== null && $this->live_at !== null;
+    }
+
+    /**
+     * True when a login that still has access runs this shop: merchants.user_id
+     * names a login with an active merchant membership for it. One login per
+     * shop (the merchant pages read merchants.user_id).
+     */
+    public function hasActiveLogin(): bool
+    {
+        return $this->user_id !== null && OrganizationMembership::matching($this->user_id, OrganizationMembership::TYPE_MERCHANT, $this->id, Role::Merchant->value)
+            ->active()->exists();
     }
 
     /**

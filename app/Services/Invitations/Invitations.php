@@ -3,21 +3,24 @@
 namespace App\Services\Invitations;
 
 use App\Enums\Role;
+use App\Models\District;
 use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\Invitation;
+use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Services\Sandbox\Sandbox;
 use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
- * The only place invitations change (ADR 0047 §4, step 6): make one, revoke
+ * The only place invitations change (ADR 0047 §4, steps 6 and 7): make one, revoke
  * one, swap it for a new link, find it from a link, and accept it.
  *
  * The token is 48 random characters. Only its SHA-256 is stored, compared
@@ -25,14 +28,18 @@ use InvalidArgumentException;
  * link is /invite#<id>.<token>: the token sits after the #, so it never
  * reaches a server log or a query string; the page posts it. Never log it.
  *
- * Lock order: the employer first (create), then the invitation, the
- * membership and the roster row (accept), as the rest of the app does.
+ * An invite is for an employer (employee, HR admin), a merchant (its one
+ * login) or a district (BID admin); InvitationRules says who may make which.
+ *
+ * Lock order: the organization first (create), then the invitation, the
+ * organization, the membership and the roster row or merchant (accept), as
+ * the rest of the app does (employer before employee).
  */
 class Invitations
 {
     public const LINK_PATTERN = '/^(\d{1,12})\.([A-Za-z0-9]{48})$/';
 
-    public const TOO_MANY = 'This employer already has %d pending invites. Revoke some before making more.';
+    public const TOO_MANY = 'This organization already has %d pending invites. Revoke some before making more.';
 
     public const ALREADY_PENDING_EMAIL = 'There is already a pending invite for this email. Use New link on it instead.';
 
@@ -48,23 +55,29 @@ class Invitations
 
     public const SANDBOX_EMAIL = 'In Try it yourself, invites go to made-up addresses ending in @sandbox.invalid.';
 
-    public const LIVE_SANDBOX_EMAIL = "Addresses ending in @sandbox.invalid only work in Try it yourself.";
+    public const LIVE_SANDBOX_EMAIL = 'Addresses ending in @sandbox.invalid only work in Try it yourself.';
 
     public const NOT_OPEN = 'That invite was already used, revoked or has expired.';
 
     public const ALREADY_HAS_WALLET = 'This account already has a wallet with another employer, so it can\'t take this employee invite.';
+
+    public const ALREADY_PENDING_SHOP = 'There is already a pending invite for this shop. Use New link on it instead.';
+
+    public const SHOP_HAS_LOGIN = 'This shop already has a login. Remove its access first, then invite the new person.';
+
+    public const ALREADY_RUNS_A_SHOP = 'This account already runs another shop, so it can\'t take this merchant invite.';
 
     /**
      * @return array{invitation: Invitation, link: string}
      *
      * @throws InvalidArgumentException with the plain reason
      */
-    public function create(User $by, Employer $employer, Role $role, string $email, ?Employee $employee = null): array
+    public function create(User $by, Employer|Merchant|District $organization, Role $role, string $email, ?Employee $employee = null): array
     {
-        return DB::transaction(function () use ($by, $employer, $role, $email, $employee) {
-            Employer::whereKey($employer->id)->lockForUpdate()->firstOrFail();
+        return DB::transaction(function () use ($by, $organization, $role, $email, $employee) {
+            $locked = $organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
 
-            return $this->make($by, $employer, $role, $email, $employee);
+            return $this->make($by, $locked, $role, $email, $employee);
         });
     }
 
@@ -92,19 +105,36 @@ class Invitations
     public function newLink(Invitation $invitation, User $by): array
     {
         return DB::transaction(function () use ($invitation, $by) {
-            $employer = Employer::whereKey($invitation->organization_id)->lockForUpdate()->firstOrFail();
+            $class = Invitation::MODEL_OF_TYPE[$invitation->organization_type] ?? throw new InvalidArgumentException(InvitationRules::NOT_ALLOWED);
+            $organization = $class::whereKey($invitation->organization_id)->lockForUpdate()->firstOrFail();
             $old = $this->revoke($invitation, $by);
 
-            return $this->make($by, $employer, $old->role, $old->email, $old->employee_id ? Employee::find($old->employee_id) : null);
+            return $this->make($by, $organization, $old->role, $old->email, $old->employee_id ? Employee::find($old->employee_id) : null);
         });
     }
 
-    /** Revokes every open invite $user made for $employer (their HR admin access was removed). */
-    public function revokeAllMadeBy(User $user, int $employerId, User $by): int
+    /**
+     * Revokes every open invite $user made with the access $removed gave
+     * them: an HR admin's for that employer; a BID admin's for the
+     * district's employers and merchants.
+     */
+    public function revokeAllMadeBy(User $user, OrganizationMembership $removed, User $by): int
     {
-        return Invitation::where('organization_type', OrganizationMembership::TYPE_EMPLOYER)
-            ->where('organization_id', $employerId)->where('invited_by_user_id', $user->id)->open()
-            ->update(['revoked_at' => now(), 'revoked_by_user_id' => $by->id, 'token_hash' => null, 'updated_at' => now()]);
+        $query = Invitation::where('invited_by_user_id', $user->id)->open();
+        if ($removed->role === Role::EmployerAdmin) {
+            $query->where('organization_type', OrganizationMembership::TYPE_EMPLOYER)->where('organization_id', $removed->organization_id);
+        } elseif ($removed->role === Role::BidAdmin) {
+            $district = $removed->organization_id;
+            $query->where(fn ($q) => $q
+                ->where(fn ($q) => $q->where('organization_type', OrganizationMembership::TYPE_EMPLOYER)
+                    ->whereIn('organization_id', Employer::inDistrict($district)->select('id')))
+                ->orWhere(fn ($q) => $q->where('organization_type', OrganizationMembership::TYPE_MERCHANT)
+                    ->whereIn('organization_id', Merchant::inDistrict($district)->select('id'))));
+        } else {
+            return 0;
+        }
+
+        return $query->update(['revoked_at' => now(), 'revoked_by_user_id' => $by->id, 'token_hash' => null, 'updated_at' => now()]);
     }
 
     /** The open invitation a link points at, or null for every kind of miss. */
@@ -193,7 +223,8 @@ class Invitations
             }
             $invitation->refresh();
 
-            if (Employer::whereKey($invitation->organization_id)->lockForUpdate()->doesntExist()) {
+            $class = Invitation::MODEL_OF_TYPE[$invitation->organization_type] ?? null;
+            if ($class === null || $class::whereKey($invitation->organization_id)->lockForUpdate()->doesntExist()) {
                 throw new InvitationNotValid;
             }
 
@@ -201,6 +232,8 @@ class Invitations
 
             if ($invitation->role === Role::Employee) {
                 $this->linkRosterRow($invitation, $user);
+            } elseif ($invitation->role === Role::Merchant) {
+                $this->linkMerchant($invitation, $user);
             }
 
             return $membership;
@@ -213,16 +246,17 @@ class Invitations
     }
 
     /** @return array{invitation: Invitation, link: string} */
-    private function make(User $by, Employer $employer, Role $role, string $email, ?Employee $employee): array
+    private function make(User $by, Model $organization, Role $role, string $email, ?Employee $employee): array
     {
-        if ($reason = InvitationRules::refusal($by, $employer, $role)) {
+        if ($reason = InvitationRules::refusal($by, $organization, $role)) {
             throw new InvalidArgumentException($reason);
         }
         $email = strtolower(trim($email));
         $this->checkEmail($email);
 
-        $open = Invitation::where('organization_type', OrganizationMembership::TYPE_EMPLOYER)
-            ->where('organization_id', $employer->id)->open();
+        $type = Invitation::typeOf($organization);
+        $open = Invitation::where('organization_type', $type)
+            ->where('organization_id', $organization->id)->open();
         $max = (int) config('invitations.max_open', 200);
         if ((clone $open)->count() >= $max) {
             throw new InvalidArgumentException(sprintf(self::TOO_MANY, $max));
@@ -232,16 +266,24 @@ class Invitations
         }
 
         if ($role === Role::Employee) {
-            $this->checkRosterRow($employer, $employee, $email, $open);
+            $this->checkRosterRow($organization, $employee, $email, $open);
         } elseif ($employee !== null) {
             throw new InvalidArgumentException(self::NO_ROSTER_ROW_FOR_ADMIN);
+        }
+        if ($organization instanceof Merchant) {
+            if ((clone $open)->exists()) {
+                throw new InvalidArgumentException(self::ALREADY_PENDING_SHOP);
+            }
+            if ($organization->hasActiveLogin()) {
+                throw new InvalidArgumentException(self::SHOP_HAS_LOGIN);
+            }
         }
 
         $token = Str::random(48);
         $invitation = Invitation::forceCreate([
             'token_hash' => self::hashToken($token),
-            'organization_type' => OrganizationMembership::TYPE_EMPLOYER,
-            'organization_id' => $employer->id,
+            'organization_type' => $type,
+            'organization_id' => $organization->id,
             'role' => $role,
             'email' => $email,
             'employee_id' => $role === Role::Employee ? $employee->id : null,
@@ -286,10 +328,22 @@ class Invitations
 
     private function refuseUnlessAllowed(User $by, Invitation $invitation): void
     {
-        $employer = Employer::find($invitation->organization_id);
-        if ($employer === null || ($reason = InvitationRules::refusal($by, $employer))) {
+        $organization = $invitation->organization();
+        if ($organization === null || ($reason = $this->revokeRefusal($by, $organization))) {
             throw new InvalidArgumentException($reason ?? InvitationRules::NOT_ALLOWED);
         }
+    }
+
+    /**
+     * Revoking or renewing needs the same say over the organization as
+     * making the invite, except that a shop going off the live list doesn't
+     * stop anyone revoking its invite.
+     */
+    private function revokeRefusal(User $by, Model $organization): ?string
+    {
+        $reason = InvitationRules::refusal($by, $organization);
+
+        return $reason === InvitationRules::MERCHANT_NOT_LIVE ? null : $reason;
     }
 
     private function membershipFor(Invitation $invitation, User $user): OrganizationMembership
@@ -342,5 +396,30 @@ class Invitations
         if ($row->user_id === null) {
             $row->forceFill(['user_id' => $user->id])->save();
         }
+    }
+
+    /**
+     * A merchant invite: the new login runs the shop (merchants.user_id, as
+     * MerchantApplications::startOnboarding sets it). One login per shop: a
+     * shop whose login still has access is refused, and a login that already
+     * runs another shop can't take a second (User::merchant is one shop).
+     * A removed login's link is replaced; its revoked membership stays.
+     */
+    private function linkMerchant(Invitation $invitation, User $user): void
+    {
+        $merchant = Merchant::whereKey($invitation->organization_id)->lockForUpdate()->first();
+        if ($merchant === null) {
+            throw new InvitationNotValid;
+        }
+        if ($merchant->user_id !== null && $merchant->user_id !== $user->id && $merchant->hasActiveLogin()) {
+            throw new InvalidArgumentException(self::SHOP_HAS_LOGIN);
+        }
+        if (Merchant::where('user_id', $user->id)->whereKeyNot($merchant->id)->exists()) {
+            throw new InvalidArgumentException(self::ALREADY_RUNS_A_SHOP);
+        }
+        if ($merchant->user_id !== $user->id) {
+            Merchant::whereKey($merchant->id)->update(['user_id' => $user->id, 'updated_at' => now()]);
+        }
+        $user->unsetRelation('merchant');
     }
 }

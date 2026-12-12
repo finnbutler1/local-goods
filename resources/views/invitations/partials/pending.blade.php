@@ -1,5 +1,5 @@
-{{-- Pending invites (ADR 0047 step 6): $pending, $revokeRoute, $renewRoute, $mayAct,
-     optional $showEmployer. Judges see a masked email and no buttons. --}}
+{{-- Pending invites (ADR 0047 steps 6 and 7): $pending, $revokeRoute, $renewRoute, $mayAct,
+     optional $showEmployer (an Organization column: employer, merchant or district). Judges see a masked email and no buttons. --}}
 @php
     $readOnlyViewer = auth()->user()?->isReadOnly();
     $mask = function (string $email) {
@@ -18,7 +18,7 @@
                 <caption class="sr-only">Pending invites</caption>
                 <thead>
                     <tr>
-                        @if (! empty($showEmployer))<th scope="col">Employer</th>@endif
+                        @if (! empty($showEmployer))<th scope="col">Organization</th>@endif
                         <th scope="col">Email</th>
                         <th scope="col">Role</th>
                         <th scope="col">For</th>
@@ -33,9 +33,9 @@
                             $renew = \App\Support\Confirmations::newInvitationLink($invitation);
                         @endphp
                         <tr data-pending-invite>
-                            @if (! empty($showEmployer))<td data-label="Employer">{{ $invitation->employer?->name }}</td>@endif
+                            @if (! empty($showEmployer))<td data-label="Organization">{{ $invitation->organizationName() }}</td>@endif
                             <td data-primary><x-breakable :value="$readOnlyViewer ? $mask($invitation->email) : $invitation->email" /></td>
-                            <td data-label="Role">{{ $invitation->role === \App\Enums\Role::EmployerAdmin ? 'HR admin' : 'Employee' }}</td>
+                            <td data-label="Role">{{ match ($invitation->role) { \App\Enums\Role::EmployerAdmin => 'HR admin', \App\Enums\Role::BidAdmin => 'BID admin', \App\Enums\Role::Merchant => 'Merchant login', default => 'Employee' } }}</td>
                             <td data-label="For">{{ $invitation->employee?->publicLabel() ?? '—' }}</td>
                             <td data-label="Expires">{{ $invitation->expires_at->timezone('America/New_York')->format('M j, g:i A') }}</td>
                             <td data-label="">
