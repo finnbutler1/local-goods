@@ -21,6 +21,7 @@ class RetentionPreview extends Command
         'contact:purge',
         'feedback:purge',
         'applications:purge',
+        'employer-applications:purge',
         'memberships:purge',
         'invitations:purge',
     ];

@@ -42,6 +42,19 @@
                 </ul>
             </section>
 
+            <section id="employers" aria-labelledby="employers-heading" class="scroll-mt-24">
+                <h2 id="employers-heading" class="{{ $h2 }}">For employers</h2>
+                <p class="{{ $prose }}">An employer joins a pilot by signing up, being approved by its district's BID (or by Local Goods), and having an HR admin accept these terms. Nothing can be bought, given or charged before that.</p>
+                <ul class="{{ $list }}">
+                    <li><strong>A prototype:</strong> Local Goods is a student prototype. Payments run in Stripe test mode: no real money is charged or paid out, and credits have no cash value.</li>
+                    <li><strong>Who may accept:</strong> only someone who can act for the organization, such as an HR director or an officer. They give their full name and job title, and we keep both with the time and the version of these terms.</li>
+                    <li><strong>What the BID sees:</strong> the district's BID can see your organization's participation figures (how many staff took part, visits and spending, the same counts and totals as on its impact page), never employee names.</li>
+                    <li><strong>Fees:</strong> as described under Fees below. The employer platform fee has its own switch and is added only to a purchase the employer starts and pays for.</li>
+                    <li><strong>New versions:</strong> if these terms change in substance, an HR admin accepts the new version before the organization can buy, give or invite again. Stopping never waits for that.</li>
+                    <li><strong>How to stop:</strong> stop buying and giving at any time, remove people's access from the People page, ask for unspent credits back from the dashboard, or email <a href="mailto:{{ $email }}" class="{{ $link }}">{{ $email }}</a> to close the organization's account.</li>
+                </ul>
+            </section>
+
             <section aria-labelledby="ai-heading">
                 <h2 id="ai-heading" class="{{ $h2 }}">AI decisions and asking for a review</h2>
                 <div class="{{ $prose }}">

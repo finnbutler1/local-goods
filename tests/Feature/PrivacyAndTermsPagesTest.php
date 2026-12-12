@@ -67,6 +67,25 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
+    /** Employer sign-up (ADR 0047 step 8): what the form keeps and why, the attestation, BID visibility, retention, and the employer terms. */
+    public function test_employer_sign_up_is_covered_on_both_pages(): void
+    {
+        $privacy = $this->text('/privacy');
+        foreach (['Employer applications:', 'office address, approximate headcount', 'full name, job title and work email', 'I can act for this organization',
+            'No AI is asked anything about it', 'Employer terms acceptances:', 'What a BID sees about an employer:', 'never employee names',
+            'Employer applications and their steps Declined: 12 months after the decision. Never decided: 12 months after it was sent. Approved but no HR admin ever set up a sign-in: 90 days after the invite expired.',
+            'Employer terms acceptances (name, job title, time, version) Kept with the employer: 7 years if money moved'] as $phrase) {
+            $this->assertStringContainsString($phrase, $privacy);
+        }
+
+        $terms = $this->get('/terms')->assertOk()->assertSee('id="employers"', false);
+        $text = $this->text('/terms');
+        foreach (['For employers', 'Payments run in Stripe test mode: no real money is charged or paid out', 'Who may accept:', 'full name and job title',
+            "the district's BID can see your organization's participation figures", 'never employee names', 'New versions:', 'How to stop:'] as $phrase) {
+            $this->assertStringContainsString($phrase, $text);
+        }
+    }
+
     public function test_the_date_is_not_hardcoded_in_the_views(): void
     {
         foreach (['privacy', 'terms'] as $view) {

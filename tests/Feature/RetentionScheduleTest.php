@@ -37,7 +37,7 @@ class RetentionScheduleTest extends TestCase
         $this->assertFalse($events->contains(fn ($e) => str_contains((string) $e->command, 'reviewers:retire')));
         $purges = RetentionPreview::DAILY_PURGES;
         sort($purges);
-        $this->assertSame(['address-lookups:purge', 'applications:purge', 'cache:purge-expired', 'contact:purge', 'feedback:purge', 'invitations:purge', 'memberships:purge', 'sessions:purge'], $purges);
+        $this->assertSame(['address-lookups:purge', 'applications:purge', 'cache:purge-expired', 'contact:purge', 'employer-applications:purge', 'feedback:purge', 'invitations:purge', 'memberships:purge', 'sessions:purge'], $purges);
     }
 
     public function test_the_preview_writes_nothing(): void

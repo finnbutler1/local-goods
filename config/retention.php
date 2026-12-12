@@ -18,6 +18,13 @@ return [
     // before it is deleted once it has passed, whatever the rolling rule says.
     'applications_promised_until' => '2026-12-31',
 
+    // employer-applications:purge (ADR 0047 step 8): declined ones go
+    // application_months after the decision, never-decided ones after it was
+    // sent; approved ones whose HR admin never set up a sign-in go this many
+    // days after the last invite expired. Once an HR admin has signed in, the
+    // application is kept with the employer record.
+    'employer_application_abandoned_days' => 90,
+
     // feedback:purge: Feedback button entries.
     'feedback_months' => 12,
 

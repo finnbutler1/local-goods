@@ -100,6 +100,25 @@
         </x-card>
     @endif
 
+    @php
+        $acceptances = \App\Models\EmployerTermsAcceptance::with('employer')->where('accepted_by_user_id', $user->id)->orderBy('id')->get();
+        $applications = \App\Models\EmployerApplication::with('district')->where('contact_email', strtolower($user->email))->orderBy('id')->get();
+    @endphp
+    @if ($acceptances->isNotEmpty() || $applications->isNotEmpty())
+        <x-card as="section" aria-labelledby="data-employer-signup-heading" data-employer-signup-data>
+            <h2 id="data-employer-signup-heading" class="text-2xl font-semibold text-primary">Employer sign-up and terms</h2>
+            <ul class="mt-3 list-disc space-y-1.5 pl-5">
+                @foreach ($applications as $application)
+                    <li>An employer application for {{ $application->organization_name }} in the {{ $application->district->name }}, sent {{ $application->created_at->timezone('America/New_York')->format('F j, Y') }} with your name ({{ $application->contact_name }}), job title ({{ $application->contact_title }}) and this email; now: {{ strtolower($application->statusLabel()) }}.</li>
+                @endforeach
+                @foreach ($acceptances as $acceptance)
+                    <li>You accepted the employer terms (version {{ $acceptance->terms_version }}) for {{ $acceptance->employer?->name }} on {{ $acceptance->accepted_at->timezone('America/New_York')->format('F j, Y') }}, as {{ $acceptance->accepted_by_name }}, {{ $acceptance->accepted_by_title }}.</li>
+                @endforeach
+            </ul>
+            <p class="mt-3 text-muted">How long each is kept is on the <a href="{{ route('privacy') }}#retention-heading" class="font-semibold text-primary underline underline-offset-4">Privacy page</a>.</p>
+        </x-card>
+    @endif
+
     @if ($isJudge)
         <x-card as="section" aria-labelledby="data-link-heading">
             <h2 id="data-link-heading" class="text-2xl font-semibold text-primary">Your magic link</h2>

@@ -29,7 +29,7 @@ return [
         'projection' => '2026-12-06',
         'business-model' => '2026-12-06',
         'eval' => '2026-12-06',
-        'faq' => '2026-12-10',
+        'faq' => '2026-12-12',
     ],
 
     // `contact:purge` deletes Contact page messages older than this.
