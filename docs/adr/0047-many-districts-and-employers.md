@@ -1,6 +1,6 @@
 # 0047. Many districts and many employers: memberships, explicit scoping, employer sign-up and invite links
 
-**Status:** Proposed (2026-12-10). Steps 0 to 4 built (steps 1 to 4 not deployed). Would supersede ADR 0002 once accepted.
+**Status:** Proposed (2026-12-10). Steps 0 to 5 built; steps 1 to 4 deployed and checked on live; step 5 not deployed. Would supersede ADR 0002 once accepted.
 
 ## Context: what exists today
 
@@ -343,7 +343,7 @@ or employer is lined up; step 11 at least a month after the new model is live.**
    - Removes those entries from the step-0 allowlist.
    - Tests: a second HR admin sees only their own employer.
    - Removes the largest risk.
-   - **Built (2026-12-10, not deployed).** Migration
+   - **Built (2026-12-10); deployed and checked on live.** Migration
      `2026_12_11_000001_create_organization_memberships` (stops before changing anything if an
      HR admin can't be linked to exactly one employer). `CurrentOrganization` + `ResolveMembership`;
      only employer pages require a membership so far (`ResolveMembership::ENFORCED_ROLES`).
@@ -360,7 +360,7 @@ or employer is lined up; step 11 at least a month after the new model is live.**
      corrections queue, `WaitingForAPerson`, `RecentActivity` and the Admin Home cards.
    - `RedemptionPolicy::review` checks the district.
    - `Merchant::redeemableFor` stops being unrestricted for an employer with no district.
-   - **Built (2026-12-10, not deployed).** Migration `2026_12_12_000001_add_district_to_bids`
+   - **Built (2026-12-10); deployed and checked on live.** Migration `2026_12_12_000001_add_district_to_bids`
      (nullable, unique; links the one BID to the default district, does nothing on an empty
      database, stops before changing anything with more than one BID). `CurrentOrganization`
      gains `district()`, `listDistrict()` (null = every district, platform admin only),
@@ -382,7 +382,7 @@ or employer is lined up; step 11 at least a month after the new model is live.**
    - Same-world rule in `DistrictRules`; `DemoResetter` refusal; generator, seed and
      sandbox restricted to demo rows.
    - Tests: a demo employee can't pay a real merchant; fraud input unchanged.
-   - **Built (2026-12-11, not deployed).** Migration `2026_12_13_000001_add_is_demo_to_organizations`
+   - **Built (2026-12-11); deployed and checked on live.** Migration `2026_12_13_000001_add_is_demo_to_organizations`
      (snapshot `before-is-demo`): not-null `is_demo` (default false) on the four tables; every row
      that exists when the column arrives is marked true; a table that already has it is skipped,
      so a second run changes nothing. Choices made:
@@ -418,7 +418,7 @@ or employer is lined up; step 11 at least a month after the new model is live.**
    - The sandbox template gains a second fictional district, BID, employer and merchant.
    - "Golden Triangle" view strings come from the district.
    - Exercises the scoping in a real browser with no live risk.
-   - **Built (2026-12-11, not deployed).** No migration. Choices made:
+   - **Built (2026-12-11); deployed and checked on live.** No migration. Choices made:
      - **Sandbox only:** `Database\Seeders\SandboxSecondDistrictSeeder` refuses unless the default
        connection is the template being built, and only `SandboxTemplateBuilder` runs it
        (`LiveSeedOneDistrictTest`: a live-style seed has exactly one district). The template's file

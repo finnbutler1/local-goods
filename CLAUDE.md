@@ -44,8 +44,8 @@ Stripe change. Live demo logins have one membership each and look the same.
   global-setup). New known gaps: the top-up bridge (step 6), landing "employers in the Golden
   Triangle" (step 7).
 
-**ADR 0047 step 4: a second demo district in Try it yourself only — code done (2026-12-11), not
-deployed.** No migration, fraud prompt, AI input, eval data, lock, money rule, fee or Stripe change.
+**ADR 0047 step 4: a second demo district in Try it yourself only — code done (2026-12-11),
+deployed and checked on live.** No migration, fraud prompt, AI input, eval data, lock, money rule, fee or Stripe change.
 One visible change on live: the BID admin's Where the Money Is is the district view.
 
 - `Database\Seeders\SandboxSecondDistrictSeeder` (Larkspur Row BID, `larkspur-row`; Tallowbrook
@@ -71,7 +71,7 @@ One visible change on live: the BID admin's Where the Money Is is the district v
   `WhereTheMoneyIsDistrictTest`, `FraudInputSandboxDistrictTest`, `LiveSeedOneDistrictTest`, local
   e2e `tests/e2e/sandbox-second-district.spec.mjs`. Both step-4 gaps are off `KNOWN_DISTRICT_GAPS`.
 
-**ADR 0047 step 3: the demo/real flag — code done (2026-12-11), not deployed.** One additive
+**ADR 0047 step 3: the demo/real flag — code done (2026-12-11), deployed and checked on live.** One additive
 migration (`2026_12_13_000001_add_is_demo_to_organizations`, snapshot `before-is-demo`). No
 fraud prompt, AI input, eval data, lock, fee, Stripe or privacy change; nothing visible changes on
 live (every existing row is marked demo). ADR 0047 stays Proposed.
@@ -99,8 +99,8 @@ live (every existing row is marked demo). ADR 0047 stays Proposed.
   `DemoMachineryWorldTest`, `FraudInputDistrictTest` (fixture
   `tests/Fixtures/fraud/demo-merchant-ai-input.json`, recorded before the change).
 
-**ADR 0047 step 2: every BID page scoped to the BID admin's district — code done (2026-12-10), not
-deployed.** One additive migration (`2026_12_12_000001_add_district_to_bids`, snapshot
+**ADR 0047 step 2: every BID page scoped to the BID admin's district — code done (2026-12-10),
+deployed and checked on live.** One additive migration (`2026_12_12_000001_add_district_to_bids`, snapshot
 `before-bid-district`). No money rule, Stripe, fraud prompt, AI input, eval data or lock change;
 `users.role` unchanged. ADR 0047 stays Proposed.
 
@@ -134,8 +134,8 @@ deployed.** One additive migration (`2026_12_12_000001_add_district_to_bids`, sn
   `SandboxMembershipsTest`, `DemoLoginMembershipsTest`, the step-0 tests. (Since step 5 the
   factory gives admin logins a membership; `withoutMembership()` for the not-linked page.)
 
-**ADR 0047 step 1: memberships + "my employer" from the login — code done (2026-12-10), not
-deployed.** One additive migration (`2026_12_11_000001_create_organization_memberships`, snapshot
+**ADR 0047 step 1: memberships + "my employer" from the login — code done (2026-12-10),
+deployed and checked on live.** One additive migration (`2026_12_11_000001_create_organization_memberships`, snapshot
 `before-memberships`). No money, Stripe, fraud prompt, AI input, eval data or lock change;
 `users.role`, `employees.user_id` and `merchants.user_id` unchanged. ADR 0047 stays Proposed.
 
