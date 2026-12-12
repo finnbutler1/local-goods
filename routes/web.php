@@ -39,6 +39,7 @@ use App\Http\Controllers\Employee\ReceivingCreditsController;
 use App\Http\Controllers\Employer\EmployerDashboardController;
 use App\Http\Controllers\Employer\PayrollReportController;
 use App\Http\Controllers\Employer\PeopleController;
+use App\Http\Controllers\Employer\TermsController as EmployerTermsController;
 use App\Http\Controllers\Employers\ApplyController as EmployerApplyController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FraudEvalController;
@@ -62,6 +63,7 @@ use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\StyleguideController;
 use App\Http\Controllers\VersionController;
 use App\Http\Middleware\EnsureEmployerSignupEnabled;
+use App\Http\Middleware\EnsureEmployerTermsAccepted;
 use App\Http\Middleware\RememberPlatformDistrict;
 use App\Support\CurrentOrganization;
 use Illuminate\Http\Request;
@@ -260,15 +262,18 @@ Route::middleware('auth')->group(function () {
     // (credits locked until the webhook confirms), or paid at once when simulated (ADR 0014, 0015).
     Route::middleware('role:employer_admin')->prefix('employer')->name('employer.')->group(function () {
         Route::get('/', [EmployerDashboardController::class, 'show'])->name('dashboard');
+        // The employer terms (ADR 0047 step 8): an HR admin accepts them before buying, giving or inviting.
+        // EnsureEmployerTermsAccepted guards the routes that add to the program; stopping or lowering never waits.
+        Route::post('/terms', [EmployerTermsController::class, 'accept'])->middleware('throttle:10,1,employer.terms.accept')->name('terms.accept');
         Route::post('/program', [EmployerDashboardController::class, 'updateProgram'])->name('program.update');
-        Route::post('/purchases', [EmployerDashboardController::class, 'storePurchase'])->middleware('throttle:20,1,employer.purchases.store')->name('purchases.store');
-        Route::post('/purchases/{purchase}/pay', [EmployerDashboardController::class, 'payPurchase'])->middleware('throttle:20,1,employer.purchases.pay')->name('purchases.pay');
-        Route::post('/purchases/{purchase}/checkout', [EmployerDashboardController::class, 'checkout'])->middleware('throttle:20,1,employer.purchases.checkout')->name('purchases.checkout');
+        Route::post('/purchases', [EmployerDashboardController::class, 'storePurchase'])->middleware(['throttle:20,1,employer.purchases.store', EnsureEmployerTermsAccepted::class])->name('purchases.store');
+        Route::post('/purchases/{purchase}/pay', [EmployerDashboardController::class, 'payPurchase'])->middleware(['throttle:20,1,employer.purchases.pay', EnsureEmployerTermsAccepted::class])->name('purchases.pay');
+        Route::post('/purchases/{purchase}/checkout', [EmployerDashboardController::class, 'checkout'])->middleware(['throttle:20,1,employer.purchases.checkout', EnsureEmployerTermsAccepted::class])->name('purchases.checkout');
         Route::get('/purchases/{purchase}/status', [EmployerDashboardController::class, 'purchaseStatus'])->middleware('throttle:90,1,employer.purchases.status')->name('purchases.status');
         Route::post('/purchases/{purchase}/cancel', [EmployerDashboardController::class, 'cancelPurchase'])->middleware('throttle:10,1,employer.purchases.cancel')->name('purchases.cancel');
         // Back from Stripe's hosted Checkout inside a sandbox (ADR 0045 addendum); a 404 anywhere else.
-        Route::get('/purchases/{purchase}/sandbox-return', [EmployerDashboardController::class, 'sandboxReturn'])->middleware('throttle:30,1,employer.purchases.sandbox-return')->name('purchases.sandbox-return');
-        Route::post('/allocations', [EmployerDashboardController::class, 'allocate'])->name('allocations.store');
+        Route::get('/purchases/{purchase}/sandbox-return', [EmployerDashboardController::class, 'sandboxReturn'])->middleware(['throttle:30,1,employer.purchases.sandbox-return', EnsureEmployerTermsAccepted::class])->name('purchases.sandbox-return');
+        Route::post('/allocations', [EmployerDashboardController::class, 'allocate'])->middleware(EnsureEmployerTermsAccepted::class)->name('allocations.store');
         // Payroll report: credits given to each employee in a date range, as a CSV. Reads only.
         Route::get('/payroll.csv', PayrollReportController::class)->middleware('throttle:30,1,employer.payroll.csv')->name('payroll.csv');
         // Refund of unspent credits (ADR 0028): a request only; a platform admin decides.
@@ -277,11 +282,11 @@ Route::middleware('auth')->group(function () {
         // People (ADR 0047 step 6): invite links, the roster, removing access. Only the employer the
         // HR admin acts for now; anything of another employer is a 404 (PeopleController).
         Route::get('/people', [PeopleController::class, 'show'])->name('people');
-        Route::post('/invitations', [PeopleController::class, 'storeInvitation'])->middleware('throttle:30,60,employer.invitations.store')->name('invitations.store');
+        Route::post('/invitations', [PeopleController::class, 'storeInvitation'])->middleware(['throttle:30,60,employer.invitations.store', EnsureEmployerTermsAccepted::class])->name('invitations.store');
         Route::post('/invitations/{invitation}/revoke', [PeopleController::class, 'revoke'])->whereNumber('invitation')->middleware('throttle:30,1,employer.invitations.revoke')->name('invitations.revoke');
-        Route::post('/invitations/{invitation}/new-link', [PeopleController::class, 'renew'])->whereNumber('invitation')->middleware('throttle:30,60,employer.invitations.renew')->name('invitations.renew');
-        Route::post('/roster', [PeopleController::class, 'storeRoster'])->middleware('throttle:30,60,employer.roster.store')->name('roster.store');
-        Route::post('/roster/{employee}', [PeopleController::class, 'updateRoster'])->whereNumber('employee')->middleware('throttle:30,1,employer.roster.update')->name('roster.update');
+        Route::post('/invitations/{invitation}/new-link', [PeopleController::class, 'renew'])->whereNumber('invitation')->middleware(['throttle:30,60,employer.invitations.renew', EnsureEmployerTermsAccepted::class])->name('invitations.renew');
+        Route::post('/roster', [PeopleController::class, 'storeRoster'])->middleware(['throttle:30,60,employer.roster.store', EnsureEmployerTermsAccepted::class])->name('roster.store');
+        Route::post('/roster/{employee}', [PeopleController::class, 'updateRoster'])->whereNumber('employee')->middleware(['throttle:30,1,employer.roster.update', EnsureEmployerTermsAccepted::class])->name('roster.update');
         Route::post('/roster/{employee}/remove', [PeopleController::class, 'destroyRoster'])->whereNumber('employee')->middleware('throttle:30,1,employer.roster.destroy')->name('roster.destroy');
         Route::get('/people/{membership}/remove', [PeopleController::class, 'editAccess'])->whereNumber('membership')->name('memberships.edit');
         Route::post('/people/{membership}/remove', [PeopleController::class, 'revokeAccess'])->whereNumber('membership')->middleware('throttle:10,1,employer.memberships.revoke')->name('memberships.revoke');

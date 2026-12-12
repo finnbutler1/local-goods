@@ -14,6 +14,7 @@ use App\Models\District;
 use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\EmployerApplication;
+use App\Models\EmployerTermsAcceptance;
 use App\Models\Merchant;
 use App\Models\MerchantPayout;
 use App\Models\MerchantProduct;
@@ -245,6 +246,9 @@ trait TwoTenants
 
         OrganizationMembership::ensure($users[Role::EmployerAdmin->value], Role::EmployerAdmin, $employer);
         OrganizationMembership::ensure($users[Role::BidAdmin->value], Role::BidAdmin, $district);
+        // A real employer: it has accepted the employer terms, so it behaves as tenant A's does (ADR 0047 step 8).
+        EmployerTermsAcceptance::create(['employer_id' => $employer->id, 'terms_version' => (string) config('employer_signup.terms_version'),
+            'accepted_by_user_id' => $users[Role::EmployerAdmin->value]->id, 'accepted_by_name' => "{$m} Hradmin", 'accepted_by_title' => "{$m} HR Director", 'accepted_at' => now()]);
         OrganizationMembership::ensure($users[Role::Merchant->value], Role::Merchant, $merchant);
         foreach ($employees as $employee) {
             OrganizationMembership::ensure($employee->user, Role::Employee, $employer);

@@ -14,6 +14,7 @@ use App\Models\OrganizationMembership;
 use App\Services\CreditLedger;
 use App\Services\EmployerMetrics;
 use App\Services\EmployerProgram;
+use App\Services\Employers\EmployerTerms;
 use App\Services\Payments\StripeCheckout;
 use App\Services\Payments\StripeGatewayException;
 use App\Services\Sandbox\Sandbox;
@@ -107,6 +108,9 @@ class EmployerDashboardController extends Controller
             'noAccess' => self::withoutAccess($employer, $employees),
             'refundCorrection' => $employer->latestCorrection,
             'employerFee' => self::employerFeeState($employer),
+            'termsPending' => EmployerTerms::pending($employer),
+            'termsRequired' => EmployerTerms::required($employer),
+            'termsLatest' => EmployerTerms::latest($employer),
         ]);
     }
 
@@ -309,6 +313,12 @@ class EmployerDashboardController extends Controller
         foreach (Occasion::optional() as $occasion) {
             $on = (bool) ($data['occasions'][$occasion->value]['enabled'] ?? false);
             $update[$occasion->column()] = $on ? Money::toCents($data['occasions'][$occasion->value]['amount']) : null;
+        }
+
+        // The employer terms gate (ADR 0047 step 8): until they are accepted, the program can be lowered or
+        // paused but not raised or started. A change that raises anything is refused whole, so nothing is half-saved.
+        if (EmployerTerms::pending($employer) && EmployerTerms::raises($employer, $update)) {
+            return redirect()->to(route('employer.dashboard').'#terms')->with('error', EmployerTerms::message($employer));
         }
 
         $employer->update($update);

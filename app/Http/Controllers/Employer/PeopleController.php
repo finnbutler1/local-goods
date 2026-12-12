@@ -10,6 +10,7 @@ use App\Models\Employer;
 use App\Models\Invitation;
 use App\Models\OrganizationMembership;
 use App\Models\User;
+use App\Services\Employers\EmployerTerms;
 use App\Services\Invitations\InvitationRules;
 use App\Services\Invitations\Invitations;
 use App\Services\Invitations\RosterRows;
@@ -49,7 +50,9 @@ class PeopleController extends Controller
         return view('employer.people', [
             'employer' => $employer,
             'readOnly' => $user->isReadOnly(),
-            'refusal' => InvitationRules::refusal($user, $employer),
+            'refusal' => ($rule = InvitationRules::refusal($user, $employer)) ?? (EmployerTerms::pending($employer) ? EmployerTerms::message($employer) : null),
+            'ruleRefusal' => $rule,
+            'termsPending' => EmployerTerms::pending($employer),
             'pending' => $pending,
             'members' => $members->map(fn (OrganizationMembership $m) => [
                 'membership' => $m,

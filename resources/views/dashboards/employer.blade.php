@@ -42,6 +42,8 @@
         </p>
     @endif
 
+    @include('employer.partials.terms')
+
     {{-- Engagement --}}
     <section aria-labelledby="engagement-heading" class="space-y-10">
         <h2 id="engagement-heading" class="stop-subtitle text-2xl">This month in the neighborhood</h2>
@@ -351,7 +353,7 @@
                     <form method="POST" action="{{ route('employer.purchases.store') }}" data-busy="{{ $stripe || $sandboxEmbedded ? 'Opening the payment form…' : ($sandboxStripe ? 'Opening Stripe…' : 'Buying…') }}" class="mt-4">
                         @csrf
                         <x-error-summary :fields="['purchase_amount' => 'Amount in dollars']" />
-                        <fieldset @disabled($readOnly) class="space-y-4">
+                        <fieldset @disabled($readOnly || $termsPending) class="space-y-4">
                             <legend class="sr-only">Buy credits</legend>
                             <x-field name="purchase_amount" label="Amount in dollars" :hint="'For example 6000 covers a $150 allowance for 40 people.'.$feeHint">
                                 <input id="purchase_amount" name="purchase_amount" type="text" inputmode="decimal" autocomplete="off" required placeholder="6000"
@@ -374,7 +376,7 @@
                                     @endif
                                 </p>
                             @endif
-                            <x-button type="submit" variant="accent" class="max-sm:w-full" :aria-describedby="$readOnly ? 'read-only-note' : null">
+                            <x-button type="submit" variant="accent" class="max-sm:w-full" :aria-describedby="$readOnly ? 'read-only-note' : ($termsPending ? 'terms-note' : null)">
                                 {{ $buy['state'] === 'cancelled' ? 'Try again' : ($stripe ? 'Buy credits' : ($sandboxCard ? 'Buy credits (Stripe test mode, no real money)' : 'Buy credits (simulated, no real money)')) }}
                             </x-button>
                         </fieldset>
@@ -557,7 +559,7 @@
                         @csrf
                         <input type="hidden" name="mode" value="{{ $mode }}">
                         <x-error-summary id="allocate-error" class="mb-4" :fields="old('mode') === $mode ? ['occasion' => ['Occasion', $mode.'-occasion'], 'employee_id' => ['Employee', 'individual-employee'], 'recipients' => ['Who', 'bulk-who'], 'employee_ids' => ['Who', 'bulk-who'], 'amount' => ['Amount each', $mode.'-amount']] : []" />
-                        <fieldset @disabled($readOnly) class="space-y-4">
+                        <fieldset @disabled($readOnly || $termsPending) class="space-y-4">
                             <legend class="sr-only">Give credits to {{ strtolower($title) }}</legend>
                             <x-field name="occasion" id="{{ $mode }}-occasion" label="Occasion" :error="false">
                                 <select id="{{ $mode }}-occasion" name="occasion" required data-fill-amount="#{{ $mode }}-amount" class="{{ $input }} border-muted" {!! $invalid('occasion') !!}>
@@ -625,7 +627,7 @@
                                        value="{{ old('mode') === $mode ? old('amount') : Money::toDollars($employer->monthly_allowance_cents) }}"
                                        class="{{ $input }} tabular border-muted" {!! $invalid('amount') !!}>
                             </x-field>
-                            <x-button type="submit" class="max-sm:w-full" :aria-describedby="$readOnly ? 'read-only-note' : null">{{ $mode === 'individual' ? 'Give credits' : 'Give credits to everyone chosen' }}</x-button>
+                            <x-button type="submit" class="max-sm:w-full" :aria-describedby="$readOnly ? 'read-only-note' : ($termsPending ? 'terms-note' : null)">{{ $mode === 'individual' ? 'Give credits' : 'Give credits to everyone chosen' }}</x-button>
                         </fieldset>
                     </form>
                 </x-card>

@@ -117,7 +117,8 @@ class EmployerTerms
      */
     public static function raises(Employer $employer, array $update): bool
     {
-        $up = fn (?int $before, ?int $after) => $after !== null && ($before === null || $after > $before);
+        $int = fn ($v) => $v === null ? null : (int) $v;
+        $up = fn ($before, $after) => $int($after) !== null && ($int($before) === null || $int($after) > $int($before));
 
         if ($up($employer->monthly_allowance_cents, $update['monthly_allowance_cents'] ?? $employer->monthly_allowance_cents)) {
             return true;
@@ -129,8 +130,8 @@ class EmployerTerms
             }
         }
         if (array_key_exists('monthly_budget_cents', $update)) {
-            $before = $employer->monthly_budget_cents;
-            $after = $update['monthly_budget_cents'];
+            $before = $int($employer->monthly_budget_cents);
+            $after = $int($update['monthly_budget_cents']);
             if ($before !== null && ($after === null || $after > $before)) {
                 return true;   // the cap raised or removed
             }

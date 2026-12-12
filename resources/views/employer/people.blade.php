@@ -2,7 +2,9 @@
      Employees are shown by initials and staff number only, never their name. --}}
 @php
     $input = 'block w-full rounded-xl border-2 border-edge bg-surface px-3 py-3 focus-visible:border-primary';
-    $mayAct = ! $readOnly && $refusal === null;
+    // Removing and revoking always work; adding waits for the employer terms (ADR 0047 step 8).
+    $mayAct = ! $readOnly && $ruleRefusal === null;
+    $mayAdd = $mayAct && ! $termsPending;
 @endphp
 <x-app-shell title="People" active="people" :context="collect([$employer->name, $employer->district?->name])->filter()->implode(' · ')">
 <div class="admin-desk space-y-12">
@@ -17,6 +19,10 @@
 
     @if ($readOnly)
         <p class="ledger-note text-sm"><span class="font-semibold">Read-only view.</span> Judges can look here but can't invite, revoke or remove anyone.</p>
+    @endif
+
+    @if ($termsPending)
+        <p class="ledger-note text-sm" data-terms-pending-note>{{ \App\Services\Employers\EmployerTerms::message($employer) }} <a href="{{ route('employer.dashboard') }}#terms" class="font-semibold text-primary underline underline-offset-4">Go to the terms</a></p>
     @endif
 
     @include('invitations.partials.new-link')
@@ -62,7 +68,7 @@
             Everyone your program covers, with or without a login. The staff number (#014) is how payroll and reports name them.
             You can fix a name or remove someone only while they have no login, no pending invite and no credits or other history.
         </p>
-        @if ($mayAct)
+        @if ($mayAdd)
             <form method="POST" action="{{ route('employer.roster.store') }}" data-busy="Adding…" class="flex flex-col gap-3 sm:flex-row sm:items-end">
                 @csrf
                 <x-error-summary bag="roster" :fields="['display_name' => ['Name', 'roster-name']]" />
@@ -89,6 +95,7 @@
                                         @php $remove = \App\Support\Confirmations::removeRosterRow($employee); @endphp
                                         <details class="print-hide">
                                             <summary class="tap-target cursor-pointer font-semibold text-primary">Change<span class="sr-only"> {{ $employee->publicLabel() }}</span></summary>
+                                            @if ($mayAdd)
                                             <form method="POST" action="{{ route('employer.roster.update', $employee) }}" data-busy="Saving…" class="mt-3 space-y-3">
                                                 @csrf
                                                 <x-error-summary :bag="'rename'.$employee->id" :fields="['display_name' => ['New name', 'rename-'.$employee->id]]" />
@@ -97,6 +104,7 @@
                                                 </x-field>
                                                 <x-button type="submit" size="sm">Save name</x-button>
                                             </form>
+                                            @endif
                                             <form method="POST" action="{{ route('employer.roster.destroy', $employee) }}" data-busy="Removing…" id="{{ $remove->formId() }}" class="mt-3">
                                                 @csrf
                                                 <x-button type="submit" size="sm" variant="secondary" data-confirm="{{ $remove->dialogId() }}">Remove from roster</x-button>
