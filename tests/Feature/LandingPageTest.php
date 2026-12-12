@@ -48,6 +48,26 @@ class LandingPageTest extends TestCase
         $this->assertMatchesRegularExpression('#<a href="'.preg_quote(route('login'), '#').'"[^>]*>\s*Log in\s*</a>#', $html);
     }
 
+    /**
+     * District-neutral wording (ADR 0047 step 7, approved by Finn): the page
+     * speaks to employers in DC's business improvement districts, says the
+     * demo is set in the Golden Triangle, and never implies the Golden
+     * Triangle BID is a partner.
+     */
+    public function test_the_public_copy_is_district_neutral(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+        $text = preg_replace('/\\s+/', ' ', html_entity_decode(strip_tags($html), ENT_QUOTES));
+
+        $this->assertStringContainsString("For employers in DC's business improvement districts · demo set in the Golden Triangle", $text);
+        $this->assertStringContainsString('For business improvement districts', $text);
+        $this->assertStringContainsString('<meta name="description" content="Spend where you work. Local Goods lets employers in Washington, DC\'s business improvement districts give staff credits that only work at independent shops and services nearby, so the neighborhood they work in benefits from their daily presence (the demo is set in the Golden Triangle).">', $html);
+        $this->assertStringNotContainsString('employers in the Golden Triangle', $html);
+        $this->assertStringNotContainsString("DC's Golden Triangle give", html_entity_decode($html, ENT_QUOTES));
+        $this->assertStringNotContainsString('For the Golden Triangle', $text);
+        $this->assertStringContainsString('Not affiliated with the Golden Triangle BID.', $text);
+    }
+
     public function test_the_mission_leads_the_page(): void
     {
         $html = $this->get('/')->assertOk()

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <x-brand-head />
-    <meta name="description" content="{{ config('localgoods.tagline') }} Local Goods lets employers in Washington, DC's Golden Triangle give staff credits that only work at independent shops and services nearby, so the neighborhood they work in benefits from their daily presence.">
+    <meta name="description" content="{{ config('localgoods.tagline') }} Local Goods lets employers in Washington, DC's business improvement districts give staff credits that only work at independent shops and services nearby, so the neighborhood they work in benefits from their daily presence (the demo is set in the Golden Triangle).">
     <title>@yield('title', 'Local Goods')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>

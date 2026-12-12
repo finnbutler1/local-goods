@@ -26,7 +26,7 @@
                     <span>You work here.</span>
                     <span>Spend here.</span>
                 </h1>
-                <p class="sign-line mt-6">For employers in the Golden Triangle · Washington, DC</p>
+                <p class="sign-line mt-6">For employers in DC's business improvement districts · demo set in the Golden Triangle</p>
                 <p class="mt-6 max-w-[34rem] text-[1.1875rem] leading-relaxed">
                     At 6 p.m., downtown's workers head home, and their spending goes with them. Local Goods gives employees
                     credits that only work at independent local businesses, so the district your company calls home gets livelier.
@@ -187,7 +187,7 @@
                     @foreach ([
                         ['gain-merchants', 'For independents', 'Merchants', 'The district\'s large weekday workforce gets a reason to visit you and to come back. No new hardware: customers show the app at the counter. Payments and merchant payouts run on Stripe in test mode: real Stripe transactions, no real money.', [['apply', 'Apply to join']]],
                         ['gain-employees', 'For staff', 'Employees', 'Credits from your employer cover a coffee, a haircut or a birthday card near the office. They also give you a reason to explore the neighborhood where you spend most of your week.', []],
-                        ['gain-bid', 'For the Golden Triangle', 'The BID', 'It gives the BID a way to support the district\'s independent businesses and measure the result. Spending and participation are counted from the ledger; employees are never named.', [['who-does-what', 'Who does what'], ['district', 'The district map']]],
+                        ['gain-bid', 'For business improvement districts', 'The BID', 'It gives the BID a way to support the district\'s independent businesses and measure the result. Spending and participation are counted from the ledger; employees are never named.', [['who-does-what', 'Who does what'], ['district', 'The district map']]],
                     ] as [$id, $eyebrow, $title, $body, $links])
                         <article aria-labelledby="{{ $id }}" class="rule-top lg:col-span-6">
                             <p class="rule-tag">{{ $eyebrow }}</p>
