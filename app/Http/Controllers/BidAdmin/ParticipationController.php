@@ -52,7 +52,7 @@ class ParticipationController extends Controller
         return view('bid-admin.participation', [
             'bid' => $current->bid(),
             'district' => $district,
-            'viewingAsPlatform' => $current->viewingDemoAsPlatform(),
+            'viewingAsPlatform' => $current->viewingAsPlatform(),
             'employers' => $employers()->count(),
             'enrolled' => Employee::whereIn('employer_id', $employers()->select('id'))->count(),
             'staff' => (int) $employers()->sum('staff_count'),

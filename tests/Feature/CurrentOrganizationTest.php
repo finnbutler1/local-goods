@@ -216,7 +216,7 @@ class CurrentOrganizationTest extends TestCase
         $this->assertNull($current->district($admin));
         $this->assertNull($current->listDistrict($admin), 'Lists show every district');
         $this->assertTrue($current->pageDistrict($admin)->is($demo));
-        $this->assertTrue($current->viewingDemoAsPlatform($admin));
+        $this->assertTrue($current->viewingAsPlatform($admin));
         $this->assertSame('Golden Triangle', $current->bid($admin)->name);
         $this->assertTrue($current->managesDistrict($admin, $this->secondDistrict()->id));
     }

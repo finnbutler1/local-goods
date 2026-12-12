@@ -33,15 +33,22 @@ use Illuminate\Support\Collection;
  *   the merchant named in demo.accounts.merchant.business.
  * - The platform admin is global by design (ADR 0047 §2.5): lists on BID
  *   pages show every district (listDistrict() is null), and pages about
- *   one district show the demo district (pageDistrict()) until the
- *   platform admin gets a district picker (step 7).
+ *   one district show the district chosen with the picker (step 7,
+ *   PLATFORM_DISTRICT_KEY, set by RememberPlatformDistrict from
+ *   ?district=<slug>), else the demo district (pageDistrict()).
  */
 class CurrentOrganization
 {
     public const SESSION_KEY = 'membership_id';
 
+    /** The district the platform admin chose on a one-district page (ADR 0047 step 7). Never a BID admin's or judge's. */
+    public const PLATFORM_DISTRICT_KEY = 'platform_district_id';
+
     /** @var array<int, Collection<int, OrganizationMembership>> user id => every membership row, revoked ones included */
     private array $loaded = [];
+
+    /** @var array<int, ?District> the platform admin's chosen district, by id, for this request */
+    private array $platformDistrict = [];
 
     public function forget(): void
     {
@@ -177,22 +184,38 @@ class CurrentOrganization
 
     /**
      * The one district a page is about (partnership, program fee, impact,
-     * participation, eligibility): the BID admin's or judge's own, and the
-     * demo district for the platform admin.
+     * participation, eligibility, District People): the BID admin's or
+     * judge's own; for the platform admin the one chosen with the picker,
+     * else the demo district.
      */
     public function pageDistrict(?User $user = null): District
     {
         $user ??= auth()->user();
 
-        return ($this->viewingDemoAsPlatform($user) ? self::demoDistrict() : $this->district($user)) ?? abort(403);
+        return ($this->viewingAsPlatform($user) ? $this->platformDistrict() : $this->district($user)) ?? abort(403);
     }
 
-    /** True when the platform admin sees a one-district page for the demo district ("Viewing: …"). */
-    public function viewingDemoAsPlatform(?User $user = null): bool
+    /** True when the platform admin sees a one-district page ("Viewing: …" and the district picker). */
+    public function viewingAsPlatform(?User $user = null): bool
     {
         $user ??= auth()->user();
 
         return $user?->hasRole(Role::PlatformAdmin) ?? false;
+    }
+
+    /** The platform admin's chosen district, if it still exists, else the demo district. */
+    public function platformDistrict(): ?District
+    {
+        $id = request()->hasSession() ? request()->session()->get(self::PLATFORM_DISTRICT_KEY) : null;
+        $chosen = is_numeric($id) ? ($this->platformDistrict[(int) $id] ??= District::find((int) $id)) : null;
+
+        return $chosen ?? self::demoDistrict();
+    }
+
+    /** Remembers the platform admin's choice for this session (RememberPlatformDistrict). */
+    public function choosePlatformDistrict(District $district): void
+    {
+        request()->session()->put(self::PLATFORM_DISTRICT_KEY, $district->id);
     }
 
     /** The BID that runs the page's district, or null when it has no BID partner (ADR 0047 decision 15). */

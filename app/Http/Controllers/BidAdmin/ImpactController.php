@@ -23,7 +23,7 @@ class ImpactController extends Controller
         return view('bid-admin.impact', [
             'bid' => $current->bid(),
             'district' => $district,
-            'viewingAsPlatform' => $current->viewingDemoAsPlatform(),
+            'viewingAsPlatform' => $current->viewingAsPlatform(),
             'impact' => $metrics->for(null, $district),
             'source' => config('impact.recirculation'),
         ]);

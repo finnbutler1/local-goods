@@ -59,6 +59,7 @@ use App\Http\Controllers\SandboxController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\StyleguideController;
 use App\Http\Controllers\VersionController;
+use App\Http\Middleware\RememberPlatformDistrict;
 use App\Support\CurrentOrganization;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -175,7 +176,8 @@ Route::middleware('auth')->group(function () {
     // /bid-admin itself stays Fraud Review.
     Route::middleware('role:bid_admin')->get('/bid-admin/home', AdminHomeController::class)->name('bid-admin.home');
 
-    Route::middleware('role:bid_admin,platform_admin')->prefix('bid-admin')->name('bid-admin.')->group(function () {
+    // RememberPlatformDistrict: the platform admin's district picker (?district=<slug>, ADR 0047 step 7).
+    Route::middleware(['role:bid_admin,platform_admin', RememberPlatformDistrict::class])->prefix('bid-admin')->name('bid-admin.')->group(function () {
         Route::get('/', BidAdminController::class)->name('dashboard');
         Route::get('/eval', [FraudEvalController::class, 'admin'])->name('eval');
         Route::get('/participation', ParticipationController::class)->name('participation');

@@ -77,7 +77,6 @@ class TenantIsolationTest extends TestCase
      */
     private const KNOWN_DISTRICT_GAPS = [
         'landing page and public copy say "employers in the Golden Triangle"' => [7, 'Make it district-neutral once a second real district can be added (the platform admin adds a district in step 7).'],
-        'platform admin district picker on one-district pages' => [7, 'The platform admin sees the demo district on partnership, program fee, impact, participation and eligibility ("Viewing: …"); a picker comes when the platform admin adds a district.'],
         'honesty labels must follow the world (demo vs real) before a real organization exists' => [8, 'Every page says "Demo: fictional data" and "All people and transactions are fictional", which is true while only the demo world exists (step 3 marks tenant B real for the tests). Before employer sign-up lets a real organization in, the labels must say so only in the demo world.'],
     ];
 
