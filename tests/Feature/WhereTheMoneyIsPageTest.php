@@ -90,7 +90,8 @@ class WhereTheMoneyIsPageTest extends TestCase
 
     public function test_before_any_run_it_says_so(): void
     {
-        $this->actingAs($this->signIn(Role::BidAdmin))->get('/where-the-money-is')
+        // The platform view (a BID admin sees their district's view, without the check: ADR 0047 step 4).
+        $this->actingAs($this->signIn(Role::PlatformAdmin))->get('/where-the-money-is')
             ->assertSee('data-solvency="not-run"', false)
             ->assertSee('Not run yet.')
             ->assertSee('data-solvency-now="pass"', false);

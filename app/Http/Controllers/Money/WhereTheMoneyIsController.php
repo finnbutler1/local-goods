@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers\Money;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\OperatingSweep;
 use App\Models\SolvencyCheckRun;
 use App\Services\Payments\AccountBalances;
 use App\Services\Payments\EarnedMoney;
 use App\Services\Payments\OperatingSweeps;
+use App\Services\Solvency\DistrictFunds;
 use App\Services\Solvency\SolvencyCheck;
 use App\Services\Solvency\SolvencyRefused;
+use App\Support\CurrentOrganization;
 use App\Support\MerchantFee;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
@@ -34,8 +37,17 @@ use InvalidArgumentException;
  */
 class WhereTheMoneyIsController extends Controller
 {
-    public function show(Request $request, SolvencyCheck $check, OperatingSweeps $sweeps): View
+    public function show(Request $request, SolvencyCheck $check, OperatingSweeps $sweeps, CurrentOrganization $current, DistrictFunds $funds): View
     {
+        // A BID admin sees their own district only (ADR 0047 step 4, Finn's decision): its employers',
+        // employees' and merchants' money, none of Local Goods' own. Judges and the platform admin: unchanged.
+        $user = $request->user();
+        if ($user->role === Role::BidAdmin && ! $user->isReadOnly()) {
+            $district = $current->pageDistrict($user);
+
+            return view('money.district', ['district' => $district, 'funds' => $funds->for($district)]);
+        }
+
         return $this->page($request, $check, $sweeps);
     }
 

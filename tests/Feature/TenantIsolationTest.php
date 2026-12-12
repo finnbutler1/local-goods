@@ -82,7 +82,6 @@ class TenantIsolationTest extends TestCase
      */
     private const KNOWN_DISTRICT_GAPS = [
         'platform admin district picker on one-district pages' => [7, 'The platform admin sees the demo district on partnership, program fee, impact, participation and eligibility ("Viewing: …"); a picker comes when the platform admin adds a district.'],
-        'Where the Money Is with more than one district' => [4, 'Decide what a BID admin sees there with more than one district (likely: their district\'s figures only, no Operating/Stripe/sweeps rows). Today: the platform-wide totals, with no names.'],
         'honesty labels must follow the world (demo vs real) before a real organization exists' => [8, 'Every page says "Demo: fictional data" and "All people and transactions are fictional", which is true while only the demo world exists (step 3 marks tenant B real for the tests). Before employer sign-up lets a real organization in, the labels must say so only in the demo world.'],
     ];
 
@@ -198,7 +197,7 @@ class TenantIsolationTest extends TestCase
             'A district gap closed: take it off KNOWN_DISTRICT_GAPS (or a new one opened).');
 
         foreach (self::KNOWN_DISTRICT_GAPS as $gap => [$step, $why]) {
-            $this->assertContains($step, [4, 7, 8], $gap);
+            $this->assertContains($step, [7, 8], $gap);
             $this->assertNotSame('', trim($why), $gap);
         }
     }
@@ -215,12 +214,12 @@ class TenantIsolationTest extends TestCase
             $open[] = 'platform admin district picker on one-district pages';
         }
 
-        // BID admin B still sees the platform-wide Operating row, and never tenant A's names.
+        // Closed in step 4: BID admin B sees its district's view, never tenant A's rows and no
+        // Operating row in any form (WhereTheMoneyIsDistrictTest has the figures).
         $money = $this->body($this->actingAs($this->tenantUser('B', Role::BidAdmin))->get('/where-the-money-is')->assertOk());
         $this->assertSame([], $this->markedStrings(TestResponse::fromBaseResponse(response($money)), self::markerPatterns('A')));
-        if (str_contains($money, 'data-operating-funds')) {
-            $open[] = 'Where the Money Is with more than one district';
-        }
+        $this->assertStringNotContainsString('data-operating-funds', $money);
+        $this->assertStringContainsString('data-district-view', $money);
 
         // Tenant B is a real organization (is_demo false, ADR 0047 step 3), yet its pages say the data is fictional.
         $this->assertFalse($this->tenants['B']['district']->fresh()->is_demo, 'Tenant B is the real world');
