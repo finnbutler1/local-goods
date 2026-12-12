@@ -58,10 +58,8 @@ class DeployHookTest extends TestCase
         $this->assertStringContainsString("php artisan ledger:check-solvency --trigger=deploy --no-interaction || true\n", $script);
         $this->assertLessThan(strpos($script, 'ledger:check-solvency'), strpos($script, 'demo:seed-if-empty'), 'checked after seeding');
 
-        // Memberships (ADR 0047 step 5): topped up after the logins exist, and it can never stop a
-        // deploy or a configuration change such as the origin kill switch.
-        $this->assertStringContainsString("php artisan memberships:top-up --apply --no-interaction || true\n", $script);
-        $this->assertLessThan(strpos($script, 'memberships:top-up'), strpos($script, 'demo:seed-accounts'), 'after the demo logins exist');
+        // Memberships come only from invites or an admin since ADR 0047 step 6: the bridge is gone.
+        $this->assertStringNotContainsString('memberships:top-up', $script);
     }
 
     /**

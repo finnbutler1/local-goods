@@ -66,9 +66,7 @@ class TenantIsolationTest extends TestCase
      *
      * @var array<string, array{0: int, 1: string}>
      */
-    private const KNOWN_MEMBERSHIP_GAPS = [
-        'the predeploy hook still runs memberships:top-up' => [6, 'Remove memberships:top-up from the predeploy hook once invites create memberships; after that, memberships come only from invites or an admin. memberships:audit stays.'],
-    ];
+    private const KNOWN_MEMBERSHIP_GAPS = [];
 
     /**
      * What step 2 leaves open on purpose (Finn, 2026-12-10). Each is checked
@@ -135,6 +133,8 @@ class TenantIsolationTest extends TestCase
         // Closed in step 1: an HR admin with no membership sees the plain page, not an employer.
         // Closed in step 2: a BID admin with no district membership, on every BID page.
         // Closed in step 5: every other role page (the employee, merchant and platform admin pages).
+        // Closed in step 6: the predeploy hook no longer tops up memberships; they come only from
+        // invites or an admin (the probe in openMembershipGaps() still looks for it).
         $closed = [
             [User::factory()->role(Role::EmployerAdmin)->withoutMembership()->create(), '/employer'],
             [User::factory()->role(Role::BidAdmin)->withoutMembership()->create(), '/bid-admin/home'],
@@ -146,10 +146,7 @@ class TenantIsolationTest extends TestCase
                 ->assertDontSee(self::MARKER_A)->assertDontSee(self::MARKER_B);
         }
 
-        foreach (self::KNOWN_MEMBERSHIP_GAPS as $gap => [$step, $why]) {
-            $this->assertContains($step, [6], $gap);
-            $this->assertNotSame('', trim($why), $gap);
-        }
+        $this->assertSame([], self::KNOWN_MEMBERSHIP_GAPS, 'Every membership gap is closed since step 6: a new one needs a new step.');
     }
 
     /** @return list<string> the KNOWN_MEMBERSHIP_GAPS keys that are open today */

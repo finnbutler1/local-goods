@@ -8,8 +8,9 @@ use Illuminate\Console\Command;
 /**
  * Gives every login with a role the membership it should have, if it has
  * none of that role yet (MembershipTopUp). A dry run unless --apply. Prints
- * counts per role only, never a name, email or id. The predeploy hook runs it
- * with --apply until invites create memberships (ADR 0047 step 6).
+ * counts per role only, never a name, email or id. The predeploy hook ran it
+ * with --apply until invites made memberships (ADR 0047 step 6); now it is
+ * for the platform admin by hand only (artisan-as-webapp.sh).
  */
 class TopUpMemberships extends Command
 {
