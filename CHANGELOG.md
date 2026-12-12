@@ -3,6 +3,26 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-11: A second demo district in Try it yourself (ADR 0047 step 4)
+
+- **Two districts in the sandbox only:** every "Try it yourself" sandbox now has a second,
+  fictional district, Larkspur Row, with its own BID, an employer (Tallowbrook Partners) and
+  three shops: a café, a paper goods shop and a barber. The live site keeps one district.
+- **Choose a district:** a new District row in the sandbox bar switches to that district as the
+  same role. Each district has its own HR, employee, merchant and BID admin, and Change merchant
+  lists only that district's shops. A Larkspur Row employee can pay only Larkspur Row shops.
+- **Each BID sees only its own:** try both BID admins to see that neither sees the other's
+  payments, merchants or employers.
+- **Wording from the data:** page headers, the wallet's "where you can spend" list and map, the
+  employer dashboard and the impact note name the district a page is about, instead of always
+  saying "Golden Triangle". The demo district's pages read exactly as before. Signed in, the
+  district map shows your own district.
+- **Where the Money Is for a BID admin:** only the money held for its own district (credits its
+  employers haven't given out, its employees' credits, what its merchants are owed, payments held
+  for review), and none of Local Goods' own accounts. The platform admin's page is unchanged.
+- **Unchanged:** Redemption Fraud Detection sees exactly what it saw before, also for a payment
+  in the second district. No money rule, Stripe, fee or migration change.
+
 ## 2026-12-11: The demo world and real organizations kept apart (ADR 0047 step 3)
 
 - **A demo/real flag:** districts, BIDs, employers and merchants now carry a "demo" flag. The

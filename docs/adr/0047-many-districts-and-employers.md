@@ -1,6 +1,6 @@
 # 0047. Many districts and many employers: memberships, explicit scoping, employer sign-up and invite links
 
-**Status:** Proposed (2026-12-10). Steps 0, 1 and 2 built (steps 1 and 2 not deployed). Would supersede ADR 0002 once accepted.
+**Status:** Proposed (2026-12-10). Steps 0 to 4 built (steps 1 to 4 not deployed). Would supersede ADR 0002 once accepted.
 
 ## Context: what exists today
 
@@ -418,6 +418,45 @@ or employer is lined up; step 11 at least a month after the new model is live.**
    - The sandbox template gains a second fictional district, BID, employer and merchant.
    - "Golden Triangle" view strings come from the district.
    - Exercises the scoping in a real browser with no live risk.
+   - **Built (2026-12-11, not deployed).** No migration. Choices made:
+     - **Sandbox only:** `Database\Seeders\SandboxSecondDistrictSeeder` refuses unless the default
+       connection is the template being built, and only `SandboxTemplateBuilder` runs it
+       (`LiveSeedOneDistrictTest`: a live-style seed has exactly one district). The template's file
+       name now includes `SandboxTemplateBuilder::CONTENT_VERSION` (2), so a deploy without a
+       migration still gets a new template within five minutes; older sandboxes keep one district
+       and show no choice.
+     - **Contents, all fictional:** Larkspur Row BID (`larkspur-row`, a rectangle around 14th and M
+       St NW, east of the Golden Triangle), its BID, Tallowbrook Partners with four employees, and
+       three merchants in existing categories (Kettlewhistle Café, Mapleknot Paper Goods,
+       Bramblecut Barbers; food, shops, services) with 4–5 item menus at their default tax
+       category. History: one simulated purchase and one $50 allowance each through `CreditLedger`,
+       no sales; the build checks `SolvencyCheck::history()` again. Four more sandbox logins
+       (`{key}-larkspur-row@sandbox.invalid`) with their memberships; the reviewer is one login.
+     - **Choosing a district:** `SandboxDistricts` (session key `sandbox_district`) and
+       `POST /sandbox/district` sign in as the same role in the chosen district. The bar gets a
+       "District" row of buttons like the role buttons; Change merchant, the sale pop-up and
+       "See this as the merchant" follow the district's employee and merchant logins. The checklist's
+       impact step says once: "choose Larkspur Row under District…". The sandbox's Apply to join still
+       places shops in the demo district (step 9), so the other BID admin is told so instead of
+       offered the button. The collusion example is offered only in the demo district.
+     - **Wording:** `District::shortName()/contextLine()` and `CurrentOrganization::homeDistrict()/
+       contextLine()` give the app-shell default and the employer, merchant, menu, wallet and BID
+       headers; the employer lede, the wallet's list and map (`DistrictDiagram` takes a district; only
+       the Golden Triangle has street labels), the impact page's recirculation note and `/district`
+       (signed in: the login's own district). Kept on purpose: the landing page, the one-minute
+       summary, the business model and projection pages, Who Does What's disclaimer, the merchant
+       eval page, the judges' page, the "Not affiliated with the Golden Triangle BID." footer and the
+       README. `seesDemoActivity()` also needs the demo district.
+     - **Where the Money Is:** a BID admin sees `money.district`: `DistrictFunds` (display only)
+       counts its employers', employees' and merchants' positive balances and the payments held at its
+       merchants, like `SolvencyCheck::now()`; no Operating, money in hand, Stripe balances, sweeps,
+       earned money or check. The platform admin's and the judges' pages are unchanged.
+     - **Tests:** both step-4 entries are off `KNOWN_DISTRICT_GAPS` (the wording check now sweeps
+       every signed-in page of tenant B) and `DistrictMapController` is off the shortcut list.
+       `SandboxSecondDistrictTest`, `SandboxDistrictSwitchTest`, `DistrictWordingTest`,
+       `WhereTheMoneyIsDistrictTest`, `FraudInputSandboxDistrictTest`, `LiveSeedOneDistrictTest` and
+       the local browser spec `tests/e2e/sandbox-second-district.spec.mjs`. No fraud prompt, AI input,
+       eval data, lock, money rule or Stripe change.
 5. **Membership switcher.**
    - Every role page requires an active membership (remove the `KNOWN_MEMBERSHIP_GAPS` entries).
    - `memberships:purge` (`--dry-run`, `DAILY_PURGES`, tests) ships with revocation: removed

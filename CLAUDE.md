@@ -5,6 +5,33 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**ADR 0047 step 4: a second demo district in Try it yourself only — code done (2026-12-11), not
+deployed.** No migration, fraud prompt, AI input, eval data, lock, money rule, fee or Stripe change.
+One visible change on live: the BID admin's Where the Money Is is the district view.
+
+- `Database\Seeders\SandboxSecondDistrictSeeder` (Larkspur Row BID, `larkspur-row`; Tallowbrook
+  Partners, 4 employees; Kettlewhistle Café, Mapleknot Paper Goods, Bramblecut Barbers): **refuses
+  outside the template build; only `SandboxTemplateBuilder` runs it** (`LiveSeedOneDistrictTest`).
+  One simulated purchase + $50 each, no sales. Its merchants may have menus (`mayHaveProducts`).
+  Logins `{key}-larkspur-row@sandbox.invalid` (`SandboxRoutes::email($key, $slug)`, `DISTRICT_ROLES`)
+  with memberships; one reviewer. `SandboxTemplateBuilder::CONTENT_VERSION` is in the template file
+  name: **bump it when the template's contents change without a migration.**
+- `SandboxDistricts` (session `sandbox_district`, `current()`, `email()`), `POST /sandbox/district`
+  (same role, that district's login); the bar's "Sandbox districts" nav only with 2+ demo districts.
+  `SandboxMerchant::employee()/merchantUser()` follow it. Checklist impact step:
+  `SECOND_DISTRICT_HINT`. Sandbox Apply to join stays in the demo district (step 9); the collusion
+  example only in `demoDistrict()` (`CollusionExample::availableIn`), and so does demo activity.
+- Wording: `District::shortName()/contextLine()`, `CurrentOrganization::homeDistrict()/contextLine()`
+  (app-shell default; platform admin and judges get the demo district). **No hard-coded "Golden
+  Triangle" on a signed-in app page** (`TenantIsolationTest::test_no_signed_in_page_of_another_district_says_golden_triangle`;
+  kept pages in `KEPT_GOLDEN_TRIANGLE_PAGES`). `DistrictDiagram` takes `?District` (streets only for
+  the demo district); `/district` signed in = the login's district.
+- Where the Money Is: a BID admin gets `money/district` from `App\Services\Solvency\DistrictFunds`
+  (display only); platform admin and judges unchanged.
+- Tests: `SandboxSecondDistrictTest`, `SandboxDistrictSwitchTest`, `DistrictWordingTest`,
+  `WhereTheMoneyIsDistrictTest`, `FraudInputSandboxDistrictTest`, `LiveSeedOneDistrictTest`, local
+  e2e `tests/e2e/sandbox-second-district.spec.mjs`. Both step-4 gaps are off `KNOWN_DISTRICT_GAPS`.
+
 **ADR 0047 step 3: the demo/real flag — code done (2026-12-11), not deployed.** One additive
 migration (`2026_12_13_000001_add_is_demo_to_organizations`, snapshot `before-is-demo`). No
 fraud prompt, AI input, eval data, lock, fee, Stripe or privacy change; nothing visible changes on
@@ -58,10 +85,9 @@ deployed.** One additive migration (`2026_12_12_000001_add_district_to_bids`, sn
   `BidImpactMetrics::for/totals/refundedCents` and `CompletedRefunds::rows` take an optional
   district (none = every district: the landing page). `EmployerMetrics` participating = approved
   + live in the employer's district. `Merchant::redeemableFor`: no district = no merchants.
-- Where the Money Is unchanged (platform-wide totals, no names). `TenantIsolationTest::KNOWN_DISTRICT_GAPS`
-  (each checked for real, fails once closed): platform admin district picker (step 7), Where the
-  Money Is with more districts (step 4), "Golden Triangle" wording on another district's BID pages
-  (step 4); the no-district `ensureRedeemable` gap and the collusion example write leak were
+- `TenantIsolationTest::KNOWN_DISTRICT_GAPS` (each checked for real, fails once closed): platform
+  admin district picker (step 7); Where the Money Is and the "Golden Triangle" wording were closed in
+  step 4; the no-district `ensureRedeemable` gap and the collusion example write leak were
   closed in step 3. `KNOWN_READ_LEAKS` and `KNOWN_WRITE_LEAKS` are empty.
 - `SandboxOutOfDateTest::makeItOld` names the newest migration: update it with each new one.
 - Tests: `BidTenantIsolationTest`, `BidDistrictMigrationSafetyTest`, `CurrentOrganizationTest`

@@ -253,8 +253,9 @@ class OperatingSweepTest extends TestCase
 
         $this->signIn(Role::Judge);
         $this->get(route('money'))->assertOk()->assertSee('data-sweep="words"', false)->assertDontSee('data-sweepable', false);
+        // A BID admin sees their district's view: no sweeps at all (ADR 0047 step 4).
         $this->signIn(Role::BidAdmin);
-        $this->get(route('money'))->assertOk()->assertSee('data-sweepable', false)->assertSee('Read-only: only the platform admin can sweep.');
+        $this->get(route('money'))->assertOk()->assertSee('data-district-view', false)->assertDontSee('data-sweepable', false)->assertDontSee('id="sweep"', false);
     }
 
     public function test_with_nothing_earned_the_page_says_so_in_words(): void
