@@ -53,16 +53,17 @@ trait MakesInvitations
      * at an employer (BID People, the platform admin's Invitations page,
      * ADR 0047 step 7): an email only, no roster row. The controller has
      * already checked the organization is one it may show (else 404).
+     * $bag is the error bag, and the id of the form's section to go back to.
      */
-    protected function createInvitationFor(Request $request, Model $organization, Role $role, Invitations $invitations): RedirectResponse
+    protected function createInvitationFor(Request $request, Model $organization, Role $role, Invitations $invitations, string $bag = 'invite'): RedirectResponse
     {
-        $email = $request->validateWithBag('invite', ['email' => ['required', 'string', 'email:rfc', 'max:254']])['email'];
+        $email = $request->validateWithBag($bag, ['email' => ['required', 'string', 'email:rfc', 'max:254']])['email'];
 
         try {
             $made = $invitations->create($request->user(), $organization, $role, $email);
         } catch (InvalidArgumentException $e) {
-            return redirect()->to($this->backTo().'#invite')->withInput()
-                ->withErrors([$this->fieldFor($e->getMessage()) => $e->getMessage()], 'invite');
+            return redirect()->to($this->backTo().'#'.$bag)->withInput()
+                ->withErrors([$this->fieldFor($e->getMessage()) => $e->getMessage()], $bag);
         }
 
         return $this->showLinkOnce($made['invitation'], $made['link'], 'Invite made for '.$made['invitation']->email.'.');

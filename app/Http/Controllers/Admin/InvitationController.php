@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\Role;
 use App\Http\Controllers\Concerns\MakesInvitations;
 use App\Http\Controllers\Controller;
+use App\Models\District;
 use App\Models\Employer;
 use App\Models\Invitation;
+use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Services\Invitations\Invitations;
 use Illuminate\Http\RedirectResponse;
@@ -14,8 +17,9 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The platform admin's Invitations page (ADR 0047 step 6): invite an
- * employee or HR admin to any employer, and see, revoke or renew every
+ * The platform admin's Invitations page (ADR 0047 steps 6 and 7): invite an
+ * employee or HR admin to any employer, a BID admin to any district, or the
+ * login for any approved, live merchant, and see, revoke or renew every
  * pending invite. Removing access stays on Accounts → Remove access.
  */
 class InvitationController extends Controller
@@ -31,13 +35,30 @@ class InvitationController extends Controller
             'employers' => $employers,
             'employer' => $chosen,
             'roster' => $chosen?->employees()->whereNull('user_id')->orderBy('id')->get() ?? collect(),
-            'pending' => Invitation::where('organization_type', OrganizationMembership::TYPE_EMPLOYER)->open()
-                ->with('employer', 'employee')->orderBy('expires_at')->get(),
+            'districts' => District::orderBy('name')->orderBy('id')->get(),
+            'shops' => Merchant::approvedAndLive()->with('district')->orderBy('name')->orderBy('id')->get()->reject(fn (Merchant $m) => $m->hasActiveLogin())->values(),
+            'pending' => Invitation::open()->with('employee')->orderBy('expires_at')->get(),
         ]);
     }
 
     public function store(Request $request, Invitations $invitations): RedirectResponse
     {
+        $kind = (string) $request->input('kind', 'employer');
+        if ($kind === 'bid_admin') {
+            $district = District::find((int) $request->input('district_id'));
+
+            return $district === null
+                ? $this->missing('invite-bid', 'district_id', 'Choose a district.')
+                : $this->createInvitationFor($request, $district, Role::BidAdmin, $invitations, 'invite-bid');
+        }
+        if ($kind === 'merchant') {
+            $merchant = Merchant::find((int) $request->input('merchant_id'));
+
+            return $merchant === null
+                ? $this->missing('invite-shop', 'merchant_id', 'Choose a merchant.')
+                : $this->createInvitationFor($request, $merchant, Role::Merchant, $invitations, 'invite-shop');
+        }
+
         $employer = Employer::find((int) $request->input('employer_id'));
         if ($employer === null) {
             return redirect()->to(route('admin.invitations').'#invite')->withInput()
@@ -48,6 +69,11 @@ class InvitationController extends Controller
         return $this->createInvitation($request, $employer, $invitations);
     }
 
+    private function missing(string $bag, string $field, string $message): RedirectResponse
+    {
+        return redirect()->to(route('admin.invitations').'#'.$bag)->withInput()->withErrors([$field => $message], $bag);
+    }
+
     public function revoke(Request $request, Invitation $invitation, Invitations $invitations): Response
     {
         return $this->revokeInvitation($request, $invitation, $invitations);
@@ -55,7 +81,7 @@ class InvitationController extends Controller
 
     public function renew(Request $request, Invitation $invitation, Invitations $invitations): Response
     {
-        $this->employerId = $invitation->organization_id;
+        $this->employerId = $invitation->organization_type === OrganizationMembership::TYPE_EMPLOYER ? $invitation->organization_id : null;
 
         return $this->renewInvitation($request, $invitation, $invitations);
     }
