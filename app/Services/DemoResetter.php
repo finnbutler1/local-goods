@@ -17,6 +17,7 @@ class DemoResetter
      * Children before parents, so foreign keys are never violated.
      */
     public const DEMO_TABLES = [
+        'invitations',
         'solvency_checks',
         'demo_activity_actions',
         'demo_activity_days',
@@ -54,8 +55,9 @@ class DemoResetter
      * corrections (ADR 0028): the live demo has none until someone asks.
      * The demo activity generator's tables (ADR 0032) fill only once it runs.
      * Sweeps (ADR 0034) exist only once a platform admin sweeps earned fees.
+     * Invitations (ADR 0047 step 6) exist only once someone invites.
      */
-    public const EMPTY_AFTER_SEED = ['redemption_decisions', 'redemption_items', 'pay_codes', 'corrections', 'correction_items', 'correction_actions', 'demo_activity_days', 'demo_activity_actions', 'solvency_checks', 'operating_sweeps', 'bid_program_fee_payments', 'credit_opt_out_changes'];
+    public const EMPTY_AFTER_SEED = ['redemption_decisions', 'redemption_items', 'pay_codes', 'corrections', 'correction_items', 'correction_actions', 'demo_activity_days', 'demo_activity_actions', 'solvency_checks', 'operating_sweeps', 'bid_program_fee_payments', 'credit_opt_out_changes', 'invitations'];
 
     /**
      * Added after the live demo was first seeded (ADR 0023): if only this

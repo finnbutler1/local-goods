@@ -27,6 +27,11 @@ return [
     // memberships are kept as long as the account exists.
     'membership_removed_months' => 12,
 
+    // invitations:purge: an invite nobody used is deleted this many days after
+    // it expired or was revoked. A used invite is kept while the membership it
+    // made exists (it records who invited, and any removal it reversed).
+    'invitation_days' => 30,
+
     // Money records, staff decisions and audit logs are append-only and are
     // not deleted by any command. Stated keep period on /privacy.
     'financial_record_years' => 7,
