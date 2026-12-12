@@ -15,6 +15,7 @@ use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\MerchantApplication;
 use App\Models\MerchantProduct;
+use App\Models\OrganizationMembership;
 use App\Models\PayCode;
 use App\Models\Redemption;
 use App\Models\User;
@@ -226,6 +227,7 @@ class JudgeReadOnlyTest extends TestCase
             'payCode' => $this->payCode->id,
             'application' => MerchantApplication::value('id'),
             'payment' => BidProgramFeePayment::value('id'),
+            'membership' => OrganizationMembership::orderBy('id')->value('id'),
         ];
 
         return preg_replace_callback('/\{(\w+)\??\}/', function ($m) use ($ids) {
