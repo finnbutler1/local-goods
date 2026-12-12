@@ -36,7 +36,8 @@ Stripe change. The shared live demo logins can't invite.
   access" (display only). Platform admin: `/admin/invitations`.
 - `invitations:purge` (`DAILY_PURGES`, after `memberships:purge`): unused 30 days after expiry or
   revocation (`retention.invitation_days`), used ones once their membership is gone. /privacy,
-  /terms, /account/data (how you joined, restored removals, invites you sent).
+  /terms, /account/data (how you joined, restored removals, invites you sent). `policies_updated`
+  2026-12-12 (the deploy day; `PrivacyAndTermsPagesTest` checks it).
 - Sandbox: routes in `SandboxRoutes::ALLOWED`; invites to `@sandbox.invalid` only; accept asks a
   name only and signs the shared session in as the new login; `guest-shell` shows the sandbox bar.
 - Older `*MigrationSafetyTest`s list `invitations` as a later table. Tests: `InvitationRulesTest`,

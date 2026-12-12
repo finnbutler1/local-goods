@@ -58,6 +58,15 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
+    /** The shipped date: invitations (ADR 0047 step 6) changed both pages; deployed 2026-12-12. */
+    public function test_the_shipped_date_is_the_invitations_deploy_day(): void
+    {
+        $this->assertSame('2026-12-12', config('localgoods.policies_updated'));
+        foreach (['/privacy', '/terms'] as $uri) {
+            $this->get($uri)->assertOk()->assertSee('December 12, 2026');
+        }
+    }
+
     public function test_the_date_is_not_hardcoded_in_the_views(): void
     {
         foreach (['privacy', 'terms'] as $view) {

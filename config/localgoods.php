@@ -15,7 +15,7 @@ return [
 
     // The "Last updated" date shown on /privacy and /terms. Change it
     // whenever either page changes in substance.
-    'policies_updated' => '2026-12-11',
+    'policies_updated' => '2026-12-12',
 
     // The "Last updated" date of every other page that shows one
     // (<x-last-updated page="...">), as YYYY-MM-DD.
