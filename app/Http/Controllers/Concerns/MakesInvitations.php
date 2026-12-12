@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Http\Controllers\Concerns;
+
+use App\Enums\Role;
+use App\Models\Employee;
+use App\Models\Employer;
+use App\Models\Invitation;
+use App\Services\Invitations\Invitations;
+use App\Support\Confirmations;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Making, revoking and renewing invite links, shared by the employer's
+ * People page and the platform admin's Invitations page (ADR 0047 step 6).
+ * The link is flashed once (new_invitation_link) and never shown again.
+ */
+trait MakesInvitations
+{
+    /** Where to go back to after an invite action. */
+    abstract protected function backTo(): string;
+
+    protected function createInvitation(Request $request, Employer $employer, Invitations $invitations): RedirectResponse
+    {
+        $data = $request->validateWithBag('invite', [
+            'role' => ['required', Rule::in([Role::Employee->value, Role::EmployerAdmin->value])],
+            'email' => ['required', 'string', 'email:rfc', 'max:254'],
+            'employee_id' => ['nullable', 'integer'],
+        ], ['employee_id.integer' => Invitations::PICK_ROSTER_ROW]);
+        $role = Role::from($data['role']);
+        $employee = $role === Role::Employee && ! empty($data['employee_id'])
+            ? Employee::where('employer_id', $employer->id)->find($data['employee_id'])
+            : null;
+
+        try {
+            $made = $invitations->create($request->user(), $employer, $role, $data['email'], $employee);
+        } catch (InvalidArgumentException $e) {
+            return redirect()->to($this->backTo().'#invite')->withInput()
+                ->withErrors([$this->fieldFor($e->getMessage()) => $e->getMessage()], 'invite');
+        }
+
+        return $this->showLinkOnce($made['invitation'], $made['link'], 'Invite made for '.$made['invitation']->email.'.');
+    }
+
+    protected function revokeInvitation(Request $request, Invitation $invitation, Invitations $invitations): Response
+    {
+        if ($ask = Confirmations::revokeInvitation($invitation)->unconfirmed($request)) {
+            return $ask;
+        }
+        try {
+            $invitations->revoke($invitation, $request->user());
+        } catch (InvalidArgumentException $e) {
+            return redirect()->to($this->backTo().'#pending-invites')->with('error', $e->getMessage());
+        }
+
+        return redirect()->to($this->backTo().'#pending-invites')->with('status', 'Revoked the invite for '.$invitation->email.'. Its link no longer works.');
+    }
+
+    protected function renewInvitation(Request $request, Invitation $invitation, Invitations $invitations): Response
+    {
+        if ($ask = Confirmations::newInvitationLink($invitation)->unconfirmed($request)) {
+            return $ask;
+        }
+        try {
+            $made = $invitations->newLink($invitation, $request->user());
+        } catch (InvalidArgumentException $e) {
+            return redirect()->to($this->backTo().'#pending-invites')->with('error', $e->getMessage());
+        }
+
+        return $this->showLinkOnce($made['invitation'], $made['link'], 'New link made for '.$made['invitation']->email.'. The old one no longer works.');
+    }
+
+    private function showLinkOnce(Invitation $invitation, string $link, string $status): RedirectResponse
+    {
+        return redirect()->to($this->backTo().'#new-invite-link')
+            ->with('status', $status)
+            ->with('new_invitation_link', [
+                'url' => $link,
+                'email' => $invitation->email,
+                'until' => $invitation->expires_at->timezone('America/New_York')->format('F j, Y \a\t g:i A'),
+            ]);
+    }
+
+    private function fieldFor(string $message): string
+    {
+        return in_array($message, [Invitations::PICK_ROSTER_ROW, Invitations::ALREADY_PENDING_PERSON, Invitations::ROSTER_ROW_TAKEN, Invitations::NO_ROSTER_ROW_FOR_ADMIN], true)
+            ? 'employee_id'
+            : (in_array($message, [Invitations::ALREADY_PENDING_EMAIL, Invitations::DEMO_EMAIL, Invitations::SANDBOX_EMAIL, Invitations::LIVE_SANDBOX_EMAIL], true) ? 'email' : 'form');
+    }
+}

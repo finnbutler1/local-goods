@@ -622,3 +622,15 @@ document.addEventListener('click', (event) => {
         shown = [];
     });
 })();
+
+// Invite links: /invite#<id>.<token> (ADR 0047 step 6). Same as the status
+// links: the part after # goes into the form body, never a URL the server
+// logs, and is cleared from the address bar. Without a #, or without
+// JavaScript, the invitee pastes the link into the field.
+const inviteLinkForm = document.querySelector('form[data-invite-link]');
+if (inviteLinkForm && window.location.hash.length > 1) {
+    const key = window.location.hash.slice(1);
+    history.replaceState(null, '', window.location.pathname);
+    inviteLinkForm.elements.link.value = key;
+    inviteLinkForm.submit();
+}

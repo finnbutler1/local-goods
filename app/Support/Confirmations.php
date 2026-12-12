@@ -2,10 +2,13 @@
 
 namespace App\Support;
 
+use App\Enums\Role;
 use App\Models\AdjudicationCase;
 use App\Models\AdjudicationSet;
 use App\Models\Correction;
 use App\Models\CreditPurchase;
+use App\Models\Employee;
+use App\Models\Invitation;
 use App\Models\MerchantApplication;
 use App\Models\OrganizationMembership;
 use App\Models\Redemption;
@@ -53,6 +56,12 @@ final class Confirmations
     public const STOP_RECEIVING_CREDITS = 'stop-receiving-credits';
 
     public const REMOVE_MEMBERSHIP = 'remove-membership';
+
+    public const REVOKE_INVITATION = 'revoke-invitation';
+
+    public const NEW_INVITATION_LINK = 'new-invitation-link';
+
+    public const REMOVE_ROSTER_ROW = 'remove-roster-row';
 
     private const CANT_UNDO = "This can't be undone.";
 
@@ -248,6 +257,61 @@ final class Confirmations
             "Remove {$who}'s access as {$what}? It ends on their next page; with no other access they are signed out. They see your reason on What We Store About You. ".self::CANT_UNDO,
             'Remove access',
             $membership->id,
+        );
+    }
+
+    /**
+     * An HR admin removing someone in their own employer (ADR 0047 step 6).
+     * $who is how the page names them (initials, never an employee's name).
+     */
+    public static function removeEmployerAccess(OrganizationMembership $membership, string $who): Confirmation
+    {
+        $what = $membership->role->label().' at '.$membership->organizationName();
+        $money = $membership->role === Role::Employee
+            ? ' Their wallet, credits and history stay: credits already given stay theirs, and you can stop giving them more in Give credits.'
+            : '';
+
+        return new Confirmation(
+            self::REMOVE_MEMBERSHIP,
+            "Remove {$who}'s access as {$what}?",
+            "Remove {$who}'s access as {$what}? It ends on their next page; with no other access they are signed out.{$money} They see your reason on What We Store About You. Inviting them again restores it.",
+            'Remove access',
+            $membership->id,
+        );
+    }
+
+    public static function revokeInvitation(Invitation $invitation): Confirmation
+    {
+        return new Confirmation(
+            self::REVOKE_INVITATION,
+            "Revoke the invite for {$invitation->email}?",
+            "Revoke the invite for {$invitation->email}? The link stops working at once. You can make a new invite later.",
+            'Revoke invite',
+            $invitation->id,
+        );
+    }
+
+    public static function newInvitationLink(Invitation $invitation): Confirmation
+    {
+        return new Confirmation(
+            self::NEW_INVITATION_LINK,
+            "Make a new link for {$invitation->email}?",
+            "Make a new invite link for {$invitation->email}? The old link stops working at once, and the new one works for ".(int) config('invitations.days', 7).' days.',
+            'Make a new link',
+            $invitation->id,
+        );
+    }
+
+    public static function removeRosterRow(Employee $employee): Confirmation
+    {
+        $who = $employee->publicLabel();
+
+        return new Confirmation(
+            self::REMOVE_ROSTER_ROW,
+            "Remove {$who} from the roster?",
+            "Remove {$who} from the roster? They have no login, invite or credits yet, so nothing else changes. ".self::CANT_UNDO,
+            'Remove from roster',
+            $employee->id,
         );
     }
 

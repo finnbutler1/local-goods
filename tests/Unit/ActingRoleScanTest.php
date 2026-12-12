@@ -29,7 +29,12 @@ class ActingRoleScanTest extends TestCase
         'app/Models/MerchantApplicationEvent.php' => [1, 'Labels who took a step in an application, by account type.'],
         'resources/views/admin/accounts.blade.php' => [1, 'The platform admin\'s list of accounts shows each account type.'],
         'resources/views/admin/feedback.blade.php' => [1, 'The feedback inbox shows who sent it, by account type.'],
-        'resources/views/account/data.blade.php' => [1, 'What we store: the stored role itself.'],
+        'resources/views/account/data.blade.php' => [3, 'What we store: the stored role itself, and an invitation\'s own role in How you joined and Invites you sent.'],
+        'app/Services/Invitations/Invitations.php' => [5, 'An invitation\'s own role (what it invites to), never a user\'s (ADR 0047 step 6).'],
+        'app/Services/Memberships/RevokeMembership.php' => [2, 'The locked membership row\'s own role ($row), never a user\'s.'],
+        'resources/views/employer/people.blade.php' => [1, 'A membership\'s own role ($row[\'membership\']), shown as HR admin or Employee.'],
+        'resources/views/invitations/partials/pending.blade.php' => [1, 'An invitation\'s own role, shown in the pending list.'],
+        'resources/views/invite/accept.blade.php' => [1, 'An invitation\'s own role, said on the accept page.'],
         'resources/views/components/app-shell.blade.php' => [1, 'The menu for a login with no membership yet (its pages say "not linked").'],
     ];
 

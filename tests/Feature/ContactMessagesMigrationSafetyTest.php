@@ -30,7 +30,7 @@ class ContactMessagesMigrationSafetyTest extends TestCase
 
         $this->rollBackSince(self::MIGRATION);
         // rollBackSince also rolls back the migrations after this one; their own safety tests check their tables.
-        $later = ['credit_opt_out_changes', 'organization_memberships'];
+        $later = ['credit_opt_out_changes', 'organization_memberships', 'invitations'];
         $this->assertSame(['contact_messages'], array_values(array_diff($tablesWith, $this->tables(), $later)));
 
         $this->migrateAgain();

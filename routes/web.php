@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\ChangelogController;
 use App\Http\Controllers\Admin\ContactInboxController;
 use App\Http\Controllers\Admin\FeedbackInboxController;
 use App\Http\Controllers\Admin\HomeController as AdminHomeController;
+use App\Http\Controllers\Admin\InvitationController as AdminInvitationController;
 use App\Http\Controllers\Admin\MembershipController as AdminMembershipController;
 use App\Http\Controllers\Admin\ReconciliationController;
 use App\Http\Controllers\Admin\ReviewerController;
@@ -35,8 +36,10 @@ use App\Http\Controllers\Employee\PayCodeController;
 use App\Http\Controllers\Employee\ReceivingCreditsController;
 use App\Http\Controllers\Employer\EmployerDashboardController;
 use App\Http\Controllers\Employer\PayrollReportController;
+use App\Http\Controllers\Employer\PeopleController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FraudEvalController;
+use App\Http\Controllers\InvitationAcceptController;
 use App\Http\Controllers\JudgeController;
 use App\Http\Controllers\JudgeLinkController;
 use App\Http\Controllers\LandingController;
@@ -106,6 +109,13 @@ Route::redirect('/demo/{any?}', '/login')->where('any', '.*');
 // read-only, until judging ends. Rate-limited per visitor IP.
 Route::get('/judge-access', [JudgeLinkController::class, 'show'])->middleware('throttle:20,1,judge-access.show')->name('judge-access.show');
 Route::post('/judge-access', [JudgeLinkController::class, 'store'])->middleware('throttle:10,1,judge-access.store')->name('judge-access.store');
+// Invite links (ADR 0047 step 6): /invite#<id>.<token>; the page posts the part after #. Before the
+// old catch-all below, so /invite/accept isn't taken by it. Signed out or in; accepting makes an account
+// only from an open invite, for its email (InvitationAcceptController).
+Route::get('/invite', [InvitationAcceptController::class, 'show'])->middleware('throttle:30,1,invite')->name('invite');
+Route::post('/invite', [InvitationAcceptController::class, 'open'])->middleware('throttle:10,1,invite.open')->name('invite.open');
+Route::get('/invite/accept', [InvitationAcceptController::class, 'accept'])->middleware('throttle:30,1,invite.show')->name('invite.show');
+Route::post('/invite/accept', [InvitationAcceptController::class, 'store'])->middleware('throttle:10,1,invite.accept')->name('invite.accept');
 // The old single-use password invite links no longer work.
 Route::get('/invite/{any}', [JudgeLinkController::class, 'ended'])->where('any', '.*');
 
@@ -231,6 +241,18 @@ Route::middleware('auth')->group(function () {
         Route::get('/payroll.csv', PayrollReportController::class)->middleware('throttle:30,1,employer.payroll.csv')->name('payroll.csv');
         // Refund of unspent credits (ADR 0028): a request only; a platform admin decides.
         Route::post('/corrections', [CorrectionRequestController::class, 'employerCredits'])->middleware('throttle:5,1,employer.correction.store')->name('correction.store');
+
+        // People (ADR 0047 step 6): invite links, the roster, removing access. Only the employer the
+        // HR admin acts for now; anything of another employer is a 404 (PeopleController).
+        Route::get('/people', [PeopleController::class, 'show'])->name('people');
+        Route::post('/invitations', [PeopleController::class, 'storeInvitation'])->middleware('throttle:30,60,employer.invitations.store')->name('invitations.store');
+        Route::post('/invitations/{invitation}/revoke', [PeopleController::class, 'revoke'])->whereNumber('invitation')->middleware('throttle:30,1,employer.invitations.revoke')->name('invitations.revoke');
+        Route::post('/invitations/{invitation}/new-link', [PeopleController::class, 'renew'])->whereNumber('invitation')->middleware('throttle:30,60,employer.invitations.renew')->name('invitations.renew');
+        Route::post('/roster', [PeopleController::class, 'storeRoster'])->middleware('throttle:30,60,employer.roster.store')->name('roster.store');
+        Route::post('/roster/{employee}', [PeopleController::class, 'updateRoster'])->whereNumber('employee')->middleware('throttle:30,1,employer.roster.update')->name('roster.update');
+        Route::post('/roster/{employee}/remove', [PeopleController::class, 'destroyRoster'])->whereNumber('employee')->middleware('throttle:30,1,employer.roster.destroy')->name('roster.destroy');
+        Route::get('/people/{membership}/remove', [PeopleController::class, 'editAccess'])->whereNumber('membership')->name('memberships.edit');
+        Route::post('/people/{membership}/remove', [PeopleController::class, 'revokeAccess'])->whereNumber('membership')->middleware('throttle:10,1,employer.memberships.revoke')->name('memberships.revoke');
     });
     // Merchant sale pop-up: rows added to the merchant's received list since the open page last looked.
     // JSON, reads only. Outside role:merchant on purpose: SaleAlert::merchantFor decides (the signed-in
@@ -291,6 +313,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin/memberships/{membership}/remove', [AdminMembershipController::class, 'edit'])->name('admin.memberships.edit');
         Route::post('/admin/memberships/{membership}/remove', [AdminMembershipController::class, 'revoke'])
             ->middleware('throttle:10,1,admin.memberships.revoke')->name('admin.memberships.revoke');
+        // Invite links for any employer (ADR 0047 step 6).
+        Route::get('/admin/invitations', [AdminInvitationController::class, 'index'])->name('admin.invitations');
+        Route::post('/admin/invitations', [AdminInvitationController::class, 'store'])->middleware('throttle:30,60,admin.invitations.store')->name('admin.invitations.store');
+        Route::post('/admin/invitations/{invitation}/revoke', [AdminInvitationController::class, 'revoke'])->whereNumber('invitation')->middleware('throttle:30,1,admin.invitations.revoke')->name('admin.invitations.revoke');
+        Route::post('/admin/invitations/{invitation}/new-link', [AdminInvitationController::class, 'renew'])->whereNumber('invitation')->middleware('throttle:30,60,admin.invitations.renew')->name('admin.invitations.renew');
 
         Route::prefix('admin/reviewers')->name('admin.reviewers.')->group(function () {
             Route::get('/', [ReviewerController::class, 'index'])->name('index');

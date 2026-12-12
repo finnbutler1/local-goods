@@ -29,10 +29,12 @@ class PrintSecretsTest extends TestCase
         'auth/two-factor-challenge.blade.php' => '<details class="print-hide mt-8"',
         'dashboards/employer.blade.php' => 'class="print-hide mt-4 w-full min-w-0 overflow-hidden rounded-xl" data-embedded-checkout',
         'components/copy-button.blade.php' => "class('print-hide copy-wrap')",
+        'invitations/partials/new-link.blade.php' => '<x-card class="print-hide border-2 border-ok" data-new-invite-link>',
+        'invite/open.blade.php' => 'data-invite-link data-busy="Opening…" class="print-hide mt-6 space-y-3"',
     ];
 
     /** Anything in a view that prints one of these must sit in a file that uses print-hide. */
-    private const SECRET_OUTPUTS = ['recoveryCodes()', 'twoFactorQrCodeSvg', '$setupKey }}', '$publicJudgeUrl }}', 'new_reviewer_link'];
+    private const SECRET_OUTPUTS = ['recoveryCodes()', 'twoFactorQrCodeSvg', '$setupKey }}', '$publicJudgeUrl }}', 'new_reviewer_link', 'new_invitation_link'];
 
     public function test_each_secret_keeps_its_print_hide_marker(): void
     {

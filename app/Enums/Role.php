@@ -100,6 +100,7 @@ enum Role: string
             $groups['people'] = ['label' => 'People & Access', 'items' => [
                 'reviewers' => $item('Reviewers', 'Reviewers', 'admin.reviewers.index', $i['people']),
                 'accounts' => $item('Accounts', 'Accounts', 'admin.accounts', $i['people']),
+                'invitations' => $item('Invitations', 'Invites', 'admin.invitations', $i['people']),
                 'feedback' => $item('Feedback', 'Feedback', 'admin.feedback.index', $i['inbox']),
                 'contact' => $item('Contact Messages', 'Contact', 'admin.contact.index', $i['inbox']),
                 'changelog' => $item('Changelog', 'Changelog', 'admin.changelog.index', $i['inbox']),
@@ -177,7 +178,7 @@ enum Role: string
                 'district' => ['label' => 'District Map', 'short' => 'Map', 'route' => 'district', 'icon' => $i['store']],
                 'merchant-eval' => ['label' => 'Merchant Eval', 'short' => 'Eval', 'route' => 'eval.merchants', 'icon' => $i['chart']],
             ],
-            self::EmployerAdmin => ['dashboard' => $dashboard],
+            self::EmployerAdmin => ['dashboard' => $dashboard, 'people' => ['label' => 'People', 'short' => 'People', 'route' => 'employer.people', 'icon' => $i['people']]],
             default => [],
         };
     }

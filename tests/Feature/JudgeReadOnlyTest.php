@@ -24,6 +24,7 @@ use App\Services\Adjudication\AdjudicationSetBuilder;
 use App\Services\Ai\ClaudeClient;
 use App\Services\CreditLedger;
 use App\Services\Districts\MerchantApplications;
+use App\Services\Invitations\Invitations;
 use App\Services\PayCodes;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -95,6 +96,9 @@ class JudgeReadOnlyTest extends TestCase
 
         // A Contact page message, so the inbox's mark read route has one to change.
         ContactMessage::create(['name' => 'Sam Example', 'email' => 'sam@example.com', 'sender_type' => 'employer', 'message' => 'Fake message for the judge sweep.']);
+
+        // A pending invite (ADR 0047 step 6), so revoke and new link have one to change.
+        app(Invitations::class)->create($admin, Employer::firstOrFail(), Role::EmployerAdmin, 'invited.hr@example.com');
 
         $this->judge = $this->signIn(Role::Judge);
     }
