@@ -1,6 +1,6 @@
 # 0047. Many districts and many employers: memberships, explicit scoping, employer sign-up and invite links
 
-**Status:** Proposed (2026-12-10). Steps 0 to 7 built; steps 1 to 4 deployed and checked on live; steps 5, 6 and 7 not deployed. Would supersede ADR 0002 once accepted.
+**Status:** Proposed (2026-12-10). Steps 0 to 8 built; steps 1 to 4 deployed and checked on live; steps 5 to 8 not deployed. Would supersede ADR 0002 once accepted.
 
 ## Context: what exists today
 
@@ -612,6 +612,75 @@ or employer is lined up; step 11 at least a month after the new model is live.**
      Snapshot `before-employer-signup`.
    - Adds the shared `ApplicationPipeline` trait, queue, status page, terms acceptance
      gate, purge, and Privacy/Terms/FAQ updates.
+   - **Built (2026-12-12); not deployed.** One migration
+     (`2026_12_16_000001_add_employer_signup`, snapshot `before-employer-signup`). No fraud prompt,
+     AI input, eval data, lock, money rule, fee, fee flag or Stripe change. Choices made:
+     - **Data:** `employer_applications` and append-only `employer_application_events` (same shape as
+       the merchant ones). Terms acceptances go in their own append-only
+       `employer_terms_acceptances` (employer, version, login, full name, job title, time), not on
+       `employers`, so a new terms version never overwrites an earlier attestation. **No
+       `employers.status`:** no state needs it (unapproved = no row; "terms pending" is worked out).
+       `employers.bid_id` becomes nullable, so an employer can be approved in a district with no BID
+       row (rolling back refuses before any change once one exists). Nothing in `app/` read it.
+     - **Open districts (Finn's choice):** an explicit switch, `districts.employer_signup_opened_at`,
+       set or cleared by the platform admin with a reason on Employer Applications
+       (`DistrictSignupSettings`, append-only `district_signup_changes`). Real districts only; a new
+       real district from `districts:add` starts closed.
+     - **Statuses:** applied → approved → active, or applied → declined. The office address is
+       checked before anything is saved (outside, not found or not checked = no row), so
+       `address_checked` is never a separate step. Active = the first HR admin used the invite
+       (`EmployerApplications::adminSetUp`, called inside `Invitations::accept`).
+     - **Shared pipeline:** `App\Services\Applications\ApplicationPipeline` (claim, move, log,
+       ensureStaff, reason, hashToken, the status-key lookup). Every merchant application test
+       passed unedited; only `SingleTenantShortcutsTest`'s pinned line numbers moved.
+     - **The form** `/employers/apply` (`EMPLOYER_SIGNUP_ENABLED` exactly true; off = 404 and no
+       link): organization, open district, office address, headcount, contact name, job title, work
+       email, the two checkboxes, the terms version and "The district's BID can see your
+       organization's participation figures." Honeypot, the Contact page's timing token (now
+       `App\Support\FormTimingToken`), 3 per 10 minutes. No AI. Status link
+       `/employers/apply/status#id.token`, shown once.
+     - **Review:** `/bid-admin/employer-applications` (menu after Merchant Applications). A BID admin
+       sees and decides its own district's only when it has a BID row; the platform admin sees all
+       (district filter links) and decides any; anything else is 404. Approve and decline use
+       `Confirmations`, a reason and the `approve`/`decline` bags. Approval makes the employer and
+       the first HR admin invite (the reviewer is the inviter) in one transaction; the link is
+       shown once. The status page's "Set up your sign-in" revokes it and makes a fresh one
+       (`Invitations::reissueForApplication`: the status token is the authority, `InvitationRules`
+       is not asked again, every email check still runs), handed to `/invite/accept` through the
+       session.
+     - **Terms gate:** `EmployerTerms` and `EnsureEmployerTermsAccepted`. Required for a real
+       employer or any employer that came through sign-up; the seeded demo employers are **exempt,
+       not backfilled** (a backfilled attestation would be a fake record by a fictional person, and
+       the shared demo HR login must keep working after a version bump with no deploy step). Gated:
+       buy, pay, Checkout, sandbox return, give, invite, new link, roster add and rename.
+       **Anything that stops, lowers or exits always works (Finn):** cancel, revoke, remove from the
+       roster, remove access, and the unspent-credit refund request. The program form saves
+       lowering, switching an occasion off and adding or lowering a budget cap; raising or starting
+       anything is refused whole. A new `employer_signup.terms_version` shuts the gate until an HR
+       admin accepts again; earlier acceptances stay.
+     - **Honesty labels follow the world:** "Demo: fictional data" and "All people and transactions
+       are fictional" only signed out, in a sandbox, to judges, and to anyone whose every
+       organization is demo (`HonestyLabels::demoFor`; one-district pages follow the district; the
+       platform admin gets the real wording once any real district exists). Real world: "Prototype.
+       Payments run in Stripe test mode: no real money is charged or paid out." (or "are
+       simulated"), and the print header "Prototype · <money mode>". The landing totals count demo
+       merchants only. Privacy, Terms, FAQ and Security scope "fictional" to the public demo.
+       `FOLLOW_THE_WORLD` is true, so `districts:add --real` runs on live. `KNOWN_DISTRICT_GAPS` is
+       empty.
+     - **Retention:** `employer-applications:purge` (daily): declined 12 months after the decision,
+       never decided 12 months after sending, approved with no sign-in 90 days after the invite
+       expired; active kept with the employer; the employer always stays. Terms acceptances are
+       kept with the employer (7 years if money moved). /privacy, /terms (`#employers`), FAQ and
+       /account/data updated.
+     - **Sandbox:** `/sandbox/employers/apply`, always on inside Try it yourself, into the current
+       demo district with a made-up `@sandbox.invalid` email; approve as that district's BID admin;
+       "Set up your sign-in" signs the same browser in as the HR admin; then the terms gate.
+       Optional checklist step 8.
+     - **Tests:** `EmployerSignupMigrationSafetyTest`, `EmployerApplyFormTest`,
+       `EmployerSignupFlagTest`, `EmployerApplicationStatusLinkTest`, `EmployerApplicationReviewTest`,
+       `EmployerApplicationPipelineTest`, `EmployerTermsGateTest`, `PurgeEmployerApplicationsTest`,
+       `HonestyLabelsWorldTest`, `PublicClaimsRealWorldTest`, `SandboxEmployerSignupTest`, local e2e
+       `tests/e2e/employer-signup.spec.mjs`.
 9. **Merchant applications choose a district** (`MerchantApplications:76`, `:217`, `:250`
    stop using the defaults). No migration.
 10. **Email delivery through SES (paid).** Decided when the first real pilot

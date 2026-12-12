@@ -3,6 +3,35 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-12: Employer sign-up, the employer terms and honest labels for real organizations (ADR 0047 step 8)
+
+- **Employer sign-up, switched off:** `/employers/apply` lets an employer with an office inside a
+  participating district apply: organization, district, office address, headcount, the contact's
+  name, job title and work email, and two boxes ("I understand this is a prototype in Stripe test
+  mode with no real money", "I can act for this organization"). The form says the district's BID
+  can see the organization's participation figures. The office address must be inside the
+  district, or nothing is saved. No AI is asked anything. The applicant gets a private status link,
+  shown once. The form is off unless `EMPLOYER_SIGNUP_ENABLED` is set, and then only districts the
+  platform admin has opened are offered.
+- **Review:** Employer Applications lets the district's BID admin (or the platform admin, and only
+  the platform admin where a district has no BID) approve or decline with a reason, after an "Are
+  you sure?". Approving creates the employer and an invite for its first HR admin. The applicant can
+  set up the sign-in from the status link, so no email is needed.
+- **The employer terms:** a new employer can look around but can't buy, give or invite until an HR
+  admin accepts the employer terms with their full name and job title. Stopping always works:
+  cancelling, revoking, removing access, asking for unspent credits back and lowering the program.
+  If the terms change, an HR admin accepts the new version before buying or giving again. The demo
+  employers are not asked.
+- **Honest labels:** pages say "Demo: fictional data" only where that is true. Anyone signed in to a
+  real organization sees "Prototype. Payments run in Stripe test mode: no real money is charged or
+  paid out." instead, on screen and on paper. The landing page's demo totals count the demo only.
+  `districts:add --real` can now run on the live site.
+- **Retention and policies:** declined and undecided employer applications are deleted after 12
+  months, and approved ones nobody signed in to 90 days after the invite expired. Privacy, Terms
+  (a new For employers section), the FAQ and What We Store About You say what is kept and why.
+- **Try it yourself:** a new optional step lets you sign up an employer, approve it as the BID
+  admin, become its HR admin in the same browser, accept the terms and buy credits.
+
 ## 2026-12-12: BID invites, adding a district, a district picker (ADR 0047 step 7)
 
 - **District People:** a BID admin opens District People to invite the HR admin of an employer

@@ -94,6 +94,8 @@ class CopyButtonTest extends TestCase
             'employee/wallet.blade.php', 'bid-admin/corrections.blade.php', 'components/copy-button.blade.php',
             // Invite links (ADR 0047 step 6), shown once, like a reviewer's magic link: Finn asked for the copy button.
             'invitations/partials/new-link.blade.php',
+            // The employer sign-up status link (ADR 0047 step 8), shown once, like apply/sent's.
+            'employers/apply/sent.blade.php',
         ];
         $used = [];
         foreach ((new Finder)->files()->in(resource_path('views'))->name('*.php') as $file) {

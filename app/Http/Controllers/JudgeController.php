@@ -66,7 +66,7 @@ class JudgeController extends Controller
             ],
             [
                 'title' => 'Employer dashboard',
-                'look_for' => 'What the HR buyer sees: how many of their people got out into the neighborhood, visits, local businesses discovered and dollars spent locally, each with how it is counted. Buying credits, giving them out and program setup are shown with their buttons switched off for reviewers. Credits are paid through Stripe test mode, or simulated when Stripe is off. Employers are set up by Local Goods today; a self sign-up form is built but switched off (try it in Try it yourself).',
+                'look_for' => 'What the HR buyer sees: how many of their people got out into the neighborhood, visits, local businesses discovered and dollars spent locally, each with how it is counted. Buying credits, giving them out and program setup are shown with their buttons switched off for reviewers. Credits are paid through Stripe test mode, or simulated when Stripe is off. Employers are set up by Local Goods today; a self sign-up form is built but switched off.',
                 'url' => route('judge.view-as', Role::EmployerAdmin->value),
                 'available' => true,
             ],

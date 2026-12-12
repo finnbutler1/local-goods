@@ -5,6 +5,53 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**ADR 0047 step 8: employer self sign-up (off), BID review, employer terms gate, honesty labels
+that follow the world — code done (2026-12-12), not deployed.** One additive migration
+(`2026_12_16_000001_add_employer_signup`, snapshot `before-employer-signup`). No fraud prompt, AI
+input, eval data, lock, money rule, fee, fee flag or Stripe change. `policies_updated` and
+`pages_updated.faq` must be set to the deploy day (ask Finn) before building the zip.
+
+- `/employers/apply` only when `EMPLOYER_SIGNUP_ENABLED` is exactly true (`config('employer_signup.enabled')`,
+  Beanstalk only, **never in a deploy file or seeder**, `EmployerSignupFlagTest`); off = 404 and no
+  link. Only real districts the platform admin opened (`districts.employer_signup_opened_at`,
+  `DistrictSignupSettings`, append-only `district_signup_changes`, on Employer Applications).
+  Honeypot, `App\Support\FormTimingToken` (shared with Contact), `throttle:3,10`, address check
+  through `DistrictCheck` before anything is saved. **No AI.** Status link
+  `/employers/apply/status#id.token` (hash only).
+- `EmployerApplications` (uses the shared `App\Services\Applications\ApplicationPipeline` trait, as
+  `MerchantApplications` now does) is the only status changer: applied → approved → active, applied
+  → declined. Approval = Employer (`bid_id` nullable now: no BID row = null) + first HR admin invite
+  (`Invitations::create`, reviewer is inviter) in one transaction. "Set up your sign-in":
+  `Invitations::reissueForApplication` (status token is the authority) → `/invite/accept` via the
+  session. `Invitations::accept` calls `EmployerApplications::adminSetUp` (→ active).
+- Queue `/bid-admin/employer-applications` (`EmployerApplicationPolicy`: BID admin of the district
+  **only if it has a BID row**; platform admin all; else 404), gate `decide-employer-applications`,
+  `Confirmations::approveEmployerApplication/declineEmployerApplication`, bags `approve`/`decline`.
+- Terms gate: `EmployerTerms` (`required`: real or signed-up employer; seeded demo employers exempt,
+  never backfilled), append-only `employer_terms_acceptances`, version
+  `config('employer_signup.terms_version')` (bump = everyone accepts again).
+  `EnsureEmployerTermsAccepted` on buy/pay/checkout/sandbox-return/give/invite/new link/roster
+  add+rename; `program.update` refuses only raises (`EmployerTerms::raises`). **Stopping, lowering
+  or exiting always works** (cancel, revoke, roster remove, remove access, `employer.correction.store`).
+  **A new `employer.*` write route must be classified in `EmployerTermsGateTest`.**
+- Honesty labels: `HonestyLabels::demoFor($user)` / `demoForDistrict($d)`; real world says
+  `HonestyLabels::realLine()` ("Prototype. Payments run in Stripe test mode: no real money is charged
+  or paid out."), print header "Prototype · …". **Never write a blanket "all … fictional" on a
+  signed-in page without them** (`HonestyLabelsWorldTest`). Landing totals: `totals(demoWorldOnly: true)`.
+  `FOLLOW_THE_WORLD` is true: `districts:add --real` runs on live. `KNOWN_DISTRICT_GAPS` is empty.
+- `employer-applications:purge` (`DAILY_PURGES`): declined 12 months after the decision, undecided
+  12 months after sending, approved with no sign-in `retention.employer_application_abandoned_days`
+  (90) after the invite expired; active kept; the employer always stays.
+- Sandbox: `/sandbox/employers/apply` (always on in a sandbox, current demo district,
+  `new-employer-…@sandbox.invalid`), checklist `EMPLOYER_JOIN_STEP` (8); queue and
+  `employer.terms.accept` in `SandboxRoutes::ALLOWED`.
+- Tests: `EmployerSignupMigrationSafetyTest`, `EmployerApplyFormTest`, `EmployerSignupFlagTest`,
+  `EmployerApplicationStatusLinkTest`, `EmployerApplicationReviewTest`, `EmployerApplicationPipelineTest`,
+  `EmployerTermsGateTest`, `PurgeEmployerApplicationsTest`, `HonestyLabelsWorldTest`,
+  `PublicClaimsRealWorldTest`, `SandboxEmployerSignupTest`; helpers `MakesEmployerApplications`,
+  `AcceptsEmployerTerms`; local e2e `tests/e2e/employer-signup.spec.mjs` (pre-caches the address
+  in the scratch template). Older `*MigrationSafetyTest`s list the four new tables as later ones.
+
 **ADR 0047 step 7: BID invites, platform admin invites BID admins, `districts:add`, the platform
 admin's district picker, district-neutral landing copy — code done (2026-12-12), not deployed.**
 No migration (so no snapshot). No fraud prompt, AI input, eval data, lock, money rule, fee,
@@ -31,8 +78,8 @@ Stripe or Privacy/Terms wording change. No district is added on live by this ste
   now `viewingAsPlatform()`.
 - `districts:add` (`AddDistrict`, `DistrictBoundaryFile`): boundary `database/districts/<slug>.geojson`
   with properties description/source_name/source_url/source_edited_on (see the folder's README),
-  dry run unless `--apply`, same-world overlap refused, **`--real` refused in production while
-  `HonestyLabels::FOLLOW_THE_WORLD` is false (step 8 flips it)**, never in a sandbox, district + BID
+  dry run unless `--apply`, same-world overlap refused, `--real` was refused in production while
+  `HonestyLabels::FOLLOW_THE_WORLD` was false (flipped in step 8), never in a sandbox, district + BID
   only. Tests read boundaries from `config('districts.boundary_dir')`. Program Fee:
   `BidProgramFee::MEMBERS_NOT_SET` until the member count is set.
 - `artisan-as-webapp.sh` allows `districts:add` (each argument checked) and passes arguments as an
@@ -40,7 +87,7 @@ Stripe or Privacy/Terms wording change. No district is added on live by this ste
 - Landing (Finn's wording): "For employers in DC's business improvement districts · demo set in
   the Golden Triangle", meta "(the demo is set in the Golden Triangle)", BID card "For business
   improvement districts"; nothing may imply the Golden Triangle BID is a partner. Both step-7 gaps
-  are off `KNOWN_DISTRICT_GAPS` (the step-8 honesty-label gap stays).
+  are off `KNOWN_DISTRICT_GAPS` (the step-8 honesty-label gap was closed in step 8).
 - Sandbox: `bid-admin.people`, `bid-admin.invitations.*`, `bid-admin.memberships.*` in
   `SandboxRoutes::ALLOWED`; both districts.
 - Tests: `BidInvitationRulesTest`, `MerchantInvitationTest`, `BidRemoveAccessTest`,
