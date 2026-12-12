@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\Districts\DemoWorld;
 use App\Services\Eligibility\BidBoundary;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -32,6 +33,7 @@ class District extends Model
             'source_edited_on' => 'date',
             'retrieved_on' => 'date',
             'program_starts_on' => 'date',
+            'employer_signup_opened_at' => 'datetime',
             'member_businesses' => 'integer',
             'is_demo' => 'boolean',
         ];
@@ -47,6 +49,23 @@ class District extends Model
     public function programChanges(): HasMany
     {
         return $this->hasMany(DistrictProgramChange::class)->latest('id');
+    }
+
+    /** Every opening or closing to employer sign-up, newest first (ADR 0047 step 8). */
+    public function signupChanges(): HasMany
+    {
+        return $this->hasMany(DistrictSignupChange::class)->latest('id');
+    }
+
+    /** Real districts the platform admin has opened to the employer sign-up form (ADR 0047 step 8). */
+    public function scopeOpenToEmployerSignup(Builder $query): void
+    {
+        $query->where('is_demo', false)->whereNotNull('employer_signup_opened_at');
+    }
+
+    public function isOpenToEmployerSignup(): bool
+    {
+        return ! $this->is_demo && $this->employer_signup_opened_at !== null;
     }
 
     private ?BidBoundary $boundary = null;

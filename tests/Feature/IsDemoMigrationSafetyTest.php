@@ -35,8 +35,8 @@ class IsDemoMigrationSafetyTest extends TestCase
         $this->rollBackSince(self::MIGRATION);
         $this->assertSame($tables, $this->tables(), 'No table is added or removed');
         foreach ($tables as $table) {
-            // A later migration rolls back with it: revoke_reason (ADR 0047 step 5).
-            $later = ['organization_memberships' => ['revoke_reason']][$table] ?? [];
+            // Later migrations roll back with it: revoke_reason (ADR 0047 step 5), employer_signup_opened_at (step 8).
+            $later = ['organization_memberships' => ['revoke_reason'], 'districts' => ['employer_signup_opened_at']][$table] ?? [];
             $expected = array_values(array_diff($columns[$table], in_array($table, self::TABLES, true) ? ['is_demo', ...$later] : $later));
             $this->assertEqualsCanonicalizing($expected, Schema::getColumnListing($table), "{$table}: rolling back drops is_demo only");
         }
@@ -84,8 +84,9 @@ class IsDemoMigrationSafetyTest extends TestCase
         $names = array_map(fn ($t) => is_array($t) ? $t['name'] : $t, Schema::getTables());
         sort($names);
 
-        // invitations comes from a later migration (ADR 0047 step 6) and rolls back with this one, empty.
-        return array_values(array_diff($names, ['migrations', 'invitations']));
+        // invitations (ADR 0047 step 6) and the employer sign-up tables (step 8) come from later
+        // migrations and roll back with this one, empty.
+        return array_values(array_diff($names, ['migrations', 'invitations', 'district_signup_changes', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances']));
     }
 
     /** @return array<string, list<string>> */
@@ -106,7 +107,8 @@ class IsDemoMigrationSafetyTest extends TestCase
             ? DB::table($t)->orderBy('id')->get()->map(function ($r) use ($withoutIsDemo) {
                 $r = (array) $r;
                 if ($withoutIsDemo) {
-                    unset($r['is_demo']);
+                    // employer_signup_opened_at: a later migration's column (ADR 0047 step 8), empty, back with migrateAgain.
+                    unset($r['is_demo'], $r['employer_signup_opened_at']);
                 }
 
                 return $r;

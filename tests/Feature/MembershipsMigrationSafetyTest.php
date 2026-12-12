@@ -40,14 +40,14 @@ class MembershipsMigrationSafetyTest extends TestCase
     {
         $this->seedTheDemoWithLogins();
         $tablesWith = $this->tables();
-        // Tables made by later migrations (invitations, ADR 0047 step 6) go with the rollback too, empty.
-        $later = ['invitations'];
+        // Tables made by later migrations (invitations, ADR 0047 step 6; employer sign-up, step 8) go with the rollback too, empty.
+        $later = ['invitations', 'district_signup_changes', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances'];
         $others = array_values(array_diff($tablesWith, ['organization_memberships', 'migrations', ...$later]));
         $rows = $this->otherRows($others);
 
         DB::table('organization_memberships')->delete();   // as on live: the table arrives empty, the backfill fills it
         $this->rollBackSince(self::MIGRATION);
-        $this->assertSame(['invitations', 'organization_memberships'], array_values(array_diff($tablesWith, $this->tables())));
+        $this->assertSame([...array_diff($later, ['invitations']), 'invitations', 'organization_memberships'], array_values(array_diff($tablesWith, $this->tables())));
         $this->assertEquals($rows, $this->otherRows($others), 'Rolling back changes no other row');
 
         $this->migrateAgain();

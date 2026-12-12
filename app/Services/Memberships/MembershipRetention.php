@@ -42,6 +42,8 @@ class MembershipRetention
     /** The other *_by_user_id columns, decided not to be money (MembershipRetentionTest checks the two lists cover every one). */
     public const NOT_MONEY_ACTOR_COLUMNS = [
         'credit_opt_out_changes.changed_by_user_id' => 'An employee\'s own setting; no money moves.',
+        'district_signup_changes.changed_by_user_id' => 'Opening or closing a district to employer sign-up; no money moves.',
+        'employer_terms_acceptances.accepted_by_user_id' => 'Accepting the employer terms; no money moves (the acceptance is kept with the employer).',
         'invitations.accepted_by_user_id' => 'Who used an invite link.',
         'invitations.invited_by_user_id' => 'Who made an invite link.',
         'invitations.previous_revoked_by_user_id' => 'Who removed a membership an invite later restored.',

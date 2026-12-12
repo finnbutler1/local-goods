@@ -88,8 +88,9 @@ class BidDistrictMigrationSafetyTest extends TestCase
         $names = array_map(fn ($t) => is_array($t) ? $t['name'] : $t, Schema::getTables());
         sort($names);
 
-        // invitations comes from a later migration (ADR 0047 step 6) and rolls back with this one, empty.
-        return array_values(array_diff($names, ['migrations', 'invitations']));
+        // invitations (ADR 0047 step 6) and the employer sign-up tables (step 8) come from later
+        // migrations and roll back with this one, empty.
+        return array_values(array_diff($names, ['migrations', 'invitations', 'district_signup_changes', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances']));
     }
 
     /** @return array<string, int|list<array<string, mixed>>> bids in full, every other table by count */

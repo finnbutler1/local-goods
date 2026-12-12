@@ -92,7 +92,7 @@ class ResetDemoTest extends TestCase
         // The credit opt-out log (ADR 0046) points at employees, which a reset clears, so it goes with them.
         // Invitations (ADR 0047 step 6) point at employers and roster rows, so they go with them.
         $this->assertSame(
-            ['invitations', 'solvency_checks', 'demo_activity_actions', 'demo_activity_days', 'merchant_application_events', 'merchant_applications', 'partnership_changes', 'partnerships', 'pay_codes', 'credit_opt_out_changes', 'credit_ledger_entries', 'operating_sweeps', 'bid_program_fee_payments', 'correction_actions', 'correction_items', 'corrections', 'redemption_decisions', 'merchant_payouts', 'redemption_items', 'credit_allocations', 'credit_purchases', 'redemptions', 'merchant_products', 'merchants', 'employees', 'employers', 'bids'],
+            ['employer_application_events', 'employer_applications', 'employer_terms_acceptances', 'invitations', 'solvency_checks', 'demo_activity_actions', 'demo_activity_days', 'merchant_application_events', 'merchant_applications', 'partnership_changes', 'partnerships', 'pay_codes', 'credit_opt_out_changes', 'credit_ledger_entries', 'operating_sweeps', 'bid_program_fee_payments', 'correction_actions', 'correction_items', 'corrections', 'redemption_decisions', 'merchant_payouts', 'redemption_items', 'credit_allocations', 'credit_purchases', 'redemptions', 'merchant_products', 'merchants', 'employees', 'employers', 'bids'],
             DemoResetter::DEMO_TABLES,
         );
         $this->assertNotContains('operating_accounts', DemoResetter::DEMO_TABLES);

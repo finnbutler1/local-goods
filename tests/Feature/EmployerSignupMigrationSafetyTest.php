@@ -1,0 +1,122 @@
+<?php
+
+namespace Tests\Feature;
+
+use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DemoAccountSeeder;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use RuntimeException;
+use Tests\Concerns\RollsBackMigrations;
+use Tests\TestCase;
+
+/**
+ * The employer sign-up migration (ADR 0047 step 8) runs on the live RDS
+ * database. It adds four empty tables and one empty column on districts,
+ * and makes employers.bid_id nullable; no row changes. Rolling it back
+ * removes exactly those and touches nothing else; running it again changes
+ * nothing. Rolling back refuses, before any change, once an employer has
+ * no BID. Runs on SQLite and in CI's MySQL job.
+ */
+class EmployerSignupMigrationSafetyTest extends TestCase
+{
+    use DatabaseMigrations;
+    use RollsBackMigrations;
+
+    private const MIGRATION = 'database/migrations/2026_12_16_000001_add_employer_signup.php';
+
+    private const NEW_TABLES = ['district_signup_changes', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances'];
+
+    private function seedDemo(): void
+    {
+        foreach (['platform_admin', 'bid_admin', 'employer_admin', 'employee', 'merchant'] as $role) {
+            config(["demo.accounts.{$role}.password" => 'fake-demo-password-not-a-real-one']);
+        }
+        $this->seed(DatabaseSeeder::class);
+        (new DemoAccountSeeder)->run();
+    }
+
+    public function test_it_only_adds_empty_tables_and_columns(): void
+    {
+        $this->seedDemo();
+        $tables = $this->tables();
+        foreach (self::NEW_TABLES as $table) {
+            $this->assertContains($table, $tables);
+        }
+        $columns = $this->columns($tables);
+        $rows = $this->rows($tables);
+        foreach (self::NEW_TABLES as $table) {
+            $this->assertSame(0, $rows[$table], "{$table} starts empty");
+        }
+        $this->assertSame(0, DB::table('districts')->whereNotNull('employer_signup_opened_at')->count(), 'No district is open to sign-up');
+        $this->assertTrue($this->bidIdNullable());
+        $bids = DB::table('employers')->orderBy('id')->pluck('bid_id', 'id')->all();
+
+        $this->rollBackSince(self::MIGRATION);
+        $this->assertSame(array_values(array_diff($tables, self::NEW_TABLES)), $this->tables(), 'Rolling back drops the new tables only');
+        $without = array_diff_key($columns, array_flip(self::NEW_TABLES));
+        $without['districts'] = array_values(array_diff($without['districts'], ['employer_signup_opened_at']));
+        $this->assertEquals($without, $this->columns($this->tables()), 'No other column changes');
+        $this->assertEquals(array_diff_key($rows, array_flip(self::NEW_TABLES)), $this->rows($this->tables()), 'Rolling back changes no row');
+        $this->assertFalse($this->bidIdNullable(), 'bid_id is required again');
+        $this->assertSame($bids, DB::table('employers')->orderBy('id')->pluck('bid_id', 'id')->all());
+
+        $this->migrateAgain();
+        $this->assertSame($tables, $this->tables());
+        $this->assertEquals($columns, $this->columns($tables));
+        $this->assertEquals($rows, $this->rows($tables));
+        $this->assertTrue($this->bidIdNullable());
+
+        (require base_path(self::MIGRATION))->up();
+        $this->assertEquals($rows, $this->rows($tables), 'Running it again changes nothing');
+    }
+
+    public function test_rolling_back_refuses_before_any_change_once_an_employer_has_no_bid(): void
+    {
+        $this->seedDemo();
+        DB::table('employers')->insert(['bid_id' => null, 'name' => 'No BID employer', 'monthly_allowance_cents' => 0, 'is_demo' => false, 'created_at' => now(), 'updated_at' => now()]);
+        $tables = $this->tables();
+
+        try {
+            (require base_path(self::MIGRATION))->down();
+            $this->fail('Rolling back should refuse');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('Nothing was changed', $e->getMessage());
+        }
+        $this->assertSame($tables, $this->tables());
+        $this->assertTrue($this->bidIdNullable());
+        DB::table('employers')->whereNull('bid_id')->delete(); // so the test's own rollback can run
+    }
+
+    private function bidIdNullable(): bool
+    {
+        return (bool) collect(Schema::getColumns('employers'))->firstWhere('name', 'bid_id')['nullable'];
+    }
+
+    /** @return list<string> */
+    private function tables(): array
+    {
+        $names = array_map(fn ($t) => is_array($t) ? $t['name'] : $t, Schema::getTables());
+        sort($names);
+
+        return array_values(array_diff($names, ['migrations']));
+    }
+
+    /** @return array<string, list<string>> */
+    private function columns(array $tables): array
+    {
+        return collect($tables)->mapWithKeys(function ($t) {
+            $columns = Schema::getColumnListing($t);
+            sort($columns);
+
+            return [$t => $columns];
+        })->all();
+    }
+
+    /** @return array<string, int> */
+    private function rows(array $tables): array
+    {
+        return collect($tables)->mapWithKeys(fn ($t) => [$t => DB::table($t)->count()])->all();
+    }
+}

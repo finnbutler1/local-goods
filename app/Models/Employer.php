@@ -45,6 +45,18 @@ class Employer extends Model
         return $this->belongsTo(District::class);
     }
 
+    /** The sign-up application this employer came from, if any (ADR 0047 step 8). */
+    public function application(): HasOne
+    {
+        return $this->hasOne(EmployerApplication::class);
+    }
+
+    /** Every acceptance of the employer terms, oldest first (ADR 0047 step 8). */
+    public function termsAcceptances(): HasMany
+    {
+        return $this->hasMany(EmployerTermsAcceptance::class)->orderBy('id');
+    }
+
     public function employees(): HasMany
     {
         return $this->hasMany(Employee::class);

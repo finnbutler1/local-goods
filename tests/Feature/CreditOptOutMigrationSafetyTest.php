@@ -35,7 +35,7 @@ class CreditOptOutMigrationSafetyTest extends TestCase
 
         $this->rollBackSince(self::MIGRATION);
         // rollBackSince also rolls back the migrations after this one; their own safety tests check their tables.
-        $later = ['organization_memberships', 'invitations'];
+        $later = ['organization_memberships', 'invitations', 'district_signup_changes', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances'];
         $this->assertSame(['credit_opt_out_changes'], array_values(array_diff($tablesWith, $this->tables(), $later)));
         $this->assertSame(['credits_opted_out_at'], array_values(array_diff($employeeColumns, Schema::getColumnListing('employees'))));
 
