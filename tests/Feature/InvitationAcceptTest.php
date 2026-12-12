@@ -43,7 +43,7 @@ class InvitationAcceptTest extends TestCase
         $this->post(route('invite.accept'), [
             'name' => 'Wren Okafor', 'email' => 'WREN.new@example.test',
             'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD,
-        ])->assertRedirect(route('dashboard'));
+        ])->assertRedirect(route('employee.wallet'));
 
         $user = User::where('email', 'wren.new@example.test')->firstOrFail();
         $this->assertAuthenticatedAs($user);
@@ -60,6 +60,7 @@ class InvitationAcceptTest extends TestCase
         $this->assertNull($invitation->token_hash, 'The hash is cleared once used');
 
         $this->followingRedirects()->get(route('dashboard'))->assertOk()->assertSee('My Wallet');
+        $this->get(route('employee.wallet'))->assertOk();
     }
 
     public function test_the_typed_email_must_be_the_invite_email(): void
@@ -88,7 +89,7 @@ class InvitationAcceptTest extends TestCase
         $this->post(route('login'), ['email' => 'pat.existing@example.test', 'password' => self::PASSWORD])
             ->assertRedirect(route('invite.show'));
         $this->get(route('invite.show'))->assertOk()->assertSee('Accept the invite');
-        $this->post(route('invite.accept'))->assertRedirect(route('dashboard'));
+        $this->post(route('invite.accept'))->assertRedirect(route('employer.dashboard'));
 
         $m = OrganizationMembership::where('user_id', $existing->id)->sole();
         $this->assertSame(Role::EmployerAdmin, $m->role);
@@ -141,7 +142,7 @@ class InvitationAcceptTest extends TestCase
         $session = session()->all();
 
         $data = ['name' => 'Twice Person', 'email' => 'twice@example.test', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD];
-        $this->post(route('invite.accept'), $data)->assertRedirect(route('dashboard'));
+        $this->post(route('invite.accept'), $data)->assertRedirect(route('employer.dashboard'));
         auth()->logout();
         $this->withSession($session)->post(route('invite.accept'), $data)->assertStatus(404);
 

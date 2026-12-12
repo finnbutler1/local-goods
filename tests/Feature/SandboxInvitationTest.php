@@ -55,7 +55,7 @@ class SandboxInvitationTest extends TestCase
         // Accept in the same browser: a name only, then the wallet as the new person.
         $this->sandboxPost(route('invite.open'), ['link' => substr($link, strpos($link, '#') + 1)])->assertRedirect(route('invite.show'));
         $this->sandboxGet(route('invite.show'))->assertOk()->assertSee('Name for this made-up login')->assertDontSee('Password');
-        $this->sandboxPost(route('invite.accept'), ['name' => 'Ivy Sandbox'])->assertRedirect(route('dashboard'));
+        $this->sandboxPost(route('invite.accept'), ['name' => 'Ivy Sandbox'])->assertRedirect(route('employee.wallet'));
         $this->sandboxGet(route('employee.wallet'))->assertOk();
 
         $ivy = $this->insideSandbox(fn () => User::where('email', 'ivy@sandbox.invalid')->sole());
