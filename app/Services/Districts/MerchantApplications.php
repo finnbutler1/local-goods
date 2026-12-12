@@ -10,6 +10,7 @@ use App\Models\MerchantApplication as Application;
 use App\Models\MerchantApplicationEvent as Event;
 use App\Models\OrganizationMembership;
 use App\Models\User;
+use App\Services\Applications\ApplicationPipeline;
 use App\Services\Eligibility\MerchantEligibilityMatcher;
 use App\Services\Geo\AddressLookup;
 use App\Services\Geo\GeocodeResult;
@@ -37,6 +38,8 @@ use LogicException;
  */
 class MerchantApplications
 {
+    use ApplicationPipeline;
+
     public const MOVED_ON = 'This application has moved on since you opened it, so nothing changed. Reload the page.';
 
     public const CHECK_FIRST = 'Run the eligibility check before approving: no step is skipped.';
@@ -93,18 +96,7 @@ class MerchantApplications
     /** The application a "<id>.<token>" key opens, or null. Same answer for every kind of miss. */
     public static function forKey(string $key): ?Application
     {
-        if (! preg_match('/^(\d{1,12})\.([A-Za-z0-9]{40})$/', trim($key), $m)) {
-            return null;
-        }
-
-        $application = Application::find((int) $m[1]);
-
-        return $application && hash_equals($application->status_token_hash, self::hashToken($m[2])) ? $application : null;
-    }
-
-    public static function hashToken(string $token): string
-    {
-        return hash('sha256', $token);
+        return self::findByKey($key);
     }
 
     /**
@@ -290,47 +282,18 @@ class MerchantApplications
         });
     }
 
-    /** @param  array<string, mixed>  $columns */
-    private function move(Application $application, string $from, string $to, string $actor, ?User $by, string $reason, array $columns = []): Application
+    protected static function applicationClass(): string
     {
-        return DB::transaction(function () use ($application, $from, $to, $actor, $by, $reason, $columns) {
-            $this->claim($application, $from, $to, $columns);
-            $this->log($application, $from, $to, $actor, $by, $reason);
-
-            return $application->fresh();
-        });
+        return Application::class;
     }
 
-    /** @param  array<string, mixed>  $columns */
-    private function claim(Application $application, string $from, string $to, array $columns = []): void
+    protected static function eventClass(): string
     {
-        $moved = Application::whereKey($application->id)->where('status', $from)->update(['status' => $to, 'updated_at' => now(), ...$columns]);
-        if ($moved !== 1) {
-            throw new InvalidArgumentException(self::MOVED_ON);
-        }
+        return Event::class;
     }
 
-    private function log(Application $application, ?string $from, string $to, string $actor, ?User $by, string $reason): void
+    protected static function eventForeignKey(): string
     {
-        Event::create([
-            'merchant_application_id' => $application->id, 'from_status' => $from, 'to_status' => $to,
-            'actor' => $actor, 'actor_user_id' => $by?->id, 'reason' => $reason,
-        ]);
-    }
-
-    private function ensureStaff(User $by): void
-    {
-        if (! $by->hasRole(Role::BidAdmin, Role::PlatformAdmin)) {
-            throw new LogicException('Only a BID admin or the platform admin decides on applications.');
-        }
-    }
-
-    private function reason(string $reason): string
-    {
-        if (mb_strlen($reason = trim($reason)) < 5) {
-            throw new InvalidArgumentException('Write a reason (at least 5 characters). The applicant sees it.');
-        }
-
-        return $reason;
+        return 'merchant_application_id';
     }
 }
