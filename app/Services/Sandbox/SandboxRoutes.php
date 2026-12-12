@@ -81,6 +81,13 @@ final class SandboxRoutes
         'bid-admin.applications.check',
         'bid-admin.applications.approve',
         'bid-admin.applications.decline',
+        // A new employer joins (ADR 0047 step 8): the queue, one application, approve and decline,
+        // then the new HR admin accepts the employer terms.
+        'bid-admin.employer-applications',
+        'bid-admin.employer-applications.show',
+        'bid-admin.employer-applications.approve',
+        'bid-admin.employer-applications.decline',
+        'employer.terms.accept',
         'money',
     ];
 
@@ -112,6 +119,11 @@ final class SandboxRoutes
 
     public const JOIN_HOW = 'As BID admin, open Merchant Applications and press "Apply as a new shop". Make up an independent shop at a real address inside the district (like 1700 K St NW) and send it. Then open it, run the eligibility check (the AI only suggests) and approve it. Press Employee and pay there as Jordan, then press Merchant, or pick the shop under Change merchant, to see the sale from its side.';
 
+    /** The optional employer step: the sandbox's own employer sign-up, approved by the BID admin (ADR 0047 step 8). */
+    public const EMPLOYER_JOIN_STEP = 8;
+
+    public const EMPLOYER_JOIN_HOW = 'As BID admin, open Employer Applications and press "Sign up as a new employer". Make up an organization with an office at a real address inside the district (like 1700 K St NW) and send it. Approve it as the BID admin, then go back to Sign up as a new employer and press "Set up your sign-in": you become its HR admin in this browser. Accept the employer terms, then buy credits.';
+
     /**
      * The "Try this" checklist: [what to do, how, role key, page it opens, optional #anchor on that page].
      *
@@ -126,6 +138,7 @@ final class SandboxRoutes
         ['Try a suspicious payment', 'Press "Try a suspicious redemption", then confirm it on the wallet. The AI usually holds it, but it may clear it.', 'employee', 'employee.demo-tools'],
         ['Decide a held payment', 'In Fraud Review, approve or deny the held payment, with a reason. Approving pays the merchant (simulated).', 'reviewer', 'bid-admin.dashboard'],
         self::JOIN_STEP => ['Optional: a new shop joins', self::JOIN_HOW, 'bid_admin', 'bid-admin.applications'],
+        self::EMPLOYER_JOIN_STEP => ['Optional: a new employer joins', self::EMPLOYER_JOIN_HOW, 'bid_admin', 'bid-admin.employer-applications'],
     ];
 
     /** Step 1 of the checklist says to use Stripe's test card when this sandbox has its own Stripe test account. */

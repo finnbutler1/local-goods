@@ -59,6 +59,7 @@ use App\Http\Controllers\Projections\BusinessModelController;
 use App\Http\Controllers\Projections\ProjectionController;
 use App\Http\Controllers\SandboxApplyController;
 use App\Http\Controllers\SandboxController;
+use App\Http\Controllers\SandboxEmployerApplyController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\StyleguideController;
 use App\Http\Controllers\VersionController;
@@ -409,6 +410,10 @@ Route::middleware('sandbox:enabled')->prefix('sandbox')->name('sandbox.')->group
         // A new shop joins (ADR 0045 addendum): the sandbox's own Apply to join, saved in the sandbox file only.
         Route::get('/apply', [SandboxApplyController::class, 'create'])->name('apply');
         Route::post('/apply', [SandboxApplyController::class, 'store'])->middleware('throttle:5,10,sandbox.apply.store')->name('apply.store');
+        // A new employer joins (ADR 0047 step 8): the sandbox's own employer sign-up, whatever EMPLOYER_SIGNUP_ENABLED says.
+        Route::get('/employers/apply', [SandboxEmployerApplyController::class, 'create'])->name('employers.apply');
+        Route::post('/employers/apply', [SandboxEmployerApplyController::class, 'store'])->middleware('throttle:5,10,sandbox.employers.apply.store')->name('employers.apply.store');
+        Route::post('/employers/sign-in', [SandboxEmployerApplyController::class, 'signIn'])->middleware('throttle:10,1,sandbox.employers.sign-in')->name('employers.sign-in');
     });
 });
 
