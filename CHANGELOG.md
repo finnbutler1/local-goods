@@ -3,6 +3,27 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-11: One sign-in, several organizations (ADR 0047 step 5)
+
+- **Every role page needs a membership:** which organization a login belongs to (its membership)
+  now decides what it can open, for every role. A login with none sees "You're not linked to an
+  organization yet", never another organization's data. Judges are unchanged: they look around
+  the demo organizations, read-only, with no membership.
+- **Choose where to go:** a login that belongs to more than one organization (say, an HR admin
+  who is also an employee) picks one after signing in. The Account menu then offers "Switch to …"
+  for the others. Opening a page of the other one asks you to switch first. Live demo logins have
+  one membership each, so they work exactly as before.
+- **Removing access:** the platform admin can remove a login's membership from Accounts, with a
+  short reason and an "are you sure?" step. It ends on that login's next page. The person sees
+  the date and reason on What We Store About You.
+- **How long it's kept:** a removed membership is deleted after 12 months, or after 7 years if it
+  touched money (made or approved a purchase, payment, payout, correction or decision, or a wallet
+  or shop that had money in it). A daily job does it and records counts only; /privacy says so.
+- **No one locked out:** each deploy gives any login missing its membership the one it should
+  have, and a new read-only check counts any that still lack one.
+- **Unchanged:** Redemption Fraud Detection, money rules, fees and Stripe. One small migration
+  (the removal reason).
+
 ## 2026-12-11: A second demo district in Try it yourself (ADR 0047 step 4)
 
 - **Two districts in the sandbox only:** every "Try it yourself" sandbox now has a second,

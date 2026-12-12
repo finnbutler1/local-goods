@@ -461,10 +461,44 @@ or employer is lined up; step 11 at least a month after the new model is live.**
    - Every role page requires an active membership (remove the `KNOWN_MEMBERSHIP_GAPS` entries).
    - `memberships:purge` (`--dry-run`, `DAILY_PURGES`, tests) ships with revocation: removed
      memberships kept 7 years if they touched money, otherwise 12 months (§6).
-   - No migration.
+   - No migration planned (built with one: the removal reason, see below).
    - Adds `/choose`, the Account-menu switcher and the `role:` middleware on the current
      membership.
    - Tests: two memberships, switching, a revoked membership ends access next request.
+   - **Built (2026-12-11, not deployed).** One additive migration after all (Finn: the removal reason
+     is kept), `2026_12_14_000001_add_revoke_reason_to_organization_memberships`, snapshot
+     `before-membership-enforcement`. Choices made:
+     - **The acting role:** `User::actingRole()` is the role of `CurrentOrganization::current()`
+       (the session's chosen membership if it is still the login's own and active; else the only
+       one; else the one `users.role` names, as the default). `hasRole()`, the `role:` middleware and
+       every gate read it; `users.role` is still written but decides nothing
+       (`ActingRoleScanTest` lists the reads left, none an access decision). Judges stay known by
+       `users.role` and keep their read-only view-as with no membership.
+     - **Enforcement:** `ResolveMembership::ENFORCED_ROLES` is every role but the judge's. On a role
+       page: no active membership = not linked; several and none chosen = `/choose`, then back to
+       the page; a page of another membership = "Switch to open this page". A stale or forged
+       `membership_id` is dropped; a new sign-in starts with none. A merchant login with no shop now
+       sees "not linked" instead of an empty dashboard. The sandbox's role and district switchers set
+       the session's membership (every sandbox login has exactly one).
+     - **No one locked out:** `memberships:top-up` (dry run unless `--apply`; changes nothing when any
+       login can't be decided) runs from the predeploy hook with `|| true`, so it never blocks a deploy
+       or the origin kill switch. It is a bridge: a known gap (step 6) says to remove it from the hook
+       once invites create memberships. `memberships:audit` (read-only, counts only) stays. Both are
+       on `artisan-as-webapp.sh`'s allowlist.
+     - **Revocation:** platform admin only, from Accounts (`RevokeMembership`, `Confirmations`,
+       reason 3–500 characters with "Short and factual. Don't include sensitive personal details.").
+       Refuses your own last platform access and the shared demo logins. Employer admins removing
+       employees and BID admins removing staff come with invites (steps 6–7).
+     - **Retention:** `memberships:purge` (`DAILY_PURGES`) deletes removed rows after 12 months, or 7
+       years if they touched money (`MembershipRetention`: a money actor column names the login, or
+       the employee's wallet, the HR admin's employer or the merchant had money records; any date).
+       The reason is personal data: on /privacy, on /account/data, purged with the row.
+     - **Tests:** `MembershipTopUpTest`, `MembershipEnforcementTest`, `MembershipSwitchTest` (two
+       tenants), `RevokeMembershipTest`, `MembershipRetentionTest`,
+       `MembershipRevokeReasonMigrationSafetyTest`, `ActingRoleScanTest`, local e2e
+       `tests/e2e/choose-membership.spec.mjs`. The step-5 entries are off `KNOWN_MEMBERSHIP_GAPS`; new
+       known gaps: the top-up bridge (step 6) and the landing page's "employers in the Golden Triangle"
+       (step 7). No fraud prompt, AI input, eval data, lock, money rule, fee or Stripe change.
 6. **Invitations, employer admin → employees and admins (copyable links).**
    - Migration `invitations`. Snapshot `before-invitations`.
    - Adds the accept page, the pending list, revoke, rate limits and the purge command.

@@ -5,6 +5,45 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**ADR 0047 step 5: one sign-in, several memberships; every role page needs one — code done
+(2026-12-11), not deployed.** One additive migration
+(`2026_12_14_000001_add_revoke_reason_to_organization_memberships`, snapshot
+`before-membership-enforcement`). No fraud prompt, AI input, eval data, lock, money rule, fee or
+Stripe change. Live demo logins have one membership each and look the same.
+
+- **The current membership decides access:** `User::actingRole()` = role of
+  `CurrentOrganization::current()` (session `membership_id` if still the login's own active one;
+  else the only one; else the one `users.role` names). `hasRole()`, `role:`, gates and
+  `forRole()` (current only) read it. **Never read `users.role` for access**
+  (`ActingRoleScanTest` lists the allowed reads; a new one fails). Judges: still `users.role`, no
+  membership, read-only view-as.
+- `ResolveMembership::ENFORCED_ROLES` = every role but judge. Role page: none → `auth/not-linked`;
+  several, none chosen → `/choose` (intended URL kept); another membership's page →
+  `auth/switch-needed`; stale/forged choice dropped; Login clears it. A merchant login with no shop
+  = not linked.
+- `/choose` + `POST /choose` (`ChooseMembershipController`, own active memberships only, else 404),
+  `/dashboard` goes there with several. Account menu "Switch to …" (`data-switch-membership`).
+  Sandbox `signInAs` sets `membership_id`.
+- `memberships:top-up` (dry run unless `--apply`; all or nothing, "Nothing was changed.") in the
+  predeploy hook with `|| true` (never blocks a deploy or the kill switch). **A bridge: remove it
+  once invites make memberships** (known gap, step 6). `memberships:audit` (read-only, counts)
+  stays; both on `artisan-as-webapp.sh`.
+- Revocation: `RevokeMembership` only (platform admin; not your own last platform access, not a
+  shared demo login), from Accounts → `admin.memberships.edit` → `Confirmations::removeMembership`,
+  reason 3–500 (personal data: /privacy, /account/data, purged with the row).
+- `memberships:purge` (`DAILY_PURGES`): removed rows after `retention.membership_removed_months`
+  (12) or, if they touched money (`MembershipRetention`), `financial_record_years` (7). **A new
+  `*_by_user_id` column must be classed in `MembershipRetention`** (`MembershipRetentionTest`).
+  `policies_updated` 2026-12-11.
+- Tests: the factory gives platform/BID/HR admin logins the step-1 membership (`withoutMembership()`
+  to skip); `actingAs()` gives any login with no membership row its role's one
+  (`actingAsWithoutMembership()` to skip). `MembershipTopUpTest`, `MembershipEnforcementTest`,
+  `MembershipSwitchTest`, `RevokeMembershipTest`, `MembershipRetentionTest`,
+  `MembershipRevokeReasonMigrationSafetyTest`, `ActingRoleScanTest`, local e2e
+  `tests/e2e/choose-membership.spec.mjs` (scratch platform admin gets a district membership in
+  global-setup). New known gaps: the top-up bridge (step 6), landing "employers in the Golden
+  Triangle" (step 7).
+
 **ADR 0047 step 4: a second demo district in Try it yourself only — code done (2026-12-11), not
 deployed.** No migration, fraud prompt, AI input, eval data, lock, money rule, fee or Stripe change.
 One visible change on live: the BID admin's Where the Money Is is the district view.
@@ -92,8 +131,8 @@ deployed.** One additive migration (`2026_12_12_000001_add_district_to_bids`, sn
 - `SandboxOutOfDateTest::makeItOld` names the newest migration: update it with each new one.
 - Tests: `BidTenantIsolationTest`, `BidDistrictMigrationSafetyTest`, `CurrentOrganizationTest`
   (BID cases), `FraudInputDistrictTest` (two districts), `EmployerMetricsTest`,
-  `SandboxMembershipsTest`, `DemoLoginMembershipsTest`, the step-0 tests. A bare
-  `User::factory()` BID admin gets the not-linked page: call `giveMembership()`.
+  `SandboxMembershipsTest`, `DemoLoginMembershipsTest`, the step-0 tests. (Since step 5 the
+  factory gives admin logins a membership; `withoutMembership()` for the not-linked page.)
 
 **ADR 0047 step 1: memberships + "my employer" from the login — code done (2026-12-10), not
 deployed.** One additive migration (`2026_12_11_000001_create_organization_memberships`, snapshot
@@ -119,7 +158,8 @@ deployed.** One additive migration (`2026_12_11_000001_create_organization_membe
   `linkDemoMerchant`, every deploy), `SandboxTemplateBuilder` (all five sandbox logins),
   `SandboxMerchant::linkTo` (moves it), `MerchantApplications::startOnboarding`. **A new place
   that creates a login must create its membership.** Tests: `TestCase::signIn()` gives one
-  (HR admin → lowest-id employer); a bare `User::factory()` HR admin gets the not-linked page.
+  (HR admin → lowest-id employer). Since step 5: see the step-5 milestone for the factory and
+  `actingAs()` defaults.
 - Sandbox templates are `template-<DC date>-<schemaKey>.sqlite` (newest migration), so a deploy
   with a migration makes the scheduler rebuild within 5 min (or `scripts/build-sandbox-template.sh`).
   A sandbox from an older template shows `sandbox/out-of-date` (Start over and Exit only;

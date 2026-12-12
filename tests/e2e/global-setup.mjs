@@ -42,6 +42,7 @@ export default async function globalSetup() {
         merchant: password(),
         employer: password(),
         bid: password(),
+        platform: password(),
     };
 
     const env = {
@@ -74,7 +75,7 @@ export default async function globalSetup() {
         PUBLIC_JUDGE_URL: '',
         PLATFORM_ADMIN_NAME: 'E2E Admin',
         PLATFORM_ADMIN_EMAIL: 'e2e.admin@example.com',
-        DEMO_PASSWORD_PLATFORM_ADMIN: password(),
+        DEMO_PASSWORD_PLATFORM_ADMIN: passwords.platform,
         DEMO_PASSWORD_BID_ADMIN: passwords.bid,
         DEMO_PASSWORD_EMPLOYER_ADMIN: passwords.employer,
         DEMO_PASSWORD_EMPLOYEE: passwords.employee,
@@ -122,6 +123,21 @@ export default async function globalSetup() {
     artisan(env, 'demo:seed-if-empty');
     artisan(env, 'sandbox:build-template');
 
+    // choose-membership.spec: the platform admin login also runs the demo district (two
+    // memberships, ADR 0047 step 5). Scratch SQLite only, written straight into the file.
+    if (!mysql) {
+        const add = spawnSync('php', ['-r', `
+            $pdo = new PDO('sqlite:' . getenv('E2E_DB'));
+            $user = $pdo->query("select id from users where role = 'platform_admin' order by id limit 1")->fetchColumn();
+            $district = $pdo->query("select id from districts where is_demo = 1 order by id limit 1")->fetchColumn();
+            $now = date('Y-m-d H:i:s');
+            $pdo->prepare("insert into organization_memberships (user_id, organization_type, organization_id, role, created_at, updated_at) values (?, 'district', ?, 'bid_admin', ?, ?)")
+                ->execute([$user, $district, $now, $now]);
+        `], { cwd: ROOT, env: { ...env, E2E_DB: database }, encoding: 'utf8' });
+        if (add.status !== 0) throw new Error(`Adding the second membership failed:\n${add.stderr}`);
+        process.env.E2E_TWO_MEMBERSHIPS = '1';
+    }
+
     if (newest(join(ROOT, 'resources/js')) > newest(join(ROOT, 'public/build'))) {
         const build = spawnSync('npm', ['run', 'build'], { cwd: ROOT, encoding: 'utf8' });
         if (build.status !== 0) throw new Error(`npm run build failed:\n${build.stderr}`);
@@ -158,6 +174,7 @@ export default async function globalSetup() {
     process.env.E2E_MERCHANT_PASSWORD = passwords.merchant;
     process.env.E2E_EMPLOYER_PASSWORD = passwords.employer;
     process.env.E2E_BID_PASSWORD = passwords.bid;
+    process.env.E2E_PLATFORM_PASSWORD = passwords.platform;
     process.env.E2E_SCRATCH_DIR = dir;
     console.log(`E2E scratch folder: ${dir}`);
 
