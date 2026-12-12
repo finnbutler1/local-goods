@@ -67,7 +67,6 @@ class TenantIsolationTest extends TestCase
      * @var array<string, array{0: int, 1: string}>
      */
     private const KNOWN_MEMBERSHIP_GAPS = [
-        'memberships:purge does not exist' => [5, 'memberships:purge (--dry-run, DAILY_PURGES, tests) ships with revocation in step 5.'],
         'the predeploy hook still runs memberships:top-up' => [6, 'Remove memberships:top-up from the predeploy hook once invites create memberships; after that, memberships come only from invites or an admin. memberships:audit stays.'],
     ];
 
@@ -148,7 +147,7 @@ class TenantIsolationTest extends TestCase
         }
 
         foreach (self::KNOWN_MEMBERSHIP_GAPS as $gap => [$step, $why]) {
-            $this->assertContains($step, [5, 6], $gap);
+            $this->assertContains($step, [6], $gap);
             $this->assertNotSame('', trim($why), $gap);
         }
     }

@@ -95,7 +95,7 @@ class PrivacyAndTermsPagesTest extends TestCase
             '12 months after the last step',
             'Applications sent on or before December 31, 2026 are deleted once that date has passed',
             'Accounts As long as the account exists Deleted on request: email hello@uselocalgoods.com.',
-            'Organization memberships As long as the account exists Deleted with the account. Removing a membership isn\'t possible yet; once it is, a removed membership is kept 7 years if it touched money, otherwise 12 months.',
+            'Organization memberships As long as the account exists Deleted with the account. A removed membership, with the reason given, is kept 7 years if it touched money (you made or approved a purchase, allocation, payment, payout, correction or decision there, or your wallet or shop had money in it), otherwise 12 months, then deleted.',
             'Switched off after judging ended on November 30, 2026. Names and email addresses removed on or after January 31, 2027',
             'Anonymized',
             'Kept for 7 years for accounting and fraud prevention',
