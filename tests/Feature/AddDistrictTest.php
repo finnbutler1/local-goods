@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Payments\BidProgramFees;
 use App\Services\Sandbox\Sandbox;
 use App\Support\BidProgramFee;
+use App\Support\HonestyLabels;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -27,8 +28,8 @@ use Tests\TestCase;
  * `districts:add` (ADR 0047 step 7): a dry run writes nothing; --apply makes
  * the district (boundary bytes and their hash) and its BID, and nothing
  * else; bad files, duplicate slugs and same-world overlaps are refused;
- * --real is refused on the live site while the honesty labels say
- * everything is fictional; it never runs in a sandbox.
+ * --real runs on the live site since the honesty labels follow the world
+ * (step 8); it never runs in a sandbox.
  */
 class AddDistrictTest extends TestCase
 {
@@ -226,18 +227,19 @@ class AddDistrictTest extends TestCase
             ->expectsOutputToContain('another real district')->assertFailed();
     }
 
-    public function test_real_is_refused_on_the_live_site_while_the_honesty_labels_say_fictional_and_demo_is_allowed(): void
+    /** Since step 8 the honesty labels follow the world, so --real runs on the live site too. */
+    public function test_real_and_demo_both_run_on_the_live_site_now_that_the_labels_follow_the_world(): void
     {
+        $this->assertTrue(HonestyLabels::followTheWorld());
         $this->file('navy-yard', self::feature());
         $this->app['env'] = 'production';
         $this->assertTrue(app()->isProduction());
 
         $real = array_diff_key($this->args(), ['--demo' => 1]) + ['--real' => true, '--apply' => true];
-        $this->artisan('districts:add', $real)->expectsOutputToContain(AddDistrict::REAL_LOCKED)->assertFailed();
-        $this->assertFalse(District::where('slug', 'navy-yard')->exists());
-
-        $this->artisan('districts:add', $this->args() + ['--apply' => true])->assertSuccessful();
-        $this->assertTrue(District::where('slug', 'navy-yard')->sole()->is_demo);
+        $this->artisan('districts:add', $real)->doesntExpectOutputToContain(AddDistrict::REAL_LOCKED)->assertSuccessful();
+        $district = District::where('slug', 'navy-yard')->sole();
+        $this->assertFalse($district->is_demo);
+        $this->assertNull($district->employer_signup_opened_at, 'A new real district is closed to employer sign-up until the platform admin opens it');
     }
 
     public function test_it_never_runs_in_a_sandbox(): void

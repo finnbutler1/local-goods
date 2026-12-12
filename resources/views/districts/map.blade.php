@@ -39,7 +39,7 @@
                 <div class="mt-4 lg:col-span-4 lg:col-start-8 lg:mt-6">
                     <p class="text-sm text-muted">
                         <span class="dd-legend mt-0 mb-2 text-ink">
-                            <span class="flex items-center gap-2"><span aria-hidden="true" class="dd-key dd-key-stop"></span> Demo merchant (fictional)</span>
+                            <span class="flex items-center gap-2"><span aria-hidden="true" class="dd-key dd-key-stop"></span> {{ $district->is_demo ? 'Demo merchant (fictional)' : 'Participating merchant' }}</span>
                             @if ($result?->lookup->isFound())
                                 <span class="flex items-center gap-2"><span aria-hidden="true" class="dd-key dd-key-local"></span> The address you checked</span>
                             @endif
@@ -77,7 +77,11 @@
             <section aria-labelledby="merchants-heading" class="stop">
                 <x-stop-number n="3" />
                 <x-station-sign heading-id="merchants-heading" :dots="$merchants->count()">Merchants on the map</x-station-sign>
-                <p class="mt-4 text-sm font-bold">Demo data: these businesses are fictional, placed at a point on their block.</p>
+                @if ($district->is_demo)
+                    <p class="mt-4 text-sm font-bold">Demo data: these businesses are fictional, placed at a point on their block.</p>
+                @else
+                    <p class="mt-4 text-sm font-bold" data-honesty-real>Approved businesses in this district, placed at a point on their block. {{ \App\Support\HonestyLabels::realLine() }}</p>
+                @endif
                 <ul class="mt-5 grid border-t-[3px] border-ink sm:grid-cols-2 sm:gap-x-6">
                     @foreach ($merchants as $merchant)
                         <li id="merchant-{{ $merchant->id }}" tabindex="-1" class="flex gap-3 border-b border-line py-3.5">

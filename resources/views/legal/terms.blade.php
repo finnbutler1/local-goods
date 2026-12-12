@@ -26,7 +26,7 @@
             <section aria-labelledby="what-heading">
                 <h2 id="what-heading" class="{{ $h2 }}">What this is</h2>
                 <div class="{{ $prose }}">
-                    <p>Local Goods is a student demonstration and prototype by Finn Butler at the Catholic University of America. Every business, person and transaction in it is fictional. Stripe runs in test mode, so no real money is involved, and credits have no cash value.</p>
+                    <p>Local Goods is a student demonstration and prototype by Finn Butler at the Catholic University of America. Every business, person and transaction in the public demo is fictional; a real organization may join only a pilot, described under For employers below. Stripe runs in test mode, so no real money is involved, and credits have no cash value.</p>
                     <p>It is provided as is, with no warranty. It can be wrong, slow or offline, and it can change or be switched off at any time. Do not rely on it for anything real.</p>
                 </div>
             </section>

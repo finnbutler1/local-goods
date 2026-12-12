@@ -12,6 +12,8 @@
      from the user's role (App\Enums\Role::navigation()). --}}
 @php
     $user = auth()->user();
+    // The honesty labels follow the world (ADR 0047 step 8): "fictional" only where it is true.
+    $demoWorld = \App\Support\HonestyLabels::demoFor($user);
     $context ??= app(\App\Support\CurrentOrganization::class)->contextLine($user);
     $userName = $user?->name ?? 'Design system';
     // The current membership's role (ADR 0047 step 5); users.role only for a login with none yet.
@@ -145,8 +147,13 @@
             @endif
         </nav>
         <div class="mx-6 mt-4 mb-6 border-t border-night-line pt-4 text-sm text-night-muted">
-            <p class="font-semibold text-on-night">Demo mode</p>
-            <p class="mt-1">All people and transactions are fictional.</p>
+            @if ($demoWorld)
+                <p class="font-semibold text-on-night">Demo mode</p>
+                <p class="mt-1">All people and transactions are fictional.</p>
+            @else
+                <p class="font-semibold text-on-night" data-honesty-real>{{ \App\Support\HonestyLabels::REAL_TITLE }}</p>
+                <p class="mt-1">{{ \App\Support\HonestyLabels::moneyMode() }}: {{ \App\Support\HonestyLabels::NO_REAL_MONEY }}.</p>
+            @endif
         </div>
     </aside>
 
@@ -270,7 +277,11 @@
              the last thing on the page, with room under it for the tab bar, the Feedback
              button and the home indicator. --}}
         <footer class="wrap pb-[calc(10rem+env(safe-area-inset-bottom))] text-sm text-muted lg:pb-8">
-            Demonstration project. All businesses, people and transactions are fictional.
+            @if ($demoWorld)
+                Demonstration project. All businesses, people and transactions are fictional.
+            @else
+                <span data-honesty-real>{{ \App\Support\HonestyLabels::realLine() }}</span>
+            @endif
             @unless ($inSandbox)
                 <a href="{{ route('contact') }}" class="tap-target ml-1 font-semibold text-primary underline underline-offset-4">Contact</a>
             @endunless

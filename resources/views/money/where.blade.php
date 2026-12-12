@@ -26,7 +26,11 @@
         </p>
         <p class="mt-4 flex max-w-[52rem] flex-wrap items-center gap-2 text-sm text-muted">
             <x-money-mode />
-            <span>Demo data: all people and transactions are fictional. Seeded history is simulated, never actual money.</span>
+            @if (\App\Support\HonestyLabels::demoFor(auth()->user()))
+                <span>Demo data: all people and transactions are fictional. Seeded history is simulated, never actual money.</span>
+            @else
+                <span data-honesty-real>{{ \App\Support\HonestyLabels::realLine() }} Demo districts' seeded history is simulated, never actual money.</span>
+            @endif
         </p>
     </header>
 

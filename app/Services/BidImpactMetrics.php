@@ -95,20 +95,22 @@ class BidImpactMetrics
 
     /**
      * Since launch, straight from the ledger: what the landing page shows
-     * (every district), or one district's.
+     * (every demo district: $demoWorldOnly, so a real organization's figures
+     * never appear under the landing page's "Demo data" label, ADR 0047
+     * step 8), or one district's.
      *
      * @return array{spent_cents: int, visits: int, merchants: int, employees: int, employers: int}
      */
-    public function totals(?District $district = null): array
+    public function totals(?District $district = null, bool $demoWorldOnly = false): array
     {
-        $row = $this->earned($district)->toBase()->selectRaw(
+        $row = $this->earned($district, $demoWorldOnly)->toBase()->selectRaw(
             'COALESCE(SUM(credit_ledger_entries.amount_cents), 0) AS spent_cents, COUNT(*) AS visits, '
             .'COUNT(DISTINCT credit_ledger_entries.merchant_id) AS merchants, COUNT(DISTINCT redemptions.employee_id) AS employees, '
             .'COUNT(DISTINCT employees.employer_id) AS employers'
         )->first();
 
         return [
-            'spent_cents' => (int) $row->spent_cents - self::refundedCents($district),
+            'spent_cents' => (int) $row->spent_cents - self::refundedCents($district, $demoWorldOnly),
             'visits' => (int) $row->visits,
             'merchants' => (int) $row->merchants,
             'employees' => (int) $row->employees,
@@ -117,10 +119,11 @@ class BidImpactMetrics
     }
 
     /** Every completed refund since launch (ADR 0028), as a positive number; at merchants in $district only, if given. */
-    public static function refundedCents(?District $district = null): int
+    public static function refundedCents(?District $district = null, bool $demoWorldOnly = false): int
     {
         return -(int) CreditLedgerEntry::where('type', CreditLedgerEntry::TYPE_MERCHANT_REFUNDED)
             ->when($district, fn ($q) => $q->whereIn('merchant_id', Merchant::inDistrict($district)->select('id')))
+            ->when($demoWorldOnly, fn ($q) => $q->whereIn('merchant_id', Merchant::where('is_demo', true)->select('id')))
             ->sum('amount_cents');
     }
 
@@ -131,11 +134,12 @@ class BidImpactMetrics
     }
 
     /** Every merchant_earned ledger entry (at merchants in $district, if given), joined to its redemption and that employee for the employer and date. */
-    private function earned(?District $district = null): Builder
+    private function earned(?District $district = null, bool $demoWorldOnly = false): Builder
     {
         return CreditLedgerEntry::query()
             ->where('credit_ledger_entries.type', CreditLedgerEntry::TYPE_MERCHANT_EARNED)
             ->when($district, fn ($q) => $q->whereIn('credit_ledger_entries.merchant_id', Merchant::inDistrict($district)->select('id')))
+            ->when($demoWorldOnly, fn ($q) => $q->whereIn('credit_ledger_entries.merchant_id', Merchant::where('is_demo', true)->select('id')))
             ->join('redemptions', 'redemptions.id', '=', 'credit_ledger_entries.redemption_id')
             ->join('employees', 'employees.id', '=', 'redemptions.employee_id');
     }

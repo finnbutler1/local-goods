@@ -44,7 +44,7 @@
             <section aria-labelledby="who-heading">
                 <h2 id="who-heading" class="{{ $h2 }}">Who we are</h2>
                 <div class="{{ $prose }}">
-                    <p>Local Goods is a student project by Finn Butler at the Catholic University of America. It is a demonstration: every business, person and transaction in it is fictional, Stripe runs in test mode, and no real money is involved.</p>
+                    <p>Local Goods is a student project by Finn Butler at the Catholic University of America. It is a demonstration: every business, person and transaction in the public demo is fictional, Stripe runs in test mode, and no real money is involved. A real organization may join a pilot (see Employer applications below); its payments run in Stripe test mode too.</p>
                     <p>Questions or requests about your data: <a href="mailto:{{ $email }}" class="{{ $link }}">{{ $email }}</a>.</p>
                 </div>
             </section>
@@ -57,7 +57,7 @@
                     <li><strong>Reviewer and judge accounts:</strong> name, email address, reviewer type, when the account was invited and last used, and a scrambled copy of the sign-in link's secret part. Why: so reviewers could look around and send feedback during judging.</li>
                     <li><strong>Organization memberships:</strong> which organizations your sign-in belongs to (the platform, a district, an employer or a shop), your role there, who added you and when, and, if access is removed, who removed it, when, and the short reason they gave (you can see it on What We Store About You). Why: so you see and manage only your own organization's pages.</li>
                     <li><strong>Invitations:</strong> when someone invites you, the email address they typed, the role and organization, who made the invite, when it was made, used, revoked or expires, and a scrambled copy of the link's secret part (never the link itself, and the copy is cleared once the link is used or revoked). If an invite gave back access that had been removed, it also keeps that removal's date, who did it and the reason given. Nothing is emailed, and we can't yet check that an address belongs to the person. Why: so an invite works once, for one person, and there is a record of who gave access to whom.</li>
-                    <li><strong>Employee records:</strong> the fictional employees' names, staff numbers and employer, and whether one chose to stop receiving credits. Other people see only initials and a staff number.</li>
+                    <li><strong>Employee records:</strong> employees' names (fictional in the demo), staff numbers and employer, and whether one chose to stop receiving credits. Other people see only initials and a staff number.</li>
                     @if ($sessionDriver === 'database')
                         <li><strong>Session IP address and browser string:</strong> each time you visit, the server's session record holds the IP address and the browser's identifying text (the "user agent") of that visit, and a note of when you last visited. Why: to keep you signed in and to stop abuse. We do not use them for advertising or profiling.</li>
                     @else

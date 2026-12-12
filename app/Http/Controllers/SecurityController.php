@@ -82,7 +82,7 @@ class SecurityController extends Controller
     /** @var list<string> */
     public const NOT_DONE = [
         'No independent security review or penetration test.',
-        'This is a prototype in Stripe test mode with fictional people and businesses.',
+        'This is a prototype in Stripe test mode; the public demo\'s people and businesses are fictional.',
         'The browser content policy only reports for now; it is not enforced.',
         'Rate limits are counted on one server and start again after each deploy.',
         'Package checks cover production packages only, and only known problems.',

@@ -20,7 +20,7 @@ class LandingController extends Controller
     {
         return view('welcome', [
             'evalHeadline' => $report->latest()['headline'] ?? null,
-            'demoTotals' => $impact->totals(),
+            'demoTotals' => $impact->totals(demoWorldOnly: true),
             // Completed refunds come off the spending total (ADR 0028); the label says so when there are any.
             'demoRefunded' => BidImpactMetrics::refundedCents() > 0,
             // Logged-out visitors only: nobody signed in ever gets the link from this page.

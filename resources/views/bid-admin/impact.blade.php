@@ -19,7 +19,11 @@
             the same definitions as the employer dashboards, so the two always agree. Employees are counted, never named.
         </p>
         <p class="mt-4 inline-block border border-frame px-2 py-1 text-sm font-semibold text-ink">
-            Demo data: all people and transactions are fictional.
+            @if (\App\Support\HonestyLabels::demoForDistrict($district))
+                Demo data: all people and transactions are fictional.
+            @else
+                <span data-honesty-real>{{ \App\Support\HonestyLabels::realLine() }}</span>
+            @endif
         </p>
         <p class="mt-4 max-w-[42rem] text-sm">
             Looking ahead:
@@ -69,7 +73,7 @@
                         'value' => $month['merchants'].' of '.$impact['merchants_total'],
                         'unit' => 'participating',
                         'detail' => $all['merchants'].' since launch',
-                        'how' => 'Different merchants with at least one cleared redemption, out of every merchant taking part in the BID. All are fictional demo businesses, never the real candidates under eligibility review.',
+                        'how' => 'Different merchants with at least one cleared redemption, out of every merchant taking part in the BID.'.(\App\Support\HonestyLabels::demoForDistrict($district) ? ' All are fictional demo businesses, never the real candidates under eligibility review.' : ''),
                     ],
                     [
                         'label' => 'Employees participating',

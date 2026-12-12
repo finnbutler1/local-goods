@@ -76,7 +76,7 @@ class TenantIsolationTest extends TestCase
      * @var array<string, array{0: int, 1: string}>
      */
     private const KNOWN_DISTRICT_GAPS = [
-        'honesty labels must follow the world (demo vs real) before a real organization exists' => [8, 'Every page says "Demo: fictional data" and "All people and transactions are fictional", which is true while only the demo world exists (step 3 marks tenant B real for the tests). Before employer sign-up lets a real organization in, the labels must say so only in the demo world.'],
+        // Empty since step 8: the honesty labels follow the world (HonestyLabelsWorldTest sweeps every page).
     ];
 
     protected function setUp(): void
@@ -224,10 +224,10 @@ class TenantIsolationTest extends TestCase
         $this->assertStringNotContainsString('data-operating-funds', $money);
         $this->assertStringContainsString('data-district-view', $money);
 
-        // Tenant B is a real organization (is_demo false, ADR 0047 step 3), yet its pages say the data is fictional.
+        // Closed in step 8: tenant B is a real organization (is_demo false), and its pages no longer say the data is fictional.
         $this->assertFalse($this->tenants['B']['district']->fresh()->is_demo, 'Tenant B is the real world');
         $wallet = $this->body($this->actingAs($this->tenantUser('B', Role::Employee))->get('/employee')->assertOk());
-        if (str_contains($wallet, 'All people and transactions are fictional.') || str_contains($wallet, 'Demo: fictional data')) {
+        if (str_contains($wallet, 'fictional')) {
             $open[] = 'honesty labels must follow the world (demo vs real) before a real organization exists';
         }
 

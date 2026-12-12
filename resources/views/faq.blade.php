@@ -58,7 +58,7 @@
                 'In two places. Merchant Eligibility Matching suggests whether a business meets the independence rule. Redemption Fraud Detection scores each payment and holds unusual ones; it sees anonymous signals only, no names, and any failure means hold, never approve. In both, a person decides and can override the AI. The AI never moves money by itself.',
             ]],
             ['Is this real money?', [
-                'No. Local Goods is a working prototype running on Stripe test mode with fictional businesses, people and transactions. Payments are tests: no real money is involved.',
+                'No. Local Goods is a working prototype running on Stripe test mode. The public demo\'s businesses, people and transactions are fictional. An organization in a pilot is real, but its payments are tests too: no real money is involved.',
             ]],
             ['What do you store about me, and how do I get it deleted?', [
                 'The <a href="'.e(route('privacy')).'" class="'.$link.'">Privacy page</a> lists everything we keep, for how long, and how it is deleted. Signed in, <strong>What we store about you</strong> in your account menu shows your own data. To delete your account, email the address on the Privacy page.',

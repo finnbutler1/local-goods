@@ -9,7 +9,7 @@
     <header>
         <x-station-sign as="p">Your account</x-station-sign>
         <h1 class="page-title">What We Store About You</h1>
-        <p class="page-lede text-muted">In plain words, for the account you are signed in with. All people and transactions in this demo are fictional.</p>
+        <p class="page-lede text-muted">In plain words, for the account you are signed in with.@if (\App\Support\HonestyLabels::demoFor(auth()->user())) All people and transactions in this demo are fictional.@endif</p>
     </header>
 
     <x-card as="section" aria-labelledby="data-account-heading">

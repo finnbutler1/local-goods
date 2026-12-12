@@ -28,9 +28,9 @@ class PublicClaimsTest extends TestCase
     use DuringJudging, RefreshDatabase;
     use SweepsPages;
 
-    private const MULTIPLIER = '/\b3\s?x\b|3×|three times|multiplier/i';
+    public const MULTIPLIER = '/\b3\s?x\b|3×|three times|multiplier/i';
 
-    private const LABEL = 'Estimate from an outside study, not measured by Local Goods';
+    public const LABEL = 'Estimate from an outside study, not measured by Local Goods';
 
     private const PROJECTION_LABEL = 'Projection, not results';
 
@@ -68,7 +68,7 @@ class PublicClaimsTest extends TestCase
     /** @var array<string, list<string>> page => live fee elements removed by publicPages() */
     private array $liveFees = [];
 
-    private const OVERCLAIM = '/local goods\W+(?:\w+\W+){0,3}?(delivers|creates|produces|generates|achieves|causes)\b[^.]{0,40}(\b3\s?x\b|3×|three times|multiplier)|guarantee/i';
+    public const OVERCLAIM = '/local goods\W+(?:\w+\W+){0,3}?(delivers|creates|produces|generates|achieves|causes)\b[^.]{0,40}(\b3\s?x\b|3×|three times|multiplier)|guarantee/i';
 
     /**
      * A fee, revenue, profit, EBITDA, interchange, margin or take-rate word
@@ -79,7 +79,7 @@ class PublicClaimsTest extends TestCase
      */
     public const BUSINESS_MODEL_NUMBER = '/(?<![a-z0-9])(fees?|platform fees?|merchant fees?|employer fees?|service fees?|transaction fees?|interchange|margins?|take rates?|(?<!their )revenues?|profits?|EBITDA|Local Goods(?:\'s|’s)? revenue)(?![a-z0-9])[^.]{0,40}(\$\s?\d|(?<![a-z0-9.])\d+(\.\d+)?\s?%)|(\$\s?\d|(?<![a-z0-9.])\d+(\.\d+)?\s?%)[^.]{0,20}(?<![a-z0-9])(fees?|interchange|take rates?|margins?|(?<!their )revenues?|profits?|EBITDA)(?![a-z0-9])/i';
 
-    private const STRIPE_MISSING_OR_LIVE = '/later build|not built yet|isn\'t built|coming soon[^.]*stripe|stripe[^.]*coming soon|live mode|live payments|real money moves/i';
+    public const STRIPE_MISSING_OR_LIVE = '/later build|not built yet|isn\'t built|coming soon[^.]*stripe|stripe[^.]*coming soon|live mode|live payments|real money moves/i';
 
     /**
      * The fraud check compares one employee's redemption with their own usual

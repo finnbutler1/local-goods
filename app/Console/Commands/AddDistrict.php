@@ -20,9 +20,10 @@ use InvalidArgumentException;
  * businesses and program start date are set on Program Fee (with a reason,
  * DistrictProgramSettings).
  *
- * --real is refused on the live site while the honesty labels still say
- * everything is fictional (HonestyLabels, ADR 0047 step 8). Never in a
- * sandbox. Prints counts and facts only.
+ * --real was refused on the live site until the honesty labels followed the
+ * world (HonestyLabels::FOLLOW_THE_WORLD, true since ADR 0047 step 8); the
+ * check stays as a guard. A new real district starts closed to employer
+ * sign-up. Never in a sandbox. Prints counts and facts only.
  */
 class AddDistrict extends Command
 {

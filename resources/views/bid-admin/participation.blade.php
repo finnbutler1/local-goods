@@ -29,7 +29,7 @@
         <div class="rule-top">
             <dt class="figure-label">Participating merchants</dt>
             <dd class="money mt-2 text-4xl">{{ $merchants }}</dd>
-            <dd class="mt-1 text-sm text-muted">Fictional demo businesses</dd>
+            <dd class="mt-1 text-sm text-muted">{{ \App\Support\HonestyLabels::demoForDistrict($district) ? 'Fictional demo businesses' : 'Approved and live in the district' }}</dd>
         </div>
         <div class="rule-heavy pt-4">
             <dt class="figure-label">Spent at independent merchants</dt>
@@ -51,7 +51,7 @@
     <section aria-labelledby="roster-heading" class="rule-heavy">
         <h2 id="roster-heading" class="stop-subtitle">Merchant roster</h2>
         <p class="mt-1 text-sm text-muted">
-            The businesses that accept Local Goods credits. All are fictional in this demo; real businesses under review are on
+            The businesses that accept Local Goods credits.@if (\App\Support\HonestyLabels::demoForDistrict($district)) All are fictional in this demo; real businesses under review are on @else Candidates under review are on @endif
             <a href="{{ route('bid-admin.merchants') }}" class="font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4 hover:decoration-primary-hover">Merchant eligibility</a>.
         </p>
 
