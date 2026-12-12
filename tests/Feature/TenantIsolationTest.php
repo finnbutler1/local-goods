@@ -71,6 +71,7 @@ class TenantIsolationTest extends TestCase
         '/merchant opens for a merchant with no membership' => [5, 'Every role page requires an active membership from step 5.'],
         '/admin opens for a platform admin with no membership' => [5, 'Every role page requires an active membership from step 5.'],
         'memberships:purge does not exist' => [5, 'memberships:purge (--dry-run, DAILY_PURGES, tests) ships with revocation in step 5.'],
+        'the predeploy hook still runs memberships:top-up' => [6, 'Remove memberships:top-up from the predeploy hook once invites create memberships; after that, memberships come only from invites or an admin. memberships:audit stays.'],
     ];
 
     /**
@@ -81,6 +82,7 @@ class TenantIsolationTest extends TestCase
      * @var array<string, array{0: int, 1: string}>
      */
     private const KNOWN_DISTRICT_GAPS = [
+        'landing page and public copy say "employers in the Golden Triangle"' => [7, 'Make it district-neutral once a second real district can be added (the platform admin adds a district in step 7).'],
         'platform admin district picker on one-district pages' => [7, 'The platform admin sees the demo district on partnership, program fee, impact, participation and eligibility ("Viewing: …"); a picker comes when the platform admin adds a district.'],
         'honesty labels must follow the world (demo vs real) before a real organization exists' => [8, 'Every page says "Demo: fictional data" and "All people and transactions are fictional", which is true while only the demo world exists (step 3 marks tenant B real for the tests). Before employer sign-up lets a real organization in, the labels must say so only in the demo world.'],
     ];
@@ -148,7 +150,7 @@ class TenantIsolationTest extends TestCase
         }
 
         foreach (self::KNOWN_MEMBERSHIP_GAPS as $gap => [$step, $why]) {
-            $this->assertContains($step, [5], $gap);
+            $this->assertContains($step, [5, 6], $gap);
             $this->assertNotSame('', trim($why), $gap);
         }
     }
@@ -188,6 +190,10 @@ class TenantIsolationTest extends TestCase
             $open[] = 'memberships:purge does not exist';
         }
 
+        if (str_contains((string) file_get_contents(base_path('.platform/hooks/predeploy/01_database.sh')), 'memberships:top-up')) {
+            $open[] = 'the predeploy hook still runs memberships:top-up';
+        }
+
         return $open;
     }
 
@@ -206,6 +212,11 @@ class TenantIsolationTest extends TestCase
     private function openDistrictGaps(): array
     {
         $open = [];
+
+        // Signed out: the landing page's sign line names the pilot district.
+        if (str_contains($this->body($this->get('/')->assertOk()), 'employers in the Golden Triangle')) {
+            $open[] = 'landing page and public copy say "employers in the Golden Triangle"';
+        }
 
         // No picker: asking for district B still shows the demo district's partnership.
         $platform = $this->signIn(Role::PlatformAdmin);

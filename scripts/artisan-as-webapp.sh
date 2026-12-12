@@ -16,7 +16,7 @@ SU_PATHS="${SU_PATHS:-/usr/bin/su /bin/su}"
 SUDO_PATHS="${SUDO_PATHS:-/usr/bin/sudo /bin/sudo}"
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin${PATH:+:$PATH}"
 
-ALLOWED="demo:check-mail-guard, demo:update-emails, demo:update-emails --apply, retention:preview, reviewers:retire, reviewers:retire --apply, reviewers:retire --anonymize, reviewers:retire --anonymize --apply, auth:disable-two-step <email>, auth:disable-two-step <email> --apply"
+ALLOWED="demo:check-mail-guard, memberships:audit, memberships:top-up, memberships:top-up --apply, demo:update-emails, demo:update-emails --apply, retention:preview, reviewers:retire, reviewers:retire --apply, reviewers:retire --anonymize, reviewers:retire --anonymize --apply, auth:disable-two-step <email>, auth:disable-two-step <email> --apply"
 
 # An email for auth:disable-two-step: letters, digits and . _ % + - only, one @,
 # a dotted domain, and no leading - (so it can't be read as an option). None of
@@ -26,6 +26,7 @@ EMAIL_PATTERN='^[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9
 case "$*" in
     # One of these fixed strings, so splitting it into words below is safe.
     "demo:check-mail-guard" | "demo:update-emails" | "demo:update-emails --apply" \
+        | "memberships:audit" | "memberships:top-up" | "memberships:top-up --apply" \
         | "retention:preview" | "reviewers:retire" | "reviewers:retire --apply" \
         | "reviewers:retire --anonymize" | "reviewers:retire --anonymize --apply") command="$*" ;;
     *)

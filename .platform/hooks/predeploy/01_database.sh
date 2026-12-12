@@ -71,6 +71,13 @@ php artisan migrate --force --no-interaction
 php artisan demo:seed-accounts --no-interaction
 php artisan demo:seed-if-empty --no-interaction
 
+# Every role page needs an active membership (ADR 0047 step 5). Give any login
+# without one the membership it should have; changes nothing when it can't
+# decide. Never stops a deploy or a configuration change (the origin kill
+# switch is one): memberships:audit right after the deploy is the check.
+# Temporary: removed once invites create memberships (ADR 0047 step 6).
+php artisan memberships:top-up --apply --no-interaction || true
+
 # Record the solvency check over the whole ledger (ADR 0033), so Where the
 # money is shows a result for this deploy. Reads the ledger only. Never
 # stops a deploy: a failure is shown on that page, not here.
