@@ -41,6 +41,11 @@ final class SandboxRoutes
         'employer.memberships.*',
         'invite',
         'invite.*',
+        // District People (ADR 0047 step 7): a BID admin invites an employer's HR admin or a merchant's
+        // login, in either sandbox district, and removes access there. Accepted in this same browser.
+        'bid-admin.people',
+        'bid-admin.invitations.*',
+        'bid-admin.memberships.*',
         // Employee
         'employee.wallet',
         'employee.demo-tools',
