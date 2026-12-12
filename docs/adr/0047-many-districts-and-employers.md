@@ -1,6 +1,6 @@
 # 0047. Many districts and many employers: memberships, explicit scoping, employer sign-up and invite links
 
-**Status:** Proposed (2026-12-10). Steps 0 to 5 built; steps 1 to 4 deployed and checked on live; step 5 not deployed. Would supersede ADR 0002 once accepted.
+**Status:** Proposed (2026-12-10). Steps 0 to 6 built; steps 1 to 4 deployed and checked on live; steps 5 and 6 not deployed. Would supersede ADR 0002 once accepted.
 
 ## Context: what exists today
 
@@ -504,6 +504,46 @@ or employer is lined up; step 11 at least a month after the new model is live.**
    - Adds the accept page, the pending list, revoke, rate limits and the purge command.
    - Updates Privacy and Terms.
    - Live demo logins can't invite (sandbox can).
+   - **Built 2026-12-11, not deployed.** One additive migration
+     (`2026_12_15_000001_create_invitations`, snapshot `before-invitations`).
+     - **Rules:** `InvitationRules`: an employer admin invites employees and other HR admins of the
+       employer they act for now; the platform admin the same for any employer; nobody else yet.
+       Judges never; shared demo logins not on live (`INVITES_LOCKED`), yes in a sandbox. Another
+       employer's invite, roster row or membership is a 404.
+     - **Links:** `Invitations` is the only writer. 48-character token, only its SHA-256 stored and
+       cleared on use or revoke, `hash_equals`, `/invite#<id>.<token>` posted by the page
+       (`form[data-invite-link]`), never in a log or query string. 7 days, one email, at most 200
+       open per employer, one open per roster row and per email. Shown once
+       (`new_invitation_link`, copy button, `print-hide`), then Revoke or New link (`Confirmations`).
+       Create `throttle:30,60` per user, open and accept `throttle:10,1`.
+     - **Accept:** single use by a conditional `UPDATE … WHERE accepted_at IS NULL AND revoked_at IS
+       NULL AND expires_at > now`; every miss is the same "This invite link isn't valid" page (404).
+       New email: name, the email typed again, password (`PasswordValidationRules`); not open sign-up.
+       An existing account signs in first and comes back; signed in as someone else: log out offered.
+       Employee invites link `employees.user_id` (one wallet per login). We never say the email is
+       verified (risk above).
+     - **Removed, then invited again** (Finn): accepting revives the one membership row; the removal
+       it reverses (when, by whom, reason) is copied onto the invitation (`previous_*`,
+       `restored_membership_id`) first, so every removal survives; /account/data shows each.
+     - **Roster and removing access:** People page (`employer.people`): add someone to the roster
+       (name only; staff number = id); rename or remove a row only with no login, no open invite and
+       no money history (`RosterRows::HISTORY_TABLES`). `RevokeMembership` also lets an HR admin
+       remove employee and HR admin access in their own employer, never their own when they are the
+       last HR admin (`OWN_LAST_EMPLOYER_ADMIN`); removing an HR admin revokes their open invites.
+       Wallets, credits and history stay; Give credits marks "No access" (display only).
+     - Platform admin: `/admin/invitations` (People & Access).
+     - **Bridge removed:** `memberships:top-up` is out of the predeploy hook (kept by hand, dry run
+       unless `--apply`); `memberships:audit` stays. `KNOWN_MEMBERSHIP_GAPS` is empty.
+     - **Retention:** `invitations:purge` (`DAILY_PURGES`, after `memberships:purge`): unused invites
+       30 days after expiry or revocation; used ones once their membership is gone. /privacy,
+       /terms ("Only invite people you're allowed to add to your organization.") and /account/data.
+     - **Sandbox:** invites to `@sandbox.invalid` only; accepting in the same browser asks for a
+       name only and signs the shared session in as the new login (sandbox file only).
+     - **Tests:** `InvitationRulesTest`, `InvitationAcceptTest`, `MysqlInvitationAcceptRaceTest`,
+       `InvitationReviveTest`, `EmployerRemoveAccessTest`, `RosterRowsTest`, `PurgeInvitationsTest`,
+       `SandboxInvitationTest`, `InvitationsMigrationSafetyTest`, local e2e
+       `tests/e2e/invitations.spec.mjs`. No fraud prompt, AI input, eval data, lock, money rule, fee
+       or Stripe change.
 7. **BID → employer admin and BID → merchant invites; platform admin adds a district.**
    - No migration beyond step 6.
    - `districts:add` command (boundary file + hash, dry run, `artisan-as-webapp.sh`

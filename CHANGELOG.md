@@ -3,6 +3,29 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-11: Invite links for employers (ADR 0047 step 6)
+
+- **Invite your team:** an HR admin opens People, adds someone to the roster, and makes an invite
+  link for an employee or another HR admin. The link is shown once, to copy and send yourself
+  (nothing is emailed). It works once, for that one email, for 7 days, and can be revoked or
+  swapped for a new link.
+- **Accepting:** someone new types their name, the invited email and a password, and lands on
+  their wallet or dashboard. Someone with an account signs in first. A used, revoked, expired or
+  wrong link always shows the same plain page. We can't check that the email belongs to the
+  person yet, and the page says so.
+- **Removing access:** an HR admin can remove an employee's or another HR admin's access in their
+  own employer, with a reason. Wallets, credits and history stay. An employer is never left
+  without an HR admin by one removing themselves. Inviting someone again restores their access,
+  and each earlier removal stays on record.
+- **Platform admin:** a new Invitations page for any employer, with every pending invite.
+- **No more top-up on deploy:** memberships now come only from invites or an admin.
+- **Privacy:** /privacy, /terms and What We Store About You cover invitations; an unused invite is
+  deleted 30 days after it expires or is revoked.
+- **Try it yourself:** invites work inside a sandbox too (made-up @sandbox.invalid addresses,
+  accepted in the same browser).
+- **Unchanged:** Redemption Fraud Detection, money rules, fees and Stripe. One small migration
+  (the invitations table); the shared live demo logins can't invite.
+
 ## 2026-12-11: One sign-in, several organizations (ADR 0047 step 5)
 
 - **Every role page needs a membership:** which organization a login belongs to (its membership)

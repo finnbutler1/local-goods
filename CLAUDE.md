@@ -5,6 +5,46 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**ADR 0047 step 6: invite links for employers; HR admins remove access; no more top-up — code
+done (2026-12-11), not deployed.** One additive migration (`2026_12_15_000001_create_invitations`,
+snapshot `before-invitations`). No fraud prompt, AI input, eval data, lock, money rule, fee or
+Stripe change. The shared live demo logins can't invite.
+
+- **Memberships come only from invites or an admin** (and `DemoAccountSeeder` for the demo
+  logins). `memberships:top-up` is out of the predeploy hook (by hand only); `memberships:audit`
+  stays. `KNOWN_MEMBERSHIP_GAPS` is empty and must stay so.
+- `App\Services\Invitations\InvitationRules` decides who may invite (HR admin: employees and HR
+  admins of the employer they act for now; platform admin: any employer; no one else; judges
+  never; shared demo logins only inside a sandbox, `INVITES_LOCKED`). **`Invitations` is the only
+  writer of `invitations`:** `Str::random(48)` token, only its SHA-256 stored (cleared on use or
+  revoke), `hash_equals`, link `/invite#<id>.<token>` posted by `form[data-invite-link]`; **never
+  log the token or put it in a URL.** 7 days (`config/invitations.php`), one email, 200 open per
+  employer, one open per roster row and per email. Shown once via flash `new_invitation_link`
+  (`invitations/partials/new-link`, `print-hide`, copy button). Accept is a conditional UPDATE
+  (single use); every miss = `invite/not-valid` (404, `InvitationNotValid::MESSAGE`).
+- `/invite`, `/invite/accept` (`InvitationAcceptController`, before the old `/invite/{any}`
+  catch-all): session keeps id + fingerprint, never the token. New email: name, typed email,
+  password; existing account: sign in, `url.intended` back; signed in as someone else: log out.
+  Re-invite after removal **revives the one membership row** and copies the removal onto the
+  invitation (`previous_*`, `restored_membership_id`); `ensure()` still never revives.
+- People page `employer.people` (`Employer\PeopleController`): invites, pending list (Revoke /
+  New link via `Confirmations`), people with access (initials only), roster (`RosterRows`: add;
+  rename/remove only with no login, no open invite, no row in `HISTORY_TABLES`; **a new table with
+  `employee_id` must be added there**, `RosterRowsTest`). Remove access: `RevokeMembership` now
+  allows an HR admin for employee/HR rows of their current employer, refuses
+  `OWN_LAST_EMPLOYER_ADMIN`, revokes a removed HR admin's open invites. Give credits shows "No
+  access" (display only). Platform admin: `/admin/invitations`.
+- `invitations:purge` (`DAILY_PURGES`, after `memberships:purge`): unused 30 days after expiry or
+  revocation (`retention.invitation_days`), used ones once their membership is gone. /privacy,
+  /terms, /account/data (how you joined, restored removals, invites you sent).
+- Sandbox: routes in `SandboxRoutes::ALLOWED`; invites to `@sandbox.invalid` only; accept asks a
+  name only and signs the shared session in as the new login; `guest-shell` shows the sandbox bar.
+- Older `*MigrationSafetyTest`s list `invitations` as a later table. Tests: `InvitationRulesTest`,
+  `InvitationAcceptTest`, `MysqlInvitationAcceptRaceTest`, `InvitationReviveTest`,
+  `EmployerRemoveAccessTest`, `RosterRowsTest`, `PurgeInvitationsTest`, `SandboxInvitationTest`,
+  `InvitationsMigrationSafetyTest`, local e2e `tests/e2e/invitations.spec.mjs` (scratch HR admin
+  `e2e.hr@example.com` from global-setup). Helper `Tests\Concerns\MakesInvitations`.
+
 **ADR 0047 step 5: one sign-in, several memberships; every role page needs one — code done
 (2026-12-11), not deployed.** One additive migration
 (`2026_12_14_000001_add_revoke_reason_to_organization_memberships`, snapshot
@@ -24,12 +64,11 @@ Stripe change. Live demo logins have one membership each and look the same.
 - `/choose` + `POST /choose` (`ChooseMembershipController`, own active memberships only, else 404),
   `/dashboard` goes there with several. Account menu "Switch to …" (`data-switch-membership`).
   Sandbox `signInAs` sets `membership_id`.
-- `memberships:top-up` (dry run unless `--apply`; all or nothing, "Nothing was changed.") in the
-  predeploy hook with `|| true` (never blocks a deploy or the kill switch). **A bridge: remove it
-  once invites make memberships** (known gap, step 6). `memberships:audit` (read-only, counts)
-  stays; both on `artisan-as-webapp.sh`.
-- Revocation: `RevokeMembership` only (platform admin; not your own last platform access, not a
-  shared demo login), from Accounts → `admin.memberships.edit` → `Confirmations::removeMembership`,
+- `memberships:top-up` (dry run unless `--apply`; all or nothing, "Nothing was changed.") was in
+  the predeploy hook as a bridge; removed in step 6 (by hand only now). `memberships:audit`
+  (read-only, counts) stays; both on `artisan-as-webapp.sh`.
+- Revocation: `RevokeMembership` only (platform admin, and since step 6 an HR admin in their own
+  employer; not your own last platform access, not a shared demo login), from Accounts → `admin.memberships.edit` → `Confirmations::removeMembership`,
   reason 3–500 (personal data: /privacy, /account/data, purged with the row).
 - `memberships:purge` (`DAILY_PURGES`): removed rows after `retention.membership_removed_months`
   (12) or, if they touched money (`MembershipRetention`), `financial_record_years` (7). **A new
@@ -41,7 +80,7 @@ Stripe change. Live demo logins have one membership each and look the same.
   `MembershipSwitchTest`, `RevokeMembershipTest`, `MembershipRetentionTest`,
   `MembershipRevokeReasonMigrationSafetyTest`, `ActingRoleScanTest`, local e2e
   `tests/e2e/choose-membership.spec.mjs` (scratch platform admin gets a district membership in
-  global-setup). New known gaps: the top-up bridge (step 6), landing "employers in the Golden
+  global-setup). New known gaps: the top-up bridge (step 6, closed), landing "employers in the Golden
   Triangle" (step 7).
 
 **ADR 0047 step 4: a second demo district in Try it yourself only — code done (2026-12-11),
