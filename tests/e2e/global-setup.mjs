@@ -138,6 +138,23 @@ export default async function globalSetup() {
         process.env.E2E_TWO_MEMBERSHIPS = '1';
     }
 
+    // invitations.spec (ADR 0047 step 6): the shared HR demo login can't invite on the live
+    // site, so a scratch HR admin of the demo employer does. Random password, scratch SQLite only.
+    if (!mysql) {
+        passwords.hr = randomBytes(18).toString('base64url');
+        const hr = spawnSync('php', ['-r', `
+            $pdo = new PDO('sqlite:' . getenv('E2E_DB'));
+            $employer = $pdo->query("select id from employers where is_demo = 1 order by id limit 1")->fetchColumn();
+            $now = date('Y-m-d H:i:s');
+            $pdo->prepare("insert into users (name, email, password, role, created_at, updated_at) values ('Harper Scratch', 'e2e.hr@example.com', ?, 'employer_admin', ?, ?)")
+                ->execute([password_hash(getenv('E2E_HR_PASSWORD'), PASSWORD_BCRYPT), $now, $now]);
+            $user = $pdo->lastInsertId();
+            $pdo->prepare("insert into organization_memberships (user_id, organization_type, organization_id, role, created_at, updated_at) values (?, 'employer', ?, 'employer_admin', ?, ?)")
+                ->execute([$user, $employer, $now, $now]);
+        `], { cwd: ROOT, env: { ...env, E2E_DB: database, E2E_HR_PASSWORD: passwords.hr }, encoding: 'utf8' });
+        if (hr.status !== 0) throw new Error(`Adding the scratch HR admin failed:\n${hr.stderr}`);
+    }
+
     if (newest(join(ROOT, 'resources/js')) > newest(join(ROOT, 'public/build'))) {
         const build = spawnSync('npm', ['run', 'build'], { cwd: ROOT, encoding: 'utf8' });
         if (build.status !== 0) throw new Error(`npm run build failed:\n${build.stderr}`);
@@ -175,6 +192,7 @@ export default async function globalSetup() {
     process.env.E2E_EMPLOYER_PASSWORD = passwords.employer;
     process.env.E2E_BID_PASSWORD = passwords.bid;
     process.env.E2E_PLATFORM_PASSWORD = passwords.platform;
+    if (passwords.hr) process.env.E2E_HR_PASSWORD = passwords.hr;
     process.env.E2E_SCRATCH_DIR = dir;
     console.log(`E2E scratch folder: ${dir}`);
 

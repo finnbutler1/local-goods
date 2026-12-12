@@ -576,7 +576,7 @@
                                         <option value="">Choose an employee</option>
                                         @foreach ($employees as $employee)
                                             <option value="{{ $employee->id }}" @selected((string) old('employee_id') === (string) $employee->id) @disabled($employee->hasOptedOutOfCredits()) @if ($employee->hasOptedOutOfCredits()) data-opted-out @endif>
-                                                {{ $employee->publicLabel() }}@if (($sandboxPlayerId ?? null) === $employee->id) · The employee you'll pay @endif · balance {{ Money::format((int) $employee->balance_cents) }}@if ($employee->hasOptedOutOfCredits()) · Opted out @endif
+                                                {{ $employee->publicLabel() }}@if (($sandboxPlayerId ?? null) === $employee->id) · The employee you'll pay @endif · balance {{ Money::format((int) $employee->balance_cents) }}@if ($employee->hasOptedOutOfCredits()) · Opted out @endif @if (isset($noAccess[$employee->id])) · No access @endif
                                             </option>
                                         @endforeach
                                     </select>
@@ -608,6 +608,9 @@
                                                         <span class="tabular">{{ $employee->publicLabel() }}@if (($sandboxPlayerId ?? null) === $employee->id) · The employee you'll pay @endif</span>
                                                         @if ($employee->hasOptedOutOfCredits())
                                                             <x-badge>Opted out</x-badge>
+                                                        @endif
+                                                        @if (isset($noAccess[$employee->id]))
+                                                            <x-badge data-no-access>No access</x-badge>
                                                         @endif
                                                     </label>
                                                 </li>

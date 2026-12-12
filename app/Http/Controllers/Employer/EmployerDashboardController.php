@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Employer;
 
 use App\Enums\Occasion;
+use App\Enums\Role;
 use App\Exceptions\EmployeeOptedOut;
 use App\Http\Controllers\Controller;
 use App\Models\CreditAllocation;
 use App\Models\CreditLedgerEntry;
 use App\Models\CreditPurchase;
 use App\Models\Employer;
+use App\Models\OrganizationMembership;
 use App\Services\CreditLedger;
 use App\Services\EmployerMetrics;
 use App\Services\EmployerProgram;
@@ -101,9 +103,31 @@ class EmployerDashboardController extends Controller
             'allocationGroupsTotal' => self::allocationGroupTotal($employer, $groups),
             'showAllGiven' => $request->boolean('all_given'),
             'employees' => $employees,
+            // Display only (ADR 0047 step 6): roster rows whose login had its access removed. Giving them credits is unchanged.
+            'noAccess' => self::withoutAccess($employer, $employees),
             'refundCorrection' => $employer->latestCorrection,
             'employerFee' => self::employerFeeState($employer),
         ]);
+    }
+
+    /**
+     * Ids of $employees that have a login but no active employee membership
+     * here any more (an HR admin removed it). Display only: allocation rules
+     * don't read it.
+     *
+     * @return array<int, true>
+     */
+    private static function withoutAccess(Employer $employer, $employees): array
+    {
+        $linked = $employees->whereNotNull('user_id');
+        if ($linked->isEmpty()) {
+            return [];
+        }
+        $active = OrganizationMembership::where('organization_type', OrganizationMembership::TYPE_EMPLOYER)
+            ->where('organization_id', $employer->id)->where('role', Role::Employee->value)->active()
+            ->whereIn('user_id', $linked->pluck('user_id'))->pluck('user_id')->flip();
+
+        return $linked->reject(fn ($e) => $active->has($e->user_id))->mapWithKeys(fn ($e) => [$e->id => true])->all();
     }
 
     /**

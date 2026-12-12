@@ -53,6 +53,9 @@ class EmployerRemoveAccessTest extends TestCase
         $this->assertSame($employee->id, $wallet->fresh()->user_id, 'The wallet stays linked');
         $this->assertSame($ledger, CreditLedgerEntry::where('employee_id', $wallet->id)->orderBy('id')->get()->toArray());
         $this->assertSame($balance, $wallet->fresh()->balanceCents());
+
+        // Give credits still lists them, marked (display only).
+        $this->get(route('employer.dashboard'))->assertOk()->assertSee($wallet->publicLabel())->assertSee('data-no-access', false);
     }
 
     public function test_a_reason_is_required(): void
