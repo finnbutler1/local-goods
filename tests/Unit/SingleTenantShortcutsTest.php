@@ -43,9 +43,9 @@ class SingleTenantShortcutsTest extends TestCase
         'app/Http/Controllers/SandboxApplyController.php:35' => [9, 'Sandbox application form: the default district.'],
         'app/Http/Controllers/SandboxApplyController.php:45' => [9, 'Sandbox application form: the default district.'],
         'app/Http/Controllers/SandboxApplyController.php:59' => [9, 'Sandbox application form: the default district.'],
-        'app/Services/Districts/MerchantApplications.php:77' => [9, 'Every application goes to the default district.'],
-        'app/Services/Districts/MerchantApplications.php:218' => [9, 'A new merchant gets the first BID.'],
-        'app/Services/Districts/MerchantApplications.php:253' => [9, 'A new merchant gets the first BID.'],
+        'app/Services/Districts/MerchantApplications.php:80' => [9, 'Every application goes to the default district.'],
+        'app/Services/Districts/MerchantApplications.php:210' => [9, 'A new merchant gets the first BID.'],
+        'app/Services/Districts/MerchantApplications.php:245' => [9, 'A new merchant gets the first BID.'],
     ];
 
     public function test_every_single_tenant_shortcut_is_allowed_or_known(): void

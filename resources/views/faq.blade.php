@@ -30,6 +30,12 @@
             ['What does it cost an employer?', [
                 'The credits you buy are the cost of the perk: every dollar you buy goes to your staff to spend. On top of that there is a platform price per participating employee (staff who received credits the month before), added to the first credit purchase of each month. Today: '.e(EmployerPlatformFee::status()).'. The figures and assumptions are on the <a href="'.e(route('projection')).'" class="'.$link.'">projection page</a> and are projections, not results.',
             ]],
+            ['How does an employer join?', [
+                \App\Http\Middleware\EnsureEmployerSignupEnabled::enabled()
+                    ? 'With an office inside a participating district, <a href="'.e(route('employers.apply')).'" class="'.$link.'">sign up your organization</a>. Give the office address, your name and job title, and confirm you can act for the organization. The district\'s BID, or Local Goods, reviews it. Once approved, you set up your HR admin sign-in from your private status link and accept the employer terms before buying or giving any credits. It is a pilot in Stripe test mode: no real money.'
+                    : 'Today Local Goods sets up each employer itself. A sign-up form is built for when a district is ready to run a pilot, but it is switched off for now. To talk about joining, use the Contact page.',
+                'The district\'s BID can see your organization\'s participation figures (counts and totals, never names). An HR admin accepts the <a href="'.e(route('terms')).'#employers" class="'.$link.'">employer terms</a> on the organization\'s behalf.',
+            ]],
             ['Can I give credits to some people and not others?', [
                 'Yes. You choose who gets credits and how much, from your dashboard. Staff who opt out are left out automatically.',
             ]],

@@ -179,8 +179,11 @@
                                 </li>
                             @endforeach
                         </ul>
-                        <div class="mt-6">
+                        <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
                             <x-button :href="\App\Support\DemoRequestLink::url()" aria-label="Request a demo for your team (opens your email)">Request a demo for your team</x-button>
+                            @if (\App\Http\Middleware\EnsureEmployerSignupEnabled::enabled())
+                                <a href="{{ route('employers.apply') }}" class="{{ $link }}" data-employer-signup-link>Sign up your organization (pilot, no real money)</a>
+                            @endif
                         </div>
                     </article>
 

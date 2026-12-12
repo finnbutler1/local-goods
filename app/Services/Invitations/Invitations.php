@@ -6,10 +6,12 @@ use App\Enums\Role;
 use App\Models\District;
 use App\Models\Employee;
 use App\Models\Employer;
+use App\Models\EmployerApplication;
 use App\Models\Invitation;
 use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\User;
+use App\Services\Employers\EmployerApplications;
 use App\Services\Sandbox\Sandbox;
 use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
@@ -234,6 +236,8 @@ class Invitations
                 $this->linkRosterRow($invitation, $user);
             } elseif ($invitation->role === Role::Merchant) {
                 $this->linkMerchant($invitation, $user);
+            } elseif ($invitation->role === Role::EmployerAdmin) {
+                EmployerApplications::adminSetUp($invitation, $user);   // a signed-up employer's first HR admin: application → active
             }
 
             return $membership;
@@ -245,11 +249,34 @@ class Invitations
         return hash('sha256', $token);
     }
 
-    /** @return array{invitation: Invitation, link: string} */
-    private function make(User $by, Model $organization, Role $role, string $email, ?Employee $employee): array
+    /**
+     * "Set up your sign-in" on an approved employer application's status
+     * page (ADR 0047 step 8): the open HR admin invite for the contact email
+     * is revoked and a fresh one made, in one transaction. The status token
+     * is the authority here, so InvitationRules is not asked again (the
+     * approving reviewer stays the inviter); every email check still runs.
+     *
+     * @return array{invitation: Invitation, link: string}
+     */
+    public function reissueForApplication(EmployerApplication $application): array
     {
-        if ($reason = InvitationRules::refusal($by, $organization, $role)) {
-            throw new InvalidArgumentException($reason);
+        return DB::transaction(function () use ($application) {
+            $employer = Employer::whereKey($application->employer_id)->lockForUpdate()->first() ?? throw new InvitationNotValid;
+            $email = strtolower(trim($application->contact_email));
+            $open = Invitation::where('organization_type', OrganizationMembership::TYPE_EMPLOYER)
+                ->where('organization_id', $employer->id)->where('role', Role::EmployerAdmin->value)->where('email', $email)->open();
+            $inviter = $application->invitation?->invitedBy;
+            $open->update(['revoked_at' => now(), 'revoked_by_user_id' => null, 'token_hash' => null, 'updated_at' => now()]);
+
+            return $this->make($inviter, $employer, Role::EmployerAdmin, $email, null, checkRules: false);
+        });
+    }
+
+    /** @return array{invitation: Invitation, link: string} */
+    private function make(?User $by, Model $organization, Role $role, string $email, ?Employee $employee, bool $checkRules = true): array
+    {
+        if ($checkRules && ($by === null || ($reason = InvitationRules::refusal($by, $organization, $role)))) {
+            throw new InvalidArgumentException($reason ?? InvitationRules::NOT_ALLOWED);
         }
         $email = strtolower(trim($email));
         $this->checkEmail($email);
@@ -287,7 +314,7 @@ class Invitations
             'role' => $role,
             'email' => $email,
             'employee_id' => $role === Role::Employee ? $employee->id : null,
-            'invited_by_user_id' => $by->id,
+            'invited_by_user_id' => $by?->id,
             'expires_at' => now()->addDays((int) config('invitations.days', 7)),
         ]);
 

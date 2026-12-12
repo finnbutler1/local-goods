@@ -4,10 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Enums\ContactSenderType;
 use App\Models\ContactMessage;
-use Illuminate\Contracts\Encryption\DecryptException;
+use App\Support\FormTimingToken;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -27,11 +26,11 @@ class ContactController extends Controller
     public const HONEYPOT = 'website';
 
     /** The encrypted time the form was shown. */
-    public const STARTED = 'started';
+    public const STARTED = FormTimingToken::FIELD;
 
-    public const MIN_SECONDS = 3;
+    public const MIN_SECONDS = FormTimingToken::MIN_SECONDS;
 
-    public const MAX_SECONDS = 2 * 60 * 60;
+    public const MAX_SECONDS = FormTimingToken::MAX_SECONDS;
 
     public const UTM_FIELDS = ['utm_source', 'utm_medium', 'utm_campaign'];
 
@@ -93,23 +92,13 @@ class ContactController extends Controller
 
     public static function startedToken(): string
     {
-        return Crypt::encryptString((string) now()->getTimestamp());
+        return FormTimingToken::make();
     }
 
     /** When the form was shown (Unix time), or null if the token is missing or not ours. */
     public static function shownAt(mixed $token): ?int
     {
-        if (! is_string($token) || $token === '' || strlen($token) > 1000) {
-            return null;
-        }
-
-        try {
-            $value = Crypt::decryptString($token);
-        } catch (DecryptException) {
-            return null;
-        }
-
-        return ctype_digit($value) ? (int) $value : null;
+        return FormTimingToken::shownAt($token);
     }
 
     /**

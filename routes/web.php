@@ -38,6 +38,7 @@ use App\Http\Controllers\Employee\ReceivingCreditsController;
 use App\Http\Controllers\Employer\EmployerDashboardController;
 use App\Http\Controllers\Employer\PayrollReportController;
 use App\Http\Controllers\Employer\PeopleController;
+use App\Http\Controllers\Employers\ApplyController as EmployerApplyController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FraudEvalController;
 use App\Http\Controllers\InvitationAcceptController;
@@ -59,6 +60,7 @@ use App\Http\Controllers\SandboxController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\StyleguideController;
 use App\Http\Controllers\VersionController;
+use App\Http\Middleware\EnsureEmployerSignupEnabled;
 use App\Http\Middleware\RememberPlatformDistrict;
 use App\Support\CurrentOrganization;
 use Illuminate\Http\Request;
@@ -92,6 +94,16 @@ Route::post('/apply', [ApplyController::class, 'store'])->middleware('throttle:'
 Route::get('/apply/status', [ApplyController::class, 'status'])->name('apply.status');
 Route::post('/apply/status', [ApplyController::class, 'open'])->middleware('throttle:10,1,apply.status.open')->name('apply.status.open');
 Route::post('/apply/status/sign-in', [ApplyController::class, 'signIn'])->middleware('throttle:10,1,apply.status.sign-in')->name('apply.status.sign-in');
+// Employer self sign-up (ADR 0047 step 8): every page 404s unless EMPLOYER_SIGNUP_ENABLED is exactly
+// true. No account needed; honeypot, timing token, 3 per IP per 10 minutes, and the office address must
+// be inside the chosen district. The status link's token is after the # (the page posts it).
+Route::middleware(EnsureEmployerSignupEnabled::class)->prefix('employers/apply')->name('employers.apply')->group(function () {
+    Route::get('/', [EmployerApplyController::class, 'create']);
+    Route::post('/', [EmployerApplyController::class, 'store'])->middleware('throttle:'.config('employer_signup.per_ten_minutes', 3).',10,employers.apply.store')->name('.store');
+    Route::get('/status', [EmployerApplyController::class, 'status'])->name('.status');
+    Route::post('/status', [EmployerApplyController::class, 'open'])->middleware('throttle:10,1,employers.apply.status.open')->name('.status.open');
+    Route::post('/status/sign-in', [EmployerApplyController::class, 'setUpSignIn'])->middleware('throttle:10,1,employers.apply.status.sign-in')->name('.status.sign-in');
+});
 // Contact: stored for the platform admin's inbox, never emailed. Honeypot,
 // timing check and 5 messages per visitor per 10 minutes (ContactController).
 Route::get('/contact', [ContactController::class, 'create'])->name('contact');
