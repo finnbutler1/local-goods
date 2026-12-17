@@ -143,7 +143,7 @@ class EmployerApplications
      * to the contact email, in one transaction. Anything refused rolls all
      * of it back.
      *
-     * @return array{application: Application, employer: Employer, invitation: Invitation, link: string}
+     * @return array{application: Application, employer: Employer, invitation: Invitation, link: string, email_link: ?string}
      */
     public function approve(Application $application, User $by, string $reason): array
     {
@@ -168,7 +168,7 @@ class EmployerApplications
             Application::whereKey($application->id)->update(['employer_id' => $employer->id, 'invitation_id' => $made['invitation']->id]);
             $this->log($application, Application::APPLIED, Application::APPROVED, Event::ACTOR_STAFF, $by, $reason);
 
-            return ['application' => $application->fresh(), 'employer' => $employer, 'invitation' => $made['invitation'], 'link' => $made['link']];
+            return ['application' => $application->fresh(), 'employer' => $employer, 'invitation' => $made['invitation'], 'link' => $made['link'], 'email_link' => $made['email_link'] ?? null];
         });
     }
 

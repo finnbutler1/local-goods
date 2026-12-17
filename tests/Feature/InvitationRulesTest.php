@@ -210,7 +210,8 @@ class InvitationRulesTest extends TestCase
     public function test_the_link_check_uses_hash_equals(): void
     {
         $source = file_get_contents(app_path('Services/Invitations/Invitations.php'));
-        $this->assertSame(2, substr_count($source, 'hash_equals('));
+        // The link, the session fingerprint and the emailed proof (ADR 0047 step 10).
+        $this->assertSame(3, substr_count($source, 'hash_equals('));
         $this->assertStringNotContainsString('Log::', $source);
     }
 

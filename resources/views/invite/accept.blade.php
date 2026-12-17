@@ -1,7 +1,8 @@
 {{-- Using an invite (ADR 0047 steps 6 and 7: employer, merchant or district). $state: new (make an account), sign-in (the
      email already has one), accept (signed in as the invited email), other (signed in
-     as someone else) or sandbox (Try it yourself: a name only). We can't check the
-     email belongs to the person yet (no email is sent), so we never say it is verified. --}}
+     as someone else) or sandbox (Try it yourself: a name only). With email off we can't
+     check the email belongs to the person, so we never say it is verified. With email on
+     (ADR 0047 step 10) the emailed link proves it; the copy link means a confirmation email. --}}
 @php
     $input = 'block w-full rounded-xl border-2 border-edge bg-surface px-3 py-3 focus-visible:border-primary';
     $org = $invitation->organization()?->name ?? 'an organization';
@@ -33,7 +34,14 @@
                 <x-field name="name" id="invite-name" label="Your name" :hint="$invitation->role === \App\Enums\Role::Employee ? 'Your employer\'s reports show your initials, not your name.' : 'Other people\'s pages show your initials, not your name.'">
                     <input id="invite-name" name="name" type="text" required maxlength="255" autocomplete="name" value="{{ old('name') }}" class="{{ $input }}">
                 </x-field>
-                <x-field name="email" id="invite-email" label="Email" hint="Type the email address this invite was sent to. We can't check that it's yours yet, so only use your own.">
+                @php
+                    $emailHint = match (true) {
+                        $emailProved => 'Type the email address this invite was sent to.',
+                        $emailOn => 'Type the email address this invite was sent to. We\'ll email you a link to confirm it\'s yours.',
+                        default => 'Type the email address this invite was sent to. We can\'t check that it\'s yours yet, so only use your own.',
+                    };
+                @endphp
+                <x-field name="email" id="invite-email" label="Email" :hint="$emailHint">
                     <input id="invite-email" name="email" type="email" required maxlength="254" autocomplete="username" value="{{ old('email') }}" class="{{ $input }}">
                 </x-field>
                 <x-field name="password" id="invite-password" label="Password" hint="At least 8 characters.">

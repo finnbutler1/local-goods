@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\Invitation;
+use App\Services\Email\InviteEmails;
 use App\Services\Invitations\Invitations;
 use App\Support\Confirmations;
 use Illuminate\Database\Eloquent\Model;
@@ -19,7 +20,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Making, revoking and renewing invite links, shared by the employer's
  * People page, the BID People page and the platform admin's Invitations
  * page (ADR 0047 steps 6 and 7).
- * The link is flashed once (new_invitation_link) and never shown again.
+ * The link is flashed once (new_invitation_link) and never shown again;
+ * with email on it is also emailed (ADR 0047 step 10).
  */
 trait MakesInvitations
 {
@@ -45,7 +47,7 @@ trait MakesInvitations
                 ->withErrors([$this->fieldFor($e->getMessage()) => $e->getMessage()], 'invite');
         }
 
-        return $this->showLinkOnce($made['invitation'], $made['link'], 'Invite made for '.$made['invitation']->email.'.');
+        return $this->showLinkOnce($made, 'Invite made for '.$made['invitation']->email.'.');
     }
 
     /**
@@ -66,7 +68,7 @@ trait MakesInvitations
                 ->withErrors([$this->fieldFor($e->getMessage()) => $e->getMessage()], $bag);
         }
 
-        return $this->showLinkOnce($made['invitation'], $made['link'], 'Invite made for '.$made['invitation']->email.'.');
+        return $this->showLinkOnce($made, 'Invite made for '.$made['invitation']->email.'.');
     }
 
     protected function revokeInvitation(Request $request, Invitation $invitation, Invitations $invitations): Response
@@ -94,17 +96,26 @@ trait MakesInvitations
             return redirect()->to($this->backTo().'#pending-invites')->with('error', $e->getMessage());
         }
 
-        return $this->showLinkOnce($made['invitation'], $made['link'], 'New link made for '.$made['invitation']->email.'. The old one no longer works.');
+        return $this->showLinkOnce($made, 'New link made for '.$made['invitation']->email.'. The old one no longer works.');
     }
 
-    private function showLinkOnce(Invitation $invitation, string $link, string $status): RedirectResponse
+    /**
+     * Emails the link (ADR 0047 step 10; the invite's transaction has
+     * committed) and shows the copy link once, either way.
+     *
+     * @param  array{invitation: Invitation, link: string, email_link?: ?string}  $made
+     */
+    private function showLinkOnce(array $made, string $status): RedirectResponse
     {
+        $invitation = $made['invitation'];
+
         return redirect()->to($this->backTo().'#new-invite-link')
             ->with('status', $status)
             ->with('new_invitation_link', [
-                'url' => $link,
+                'url' => $made['link'],
                 'email' => $invitation->email,
                 'until' => $invitation->expires_at->timezone('America/New_York')->format('F j, Y \a\t g:i A'),
+                'emailed' => InviteEmails::line(app(InviteEmails::class)->send($made), $invitation->email),
             ]);
     }
 

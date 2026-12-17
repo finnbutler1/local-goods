@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\District;
 use App\Models\DistrictSignupChange;
 use App\Models\EmployerApplication;
+use App\Services\Email\InviteEmails;
 use App\Services\Employers\DistrictSignupSettings;
 use App\Services\Employers\EmployerApplications;
 use App\Services\Sandbox\Sandbox;
@@ -91,9 +92,13 @@ class EmployerApplicationController extends Controller
             return $back->with('error', $e->getMessage());
         }
 
-        $where = Sandbox::active()
-            ? 'In the sandbox, open their status view to set up the sign-in in this browser.'
-            : 'Send them the invite link below, or they can set up the sign-in from their status link.';
+        // Emailed after the approval's transaction committed (ADR 0047 step 10); the copy link stays either way.
+        $emailed = InviteEmails::line(app(InviteEmails::class)->send($made), $made['invitation']->email);
+        $where = match (true) {
+            Sandbox::active() => 'In the sandbox, open their status view to set up the sign-in in this browser.',
+            $emailed !== null && str_starts_with($emailed, 'We also emailed') => 'We emailed them the invite link; you can also send the link below yourself, or they can set up the sign-in from their status link.',
+            default => 'Send them the invite link below, or they can set up the sign-in from their status link.',
+        };
 
         return redirect()->to(route('bid-admin.employer-applications.show', $application).'#new-invite-link')
             ->with('status', $application->organization_name.' approved: the employer is created and an HR admin invite made for '.$made['invitation']->email.'. '.$where)
@@ -101,6 +106,7 @@ class EmployerApplicationController extends Controller
                 'url' => $made['link'],
                 'email' => $made['invitation']->email,
                 'until' => $made['invitation']->expires_at->timezone('America/New_York')->format('F j, Y \a\t g:i A'),
+                'emailed' => $emailed,
             ]);
     }
 

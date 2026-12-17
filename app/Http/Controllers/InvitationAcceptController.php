@@ -10,6 +10,7 @@ use App\Services\Invitations\InvitationNotValid;
 use App\Services\Invitations\Invitations;
 use App\Services\Sandbox\Sandbox;
 use App\Support\CurrentOrganization;
+use App\Support\EmailDelivery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -28,8 +29,11 @@ use Symfony\Component\HttpFoundation\Response;
  * else". Every miss, whatever the reason, gets the same plain page.
  *
  * This is not open sign-up: an account is made only from an open invite,
- * for the invite's email. We can't check the email belongs to the person
- * (there is no email yet), and the page says so.
+ * for the invite's email. Opened from the emailed link (ADR 0047 step 10),
+ * its proof shows the person reads that inbox, so the address counts as
+ * confirmed (the session keeps only "proved", never the proof). From the
+ * copy link it doesn't: a new account then confirms its email first, and
+ * with email off we can't check the address at all, and the page says so.
  */
 class InvitationAcceptController extends Controller
 {
@@ -51,7 +55,11 @@ class InvitationAcceptController extends Controller
         }
 
         $request->session()->regenerate();
-        $request->session()->put(self::SESSION_KEY, ['id' => $invitation->id, 'fingerprint' => Invitations::sessionFingerprint($invitation)]);
+        $request->session()->put(self::SESSION_KEY, [
+            'id' => $invitation->id,
+            'fingerprint' => Invitations::sessionFingerprint($invitation),
+            'proved' => $invitations->proofMatches($invitation, Str::afterLast($link, '#')),
+        ]);
 
         return redirect()->route('invite.show');
     }
@@ -75,7 +83,11 @@ class InvitationAcceptController extends Controller
             $request->session()->put('url.intended', route('invite.show'));
         }
 
-        return view('invite.accept', ['invitation' => $invitation->load('invitedBy'), 'state' => $state, 'user' => $user]);
+        return view('invite.accept', [
+            'invitation' => $invitation->load('invitedBy'), 'state' => $state, 'user' => $user,
+            'emailProved' => $this->emailProved($request),
+            'emailOn' => EmailDelivery::active(),
+        ]);
     }
 
     public function store(Request $request, Invitations $invitations): Response
@@ -122,7 +134,7 @@ class InvitationAcceptController extends Controller
                 return [null, null];
             }
 
-            return [$invitations->accept($invitation, $user), $user];
+            return [$invitations->accept($invitation, $user, null, $this->emailProved($request)), $user];
         }
         if (User::where('email', $invitation->email)->exists()) {
             return [null, null];   // sign in first (the page says so)
@@ -137,9 +149,15 @@ class InvitationAcceptController extends Controller
             }],
             'password' => $this->passwordRules(),
         ]);
-        $membership = $invitations->accept($invitation, null, ['name' => $data['name'], 'password' => $data['password']]);
+        $membership = $invitations->accept($invitation, null, ['name' => $data['name'], 'password' => $data['password']], $this->emailProved($request));
 
         return [$membership, User::where('email', $invitation->email)->firstOrFail()];
+    }
+
+    /** Opened from the emailed link (its proof matched), in this session. */
+    private function emailProved(Request $request): bool
+    {
+        return ($request->session()->get(self::SESSION_KEY)['proved'] ?? false) === true;
     }
 
     /**

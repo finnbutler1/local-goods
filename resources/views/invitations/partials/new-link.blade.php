@@ -5,7 +5,11 @@
     @if (is_array($made))
         <x-card class="print-hide border-2 border-ok" data-new-invite-link>
             <p class="font-semibold text-ok">Invite link for {{ $made['email'] }}. Copy it now: it can't be shown again.</p>
-            <p class="mt-1 text-sm" data-invite-send-yourself>Send this link yourself. It works once, for this email, until {{ $made['until'] }} Eastern.</p>
+            @if (! empty($made['emailed']))
+                <p class="mt-1 text-sm" data-invite-emailed>{{ $made['emailed'] }} It works once, for this email, until {{ $made['until'] }} Eastern.</p>
+            @else
+                <p class="mt-1 text-sm" data-invite-send-yourself>Send this link yourself. It works once, for this email, until {{ $made['until'] }} Eastern.</p>
+            @endif
             <div class="mt-3 flex flex-col gap-2 sm:flex-row">
                 <label for="invite-link-made" class="sr-only">Invite link</label>
                 <input id="invite-link-made" type="text" readonly value="{{ $made['url'] }}"

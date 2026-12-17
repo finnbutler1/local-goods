@@ -15,6 +15,7 @@ use App\Services\Employers\EmployerApplications;
 use App\Services\Sandbox\Sandbox;
 use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
+use App\Support\EmailDelivery;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,8 @@ use InvalidArgumentException;
  */
 class Invitations
 {
-    public const LINK_PATTERN = '/^(\d{1,12})\.([A-Za-z0-9]{48})$/';
+    /** <id>.<token>, plus .<proof> on the emailed link only (ADR 0047 step 10). */
+    public const LINK_PATTERN = '/^(\d{1,12})\.([A-Za-z0-9]{48})(?:\.([A-Za-z0-9]{32}))?$/';
 
     public const TOO_MANY = 'This organization already has %d pending invites. Revoke some before making more.';
 
@@ -70,7 +72,7 @@ class Invitations
     public const ALREADY_RUNS_A_SHOP = 'This account already runs another shop, so it can\'t take this merchant invite.';
 
     /**
-     * @return array{invitation: Invitation, link: string}
+     * @return array{invitation: Invitation, link: string, email_link: ?string}
      *
      * @throws InvalidArgumentException with the plain reason
      */
@@ -92,7 +94,7 @@ class Invitations
             if (! $row->isOpen()) {
                 throw new InvalidArgumentException(self::NOT_OPEN);
             }
-            $row->forceFill(['revoked_at' => now(), 'revoked_by_user_id' => $by->id, 'token_hash' => null])->save();
+            $row->forceFill(['revoked_at' => now(), 'revoked_by_user_id' => $by->id, 'token_hash' => null, 'email_proof_hash' => null])->save();
 
             return $row;
         });
@@ -102,7 +104,7 @@ class Invitations
      * "New link": the old link stops working and a fresh one, for the same
      * email, role and roster row, is made in the same transaction.
      *
-     * @return array{invitation: Invitation, link: string}
+     * @return array{invitation: Invitation, link: string, email_link: ?string}
      */
     public function newLink(Invitation $invitation, User $by): array
     {
@@ -136,7 +138,7 @@ class Invitations
             return 0;
         }
 
-        return $query->update(['revoked_at' => now(), 'revoked_by_user_id' => $by->id, 'token_hash' => null, 'updated_at' => now()]);
+        return $query->update(['revoked_at' => now(), 'revoked_by_user_id' => $by->id, 'token_hash' => null, 'email_proof_hash' => null, 'updated_at' => now()]);
     }
 
     /** The open invitation a link points at, or null for every kind of miss. */
@@ -152,6 +154,20 @@ class Invitations
         }
 
         return $invitation;
+    }
+
+    /**
+     * True when $link is the emailed link (ADR 0047 step 10): its third part
+     * matches the proof only the email carried, so whoever opened it can read
+     * that inbox. The copy link (two parts) never proves anything.
+     */
+    public function proofMatches(Invitation $invitation, string $link): bool
+    {
+        if (preg_match(self::LINK_PATTERN, trim($link), $parts) !== 1 || ($parts[3] ?? '') === '' || $invitation->email_proof_hash === null) {
+            return false;
+        }
+
+        return hash_equals($invitation->email_proof_hash, self::hashToken($parts[3]));
     }
 
     /** What the session keeps between opening the link and accepting it: never the token. */
@@ -184,14 +200,19 @@ class Invitations
      * A membership that had been removed is revived; its removal (when, by
      * whom, why) is copied onto this invitation first, so it is never lost.
      *
+     * A new account made here must confirm its email before it can buy,
+     * give, invite or accept terms (ADR 0047 step 10), unless $emailProved:
+     * the invite was opened from the emailed link. Sandbox logins never have
+     * to. An existing account's address is marked confirmed only when proved.
+     *
      * @param  array{name: string, password: string}|null  $newAccount
      *
      * @throws InvitationNotValid
      */
-    public function accept(Invitation $invitation, ?User $user, ?array $newAccount = null): OrganizationMembership
+    public function accept(Invitation $invitation, ?User $user, ?array $newAccount = null, bool $emailProved = false): OrganizationMembership
     {
         try {
-            return $this->acceptOnce($invitation, $user, $newAccount);
+            return $this->acceptOnce($invitation, $user, $newAccount, $emailProved);
         } catch (UniqueConstraintViolationException) {
             // Two accepts making the same new account at once: the second waits, then hits the unique email.
             throw new InvitationNotValid;
@@ -199,9 +220,9 @@ class Invitations
     }
 
     /** @param  array{name: string, password: string}|null  $newAccount */
-    private function acceptOnce(Invitation $invitation, ?User $user, ?array $newAccount): OrganizationMembership
+    private function acceptOnce(Invitation $invitation, ?User $user, ?array $newAccount, bool $emailProved): OrganizationMembership
     {
-        return DB::transaction(function () use ($invitation, $user, $newAccount) {
+        return DB::transaction(function () use ($invitation, $user, $newAccount, $emailProved) {
             if ($user === null) {
                 if ($newAccount === null || User::where('email', $invitation->email)->exists()) {
                     throw new InvitationNotValid;
@@ -211,15 +232,19 @@ class Invitations
                     'email' => $invitation->email,
                     'password' => $newAccount['password'],
                     'role' => $invitation->role,
+                    'email_verification_required' => ! Sandbox::active(),
+                    'email_verified_at' => $emailProved ? now() : null,
                 ]);
             } elseif (strtolower($user->email) !== $invitation->email || $user->isReadOnly() || $user->revoked_at !== null) {
                 throw new InvitationNotValid;
+            } elseif ($emailProved && $user->email_verified_at === null) {
+                $user->forceFill(['email_verified_at' => now()])->save();
             }
 
             $used = Invitation::whereKey($invitation->id)
                 ->whereNull('accepted_at')->whereNull('revoked_at')->whereNotNull('token_hash')
                 ->where('expires_at', '>', now())
-                ->update(['accepted_at' => now(), 'accepted_by_user_id' => $user->id, 'token_hash' => null, 'updated_at' => now()]);
+                ->update(['accepted_at' => now(), 'accepted_by_user_id' => $user->id, 'token_hash' => null, 'email_proof_hash' => null, 'updated_at' => now()]);
             if ($used !== 1) {
                 throw new InvitationNotValid;
             }
@@ -256,7 +281,7 @@ class Invitations
      * is the authority here, so InvitationRules is not asked again (the
      * approving reviewer stays the inviter); every email check still runs.
      *
-     * @return array{invitation: Invitation, link: string}
+     * @return array{invitation: Invitation, link: string, email_link: ?string}
      */
     public function reissueForApplication(EmployerApplication $application): array
     {
@@ -266,13 +291,19 @@ class Invitations
             $open = Invitation::where('organization_type', OrganizationMembership::TYPE_EMPLOYER)
                 ->where('organization_id', $employer->id)->where('role', Role::EmployerAdmin->value)->where('email', $email)->open();
             $inviter = $application->invitation?->invitedBy;
-            $open->update(['revoked_at' => now(), 'revoked_by_user_id' => null, 'token_hash' => null, 'updated_at' => now()]);
+            $open->update(['revoked_at' => now(), 'revoked_by_user_id' => null, 'token_hash' => null, 'email_proof_hash' => null, 'updated_at' => now()]);
 
             return $this->make($inviter, $employer, Role::EmployerAdmin, $email, null, checkRules: false);
         });
     }
 
-    /** @return array{invitation: Invitation, link: string} */
+    /**
+     * link: the copy link shown to the inviter. email_link: the same plus a
+     * proof only the email carries (ADR 0047 step 10), made only while email
+     * is on; only its SHA-256 is kept, cleared with the token.
+     *
+     * @return array{invitation: Invitation, link: string, email_link: ?string}
+     */
     private function make(?User $by, Model $organization, Role $role, string $email, ?Employee $employee, bool $checkRules = true): array
     {
         if ($checkRules && ($by === null || ($reason = InvitationRules::refusal($by, $organization, $role)))) {
@@ -307,8 +338,10 @@ class Invitations
         }
 
         $token = Str::random(48);
+        $proof = EmailDelivery::active() ? Str::random(32) : null;
         $invitation = Invitation::forceCreate([
             'token_hash' => self::hashToken($token),
+            'email_proof_hash' => $proof === null ? null : self::hashToken($proof),
             'organization_type' => $type,
             'organization_id' => $organization->id,
             'role' => $role,
@@ -318,7 +351,9 @@ class Invitations
             'expires_at' => now()->addDays((int) config('invitations.days', 7)),
         ]);
 
-        return ['invitation' => $invitation, 'link' => route('invite').'#'.$invitation->id.'.'.$token];
+        $link = route('invite').'#'.$invitation->id.'.'.$token;
+
+        return ['invitation' => $invitation, 'link' => $link, 'email_link' => $proof === null ? null : $link.'.'.$proof];
     }
 
     private function checkEmail(string $email): void
