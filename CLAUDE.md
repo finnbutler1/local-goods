@@ -45,6 +45,17 @@ before building the zip.
 - Contact inbox Reply: `admin.contact.reply` (`Confirmations::replyToContact`, 10/10 min),
   `contact_replies` (deleted with the message). Admin Home Email card, `admin.email.test` (3/10 min).
 - Bounces: SES account-level suppression only (no SNS webhook yet).
+- `DemoMailGuard` also blocks the reserved `example.com/.org/.net/.test` (exact domains): the
+  platform admin's fallback, the public judge and old demo addresses use them. **Tests that send
+  mail use a non-reserved fake domain such as `@inbox.test`.**
+- Platform admin's real inbox: `admin:change-email <from> <to> [--apply]` (dry run; platform-admin
+  login matched by exact address; email only, clears `email_verified_at` and reset links; refuses
+  blocked, shared-login and taken addresses; prints no address; on `artisan-as-webapp.sh`). Then
+  set `PLATFORM_ADMIN_EMAIL` to the same address at once, or the next deploy seeds a second platform
+  admin at the old one.
+- `DemoLogins::passwordSetByDeploy()` (the four shared logins and the platform admin's own login):
+  no reset email, `ResetUserPassword` refuses, same generic answer; the login and Forgot password
+  pages say the platform admin password is set in Beanstalk (only while email is on).
 - Tests: `OutboxTest`, `TestEmailButtonTest`, `InviteEmailTest`, `EmailVerificationTest`,
   `PasswordResetEmailTest`, `EmailOptOutTest`, `ApplicationDecisionEmailTest`,
   `EmployerTermsNotifyTest`, `ContactReplyTest`, `NoEmailInUrlsTest`, `EmailKillSwitchTest`,

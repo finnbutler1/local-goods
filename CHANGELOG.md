@@ -21,6 +21,11 @@ reads exactly as before.
 - **Admin Home:** an Email card with "Send a test email to me".
 - **Privacy, Terms and FAQ** say what is emailed, through Amazon SES, and how long the small send
   log is kept (90 days).
+- **Never to a placeholder address:** the reserved example.com/.org/.net/.test domains are blocked
+  like the demo domains, so a send can never bounce off one. A new `admin:change-email` command
+  moves the platform admin's login to a real inbox.
+- **The platform admin's password stays in Beanstalk:** no reset email for that login (or the
+  shared demo logins), with the same answer as any other address; the login page says so.
 
 ## 2026-12-16: Security updates
 

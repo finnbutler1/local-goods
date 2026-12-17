@@ -783,6 +783,13 @@ or employer is lined up; step 11 at least a month after the new model is live.**
      - **Bounces and complaints:** SES's account-level suppression list only. SES accepts a call
        to a suppressed address and drops it, so the app records `sent`; the copy link is the
        fallback. An SNS webhook is left for later, once real volume shows it is needed.
+     - **Placeholder addresses and the platform admin:** `DemoMailGuard` also blocks the reserved
+       example.com/.org/.net/.test domains (the platform admin's fallback, the public judge and old
+       demo addresses use them). `admin:change-email` moves the platform admin's login to a real
+       inbox (then `PLATFORM_ADMIN_EMAIL` must match). Logins whose password the deploy sets from
+       Beanstalk (`DemoLogins::passwordSetByDeploy`: the shared logins and the platform admin's)
+       get no reset email and can't reset; the pages say the platform admin password lives in
+       Beanstalk.
      - **Privacy, Terms, FAQ, What We Store About You:** Amazon SES, what is emailed, essential vs
        optional, opt-outs, four retention rows. `policies_updated` and `pages_updated.faq` are set
        to the deploy day before the zip is built.
