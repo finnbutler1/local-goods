@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Districts;
 
+use App\Enums\EmailSendStatus;
 use App\Http\Controllers\Controller;
 use App\Models\District;
 use App\Models\MerchantApplication;
 use App\Services\Districts\MerchantApplications;
+use App\Services\Email\EmailVerification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -117,7 +119,7 @@ class ApplyController extends Controller
     }
 
     /** Step 4: sign in as the new merchant and go on to Stripe. Only from the open status page. */
-    public function signIn(Request $request, MerchantApplications $applications): RedirectResponse
+    public function signIn(Request $request, MerchantApplications $applications, EmailVerification $verification): RedirectResponse
     {
         $application = MerchantApplication::find($request->session()->get(self::SESSION_KEY)) ?? abort(404);
 
@@ -131,6 +133,10 @@ class ApplyController extends Controller
         $request->session()->regenerate();
         $request->session()->put(self::SESSION_KEY, $application->id);
 
-        return redirect()->route('merchant.dashboard')->with('status', 'Signed in as '.$application->business_name.'. Next: set up payouts with Stripe (test mode).');
+        // After the account's transaction committed (ADR 0047 step 10); off = nothing.
+        $confirm = $verification->send($user) === EmailSendStatus::Sent;
+
+        return redirect()->route('merchant.dashboard')->with('status', 'Signed in as '.$application->business_name.'. Next: '
+            .($confirm ? 'confirm your email with the link we just sent, then set up payouts with Stripe (test mode).' : 'set up payouts with Stripe (test mode).'));
     }
 }

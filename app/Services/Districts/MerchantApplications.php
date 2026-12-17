@@ -239,6 +239,8 @@ class MerchantApplications
             $user = User::forceCreate([
                 'name' => $application->business_name, 'email' => $application->contact_email,
                 'password' => Str::password(32), 'role' => Role::Merchant,
+                // The status link proves who applied, not the inbox: confirm it (ADR 0047 step 10).
+                'email_verification_required' => ! Sandbox::active(),
             ]);
             $merchant = Merchant::create([
                 'bid_id' => $application->district->bid?->id, 'name' => $application->business_name,   // no BID row = no BID (decision 15)

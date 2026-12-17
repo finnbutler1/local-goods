@@ -6,6 +6,7 @@ use App\Actions\Fortify\PasswordValidationRules;
 use App\Models\Invitation;
 use App\Models\OrganizationMembership;
 use App\Models\User;
+use App\Services\Email\EmailVerification;
 use App\Services\Invitations\InvitationNotValid;
 use App\Services\Invitations\Invitations;
 use App\Services\Sandbox\Sandbox;
@@ -119,6 +120,8 @@ class InvitationAcceptController extends Controller
         $request->session()->regenerate();
         $request->session()->put(CurrentOrganization::SESSION_KEY, $membership->id);
         app(CurrentOrganization::class)->forget();
+        // A new account from the copy link confirms its address (ADR 0047 step 10); after commit; off = nothing.
+        app(EmailVerification::class)->send($user);
 
         // Straight to the new membership's dashboard (it is the session's choice now): a second redirect would drop the message.
         return redirect()->route($membership->role->dashboardRoute())->with('status', 'Welcome. You now have access as '.$membership->role->label().' at '.$membership->organizationName().'.'
