@@ -683,6 +683,55 @@ or employer is lined up; step 11 at least a month after the new model is live.**
        `tests/e2e/employer-signup.spec.mjs`.
 9. **Merchant applications choose a district** (`MerchantApplications:76`, `:217`, `:250`
    stop using the defaults). No migration.
+   - **Built (2026-12-16); not deployed.** One small additive migration after all
+     (`2026_12_17_000001_add_merchant_application_districts`, snapshot `before-merchant-districts`):
+     the open switch needs a column, and a district with no BID row needs `merchants.bid_id`
+     nullable. No fraud prompt or input, eligibility prompt or input, eval data, holdout, lock,
+     money rule, fee or Stripe change. Choices made:
+     - **Which districts take applications:** an explicit switch like step 8's,
+       `districts.merchant_applications_opened_at`, set or cleared by the platform admin with a
+       reason on the Employer Applications page ("Which districts take merchant applications"),
+       real or demo. The log is the same append-only `district_signup_changes` with a new `kind`
+       column (`employer` default, `merchant`): same shape, same service
+       (`DistrictSignupSettings::set(..., $kind)`), and its `changed_by_user_id` is already classed
+       in `MembershipRetention`. The migration opens every demo district that exists (on live, the
+       Golden Triangle) with one log row each and no person named, so `/apply` works as before; a
+       district made later (Larkspur Row in the template, `districts:add`) starts closed.
+     - **The form:** `/apply` offers the open districts. One open (live today) = no choice shown and
+       the page looks as before (a hidden `district_id`; a form posted without it lands there); two
+       or more = a District select and a neutral heading; none = "No district is taking
+       applications from shops right now." and nothing saved. A closed or made-up district is a
+       validation error. Guards unchanged (honeypot, 3 per 10 minutes; it never had a timing
+       token).
+     - **Address on submit (Finn's choice):** the address is looked up through `DistrictCheck`
+       (the sandbox's `CappedGeocoder`). Only "found and outside the chosen district" refuses, with
+       nothing saved. Not found, DC down or a sandbox over its lookups = saved as before, and the
+       BID admin's eligibility check says so. The answer is not stored on the application and never
+       reaches the AI; `runCheck` is unchanged and reuses the cached lookup, so a shop costs one DC
+       call (and one of a sandbox's five) as before.
+     - **Pipeline:** `MerchantApplications::submit($data, $district)` stores the district;
+       `applyFromForm($data, $district, $anyDistrict)` adds the two checks. `startOnboarding` and
+       `goLiveInSandbox` give the merchant `district->bid?->id` (null with no BID row; nothing in
+       `app/` reads `merchants.bid_id`); `is_demo` comes from the district through `DemoWorld`.
+     - **Review:** unchanged scoping from step 2, plus decision 15 as for employers: a BID admin
+       reviews its district's applications only when the district has a BID row; otherwise only the
+       platform admin (the queue says so). The platform admin's queue names each application's
+       district.
+     - **Merchant Eligibility Matching:** the input was recorded before any change
+       (`tests/Fixtures/eligibility/demo-application-ai-input.json`) and stays byte-identical, also
+       for an application in a second district. The boundary check uses the chosen district's. The
+       candidate CSV still belongs to the demo district.
+     - **Sandbox:** Apply as a new shop goes into the sandbox's current district (Golden Triangle or
+       Larkspur Row), whatever the switch says; the "new shops join Golden Triangle BID only" line
+       is gone. Approving as that district's BID admin puts the shop live there, in its wallet only.
+     - **Privacy:** "the district you apply to" added to the merchant applications line (the row
+       always recorded it, so the date is unchanged). The Apply form's DC lookup was already listed.
+     - **Tests:** every step-9 entry is off `SingleTenantShortcutsTest::KNOWN`, which is now empty
+       and must stay so. `MerchantEligibilityInputTest`, `MerchantApplyDistrictTest`,
+       `MerchantApplicationDistrictPipelineTest`, `MerchantApplicationOpenSwitchTest`,
+       `MerchantDistrictsMigrationSafetyTest`, `SandboxMerchantApplicationTest` (Larkspur Row), local
+       e2e `tests/e2e/sandbox-merchant-districts.spec.mjs`; the older migration safety tests list
+       the new columns as later ones.
 10. **Email delivery through SES (paid).** Decided when the first real pilot
     organization is about to join. Invites, then password reset, email verification and
     the employee roster upload.

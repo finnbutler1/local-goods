@@ -3,6 +3,23 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-16: Shops apply to the district they are in (ADR 0047 step 9)
+
+- **Apply to join chooses its district:** the form offers the districts the platform admin has
+  opened to shops. Today that is the Golden Triangle alone, so the page looks the same. With more
+  than one open, the shop picks its district; with none open, the page says so and saves nothing.
+- **The address is checked on sending:** an address DC's address service finds outside the chosen
+  district is refused and nothing is saved. If the address isn't found or the service is down, the
+  application is saved as before and the BID's eligibility check deals with it. The AI is asked
+  the same thing as before, word for word.
+- **Going live in the right place:** an approved shop joins its own district, with that district's
+  BID (or no BID where the district has none). Where a district has no BID, only the platform admin
+  reviews its applications.
+- **Platform admin:** Employer Applications has a new "Which districts take merchant applications"
+  section to open or close each district, with a reason kept in the log.
+- **Try it yourself:** Apply as a new shop works in Larkspur Row too: approve it as Larkspur Row's
+  BID admin and it appears in Larkspur Row's wallet only.
+
 ## 2026-12-12: Employer sign-up, the employer terms and honest labels for real organizations (ADR 0047 step 8)
 
 - **Employer sign-up, switched off:** `/employers/apply` lets an employer with an office inside a

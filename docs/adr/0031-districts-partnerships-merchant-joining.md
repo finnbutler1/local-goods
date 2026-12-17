@@ -152,7 +152,8 @@ address, category, contact email and "what makes you independent".
 - **Spam.** A honeypot field stores nothing, and one IP may send 3
   applications in 10 minutes.
 - **No outside calls.** Sending calls nothing outside: no AI, no address
-  lookup, no email.
+  lookup, no email. (Superseded in part by ADR 0047 step 9: sending now looks the address up
+  once, to refuse one outside the chosen district. Still no AI and no email.)
 
 `MerchantApplications` is the only place an application's status changes:
 

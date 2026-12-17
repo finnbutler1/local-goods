@@ -5,6 +5,39 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**ADR 0047 step 9: merchant applications choose their district — code done (2026-12-16), not
+deployed.** One additive migration (`2026_12_17_000001_add_merchant_application_districts`,
+snapshot `before-merchant-districts`). No fraud prompt or input, eligibility prompt or input, eval
+data, holdout, lock, money rule, fee or Stripe change.
+
+- `districts.merchant_applications_opened_at` (`District::openToMerchantApplications()`), set by
+  the platform admin on Employer Applications "Which districts take merchant applications"
+  (`bid-admin.merchant-signup`, bag `merchant-signup`), real or demo. Log: the same append-only
+  `district_signup_changes`, new `kind` (`employer` default | `merchant`;
+  `DistrictSignupSettings::set(..., $kind)`). The migration opened every existing demo district
+  (live: Golden Triangle) with a log row and no actor; later districts start closed.
+- `/apply`: one open district = no choice (hidden `district_id`, looks as before); 2+ = a select;
+  none = `ApplyController::NONE_OPEN`, nothing saved. Closed/made-up id = validation error.
+  `MerchantApplications::applyFromForm($data, $district, $anyDistrict)` = open check + address
+  lookup (`DistrictCheck`): **only found-and-outside refuses** (`OUTSIDE`); not found, DC down or
+  the sandbox cap = saved as before. The lookup is not stored on the application and never reaches
+  the AI; `runCheck` reuses the cached lookup. `submit($data, District $district, $isSample)` stores
+  only (seeds, tests).
+- Go-live: `bid_id = district->bid?->id` (`merchants.bid_id` nullable; nothing in `app/` reads it).
+  `MerchantApplicationPolicy`: a BID admin only for its district **with a BID row**; platform admin
+  all (queue names each district); no-BID queue says `data-no-bid-partner`.
+- Sandbox: `SandboxApplyController` uses `SandboxDistricts::current()` (`anyDistrict`), hint from
+  `SandboxDistricts::exampleAddress()`; the "new shops join … only" line is gone.
+- **The eligibility AI input must stay byte-identical** (`MerchantEligibilityInputTest`, fixture
+  `tests/Fixtures/eligibility/demo-application-ai-input.json`, recorded before step 9).
+  `SingleTenantShortcutsTest::KNOWN` is empty and must stay so.
+- Tests: `MerchantApplyDistrictTest`, `MerchantApplicationDistrictPipelineTest`,
+  `MerchantApplicationOpenSwitchTest`, `MerchantDistrictsMigrationSafetyTest`,
+  `SandboxMerchantApplicationTest`, `ApplyFormTest` (one DC request, no AI); `FakesDcAddresses` has
+  `1400 M St NW` (Larkspur Row); local e2e `tests/e2e/sandbox-merchant-districts.spec.mjs`. Older
+  `*MigrationSafetyTest`s list the two new columns as later ones; `SandboxOutOfDateTest::makeItOld`
+  drops them.
+
 **ADR 0047 step 8: employer self sign-up (off), BID review, employer terms gate, honesty labels
 that follow the world — code done (2026-12-12), not deployed.** One additive migration
 (`2026_12_16_000001_add_employer_signup`, snapshot `before-employer-signup`). No fraud prompt, AI
@@ -188,7 +221,7 @@ One visible change on live: the BID admin's Where the Money Is is the district v
 - `SandboxDistricts` (session `sandbox_district`, `current()`, `email()`), `POST /sandbox/district`
   (same role, that district's login); the bar's "Sandbox districts" nav only with 2+ demo districts.
   `SandboxMerchant::employee()/merchantUser()` follow it. Checklist impact step:
-  `SECOND_DISTRICT_HINT`. Sandbox Apply to join stays in the demo district (step 9); the collusion
+  `SECOND_DISTRICT_HINT`. Sandbox Apply to join stayed in the demo district until step 9; the collusion
   example only in `demoDistrict()` (`CollusionExample::availableIn`), and so does demo activity.
 - Wording: `District::shortName()/contextLine()`, `CurrentOrganization::homeDistrict()/contextLine()`
   (app-shell default; platform admin and judges get the demo district). **No hard-coded "Golden
@@ -1371,7 +1404,7 @@ unchanged; money logic unchanged apart from one gateway method.
   (prevents stray HTTP).
 - Joining: `/apply` (prototype notice first, "I understand this is a
   prototype", privacy note, honeypot `website`, 3 per 10 min per IP; no
-  outside calls). `MerchantApplications` is the only status changer
+  AI or email on sending; since ADR 0047 step 9, one DC address lookup). `MerchantApplications` is the only status changer
   (applied → eligibility_checked → bid_approved | declined →
   stripe_onboarding → live; conditional UPDATE + append-only event). Status
   link `/apply/status#<id>.<token>` (hash only; JS `form[data-status-link]`).
