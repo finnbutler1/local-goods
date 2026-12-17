@@ -7,9 +7,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 /**
- * The platform admin opening or closing a real district to employer
- * sign-up (ADR 0047 step 8): who, when and why. Append-only; only
- * DistrictSignupSettings writes one.
+ * The platform admin opening or closing a district to employer sign-up
+ * (ADR 0047 step 8) or to merchant applications (step 9, `kind`): who, when
+ * and why. Append-only; only DistrictSignupSettings writes one (and the
+ * step-9 migration, which opened the demo district with no person named).
  */
 class DistrictSignupChange extends Model
 {
@@ -19,7 +20,11 @@ class DistrictSignupChange extends Model
 
     public const CLOSED = 'closed';
 
-    protected $fillable = ['district_id', 'action', 'reason', 'changed_by_user_id'];
+    public const KIND_EMPLOYER = 'employer';
+
+    public const KIND_MERCHANT = 'merchant';
+
+    protected $fillable = ['district_id', 'kind', 'action', 'reason', 'changed_by_user_id'];
 
     protected static function booted(): void
     {

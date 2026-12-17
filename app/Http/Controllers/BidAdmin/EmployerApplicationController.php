@@ -5,6 +5,7 @@ namespace App\Http\Controllers\BidAdmin;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\District;
+use App\Models\DistrictSignupChange;
 use App\Models\EmployerApplication;
 use App\Services\Employers\DistrictSignupSettings;
 use App\Services\Employers\EmployerApplications;
@@ -140,5 +141,24 @@ class EmployerApplicationController extends Controller
         }
 
         return $back->with('status', $district->name.((bool) $data['open'] ? ' is now open to employer sign-up.' : ' is now closed to employer sign-up.'));
+    }
+
+    /** The platform admin opens or closes a district (real or demo) to the merchant Apply to join form (ADR 0047 step 9). */
+    public function merchantApplications(Request $request, District $district, DistrictSignupSettings $settings): RedirectResponse
+    {
+        abort_unless($request->user()->hasRole(Role::PlatformAdmin) && ! $request->user()->isReadOnly(), 404);
+        $data = $request->validateWithBag('merchant-signup', [
+            'open' => ['required', 'boolean'],
+            'reason' => ['required', 'string', 'min:5', 'max:1000'],
+        ]);
+
+        $back = redirect()->to(route('bid-admin.employer-applications').'#merchant-districts');
+        try {
+            $settings->set($request->user(), $district, (bool) $data['open'], $data['reason'], DistrictSignupChange::KIND_MERCHANT);
+        } catch (InvalidArgumentException $e) {
+            return $back->with('error', $e->getMessage());
+        }
+
+        return $back->with('status', $district->name.((bool) $data['open'] ? ' is now open to merchant applications.' : ' is now closed to merchant applications.'));
     }
 }

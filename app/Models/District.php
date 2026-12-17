@@ -34,6 +34,7 @@ class District extends Model
             'retrieved_on' => 'date',
             'program_starts_on' => 'date',
             'employer_signup_opened_at' => 'datetime',
+            'merchant_applications_opened_at' => 'datetime',
             'member_businesses' => 'integer',
             'is_demo' => 'boolean',
         ];
@@ -51,7 +52,7 @@ class District extends Model
         return $this->hasMany(DistrictProgramChange::class)->latest('id');
     }
 
-    /** Every opening or closing to employer sign-up, newest first (ADR 0047 step 8). */
+    /** Every opening or closing to employer sign-up (step 8) or merchant applications (step 9), newest first. */
     public function signupChanges(): HasMany
     {
         return $this->hasMany(DistrictSignupChange::class)->latest('id');
@@ -66,6 +67,21 @@ class District extends Model
     public function isOpenToEmployerSignup(): bool
     {
         return ! $this->is_demo && $this->employer_signup_opened_at !== null;
+    }
+
+    /**
+     * Districts the platform admin has opened to the Apply to join form
+     * (ADR 0047 step 9). Demo or real: the migration opened the demo
+     * district, so the public form keeps working as before.
+     */
+    public function scopeOpenToMerchantApplications(Builder $query): void
+    {
+        $query->whereNotNull('merchant_applications_opened_at');
+    }
+
+    public function isOpenToMerchantApplications(): bool
+    {
+        return $this->merchant_applications_opened_at !== null;
     }
 
     private ?BidBoundary $boundary = null;

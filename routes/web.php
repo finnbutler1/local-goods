@@ -232,6 +232,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/employer-applications/{application}/approve', [EmployerApplicationController::class, 'approve'])->whereNumber('application')->middleware('throttle:30,1,bid-admin.employer-applications.approve')->name('employer-applications.approve');
         Route::post('/employer-applications/{application}/decline', [EmployerApplicationController::class, 'decline'])->whereNumber('application')->middleware('throttle:30,1,bid-admin.employer-applications.decline')->name('employer-applications.decline');
         Route::post('/employer-signup/{district}', [EmployerApplicationController::class, 'signup'])->whereNumber('district')->middleware('throttle:10,1,bid-admin.employer-signup')->name('employer-signup');
+        Route::post('/merchant-applications-open/{district}', [EmployerApplicationController::class, 'merchantApplications'])->whereNumber('district')->middleware('throttle:10,1,bid-admin.merchant-signup')->name('merchant-signup');
         // The BID partnership (ADR 0031): judges read it; a BID admin or the platform admin changes it in two steps.
         Route::get('/partnership', [PartnershipController::class, 'index'])->name('partnership');
         Route::post('/partnership/review', [PartnershipController::class, 'review'])->middleware('throttle:20,1,bid-admin.partnership.review')->name('partnership.review');

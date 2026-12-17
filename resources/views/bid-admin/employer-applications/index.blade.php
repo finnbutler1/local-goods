@@ -110,6 +110,30 @@
                 </form>
             @endforeach
         </section>
+
+        <section id="merchant-districts" aria-labelledby="merchant-districts-heading" class="rule-heavy space-y-6">
+            <h2 id="merchant-districts-heading" class="stop-subtitle">Which districts take merchant applications</h2>
+            <p class="max-w-[52rem] text-muted">
+                The public <a href="{{ route('apply') }}" class="font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4 hover:decoration-primary-hover">Apply to join</a>
+                form offers only the districts open here; with one open, it shows no choice. Demo districts can be open too.
+            </p>
+            @foreach ($districts as $d)
+                @php $open = $d->merchant_applications_opened_at !== null; $mine = (string) old('merchant_district') === (string) $d->id; @endphp
+                <form method="POST" action="{{ route('bid-admin.merchant-signup', $d) }}" data-busy="Saving…" class="grid max-w-[52rem] gap-3 border-t border-line pt-4" data-merchant-district="{{ $d->slug }}">
+                    @csrf
+                    <input type="hidden" name="merchant_district" value="{{ $d->id }}">
+                    <input type="hidden" name="open" value="{{ $open ? 0 : 1 }}">
+                    @if ($mine)
+                        <x-error-summary bag="merchant-signup" :fields="['reason' => ['Reason', 'merchant-reason-'.$d->id]]" />
+                    @endif
+                    <p><span class="font-semibold">{{ $d->name }}</span>{{ $d->is_demo ? ' (demo)' : '' }} · {{ $open ? 'Open since '.$d->merchant_applications_opened_at->setTimezone(config('fraud.timezone'))->format('M j, Y') : 'Closed' }}{{ $d->bid ? '' : ' · no BID partner (you review its applications)' }}</p>
+                    <x-field name="reason" id="merchant-reason-{{ $d->id }}" label="Reason" hint="Kept in the log with your name and the time." :error="$mine ? ($errors->getBag('merchant-signup')->first('reason') ?: null) : null">
+                        <input id="merchant-reason-{{ $d->id }}" name="reason" type="text" required minlength="5" maxlength="1000" class="{{ $input }}">
+                    </x-field>
+                    <div><x-button type="submit" variant="secondary">{{ $open ? 'Close to merchant applications' : 'Open to merchant applications' }}</x-button></div>
+                </form>
+            @endforeach
+        </section>
     @endif
 </div>
 </x-app-shell>
