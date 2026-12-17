@@ -1103,6 +1103,41 @@ new advisory.
 Severity: Symfony rated only the mime advisory (medium); the other nine had
 no rating when we checked.
 
+#### Symfony and Guzzle security advisories (2026-12-16)
+
+`composer audit --locked` began failing on 2026-12-16: 35 advisories, all
+reported that day, in eight packages (seven Symfony components and Guzzle).
+We checked each one against our own code. **None reaches a feature we use**,
+except the two forwarded-header ones, which touch code we do run and are
+covered by a protection we already had. **We patched all 35 anyway**, with
+patch or minor releases inside the lines we were on, still PHP 8.4.1 and with
+`composer.json` unchanged: error-handler, http-foundation, http-kernel,
+mailer, mime and routing 8.2.0 → 8.2.2; serializer 8.1.13 → 8.1.15;
+guzzle 8.6.4 → 8.8.1, plus guzzlehttp/psr7 3.6.1 → 3.7.0, which Guzzle
+8.8.1 requires.
+
+| Advisories | Package | Does our code use the affected part? |
+|---|---|---|
+| [CVE-2026-149622](https://symfony.com/cve-2026-149622), [CVE-2026-149602](https://symfony.com/cve-2026-149602): trusted forwarded headers sent on several lines, or malformed or long, let a client choose its IP | http-foundation | Yes, we read the forwarded IP. But we trust only `X-Forwarded-For`, and only from the address that connected when CloudFront's secret header matches ([`TrustCloudFront`](app/Http/Middleware/TrustCloudFront.php), `BehindCloudFrontTest`). |
+| [CVE-2026-149603](https://symfony.com/cve-2026-149603): crafted multipart requests make `FileBag` build uploaded files that point to any server file | http-foundation | No. No page takes a file upload and no code reads an uploaded file. |
+| [CVE-2026-149628](https://symfony.com/cve-2026-149628): parameter names PHP reads differently change URIs signed by `UriSigner` | http-foundation | No. We use no signed URLs. |
+| [CVE-2026-151726](https://symfony.com/cve-2026-151726), [CVE-2026-150267](https://symfony.com/cve-2026-150267), [CVE-2026-149601](https://symfony.com/cve-2026-149601): `PdoSessionHandler` drops PostgreSQL TLS options, `SodiumMarshaller` stores plaintext, session handlers that don't lock | http-foundation | No. These are Symfony's session handlers; Laravel uses its own, and live runs cookie sessions on MySQL, not PostgreSQL. |
+| [CVE-2026-151222](https://symfony.com/cve-2026-151222): query strings read differently poison an `HttpCache` entry | http-foundation | No. We don't use Symfony's `HttpCache`. |
+| [CVE-2026-149646](https://symfony.com/cve-2026-149646), [CVE-2026-149617](https://symfony.com/cve-2026-149617), [CVE-2026-149623](https://symfony.com/cve-2026-149623), [CVE-2026-149618](https://symfony.com/cve-2026-149618): `HttpCache` digests, ESI tags, conditional requests and `default_ttl` | http-kernel | No, same reason. |
+| [CVE-2026-151743](https://symfony.com/cve-2026-151743), [CVE-2026-150097](https://symfony.com/cve-2026-150097): the `#[Cache]` attribute (`target` option; declared before `#[IsGranted]`) | http-kernel | No. We use neither attribute; our access checks are Laravel middleware, gates and policies. |
+| [CVE-2026-149630](https://symfony.com/cve-2026-149630): `{exception}` in messages makes Symfony's `ErrorListener` and `ErrorHandler` log the whole exception once per occurrence | error-handler, http-kernel | No. Errors go through Laravel's own handler and log channel. |
+| [CVE-2026-149636](https://symfony.com/cve-2026-149636): malformed payloads exhaust memory while the Serializer collects denormalization errors | http-kernel, serializer | No. We never use the Serializer (see below). |
+| [CVE-2026-149620](https://symfony.com/cve-2026-149620), [CVE-2026-149619](https://symfony.com/cve-2026-149619): routes made of `{!_locale}` or only optional variables bypass `access_control` | routing | No. We have no localized routes and no Symfony `access_control` (see the 2026-11-06 table). |
+| [CVE-2026-149621](https://symfony.com/cve-2026-149621): `RedirectController` lets the kept query string choose the redirect's host | routing | No. Our redirects are Laravel's `Route::redirect` and `redirect()`, not Symfony's `RedirectController`. |
+| [CVE-2026-151725](https://symfony.com/cve-2026-151725), [CVE-2026-149614](https://symfony.com/cve-2026-149614), [CVE-2026-149613](https://symfony.com/cve-2026-149613), [CVE-2026-149611](https://symfony.com/cve-2026-149611), [CVE-2026-149609](https://symfony.com/cve-2026-149609), [CVE-2026-149615](https://symfony.com/cve-2026-149615): union types, uploaded files, `XmlEncoder`, `CsvEncoder` and interface groups | serializer | No. The Serializer is installed only for Fortify's passkey code, which is switched off; our code never calls it. |
+| [CVE-2026-151733](https://symfony.com/cve-2026-151733), [CVE-2026-149610](https://symfony.com/cve-2026-149610): S/MIME blind copies shown; bare line feeds in `SmtpTransport` | mailer | No. Local Goods sends no email (`MAIL_MAILER` is `log`), and `DemoMailGuard` refuses demo addresses. |
+| [CVE-2026-149608](https://symfony.com/cve-2026-149608), [CVE-2026-149606](https://symfony.com/cve-2026-149606), [CVE-2026-149607](https://symfony.com/cve-2026-149607), [CVE-2026-149604](https://symfony.com/cve-2026-149604), [CVE-2026-149605](https://symfony.com/cve-2026-149605): DKIM signing, header whitespace, angle brackets in addresses, invalid UTF-8, display names | mime | No, same reason: no email is built or sent. |
+| [GHSA-jxpx-53gf-mvvw](https://github.com/guzzle/guzzle/security/advisories/GHSA-jxpx-53gf-mvvw): a `Proxy` request header used as the HTTP proxy on CLI application servers | guzzle | No. Guzzle's only users here are the DC address lookups and two data-fetching commands; we set no proxy, and the site runs on PHP-FPM behind nginx, not on a CLI application server such as Octane. |
+
+Severity: we did not record a rating for these; each was judged by whether our
+code reaches the affected part, not by its score. After the update
+`composer audit --locked` reports no advisories and the full test suite passes.
+
 ## How I built Local Goods with Claude Code
 
 I built Local Goods with [Claude Code](https://claude.com/claude-code), working

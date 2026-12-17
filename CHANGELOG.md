@@ -3,6 +3,17 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-16: Security updates
+
+- **Symfony 8.2.2 / 8.1.15 and Guzzle 8.8.1** for 35 advisories reported 2026-12-16
+  (session handlers, HttpCache, forwarded headers, routing, mailer, mime, serializer, and a
+  Guzzle proxy-header issue). Only the packages that needed it moved, all patch or minor
+  releases inside the same lines (guzzlehttp/psr7 3.7.0 came along because Guzzle needs it).
+  PHP stays at 8.4.1 and `composer.json` is unchanged. We checked each one against our code: the
+  two forwarded-header issues touch code we run, but we already trust only `X-Forwarded-For`
+  from CloudFront; the rest are in parts we don't use. `composer audit` is clean again.
+  Details in [TRANSPARENCY.md](TRANSPARENCY.md#symfony-and-guzzle-security-advisories-2026-12-16).
+
 ## 2026-12-16: Shops apply to the district they are in (ADR 0047 step 9)
 
 - **Apply to join chooses its district:** the form offers the districts the platform admin has
