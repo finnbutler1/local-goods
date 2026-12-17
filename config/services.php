@@ -45,10 +45,14 @@ return [
         'key' => env('RESEND_API_KEY'),
     ],
 
+    // Email (ADR 0047 step 10). Key and secret stay unset on Beanstalk: the
+    // SDK then uses the instance role (ProductionConfig refuses keys). Short
+    // timeouts so a slow SES never holds a page up; a failed send is caught.
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
+        'http' => ['connect_timeout' => 3, 'timeout' => 5],
     ],
 
     'slack' => [

@@ -142,4 +142,32 @@ class ProductionConfigTest extends TestCase
         $this->assertMatchesRegularExpression('/^\s+SESSION_SECURE_COOKIE: "true"$/m', $config);
         $this->assertStringNotContainsString('ORIGIN_VERIFY_ENFORCE: "false"', $config);
     }
+
+    public static function emailSettings(): array
+    {
+        return [
+            'mailer unset' => [['mail.default' => null], null],
+            'log' => [['mail.default' => 'log'], null],
+            'ses with our From and the instance role' => [['mail.default' => 'ses', 'mail.from.address' => 'no-reply@uselocalgoods.com', 'services.ses.key' => null, 'services.ses.secret' => null], null],
+            'smtp' => [['mail.default' => 'smtp'], 'MAIL_MAILER must be "ses" or unset'],
+            'ses v2' => [['mail.default' => 'ses-v2'], 'MAIL_MAILER must be "ses" or unset'],
+            'ses from another domain' => [['mail.default' => 'ses', 'mail.from.address' => 'hello@example.com'], 'must be an address at uselocalgoods.com'],
+            'ses from a lookalike' => [['mail.default' => 'ses', 'mail.from.address' => 'a@notuselocalgoods.com'], 'must be an address at uselocalgoods.com'],
+            'ses with access keys' => [['mail.default' => 'ses', 'mail.from.address' => 'no-reply@uselocalgoods.com', 'services.ses.key' => 'AKIAEXAMPLEFAKE', 'services.ses.secret' => 'fake-not-a-real-secret'], 'must be unset while MAIL_MAILER is "ses"'],
+        ];
+    }
+
+    /** Email (ADR 0047 step 10): SES only, from our domain, through the instance role. */
+    #[DataProvider('emailSettings')]
+    public function test_email_settings(array $override, ?string $message): void
+    {
+        $this->safeProduction();
+        config($override);
+
+        if ($message === null) {
+            $this->artisan('app:check-production-config')->expectsOutput('Production settings are safe.')->assertSuccessful();
+        } else {
+            $this->artisan('app:check-production-config')->expectsOutputToContain($message)->assertFailed();
+        }
+    }
 }

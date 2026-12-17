@@ -56,6 +56,10 @@ class ProductionConfig
         if (($sandbox = SandboxStripe::publishableProblem()) !== null) {
             $problems[] = $sandbox;
         }
+        // Email (ADR 0047 step 10): unset or "log" is always fine.
+        if (($email = EmailDelivery::problem()) !== null) {
+            $problems[] = $email;
+        }
 
         return $problems;
     }

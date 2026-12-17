@@ -8,6 +8,7 @@
     "require": {
         "php": "^8.4.1",
         "anthropic-ai/sdk": "^0.61.0",
+        "aws/aws-sdk-php": "^3.415",
         "laravel/fortify": "^1.41",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",

@@ -14,6 +14,8 @@ return [
     |
     */
 
+    // ADR 0047 step 10: "ses" only in Beanstalk (App\Support\EmailDelivery);
+    // never set it in a deploy file (EmailDeployFilesTest).
     'default' => env('MAIL_MAILER', 'log'),
 
     /*
@@ -111,8 +113,14 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
+        'address' => env('MAIL_FROM_ADDRESS', 'no-reply@uselocalgoods.com'),
+        'name' => env('MAIL_FROM_NAME', 'Local Goods'),
+    ],
+
+    // Replies go to the inbox Cloudflare Email Routing forwards (ADR 0047 step 10).
+    'reply_to' => [
+        'address' => env('MAIL_REPLY_TO_ADDRESS', 'hello@uselocalgoods.com'),
+        'name' => 'Local Goods',
     ],
 
 ];
