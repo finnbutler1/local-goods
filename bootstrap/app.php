@@ -40,6 +40,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // "Try it yourself" sandboxes (ADR 0045): after cookies are decrypted, before the session starts.
         $middleware->prependToPriorityList(before: StartSession::class, prepend: UseSandbox::class);
         $middleware->redirectGuestsTo(fn (Request $request) => Sandbox::active() ? route('sandbox.home') : route('login'));
+        // A mail app's one-click unsubscribe (RFC 8058) posts with no session: the signature is the check (ADR 0047 step 10).
+        $middleware->validateCsrfTokens(except: ['email/unsubscribe']);
         $middleware->appendToGroup('web', [UseSandbox::class, EndReviewerSessions::class, ResolveMembership::class, BlockJudgeWrites::class, KeepPersonalContactsToAdjudication::class, TrackLastSeen::class, SecurityHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

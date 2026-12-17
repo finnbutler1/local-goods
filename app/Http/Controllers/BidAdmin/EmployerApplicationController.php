@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\BidAdmin;
 
+use App\Enums\EmailSendStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\District;
 use App\Models\DistrictSignupChange;
 use App\Models\EmployerApplication;
+use App\Services\Email\ApplicationEmails;
 use App\Services\Email\InviteEmails;
 use App\Services\Employers\DistrictSignupSettings;
 use App\Services\Employers\EmployerApplications;
@@ -127,7 +129,9 @@ class EmployerApplicationController extends Controller
             return $back->with('error', $e->getMessage());
         }
 
-        return $back->with('status', $application->organization_name.' declined. Nothing was created; the applicant sees your reason on their status page.');
+        $emailed = app(ApplicationEmails::class)->employerDeclined($application) === EmailSendStatus::Sent ? ' We emailed them that a decision was made.' : '';
+
+        return $back->with('status', $application->organization_name.' declined. Nothing was created; the applicant sees your reason on their status page.'.$emailed);
     }
 
     /** The platform admin opens or closes a real district to the sign-up form. */

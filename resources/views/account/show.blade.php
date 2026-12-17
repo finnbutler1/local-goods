@@ -62,6 +62,28 @@
     </x-card>
     @endif
 
+    {{-- Optional emails (ADR 0047 step 10): only while email is on, never for demo logins or judges. --}}
+    @if (\App\Support\EmailDelivery::active() && ! auth()->user()->isReadOnly() && ! \App\Support\DemoLogins::isSharedLogin(auth()->user()))
+    @php $optedOut = \App\Services\Email\EmailOptOuts::optedOutFor(auth()->user()->email); @endphp
+    <x-card as="section" id="email-updates" aria-labelledby="email-updates-heading" class="max-w-xl scroll-mt-24">
+        <h2 id="email-updates-heading" class="text-2xl font-semibold text-primary">Email updates</h2>
+        <p class="mt-2 text-muted">Choose which optional emails we send to {{ auth()->user()->email }}. Invite links, links to confirm your email, password reset links and replies to messages you sent us always come.</p>
+        <form method="POST" action="{{ route('account.email-preferences') }}" data-busy="Saving…" class="mt-4 space-y-3">
+            @csrf
+            <fieldset>
+                <legend class="sr-only">Optional emails</legend>
+                @foreach (\App\Enums\EmailCategory::cases() as $category)
+                    <label class="flex min-h-11 items-start gap-3 py-1">
+                        <input type="checkbox" name="categories[]" value="{{ $category->value }}" class="mt-1 size-5" @checked(! in_array($category, $optedOut, true)) data-email-category="{{ $category->value }}">
+                        <span><span class="font-semibold">{{ $category->label() }}</span><br><span class="text-sm text-muted">{{ $category->description() }}</span></span>
+                    </label>
+                @endforeach
+            </fieldset>
+            <x-button type="submit" variant="secondary">Save email updates</x-button>
+        </form>
+    </x-card>
+    @endif
+
     <section id="feedback" aria-labelledby="my-feedback-heading" class="scroll-mt-24">
         <h2 id="my-feedback-heading" class="text-2xl font-semibold text-primary">Your feedback</h2>
         @if (auth()->user()->isPublicReviewer())

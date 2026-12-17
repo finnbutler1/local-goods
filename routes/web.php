@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\EmailCategory;
 use App\Http\Controllers\AdjudicateController;
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\AdjudicationController;
@@ -35,6 +36,7 @@ use App\Http\Controllers\CorrectionRequestController;
 use App\Http\Controllers\Districts\ApplyController;
 use App\Http\Controllers\Districts\DistrictMapController;
 use App\Http\Controllers\Districts\WhoDoesWhatController;
+use App\Http\Controllers\EmailUnsubscribeController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\Employee\EmployeeWalletController;
 use App\Http\Controllers\Employee\PayCodeController;
@@ -70,9 +72,13 @@ use App\Http\Middleware\EnsureEmailVerified;
 use App\Http\Middleware\EnsureEmployerSignupEnabled;
 use App\Http\Middleware\EnsureEmployerTermsAccepted;
 use App\Http\Middleware\RememberPlatformDistrict;
+use App\Services\Email\EmailOptOuts;
 use App\Support\CurrentOrganization;
+use App\Support\DemoLogins;
+use App\Support\EmailDelivery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\Rule;
 
 Route::get('/', LandingController::class)->name('home');
 
@@ -97,6 +103,10 @@ Route::view('/coming-next', 'coming-next')->name('coming-next');
 // Plain-English questions and answers. Public; "Last updated" is config('localgoods.pages_updated.faq').
 Route::view('/faq', 'faq')->name('faq');
 // Apply to join (ADR 0031): no account needed. Sending is limited per IP and guarded by a honeypot.
+// One-click unsubscribe from an optional email (ADR 0047 step 10): signed, names a hash of the address, never the address.
+Route::get('/email/unsubscribe', [EmailUnsubscribeController::class, 'show'])->middleware(['signed', 'throttle:30,1,email.unsubscribe.show'])->name('email.unsubscribe');
+Route::post('/email/unsubscribe', [EmailUnsubscribeController::class, 'store'])->middleware(['signed', 'throttle:10,1,email.unsubscribe'])->name('email.unsubscribe.store');
+
 // Where an emailed password reset link lands (ADR 0047 step 10): /password/new#<token>. 404 while email is off.
 Route::middleware('guest')->group(function () {
     Route::get('/password/new', [ChoosePasswordController::class, 'show'])->name('password.choose');
@@ -158,6 +168,18 @@ Route::middleware('auth')->group(function () {
     Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])->whereNumber('id')
         ->middleware(['signed', 'throttle:6,1,verification.verify'])->name('verification.verify');
     Route::post('/email/verify/resend', [EmailVerificationController::class, 'resend'])->middleware('throttle:3,10,verification.send')->name('verification.send');
+
+    // Optional emails on Your account (ADR 0047 step 10).
+    Route::post('/account/email-updates', function (Request $request) {
+        $user = $request->user();
+        abort_if(! EmailDelivery::active() || $user->isReadOnly() || DemoLogins::isSharedLogin($user), 404);
+        $wanted = $request->validate(['categories' => ['array'], 'categories.*' => ['string', Rule::enum(EmailCategory::class)]])['categories'] ?? [];
+        foreach (EmailCategory::cases() as $category) {
+            in_array($category->value, $wanted, true) ? EmailOptOuts::start($user->email, $category) : EmailOptOuts::stop($user->email, $category);
+        }
+
+        return redirect()->to(route('account').'#email-updates')->with('status', 'Email updates saved.');
+    })->middleware('throttle:20,1,account.email-preferences')->name('account.email-preferences');
 
     // Every role: change your own password (the form posts to Fortify's user-password.update).
     Route::get('/account', fn (Request $request) => view('account.show', [

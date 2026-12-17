@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\BidAdmin;
 
+use App\Enums\EmailSendStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\MerchantApplication;
 use App\Services\Districts\MerchantApplications;
+use App\Services\Email\ApplicationEmails;
 use App\Services\Sandbox\Sandbox;
 use App\Support\Confirmations;
 use App\Support\CurrentOrganization;
@@ -90,7 +92,7 @@ class ApplicationController extends Controller
         }
 
         return $this->attempt($application, fn () => $applications->approve($application, $request->user(), $reason),
-            $application->business_name.' approved for the district. They can now sign in from their status link and set up Stripe payouts.');
+            $application->business_name.' approved for the district. They can now sign in from their status link and set up Stripe payouts.', notify: true);
     }
 
     public function decline(Request $request, MerchantApplication $application, MerchantApplications $applications): Response
@@ -104,10 +106,11 @@ class ApplicationController extends Controller
         }
 
         return $this->attempt($application, fn () => $applications->decline($application, $request->user(), $reason),
-            $application->business_name.' declined. The applicant sees your reason on their status page.');
+            $application->business_name.' declined. The applicant sees your reason on their status page.', notify: true);
     }
 
-    private function attempt(MerchantApplication $application, callable $step, string $done): RedirectResponse
+    /** $notify: email the applicant the decision once it has committed (ADR 0047 step 10; off = nothing). */
+    private function attempt(MerchantApplication $application, callable $step, string $done, bool $notify = false): RedirectResponse
     {
         $back = redirect()->route('bid-admin.applications.show', $application);
 
@@ -115,6 +118,9 @@ class ApplicationController extends Controller
             $step();
         } catch (InvalidArgumentException $e) {
             return $back->with('error', $e->getMessage());
+        }
+        if ($notify && app(ApplicationEmails::class)->merchantDecided($application) === EmailSendStatus::Sent) {
+            $done .= ' We emailed them that a decision was made.';
         }
 
         return $back->with('status', $done);

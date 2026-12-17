@@ -36,6 +36,7 @@ class ArtisanAsWebappScriptTest extends TestCase
     public static function allowed(): array
     {
         return [['demo:check-mail-guard'], ['demo:update-emails'], ['demo:update-emails --apply'],
+            ['employer-terms:notify'], ['employer-terms:notify --apply'],
             ['memberships:audit'], ['memberships:top-up'], ['memberships:top-up --apply'],
             ['retention:preview'], ['reviewers:retire'], ['reviewers:retire --apply'], ['reviewers:retire --anonymize'], ['reviewers:retire --anonymize --apply'],
             ['auth:disable-two-step staff.person@example.test'], ['auth:disable-two-step Staff_Person+2fa@mail.example.co.uk --apply']];
