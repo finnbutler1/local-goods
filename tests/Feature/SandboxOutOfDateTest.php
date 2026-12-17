@@ -32,16 +32,19 @@ class SandboxOutOfDateTest extends TestCase
 
     /**
      * Makes the running sandbox look like a copy of a template from before
-     * the newest migration (employer sign-up, ADR 0047 step 8): its tables
+     * the newest migration (email, ADR 0047 step 10): its tables
      * are gone and the newest migration isn't recorded.
      */
     private function makeItOld(): void
     {
         $path = app(SandboxFiles::class)->databasePath($this->sandboxId());
         $pdo = new \PDO('sqlite:'.$path);
-        $this->assertSame('2026_12_17_000001_add_merchant_application_districts', SandboxFiles::latestMigration(), 'Point makeItOld at the newest migration');
-        $pdo->exec('ALTER TABLE districts DROP COLUMN merchant_applications_opened_at');
-        $pdo->exec('ALTER TABLE district_signup_changes DROP COLUMN kind');
+        $this->assertSame('2026_12_18_000001_add_email_delivery', SandboxFiles::latestMigration(), 'Point makeItOld at the newest migration');
+        foreach (['contact_replies', 'email_opt_outs', 'email_sends'] as $table) {
+            $pdo->exec("DROP TABLE {$table}");
+        }
+        $pdo->exec('ALTER TABLE invitations DROP COLUMN email_proof_hash');
+        $pdo->exec('ALTER TABLE users DROP COLUMN email_verification_required');
         $pdo->exec("DELETE FROM migrations WHERE migration = '".SandboxFiles::latestMigration()."'");
         $pdo = null;
         DB::purge(Sandbox::CONNECTION);

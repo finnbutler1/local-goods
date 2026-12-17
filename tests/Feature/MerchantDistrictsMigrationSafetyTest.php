@@ -60,6 +60,9 @@ class MerchantDistrictsMigrationSafetyTest extends TestCase
         $without = $columns;
         $without['districts'] = array_values(array_diff($columns['districts'], ['merchant_applications_opened_at']));
         $without['district_signup_changes'] = array_values(array_diff($columns['district_signup_changes'], ['kind']));
+        // The email migration (ADR 0047 step 10) is later and rolls back too: its two columns go.
+        $without['users'] = array_values(array_diff($columns['users'], ['email_verification_required']));
+        $without['invitations'] = array_values(array_diff($columns['invitations'], ['email_proof_hash']));
         $this->assertEquals($without, $this->columns($tables), 'Only the two new columns go');
         $this->assertSame($employerChanges, DB::table('district_signup_changes')->count(), 'Only the backfill\'s log rows go');
         $this->assertSame(array_diff_key($rows, ['district_signup_changes' => 1]), array_diff_key($this->rows($tables), ['district_signup_changes' => 1]), 'No other row changes');
@@ -131,7 +134,8 @@ class MerchantDistrictsMigrationSafetyTest extends TestCase
         $names = array_map(fn ($t) => is_array($t) ? $t['name'] : $t, Schema::getTables());
         sort($names);
 
-        return array_values(array_diff($names, ['migrations']));
+        // The email tables (ADR 0047 step 10) come from a later migration and roll back with this one, empty.
+        return array_values(array_diff($names, ['migrations', 'contact_replies', 'email_opt_outs', 'email_sends']));
     }
 
     /** @return array<string, list<string>> */

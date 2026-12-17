@@ -36,8 +36,8 @@ class IsDemoMigrationSafetyTest extends TestCase
         $this->assertSame($tables, $this->tables(), 'No table is added or removed');
         foreach ($tables as $table) {
             // Later migrations roll back with it: revoke_reason (ADR 0047 step 5), employer_signup_opened_at (step 8),
-            // merchant_applications_opened_at (step 9).
-            $later = ['organization_memberships' => ['revoke_reason'], 'districts' => ['employer_signup_opened_at', 'merchant_applications_opened_at']][$table] ?? [];
+            // merchant_applications_opened_at (step 9), email_verification_required (step 10).
+            $later = ['organization_memberships' => ['revoke_reason'], 'districts' => ['employer_signup_opened_at', 'merchant_applications_opened_at'], 'users' => ['email_verification_required']][$table] ?? [];
             $expected = array_values(array_diff($columns[$table], in_array($table, self::TABLES, true) ? ['is_demo', ...$later] : $later));
             $this->assertEqualsCanonicalizing($expected, Schema::getColumnListing($table), "{$table}: rolling back drops is_demo only");
         }
@@ -85,9 +85,9 @@ class IsDemoMigrationSafetyTest extends TestCase
         $names = array_map(fn ($t) => is_array($t) ? $t['name'] : $t, Schema::getTables());
         sort($names);
 
-        // invitations (ADR 0047 step 6) and the employer sign-up tables (step 8) come from later
-        // migrations and roll back with this one, empty.
-        return array_values(array_diff($names, ['migrations', 'invitations', 'district_signup_changes', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances']));
+        // invitations (ADR 0047 step 6), the employer sign-up tables (step 8) and the email tables (step 10)
+        // come from later migrations and roll back with this one, empty.
+        return array_values(array_diff($names, ['migrations', 'invitations', 'district_signup_changes', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances', 'contact_replies', 'email_opt_outs', 'email_sends']));
     }
 
     /** @return array<string, list<string>> */

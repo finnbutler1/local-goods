@@ -43,6 +43,7 @@ class User extends Authenticatable
             'previous_visit_at' => 'datetime',
             'revoked_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
+            'email_verification_required' => 'boolean',
         ];
     }
 

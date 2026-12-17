@@ -23,7 +23,7 @@ class InvitationsMigrationSafetyTest extends TestCase
 
     private const MIGRATION = 'database/migrations/2026_12_15_000001_create_invitations.php';
 
-    private const LATER_TABLES = ['district_signup_changes', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances'];
+    private const LATER_TABLES = ['district_signup_changes', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances', 'contact_replies', 'email_opt_outs', 'email_sends'];
 
     public function test_it_only_adds_one_empty_table(): void
     {
@@ -45,6 +45,7 @@ class InvitationsMigrationSafetyTest extends TestCase
         $this->assertSame(array_values(array_diff($tables, $gone)), $this->tables(), 'Rolling back drops invitations (and the later tables) only');
         $without = array_diff_key($columns, array_flip($gone));
         $without['districts'] = array_values(array_diff($without['districts'], ['employer_signup_opened_at', 'merchant_applications_opened_at']));
+        $without['users'] = array_values(array_diff($without['users'], ['email_verification_required']));   // email, step 10
         $this->assertEquals($without, $this->columns($this->tables()), 'No other column changes');
         $this->assertEquals(array_diff_key($rows, array_flip($gone)), $this->rows($this->tables()), 'Rolling back changes no row');
 

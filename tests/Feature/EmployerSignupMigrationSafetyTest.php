@@ -60,6 +60,9 @@ class EmployerSignupMigrationSafetyTest extends TestCase
         $without = array_diff_key($columns, array_flip(self::NEW_TABLES));
         // The step-9 migration is later and rolls back with this one: its districts column goes too.
         $without['districts'] = array_values(array_diff($without['districts'], ['employer_signup_opened_at', 'merchant_applications_opened_at']));
+        // The email migration (ADR 0047 step 10) is later and rolls back too: its two columns go.
+        $without['users'] = array_values(array_diff($without['users'], ['email_verification_required']));
+        $without['invitations'] = array_values(array_diff($without['invitations'], ['email_proof_hash']));
         $this->assertEquals($without, $this->columns($this->tables()), 'No other column changes');
         $this->assertEquals(array_diff_key($rows, array_flip(self::NEW_TABLES)), $this->rows($this->tables()), 'Rolling back changes no row');
         $this->assertFalse($this->bidIdNullable(), 'bid_id is required again');
@@ -103,7 +106,8 @@ class EmployerSignupMigrationSafetyTest extends TestCase
         $names = array_map(fn ($t) => is_array($t) ? $t['name'] : $t, Schema::getTables());
         sort($names);
 
-        return array_values(array_diff($names, ['migrations']));
+        // The email tables (ADR 0047 step 10) come from a later migration and roll back with this one, empty.
+        return array_values(array_diff($names, ['migrations', 'contact_replies', 'email_opt_outs', 'email_sends']));
     }
 
     /** @return array<string, list<string>> */

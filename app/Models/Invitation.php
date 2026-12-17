@@ -19,7 +19,7 @@ class Invitation extends Model
 {
     protected $guarded = ['id'];
 
-    protected $hidden = ['token_hash'];
+    protected $hidden = ['token_hash', 'email_proof_hash'];
 
     protected function casts(): array
     {
