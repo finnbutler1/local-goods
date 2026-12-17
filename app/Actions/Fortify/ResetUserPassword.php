@@ -27,6 +27,9 @@ class ResetUserPassword implements ResetsUserPasswords
         if (DemoLogins::isSharedLogin($user)) {
             throw ValidationException::withMessages(['email' => DemoLogins::PASSWORD_LOCKED]);
         }
+        if (DemoLogins::passwordSetByDeploy($user)) {
+            throw ValidationException::withMessages(['email' => 'This account\'s password is set in Beanstalk, so it can\'t be reset by email.']);
+        }
         if ($user->isReadOnly() || $user->revoked_at !== null) {
             throw ValidationException::withMessages(['email' => 'This account can\'t reset its password.']);
         }

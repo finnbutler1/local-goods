@@ -46,7 +46,7 @@ class EmailKillSwitchTest extends TestCase
         $this->get(route('security'))->assertSee('The demo has no email service');
         $this->assertSame(SecurityController::GROUPS, SecurityController::groups());
 
-        $made = $this->makeInvite($this->hrAdmin(), Role::Employee, 'wren.new@example.test');
+        $made = $this->makeInvite($this->hrAdmin(), Role::Employee, 'wren.new@inbox.test');
         $this->get(route('employer.dashboard'))->assertDontSee('data-email-verification-banner', false);
         $this->get(route('account'))->assertDontSee('Email updates');
         $this->get(route('account.data'))->assertDontSee('Emails we sent you');
@@ -54,7 +54,7 @@ class EmailKillSwitchTest extends TestCase
         $this->openInvite($made['key']);
         $this->get(route('invite.show'))->assertSee('We can&#039;t check that it&#039;s yours yet', false);
 
-        ContactMessage::create(['name' => 'Riley Example', 'email' => 'riley@example.org', 'sender_type' => 'employer', 'message' => 'Hello there, a fake message.']);
+        ContactMessage::create(['name' => 'Riley Example', 'email' => 'riley@inbox.test', 'sender_type' => 'employer', 'message' => 'Hello there, a fake message.']);
         $this->actingAs(User::factory()->role(Role::PlatformAdmin)->create())->get(route('admin.contact.index'))
             ->assertSee('Nothing is emailed: reply from your own mailbox.')->assertDontSee('Send reply');
 
@@ -72,7 +72,7 @@ class EmailKillSwitchTest extends TestCase
         $this->get(route('who-does-what'))->assertDontSee('No email sending in the prototype.');
         $this->get(route('security'))->assertDontSee('The demo has no email service')->assertSee('through Amazon SES');
 
-        $made = $this->makeInvite($this->hrAdmin(), Role::Employee, 'wren.new@example.test');
+        $made = $this->makeInvite($this->hrAdmin(), Role::Employee, 'wren.new@inbox.test');
         $this->get(route('account'))->assertSee('Email updates');
         $this->get(route('account.data'))->assertSee('Emails we sent you');
         auth()->logout();

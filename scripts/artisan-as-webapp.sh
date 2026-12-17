@@ -16,7 +16,7 @@ SU_PATHS="${SU_PATHS:-/usr/bin/su /bin/su}"
 SUDO_PATHS="${SUDO_PATHS:-/usr/bin/sudo /bin/sudo}"
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin${PATH:+:$PATH}"
 
-ALLOWED="demo:check-mail-guard, employer-terms:notify, employer-terms:notify --apply, memberships:audit, memberships:top-up, memberships:top-up --apply, demo:update-emails, demo:update-emails --apply, retention:preview, reviewers:retire, reviewers:retire --apply, reviewers:retire --anonymize, reviewers:retire --anonymize --apply, auth:disable-two-step <email>, auth:disable-two-step <email> --apply, districts:add --slug=<slug> --name=<name> --bid-name=<name> --city=<city> --boundary=database/districts/<slug>.geojson --demo|--real [--apply]"
+ALLOWED="demo:check-mail-guard, employer-terms:notify, employer-terms:notify --apply, memberships:audit, memberships:top-up, memberships:top-up --apply, demo:update-emails, demo:update-emails --apply, retention:preview, reviewers:retire, reviewers:retire --apply, reviewers:retire --anonymize, reviewers:retire --anonymize --apply, auth:disable-two-step <email>, auth:disable-two-step <email> --apply, admin:change-email <email> <email>, admin:change-email <email> <email> --apply, districts:add --slug=<slug> --name=<name> --bid-name=<name> --city=<city> --boundary=database/districts/<slug>.geojson --demo|--real [--apply]"
 
 # An email for auth:disable-two-step: letters, digits and . _ % + - only, one @,
 # a dotted domain, and no leading - (so it can't be read as an option). None of
@@ -61,6 +61,10 @@ case "$*" in
         # email, and optionally --apply, as separate arguments.
         if [ "${1:-}" = "auth:disable-two-step" ] && [[ "${2:-}" =~ $EMAIL_PATTERN ]] \
             && { [ $# -eq 2 ] || { [ $# -eq 3 ] && [ "$3" = "--apply" ]; }; }; then
+            args=("$@")
+        elif [ "${1:-}" = "admin:change-email" ] && [[ "${2:-}" =~ $EMAIL_PATTERN ]] && [[ "${3:-}" =~ $EMAIL_PATTERN ]] \
+            && { [ $# -eq 3 ] || { [ $# -eq 4 ] && [ "$4" = "--apply" ]; }; }; then
+            # Moving the platform admin login to a real inbox (ADR 0047 step 10): exactly two emails, optionally --apply.
             args=("$@")
         elif [ "${1:-}" = "districts:add" ] && districts_add_allowed "${@:2}"; then
             args=("$@")

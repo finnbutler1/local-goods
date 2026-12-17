@@ -39,6 +39,7 @@
     <p class="mt-6 text-sm text-muted">
         @if (PasswordResets::byEmail())
             <a href="{{ route('password.request') }}" class="font-semibold text-primary underline decoration-line decoration-2 underline-offset-4 hover:decoration-primary">Forgot password?</a>
+            <span class="mt-2 block" data-platform-admin-password-note>{{ \App\Support\DemoLogins::PLATFORM_ADMIN_PASSWORD_NOTE }}</span>
         @else
             Forgot your password? Contact the admin to reset your password.
         @endif

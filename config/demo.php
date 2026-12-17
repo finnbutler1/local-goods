@@ -67,6 +67,9 @@ return [
     | itself, a real reviewer's domain or anything else. sandbox.invalid (every
     | sandbox login and invite) and retired.invalid (retired judges) can never
     | receive mail; they are listed so nothing even tries (ADR 0047 step 10).
+    | So are the reserved example domains (RFC 2606): old demo addresses, the
+    | platform admin's fallback and the public judge use them, and a send there
+    | would only bounce and count against Local Goods with Amazon SES.
     */
     'mail_blocked_domains' => [
         'meridianpolicygroup.com',
@@ -74,6 +77,10 @@ return [
         'goldentriangle.uselocalgoods.com',
         'sandbox.invalid',
         'retired.invalid',
+        'example.com',
+        'example.org',
+        'example.net',
+        'example.test',
     ],
 
     /*

@@ -52,13 +52,13 @@ class EmailVerificationTest extends TestCase
     /** A new HR admin of the seeded employer, made from the copy link, signed in. */
     private function newHrAdminFromCopyLink(): User
     {
-        $made = $this->makeInvite($this->hrAdmin(), Role::EmployerAdmin, 'casey.new@example.test');
+        $made = $this->makeInvite($this->hrAdmin(), Role::EmployerAdmin, 'casey.new@inbox.test');
         auth()->logout();
         $this->openInvite($made['key']);
-        $this->post(route('invite.accept'), ['name' => 'Casey New', 'email' => 'casey.new@example.test', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD])
+        $this->post(route('invite.accept'), ['name' => 'Casey New', 'email' => 'casey.new@inbox.test', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD])
             ->assertRedirect();
 
-        return User::where('email', 'casey.new@example.test')->firstOrFail();
+        return User::where('email', 'casey.new@inbox.test')->firstOrFail();
     }
 
     public function test_the_gate_is_on_exactly_the_listed_routes(): void
@@ -77,16 +77,16 @@ class EmailVerificationTest extends TestCase
         $this->emailOn();
         $user = $this->newHrAdminFromCopyLink();
 
-        Mail::assertSent(VerifyEmail::class, fn (VerifyEmail $m) => $m->hasTo('casey.new@example.test'));
+        Mail::assertSent(VerifyEmail::class, fn (VerifyEmail $m) => $m->hasTo('casey.new@inbox.test'));
         Mail::assertSentCount(1);
         $this->assertTrue(EmailVerification::mustConfirm($user));
 
         $this->get(route('employer.dashboard'))->assertOk()
-            ->assertSee('data-email-verification-banner', false)->assertSee('c…@example.test')->assertSee('Resend the link');
+            ->assertSee('data-email-verification-banner', false)->assertSee('c…@inbox.test')->assertSee('Resend the link');
         $this->from(route('employer.dashboard'))->post(route('employer.purchases.store'), ['amount' => '100.00'])
             ->assertRedirect(route('employer.dashboard'))->assertSessionHas('error', EmailVerification::NEEDED);
         $this->postJson(route('employer.allocations.store'), [])->assertForbidden()->assertJson(['message' => EmailVerification::NEEDED]);
-        $this->post(route('employer.invitations.store'), ['role' => 'employer_admin', 'email' => 'x@example.test'])->assertSessionHas('error', EmailVerification::NEEDED);
+        $this->post(route('employer.invitations.store'), ['role' => 'employer_admin', 'email' => 'x@inbox.test'])->assertSessionHas('error', EmailVerification::NEEDED);
         $this->post(route('employer.terms.accept'))->assertSessionHas('error', EmailVerification::NEEDED);
         $this->assertSame(1, Invitation::count(), 'Nothing was made');
     }
@@ -95,7 +95,7 @@ class EmailVerificationTest extends TestCase
     {
         $this->emailOn();
         $hr = $this->hrAdmin();
-        $made = $this->makeInvite($hr, Role::Employee, 'someone.pending@example.test');
+        $made = $this->makeInvite($hr, Role::Employee, 'someone.pending@inbox.test');
         $hr->forceFill(['email_verification_required' => true, 'email_verified_at' => null])->save();
 
         $this->post(route('employer.invitations.revoke', $made['invitation']), ['confirmed' => Confirmations::REVOKE_INVITATION])
@@ -137,7 +137,7 @@ class EmailVerificationTest extends TestCase
         $this->actingAs($other)->get(EmailVerification::link($user))->assertSessionHas('error');
         $this->assertNull($user->fresh()->email_verified_at);
 
-        $stale = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => EmailHash::of('old.address@example.test')]);
+        $stale = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => EmailHash::of('old.address@inbox.test')]);
         $this->actingAs($user)->get($stale)->assertSessionHas('error');
         $this->assertNull($user->fresh()->email_verified_at);
     }
@@ -157,8 +157,8 @@ class EmailVerificationTest extends TestCase
     public function test_demo_logins_judges_and_older_accounts_never_wait(): void
     {
         $this->emailOn();
-        config(['demo.accounts.employer_admin.email' => 'shared.hr@example.test']);
-        $shared = User::factory()->role(Role::EmployerAdmin)->create(['email' => 'shared.hr@example.test', 'email_verification_required' => true, 'email_verified_at' => null]);
+        config(['demo.accounts.employer_admin.email' => 'shared.hr@inbox.test']);
+        $shared = User::factory()->role(Role::EmployerAdmin)->create(['email' => 'shared.hr@inbox.test', 'email_verification_required' => true, 'email_verified_at' => null]);
         $judge = User::factory()->create(['role' => Role::Judge, 'reviewer_type' => ReviewerType::ContestJudge, 'email_verification_required' => true, 'email_verified_at' => null]);
         $older = User::factory()->role(Role::EmployerAdmin)->create(['email_verified_at' => null]);
 
@@ -186,24 +186,24 @@ class EmailVerificationTest extends TestCase
         $this->emailOn();
         $this->fakeDcAddresses();
         $this->eligibilityReply();
-        $application = $this->approved(['contact_email' => 'new.shop@example.test']);
+        $application = $this->approved(['contact_email' => 'new.shop@inbox.test']);
 
         $this->withSession([ApplyController::SESSION_KEY => $application->id])
             ->post(route('apply.status.sign-in'))->assertRedirect(route('merchant.dashboard'))
             ->assertSessionHas('status', fn ($s) => str_contains($s, 'confirm your email'));
 
-        $user = User::where('email', 'new.shop@example.test')->sole();
+        $user = User::where('email', 'new.shop@inbox.test')->sole();
         $this->assertTrue($user->email_verification_required);
-        Mail::assertSent(VerifyEmail::class, fn (VerifyEmail $m) => $m->hasTo('new.shop@example.test'));
+        Mail::assertSent(VerifyEmail::class, fn (VerifyEmail $m) => $m->hasTo('new.shop@inbox.test'));
         $this->post(route('merchant.stripe.onboard'))->assertSessionHas('error', EmailVerification::NEEDED);
     }
 
     public function test_the_verify_link_never_names_the_address(): void
     {
-        $user = User::factory()->create(['email' => 'private.person+tag@example.test']);
+        $user = User::factory()->create(['email' => 'private.person+tag@inbox.test']);
         $link = EmailVerification::link($user);
 
         $this->assertStringNotContainsString('private.person', $link);
-        $this->assertStringNotContainsString(rawurlencode('private.person+tag@example.test'), $link);
+        $this->assertStringNotContainsString(rawurlencode('private.person+tag@inbox.test'), $link);
     }
 }

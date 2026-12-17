@@ -18,14 +18,14 @@ class TestEmailButtonTest extends TestCase
     public function test_on_it_sends_one_email_to_the_admin_only(): void
     {
         $this->emailOn();
-        $admin = User::factory()->role(Role::PlatformAdmin)->create(['email' => 'the-admin@example.org']);
+        $admin = User::factory()->role(Role::PlatformAdmin)->create(['email' => 'the-admin@inbox.test']);
 
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
             ->assertSee('data-home-card="email"', false)->assertSee('Send a test email to me')->assertDontSee('Unavailable while email is off');
         $this->actingAs($admin)->post(route('admin.email.test'))
             ->assertRedirect(route('admin.dashboard').'#home-email-heading')->assertSessionHas('status');
 
-        Mail::assertSent(TestEmail::class, fn (TestEmail $m) => $m->hasTo('the-admin@example.org'));
+        Mail::assertSent(TestEmail::class, fn (TestEmail $m) => $m->hasTo('the-admin@inbox.test'));
         Mail::assertSentCount(1);
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertSee('Last 7 days: 1 sent.');
     }
@@ -53,7 +53,7 @@ class TestEmailButtonTest extends TestCase
     public function test_it_is_throttled(): void
     {
         $this->emailOn();
-        $admin = User::factory()->role(Role::PlatformAdmin)->create();
+        $admin = User::factory()->role(Role::PlatformAdmin)->create(['email' => 'throttled.admin@inbox.test']);
         foreach (range(1, 3) as $i) {
             $this->actingAs($admin)->post(route('admin.email.test'))->assertRedirect();
         }

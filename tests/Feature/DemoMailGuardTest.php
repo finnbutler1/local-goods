@@ -43,13 +43,14 @@ class DemoMailGuardTest extends TestCase
             ['priya.natarajan@farragutgrind.com'], ['sam.taylor@goldentriangle.uselocalgoods.com'],
             ['Jordan.Rivera@MeridianPolicyGroup.COM'], ['  priya.natarajan@farragutgrind.com  '],
             ['employer@sandbox.invalid'], ['reviewer-12@retired.invalid'],
+            ['riley.chen@example.com'], ['public.judge@example.com'], ['x@example.org'], ['x@example.net'], ['x@example.test'],
         ];
     }
 
     public static function notBlocked(): array
     {
         return [
-            ['someone@cua.edu'], ['someone@gmail.com'], ['finn@uselocalgoods.com'], ['public.judge@example.com'],
+            ['someone@cua.edu'], ['someone@gmail.com'], ['finn@uselocalgoods.com'], ['x@mail.example.com'], ['x@inbox.test'],
             ['x@farragutgrind.co'], ['x@notfarragutgrind.com'], ['x@farragutgrind.com.evil.com'],
             ['x@mail.farragutgrind.com'], ['x@uselocalgoods.com'], ['x@other.uselocalgoods.com'],
             ['farragutgrind.com'], [''], [null],
@@ -70,7 +71,7 @@ class DemoMailGuardTest extends TestCase
 
     public function test_the_list_is_exactly_the_demo_domains(): void
     {
-        $this->assertSame(['meridianpolicygroup.com', 'farragutgrind.com', 'goldentriangle.uselocalgoods.com', 'sandbox.invalid', 'retired.invalid'], DemoMailGuard::domains());
+        $this->assertSame(['meridianpolicygroup.com', 'farragutgrind.com', 'goldentriangle.uselocalgoods.com', 'sandbox.invalid', 'retired.invalid', 'example.com', 'example.org', 'example.net', 'example.test'], DemoMailGuard::domains());
     }
 
     public static function environments(): array
@@ -188,7 +189,7 @@ class DemoMailGuardTest extends TestCase
     public function test_the_check_command_says_the_guard_is_on_and_sends_nothing(): void
     {
         $this->artisan('demo:check-mail-guard')
-            ->expectsOutput('Guarded domains: meridianpolicygroup.com, farragutgrind.com, goldentriangle.uselocalgoods.com, sandbox.invalid, retired.invalid')
+            ->expectsOutput('Guarded domains: meridianpolicygroup.com, farragutgrind.com, goldentriangle.uselocalgoods.com, sandbox.invalid, retired.invalid, example.com, example.org, example.net, example.test')
             ->expectsOutput('jordan.rivera@meridianpolicygroup.com: blocked')
             ->expectsOutput('someone@cua.edu: not blocked')
             ->expectsOutput('The mail guard is on.')

@@ -204,11 +204,13 @@ class StripeOnboardingTest extends TestCase
      */
     public function test_accounts_are_created_with_accounts_v2_and_a_fresh_key(): void
     {
+        // A real-looking inbox: the factory's example.* addresses are blocked mail domains, so Stripe would get a placeholder.
+        $this->merchant->user->forceFill(['email' => 'shop.owner@inbox.test'])->save();
         $this->post('/merchant/stripe/onboard');
 
         [$account] = $this->stripe->callsOf('account');
         $this->assertSame(['country' => 'US'], $account['identity']);
-        $this->assertSame($this->merchant->fresh()->user->email, $account['contact_email']);
+        $this->assertSame('shop.owner@inbox.test', $account['contact_email']);
         $this->assertSame(['fees_collector' => 'application', 'losses_collector' => 'application'], $account['defaults']['responsibilities']);
         $this->assertArrayNotHasKey('type', $account, 'v1 Express field');
         $this->assertArrayNotHasKey('capabilities', $account, 'v1 field');

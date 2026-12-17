@@ -39,16 +39,16 @@ class OutboxTest extends TestCase
     public function test_it_sends_once_and_logs_no_address(): void
     {
         $this->emailOn();
-        $user = User::factory()->role(Role::PlatformAdmin)->create(['email' => 'ops-person@example.org']);
+        $user = User::factory()->role(Role::PlatformAdmin)->create(['email' => 'ops-person@inbox.test']);
 
         $this->assertSame(EmailSendStatus::Sent, app(Outbox::class)->send($this->mail(), $user->email, $user));
 
-        Mail::assertSent(TestEmail::class, fn (TestEmail $m) => $m->hasTo('ops-person@example.org'));
+        Mail::assertSent(TestEmail::class, fn (TestEmail $m) => $m->hasTo('ops-person@inbox.test'));
         Mail::assertSentCount(1);
         $row = EmailSend::sole();
         $this->assertSame(EmailSendStatus::Sent, $row->status);
         $this->assertSame($user->id, $row->user_id);
-        $this->assertSame(EmailHash::of('OPS-person@example.org '), $row->recipient_hash);
+        $this->assertSame(EmailHash::of('OPS-person@inbox.test '), $row->recipient_hash);
         $this->assertStringNotContainsString('ops-person', json_encode($row->toArray()));
     }
 
@@ -57,7 +57,7 @@ class OutboxTest extends TestCase
         foreach (['log', 'array', null, ''] as $mailer) {
             $this->emailOff((string) $mailer);
             config(['mail.default' => $mailer]);
-            $this->assertSame(EmailSendStatus::Off, app(Outbox::class)->send($this->mail(), 'someone@example.org'));
+            $this->assertSame(EmailSendStatus::Off, app(Outbox::class)->send($this->mail(), 'someone@inbox.test'));
             Mail::assertNothingSent();
         }
         $this->assertSame(0, EmailSend::count());
@@ -68,7 +68,7 @@ class OutboxTest extends TestCase
         $this->emailOn();
 
         $this->expectException(LogicException::class);
-        DB::transaction(fn () => app(Outbox::class)->send($this->mail(), 'someone@example.org'));
+        DB::transaction(fn () => app(Outbox::class)->send($this->mail(), 'someone@inbox.test'));
     }
 
     public function test_inside_a_transaction_in_production_it_reports_and_sends_nothing(): void
@@ -76,7 +76,7 @@ class OutboxTest extends TestCase
         $this->emailOn();
         $this->app['env'] = 'production';
 
-        $status = DB::transaction(fn () => app(Outbox::class)->send($this->mail(), 'someone@example.org'));
+        $status = DB::transaction(fn () => app(Outbox::class)->send($this->mail(), 'someone@inbox.test'));
 
         $this->assertSame(EmailSendStatus::Failed, $status);
         Mail::assertNothingSent();
@@ -106,12 +106,12 @@ class OutboxTest extends TestCase
     public function test_shared_demo_logins_judges_and_removed_logins_are_refused(): void
     {
         $this->emailOn();
-        config(['demo.accounts.employee.email' => 'shared-demo@example.org']);
-        $judge = User::factory()->create(['role' => Role::Judge, 'reviewer_type' => ReviewerType::ContestJudge, 'email' => 'a-judge@example.org']);
-        $removed = User::factory()->role(Role::EmployerAdmin)->create(['email' => 'gone@example.org']);
+        config(['demo.accounts.employee.email' => 'shared-demo@inbox.test']);
+        $judge = User::factory()->create(['role' => Role::Judge, 'reviewer_type' => ReviewerType::ContestJudge, 'email' => 'a-judge@inbox.test']);
+        $removed = User::factory()->role(Role::EmployerAdmin)->create(['email' => 'gone@inbox.test']);
         $removed->forceFill(['revoked_at' => now()])->save();
 
-        foreach (['shared-demo@example.org', 'a-judge@example.org', 'gone@example.org'] as $address) {
+        foreach (['shared-demo@inbox.test', 'a-judge@inbox.test', 'gone@inbox.test'] as $address) {
             $this->assertSame(EmailSendStatus::Refused, app(Outbox::class)->send($this->mail(), $address), $address);
         }
         Mail::assertNothingSent();
@@ -120,11 +120,11 @@ class OutboxTest extends TestCase
     public function test_a_failed_send_is_caught_and_logged_without_the_address(): void
     {
         $this->emailOn();
-        $aws = new AwsException('Email address is not verified. The following identities failed the check: secret-person@example.org', new Command('SendRawEmail'), ['code' => 'MessageRejected']);
-        Mail::shouldReceive('to')->andThrow(new TransportException('Request to AWS SES API failed. Reason: secret-person@example.org', 0, $aws));
+        $aws = new AwsException('Email address is not verified. The following identities failed the check: secret-person@inbox.test', new Command('SendRawEmail'), ['code' => 'MessageRejected']);
+        Mail::shouldReceive('to')->andThrow(new TransportException('Request to AWS SES API failed. Reason: secret-person@inbox.test', 0, $aws));
         Log::spy();
 
-        $this->assertSame(EmailSendStatus::Failed, app(Outbox::class)->send($this->mail(), 'secret-person@example.org'));
+        $this->assertSame(EmailSendStatus::Failed, app(Outbox::class)->send($this->mail(), 'secret-person@inbox.test'));
 
         $this->assertSame(EmailSendStatus::Failed, EmailSend::sole()->status);
         Log::shouldHaveReceived('warning')->withArgs(function (string $message, array $context) {

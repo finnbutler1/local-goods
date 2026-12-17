@@ -7,10 +7,12 @@ use App\Enums\Role;
 use App\Http\Controllers\ChoosePasswordController;
 use App\Http\Responses\GenericPasswordResetLinkResponse;
 use App\Mail\PasswordResetEmail;
+use App\Models\EmailSend;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
 use Tests\Concerns\SendsEmail;
 use Tests\Support\AccessibilityAudit;
 use Tests\TestCase;
@@ -48,7 +50,7 @@ class PasswordResetEmailTest extends TestCase
     public function test_the_link_keeps_the_token_after_the_hash_and_lasts_30_minutes(): void
     {
         $this->emailOn();
-        $user = User::factory()->create(['email' => 'pat.example@example.org']);
+        $user = User::factory()->create(['email' => 'pat.example@inbox.test']);
 
         $mail = $this->requestLink($user->email);
 
@@ -61,26 +63,26 @@ class PasswordResetEmailTest extends TestCase
     public function test_every_address_gets_the_same_answer(): void
     {
         $this->emailOn();
-        config(['demo.accounts.employee.email' => 'shared.demo@example.org']);
-        User::factory()->create(['email' => 'shared.demo@example.org']);
-        User::factory()->create(['role' => Role::Judge, 'reviewer_type' => ReviewerType::ContestJudge, 'email' => 'a.judge@example.org']);
-        $removed = User::factory()->create(['email' => 'removed@example.org']);
+        config(['demo.accounts.employee.email' => 'shared.demo@inbox.test']);
+        User::factory()->create(['email' => 'shared.demo@inbox.test']);
+        User::factory()->create(['role' => Role::Judge, 'reviewer_type' => ReviewerType::ContestJudge, 'email' => 'a.judge@inbox.test']);
+        $removed = User::factory()->create(['email' => 'removed@inbox.test']);
         $removed->forceFill(['revoked_at' => now()])->save();
-        User::factory()->create(['email' => 'real.person@example.org']);
+        User::factory()->create(['email' => 'real.person@inbox.test']);
 
-        foreach (['nobody@example.org', 'shared.demo@example.org', 'a.judge@example.org', 'removed@example.org', 'real.person@example.org', 'someone@farragutgrind.com'] as $email) {
+        foreach (['nobody@inbox.test', 'shared.demo@inbox.test', 'a.judge@inbox.test', 'removed@inbox.test', 'real.person@inbox.test', 'someone@farragutgrind.com'] as $email) {
             $this->post('/forgot-password', ['email' => $email])->assertRedirect()
                 ->assertSessionHas('status', GenericPasswordResetLinkResponse::SENT)->assertSessionHasNoErrors();
         }
 
         Mail::assertSent(PasswordResetEmail::class, 1);
-        Mail::assertSent(PasswordResetEmail::class, fn (PasswordResetEmail $m) => $m->hasTo('real.person@example.org'));
+        Mail::assertSent(PasswordResetEmail::class, fn (PasswordResetEmail $m) => $m->hasTo('real.person@inbox.test'));
     }
 
     public function test_a_second_request_within_a_minute_sends_nothing_more_but_answers_the_same(): void
     {
         $this->emailOn();
-        $user = User::factory()->create();
+        $user = User::factory()->create(['email' => 'person7@inbox.test']);
         $this->requestLink($user->email);
 
         $this->post('/forgot-password', ['email' => $user->email])->assertSessionHas('status', GenericPasswordResetLinkResponse::SENT);
@@ -91,7 +93,7 @@ class PasswordResetEmailTest extends TestCase
     public function test_choosing_a_new_password_with_the_token_from_the_hash(): void
     {
         $this->emailOn();
-        $user = User::factory()->create(['email_verification_required' => true, 'email_verified_at' => null]);
+        $user = User::factory()->create(['email' => 'person6@inbox.test', 'email_verification_required' => true, 'email_verified_at' => null]);
         $token = $this->tokenOf($this->requestLink($user->email));
 
         $this->get(route('password.choose'))->assertOk()->assertSee('data-reset-link', false)->assertSee('Link from your email');
@@ -105,7 +107,7 @@ class PasswordResetEmailTest extends TestCase
     public function test_without_javascript_the_pasted_link_works(): void
     {
         $this->emailOn();
-        $user = User::factory()->create();
+        $user = User::factory()->create(['email' => 'person8@inbox.test']);
         $mail = $this->requestLink($user->email);
 
         $this->post(route('password.choose.store'), ['token' => '', 'reset_link' => $mail->link, 'email' => $user->email, 'password' => self::NEW_PASSWORD, 'password_confirmation' => self::NEW_PASSWORD])
@@ -117,7 +119,7 @@ class PasswordResetEmailTest extends TestCase
     public function test_a_mistake_keeps_the_token_in_the_page_never_the_session_or_the_pasted_link(): void
     {
         $this->emailOn();
-        $user = User::factory()->create();
+        $user = User::factory()->create(['email' => 'person9@inbox.test']);
         $mail = $this->requestLink($user->email);
         $token = $this->tokenOf($mail);
 
@@ -135,11 +137,11 @@ class PasswordResetEmailTest extends TestCase
     public function test_a_wrong_token_or_another_address_gets_one_plain_answer(): void
     {
         $this->emailOn();
-        $user = User::factory()->create();
-        $other = User::factory()->create();
+        $user = User::factory()->create(['email' => 'person10@inbox.test']);
+        $other = User::factory()->create(['email' => 'person11@inbox.test']);
         $token = $this->tokenOf($this->requestLink($user->email));
 
-        foreach ([[str_repeat('x', 64), $user->email], [$token, $other->email], [$token, 'nobody@example.org']] as [$t, $email]) {
+        foreach ([[str_repeat('x', 64), $user->email], [$token, $other->email], [$token, 'nobody@inbox.test']] as [$t, $email]) {
             $this->post(route('password.choose.store'), ['token' => $t, 'email' => $email, 'password' => self::NEW_PASSWORD, 'password_confirmation' => self::NEW_PASSWORD])
                 ->assertStatus(422)->assertSee(e(ChoosePasswordController::LINK_NOT_VALID), false);
         }
@@ -149,7 +151,7 @@ class PasswordResetEmailTest extends TestCase
     public function test_the_link_expires_after_30_minutes(): void
     {
         $this->emailOn();
-        $user = User::factory()->create();
+        $user = User::factory()->create(['email' => 'person12@inbox.test']);
         $token = $this->tokenOf($this->requestLink($user->email));
 
         $this->travel(31)->minutes();
@@ -162,9 +164,9 @@ class PasswordResetEmailTest extends TestCase
     {
         $this->emailOn();
         foreach (range(1, 10) as $i) {
-            $this->post(route('password.choose.store'), ['email' => 'x@example.org'])->assertStatus(422);
+            $this->post(route('password.choose.store'), ['email' => 'x@inbox.test'])->assertStatus(422);
         }
-        $this->post(route('password.choose.store'), ['email' => 'x@example.org'])->assertTooManyRequests();
+        $this->post(route('password.choose.store'), ['email' => 'x@inbox.test'])->assertTooManyRequests();
     }
 
     public function test_the_page_passes_the_accessibility_checks_with_and_without_errors(): void
@@ -175,12 +177,38 @@ class PasswordResetEmailTest extends TestCase
         $this->assertSame([], AccessibilityAudit::problems($this->post(route('password.choose.store'), [])->assertStatus(422)->getContent()));
     }
 
+    public function test_the_platform_admin_login_gets_the_same_answer_and_no_email(): void
+    {
+        $this->emailOn();
+        config(['demo.accounts.platform_admin.email' => 'the.admin@inbox.test']);
+        $admin = User::factory()->role(Role::PlatformAdmin)->create(['email' => 'the.admin@inbox.test']);
+
+        $this->get('/login')->assertSee('data-platform-admin-password-note', false)->assertSee('set in the Beanstalk environment settings');
+        $this->get('/forgot-password')->assertSee('data-platform-admin-password-note', false);
+        $this->post('/forgot-password', ['email' => $admin->email])->assertSessionHas('status', GenericPasswordResetLinkResponse::SENT);
+
+        Mail::assertNothingSent();
+        $this->assertSame(0, EmailSend::count());
+    }
+
+    public function test_the_platform_admin_cant_reset_even_with_a_token(): void
+    {
+        $this->emailOn();
+        config(['demo.accounts.platform_admin.email' => 'the.admin@inbox.test']);
+        $admin = User::factory()->role(Role::PlatformAdmin)->create(['email' => 'the.admin@inbox.test']);
+        $token = Password::broker()->createToken($admin);
+
+        $this->post(route('password.choose.store'), ['token' => $token, 'email' => $admin->email, 'password' => self::NEW_PASSWORD, 'password_confirmation' => self::NEW_PASSWORD])
+            ->assertStatus(422)->assertSee(e(ChoosePasswordController::LINK_NOT_VALID), false);
+        $this->assertFalse(Hash::check(self::NEW_PASSWORD, $admin->fresh()->password));
+    }
+
     public function test_email_off_reads_as_before_and_sends_nothing(): void
     {
         $this->emailOff();
-        $user = User::factory()->create();
+        $user = User::factory()->create(['email' => 'person13@inbox.test']);
 
-        $this->get('/login')->assertSee('Contact the admin to reset your password.')->assertDontSee('Forgot password?');
+        $this->get('/login')->assertSee('Contact the admin to reset your password.')->assertDontSee('Forgot password?')->assertDontSee('data-platform-admin-password-note', false);
         $this->post('/forgot-password', ['email' => $user->email])->assertSessionHas('status', GenericPasswordResetLinkResponse::OFF);
         Mail::assertNothingSent();
         $this->get(route('password.choose'))->assertNotFound();

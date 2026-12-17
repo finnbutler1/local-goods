@@ -36,7 +36,7 @@ class InviteEmailTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
-    private function inviteFromPeoplePage(string $email = 'wren.new@example.test'): InviteEmail
+    private function inviteFromPeoplePage(string $email = 'wren.new@inbox.test'): InviteEmail
     {
         $this->hrAdmin();
         $row = $this->rosterRow();
@@ -59,7 +59,7 @@ class InviteEmailTest extends TestCase
         return substr($link, strpos($link, '#') + 1);
     }
 
-    private function acceptAsNew(string $key, string $email = 'wren.new@example.test'): User
+    private function acceptAsNew(string $key, string $email = 'wren.new@inbox.test'): User
     {
         auth()->logout();
         $this->openInvite($key)->assertRedirect(route('invite.show'));
@@ -75,13 +75,13 @@ class InviteEmailTest extends TestCase
         $mail = $this->inviteFromPeoplePage();
 
         $flashed = session('new_invitation_link');
-        $this->assertSame('We also emailed this link to wren.new@example.test.', $flashed['emailed']);
+        $this->assertSame('We also emailed this link to wren.new@inbox.test.', $flashed['emailed']);
         $this->assertMatchesRegularExpression('/#\d+\.[A-Za-z0-9]{48}$/', $flashed['url'], 'The copy link is id.token only');
         $this->assertMatchesRegularExpression('/#\d+\.[A-Za-z0-9]{48}\.[A-Za-z0-9]{32}$/', $mail->link, 'The emailed link adds the proof');
         $this->assertStringStartsWith($flashed['url'].'.', $mail->link);
         $this->assertSame(Role::Employee->label(), $mail->roleLabel);
         $this->assertNull($mail->unsubscribeUrl, 'Essential: no unsubscribe');
-        $this->get(route('employer.people'))->assertSee('We also emailed this link to wren.new@example.test.');
+        $this->get(route('employer.people'))->assertSee('We also emailed this link to wren.new@inbox.test.');
 
         $invitation = Invitation::sole();
         $this->assertNotNull($invitation->email_proof_hash);
@@ -125,7 +125,7 @@ class InviteEmailTest extends TestCase
     public function test_an_existing_account_accepting_from_the_email_is_confirmed(): void
     {
         $this->emailOn();
-        $existing = User::factory()->role(Role::Employee)->withoutMembership()->create(['email' => 'wren.new@example.test', 'email_verified_at' => null]);
+        $existing = User::factory()->role(Role::Employee)->withoutMembership()->create(['email' => 'wren.new@inbox.test', 'email_verified_at' => null]);
         $mail = $this->inviteFromPeoplePage();
         auth()->logout();
 
@@ -156,7 +156,7 @@ class InviteEmailTest extends TestCase
         $this->emailOff();
         $this->hrAdmin();
         $row = $this->rosterRow();
-        $this->post(route('employer.invitations.store'), ['role' => 'employee', 'email' => 'wren.new@example.test', 'employee_id' => $row->id])->assertRedirect();
+        $this->post(route('employer.invitations.store'), ['role' => 'employee', 'email' => 'wren.new@inbox.test', 'employee_id' => $row->id])->assertRedirect();
 
         Mail::assertNothingSent();
         $this->assertNull(session('new_invitation_link')['emailed']);

@@ -49,4 +49,24 @@ class DemoLogins
             ->values()
             ->all();
     }
+
+    /**
+     * Logins whose password the deploy step sets from Beanstalk every time
+     * (demo:seed-accounts): the four shared logins and the platform admin's
+     * own login (PLATFORM_ADMIN_EMAIL, DEMO_PASSWORD_PLATFORM_ADMIN). A reset
+     * by email would be undone on the next deploy, so none is offered: the
+     * reset page gives its usual answer and sends nothing (ADR 0047 step 10).
+     */
+    public static function passwordSetByDeploy(?User $user): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+        $platformAdmin = strtolower(trim((string) config('demo.accounts.platform_admin.email')));
+
+        return self::isSharedLogin($user) || ($platformAdmin !== '' && strtolower(trim((string) $user->email)) === $platformAdmin);
+    }
+
+    /** The sentence on the login and Forgot password pages (only while reset by email exists). */
+    public const PLATFORM_ADMIN_PASSWORD_NOTE = 'Platform admin? Your password is set in the Beanstalk environment settings and comes back on every deploy, so a reset link can\'t change it.';
 }

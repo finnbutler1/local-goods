@@ -31,7 +31,7 @@ class NoEmailInUrlsTest extends TestCase
 {
     use FakesDcAddresses, MakesApplications, MakesEmployerApplications, MakesInvitations, RefreshDatabase, SendsEmail;
 
-    private const ADDRESS = 'Riley.Person+Tag@Example.org';
+    private const ADDRESS = 'Riley.Person+Tag@Inbox.test';
 
     protected function setUp(): void
     {

@@ -39,7 +39,8 @@ class ArtisanAsWebappScriptTest extends TestCase
             ['employer-terms:notify'], ['employer-terms:notify --apply'],
             ['memberships:audit'], ['memberships:top-up'], ['memberships:top-up --apply'],
             ['retention:preview'], ['reviewers:retire'], ['reviewers:retire --apply'], ['reviewers:retire --anonymize'], ['reviewers:retire --anonymize --apply'],
-            ['auth:disable-two-step staff.person@example.test'], ['auth:disable-two-step Staff_Person+2fa@mail.example.co.uk --apply']];
+            ['auth:disable-two-step staff.person@example.test'], ['auth:disable-two-step Staff_Person+2fa@mail.example.co.uk --apply'],
+            ['admin:change-email old.admin@example.com finn.real@inbox.test'], ['admin:change-email old.admin@example.com finn.real@inbox.test --apply']];
     }
 
     #[DataProvider('allowed')]
@@ -65,6 +66,11 @@ class ArtisanAsWebappScriptTest extends TestCase
             [['auth:disable-two-step', '$(id)@example.test']], [['auth:disable-two-step', 'a@*.test']], [['auth:disable-two-step', 'a@example']],
             [['auth:disable-two-step', "a@example.test\nb@example.test"]], [['auth:disable-two-step', '"a"@example.test']],
             [['auth:disable-two-step a@example.test']],
+            // admin:change-email: exactly two plain emails, then optionally --apply.
+            [['admin:change-email']], [['admin:change-email', 'a@example.test']], [['admin:change-email', 'a@example.test', '--apply']],
+            [['admin:change-email', 'a@example.test', 'b@inbox.test;rm -rf /']], [['admin:change-email', 'a@example.test', 'b@inbox.test', '--env=local']],
+            [['admin:change-email', 'a@example.test', 'b@inbox.test', '--apply', '--force']], [['admin:change-email', '--apply', 'a@example.test', 'b@inbox.test']],
+            [['admin:change-email', '$(id)@example.test', 'b@inbox.test']],
             // Retention: the preview takes no options; reviewers:retire only its two flags, in that order.
             [['retention:preview', '--apply']], [['applications:purge']], [['feedback:purge']], [['reviewers:retire', '--apply', '--anonymize']],
             [['reviewers:retire', '--anonymise']], [['reviewers:retire', '--env=local']]];

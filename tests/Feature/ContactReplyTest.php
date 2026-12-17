@@ -34,7 +34,7 @@ class ContactReplyTest extends TestCase
     {
         parent::setUp();
         $this->admin = User::factory()->role(Role::PlatformAdmin)->create(['name' => 'Pat Admin']);
-        $this->message = ContactMessage::create(['name' => 'Riley Example', 'email' => 'riley@example.org', 'sender_type' => 'employer', 'message' => 'Could we try Local Goods at our office?']);
+        $this->message = ContactMessage::create(['name' => 'Riley Example', 'email' => 'riley@inbox.test', 'sender_type' => 'employer', 'message' => 'Could we try Local Goods at our office?']);
         config(['mail.local_goods_reply_to' => 'hello@uselocalgoods.com']);
     }
 
@@ -50,7 +50,7 @@ class ContactReplyTest extends TestCase
 
         $this->reply()->assertRedirect(route('admin.contact.index').'#contact-message-'.$this->message->id)->assertSessionHas('status');
 
-        Mail::assertSent(ContactReplyEmail::class, fn (ContactReplyEmail $m) => $m->hasTo('riley@example.org') && $m->hasReplyTo('hello@uselocalgoods.com')
+        Mail::assertSent(ContactReplyEmail::class, fn (ContactReplyEmail $m) => $m->hasTo('riley@inbox.test') && $m->hasReplyTo('hello@uselocalgoods.com')
             && $m->body === self::BODY && ! str_contains($m->render(), 'Could we try'));
         Mail::assertSentCount(1);
         $reply = ContactReply::sole();

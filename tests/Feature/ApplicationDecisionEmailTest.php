@@ -41,7 +41,7 @@ class ApplicationDecisionEmailTest extends TestCase
     public function test_approving_a_shop_emails_the_applicant_once_without_the_reason(): void
     {
         $this->emailOn();
-        $application = $this->checked(['contact_email' => 'kettle.owner@example.org']);
+        $application = $this->checked(['contact_email' => 'kettle.owner@inbox.test']);
 
         $this->actingAs($this->signIn(Role::BidAdmin))->post(route('bid-admin.applications.approve', $application), ['reason' => self::REASON])
             ->assertSessionHas('status', fn ($s) => str_contains($s, 'We emailed them'));
@@ -49,7 +49,7 @@ class ApplicationDecisionEmailTest extends TestCase
         Mail::assertSent(MerchantApplicationDecisionEmail::class, function (MerchantApplicationDecisionEmail $m) {
             $html = $m->render();
 
-            return $m->hasTo('kettle.owner@example.org') && $m->approved && ! str_contains($html, self::REASON) && str_contains($html, '/apply/status');
+            return $m->hasTo('kettle.owner@inbox.test') && $m->approved && ! str_contains($html, self::REASON) && str_contains($html, '/apply/status');
         });
         Mail::assertSentCount(1);
     }
@@ -57,7 +57,7 @@ class ApplicationDecisionEmailTest extends TestCase
     public function test_declining_a_shop_emails_the_decision(): void
     {
         $this->emailOn();
-        $application = $this->checked(['contact_email' => 'kettle.owner@example.org']);
+        $application = $this->checked(['contact_email' => 'kettle.owner@inbox.test']);
 
         $this->actingAs($this->signIn(Role::BidAdmin))->post(route('bid-admin.applications.decline', $application), ['reason' => self::REASON, 'confirmed' => Confirmations::DECLINE_APPLICATION]);
 
@@ -77,13 +77,13 @@ class ApplicationDecisionEmailTest extends TestCase
     public function test_opted_out_or_off_sends_nothing(): void
     {
         $this->emailOn();
-        EmailOptOuts::stop('kettle.owner@example.org', EmailCategory::ApplicationUpdates);
-        $application = $this->checked(['contact_email' => 'kettle.owner@example.org']);
+        EmailOptOuts::stop('kettle.owner@inbox.test', EmailCategory::ApplicationUpdates);
+        $application = $this->checked(['contact_email' => 'kettle.owner@inbox.test']);
         $this->actingAs($this->signIn(Role::BidAdmin))->post(route('bid-admin.applications.approve', $application), ['reason' => self::REASON]);
         Mail::assertNothingSent();
 
         $this->emailOff();
-        $other = $this->checked(['contact_email' => 'second.owner@example.org', 'business_name' => 'Second Shop']);
+        $other = $this->checked(['contact_email' => 'second.owner@inbox.test', 'business_name' => 'Second Shop']);
         $this->actingAs($this->signIn(Role::BidAdmin))->post(route('bid-admin.applications.approve', $other), ['reason' => self::REASON])
             ->assertSessionHas('status', fn ($s) => ! str_contains($s, 'We emailed'));
         Mail::assertNothingSent();

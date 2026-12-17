@@ -94,7 +94,7 @@ class AuthTest extends TestCase
     {
         Mail::fake();
         config(['mail.default' => 'ses']);
-        $user = User::factory()->create();
+        $user = User::factory()->create(['email' => 'reset.person@inbox.test']);   // example.* addresses are never emailed
 
         $this->post('/forgot-password', ['email' => $user->email])->assertSessionHas('status');
 

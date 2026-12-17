@@ -165,13 +165,15 @@ class User extends Authenticatable
     /**
      * Fortify's "Forgot password?" email (ADR 0047 step 10), through Outbox:
      * only while email is on, never to a demo address, a shared demo login,
-     * a judge or a removed login. The link keeps the token after #
+     * a judge, a removed login or a login whose password the deploy sets
+     * (DemoLogins::passwordSetByDeploy). The link keeps the token after #
      * (/password/new#<token>). Sent after the response, so the page takes
      * as long for an address with an account as for one without.
      */
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
     {
-        if (! EmailDelivery::active() || DemoMailGuard::isBlocked($this->email)) {
+        // The shared demo logins and the platform admin's own: the deploy sets their password from Beanstalk.
+        if (! EmailDelivery::active() || DemoMailGuard::isBlocked($this->email) || DemoLogins::passwordSetByDeploy($this)) {
             return;
         }
         $link = route('password.choose').'#'.$token;

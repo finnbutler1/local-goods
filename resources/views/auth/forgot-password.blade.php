@@ -5,6 +5,7 @@
 
     @if (PasswordResets::byEmail())
         <p class="mt-1 text-muted">Enter the email you log in with and we'll send you a link to choose a new password.</p>
+        <p class="mt-2 text-sm text-muted" data-platform-admin-password-note>{{ \App\Support\DemoLogins::PLATFORM_ADMIN_PASSWORD_NOTE }}</p>
 
         @if (session('status'))
             <p role="status" class="mt-5 rounded-2xl border-2 border-ok bg-ok-bg p-4 font-semibold text-ok">{{ session('status') }}</p>
