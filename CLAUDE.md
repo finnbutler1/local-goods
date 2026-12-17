@@ -9,7 +9,7 @@ building, for whom, and the rules for working in this repo.
 deployed; off until `MAIL_MAILER=ses` is set in Beanstalk.** One additive migration
 (`2026_12_18_000001_add_email_delivery`, snapshot `before-email`). New package `aws/aws-sdk-php`.
 No fraud prompt or input, eligibility prompt or input, eval data, holdout, lock, money rule, fee or
-Stripe change. `policies_updated` and `pages_updated.faq` are 2026-12-18 (the planned deploy day;
+Stripe change. `policies_updated` and `pages_updated.faq` are 2026-12-17 (the deploy day;
 change both, and `PrivacyAndTermsPagesTest`, if it moves). `employer_signup.terms_version` was not
 bumped: the one new Terms line (service emails) doesn't need HR admins to accept again.
 

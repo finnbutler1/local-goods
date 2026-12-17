@@ -58,15 +58,15 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
-    /** The shipped date: email through Amazon SES (ADR 0047 step 10) changed both pages; deploy day 2026-12-18. */
+    /** The shipped date: email through Amazon SES (ADR 0047 step 10) changed both pages; deploy day 2026-12-17. */
     public function test_the_shipped_date_is_the_email_deploy_day(): void
     {
-        $this->assertSame('2026-12-18', config('localgoods.policies_updated'));
-        $this->assertSame('2026-12-18', config('localgoods.pages_updated.faq'));
+        $this->assertSame('2026-12-17', config('localgoods.policies_updated'));
+        $this->assertSame('2026-12-17', config('localgoods.pages_updated.faq'));
         foreach (['/privacy', '/terms'] as $uri) {
-            $this->get($uri)->assertOk()->assertSee('December 18, 2026');
+            $this->get($uri)->assertOk()->assertSee('December 17, 2026');
         }
-        $this->get('/faq')->assertOk()->assertSee('December 18, 2026');
+        $this->get('/faq')->assertOk()->assertSee('December 17, 2026');
     }
 
     /** Employer sign-up (ADR 0047 step 8): what the form keeps and why, the attestation, BID visibility, retention, and the employer terms. */
