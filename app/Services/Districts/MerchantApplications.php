@@ -3,7 +3,6 @@
 namespace App\Services\Districts;
 
 use App\Enums\Role;
-use App\Models\Bid;
 use App\Models\District;
 use App\Models\Merchant;
 use App\Models\MerchantApplication as Application;
@@ -56,28 +55,63 @@ class MerchantApplications
 
     public const EMAIL_TAKEN = 'That contact email already has a Local Goods login. Ask the BID to sort it out; nothing changed.';
 
+    /** The form's district isn't open to merchant applications (ADR 0047 step 9). */
+    public const DISTRICT_CLOSED = 'That district isn\'t taking applications from shops right now. Nothing was saved.';
+
+    /** The address was found and is outside the chosen district (ADR 0047 step 9). */
+    public const OUTSIDE = 'That address is outside the district you chose. Your shop must be inside it. Nothing was saved.';
+
+    /** Only this district's BID admin (when it has a BID row) or the platform admin decides. */
+    public const NOT_YOURS = 'Only this district\'s BID admin or the platform admin decides on its applications.';
+
     public const STATUS_LINK_PATH = '/apply/status';
 
-    public function __construct(private AddressLookup $lookup, private MerchantEligibilityMatcher $matcher) {}
+    public function __construct(private AddressLookup $lookup, private MerchantEligibilityMatcher $matcher, private DistrictCheck $check) {}
 
     /**
-     * A new application from the public form. Returns it and the private
+     * A new application from the public form or the sandbox's (ADR 0047
+     * step 9): the district must be open to merchant applications (the
+     * sandbox's form passes $anyDistrict: it offers its own current
+     * district), and an address DC finds outside that district is refused
+     * with nothing saved. Not found, DC down or a sandbox over its lookups =
+     * saved as before; the BID admin's eligibility check says so. The
+     * lookup's answer isn't stored on the application and never reaches
+     * the AI: runCheck looks the address up again, as it always has.
+     *
+     * @param  array{business_name: string, address: string, category: string, contact_email: string, independence_answer: string}  $data
+     * @return array{0: Application, 1: string}
+     */
+    public function applyFromForm(array $data, District $district, bool $anyDistrict = false): array
+    {
+        if (! $anyDistrict && ! District::whereKey($district->id)->openToMerchantApplications()->exists()) {
+            throw new InvalidArgumentException(self::DISTRICT_CLOSED);
+        }
+        $result = $this->check->address($district, trim($data['address']), AddressLookup::ORIGIN_APPLICATION);
+        if ($result->inside === false) {
+            throw new InvalidArgumentException(self::OUTSIDE);
+        }
+
+        return $this->submit($data, $district);
+    }
+
+    /**
+     * Stores a new application in $district. Returns it and the private
      * status link token (shown once; only its hash is kept).
      *
      * @param  array{business_name: string, address: string, category: string, contact_email: string, independence_answer: string}  $data
      * @return array{0: Application, 1: string}
      */
-    public function submit(array $data, bool $isSample = false): array
+    public function submit(array $data, District $district, bool $isSample = false): array
     {
         $token = Str::random(40);
 
-        $application = DB::transaction(function () use ($data, $token, $isSample) {
+        $application = DB::transaction(function () use ($data, $district, $token, $isSample) {
             $application = Application::create([
                 'business_name' => trim($data['business_name']), 'address' => trim($data['address']),
                 'category' => $data['category'], 'contact_email' => mb_strtolower(trim($data['contact_email'])),
                 'independence_answer' => trim($data['independence_answer']),
                 'status' => Application::APPLIED, 'status_token_hash' => self::hashToken($token),
-                'prototype_acknowledged_at' => now(), 'district_id' => District::default()->id, 'is_sample' => $isSample,
+                'prototype_acknowledged_at' => now(), 'district_id' => $district->id, 'is_sample' => $isSample,
             ]);
             $this->log($application, null, Application::APPLIED, $isSample ? Event::ACTOR_SEED : Event::ACTOR_APPLICANT, null, 'Application sent.');
 
@@ -207,7 +241,7 @@ class MerchantApplications
                 'password' => Str::password(32), 'role' => Role::Merchant,
             ]);
             $merchant = Merchant::create([
-                'bid_id' => Bid::orderBy('id')->firstOrFail()->id, 'name' => $application->business_name,
+                'bid_id' => $application->district->bid?->id, 'name' => $application->business_name,   // no BID row = no BID (decision 15)
                 'category' => $application->category, 'address' => $application->address, 'user_id' => $user->id,
                 'latitude' => $application->latitude, 'longitude' => $application->longitude,
                 'district_id' => $application->district_id,   // its world (demo or real) comes from the district (ADR 0047 step 3)
@@ -242,7 +276,7 @@ class MerchantApplications
         return DB::transaction(function () use ($application, $by) {
             $this->claim($application, Application::BID_APPROVED, Application::STRIPE_ONBOARDING);
             $merchant = Merchant::create([
-                'bid_id' => Bid::orderBy('id')->firstOrFail()->id, 'name' => $application->business_name,
+                'bid_id' => $application->district->bid?->id, 'name' => $application->business_name,
                 'category' => $application->category, 'address' => $application->address,
                 'latitude' => $application->latitude, 'longitude' => $application->longitude,
                 'district_id' => $application->district_id,   // its world (demo or real) comes from the district (ADR 0047 step 3)

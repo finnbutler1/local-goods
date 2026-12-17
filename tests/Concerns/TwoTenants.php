@@ -171,7 +171,7 @@ trait TwoTenants
         [$application] = app(MerchantApplications::class)->submit([
             'business_name' => self::MARKER_A.' Bakery', 'address' => '1700 K St NW', 'category' => 'cafe',
             'contact_email' => strtolower(self::MARKER_A).'.bakery@example.test', 'independence_answer' => self::MARKER_A.' one shop, locally owned.',
-        ]);
+        ], District::default());
         $this->eligibilityFake();
         $application = app(MerchantApplications::class)->runCheck($application, $users[Role::BidAdmin->value]);
         $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(10, 'clear'));
@@ -268,8 +268,7 @@ trait TwoTenants
         [$application] = app(MerchantApplications::class)->submit([
             'business_name' => "{$m} Bakery", 'address' => '50 Massachusetts Ave NE', 'category' => 'cafe',
             'contact_email' => strtolower($m).'.bakery@example.test', 'independence_answer' => "{$m} one shop, locally owned.",
-        ]);
-        $application->forceFill(['district_id' => $district->id])->save();
+        ], $district);
         $this->eligibilityFake();
         $application = app(MerchantApplications::class)->runCheck($application, $users[Role::BidAdmin->value]);
         $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(10, 'clear'));

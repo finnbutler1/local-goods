@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\District;
 use App\Models\MerchantApplication;
 use App\Services\Districts\MerchantApplications;
 use Database\Seeders\DatabaseSeeder;
@@ -43,7 +44,7 @@ class PurgeApplicationsTest extends TestCase
         [$old] = $this->apply();
         $live = $this->approved(['contact_email' => 'merchant@example.com']);
         app(MerchantApplications::class)->startOnboarding($live);
-        [$sample] = app(MerchantApplications::class)->submit($this->applicationData(['contact_email' => 's@example.com']), isSample: true);
+        [$sample] = app(MerchantApplications::class)->submit($this->applicationData(['contact_email' => 's@example.com']), District::default(), isSample: true);
         $this->travelTo(Carbon::parse('2026-12-31 23:30', 'America/New_York'));
         [$lastMinute] = $this->apply(['contact_email' => 'late@example.com']);
         $this->travelTo(Carbon::parse('2027-01-01 00:30', 'America/New_York'));

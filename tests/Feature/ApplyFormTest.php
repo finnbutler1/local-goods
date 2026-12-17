@@ -9,6 +9,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\Concerns\DuringJudging;
+use Tests\Concerns\FakesDcAddresses;
 use Tests\Concerns\MakesApplications;
 use Tests\TestCase;
 
@@ -20,14 +21,14 @@ use Tests\TestCase;
  */
 class ApplyFormTest extends TestCase
 {
-    use DuringJudging, MakesApplications;
+    use DuringJudging, FakesDcAddresses, MakesApplications;
     use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
-        Http::preventStrayRequests();
+        $this->fakeDcAddresses();   // the address is looked up on submit (ADR 0047 step 9); nothing else may leave
     }
 
     /** @return array<string, string> */
@@ -72,7 +73,9 @@ class ApplyFormTest extends TestCase
         $this->assertNotNull($application->prototype_acknowledged_at);
         $this->assertFalse($application->is_sample);
         $this->assertMatchesRegularExpression('#/apply/status\#'.$application->id.'\.[A-Za-z0-9]{40}"#', $html);
-        Http::assertNothingSent();
+        // One request only: DC's address service. No AI call until a BID admin runs the check.
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($request) => parse_url($request->url(), PHP_URL_HOST) === parse_url(config('districts.mar_address_points_url'), PHP_URL_HOST));
     }
 
     public function test_the_acknowledgement_is_required(): void

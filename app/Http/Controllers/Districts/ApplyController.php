@@ -8,6 +8,7 @@ use App\Models\MerchantApplication;
 use App\Services\Districts\MerchantApplications;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -16,7 +17,11 @@ use InvalidArgumentException;
 
 /**
  * "Apply to join" for independent shops (ADR 0031): no account needed,
- * limited per IP and guarded by a honeypot field. The private status link
+ * limited per IP and guarded by a honeypot field. The shop applies to one
+ * of the districts the platform admin has opened (ADR 0047 step 9); with
+ * exactly one open the page shows no choice, with none it says so and
+ * saves nothing. An address DC finds outside that district saves nothing.
+ * The private status link
  * is shown once, on the page after applying; we send no email. The status
  * page opens from that link (the token is after the #, so it never reaches
  * a server log) and keeps only the application id in the session.
@@ -35,9 +40,17 @@ class ApplyController extends Controller
 
     public const LINK_NOT_VALID = 'That status link isn\'t valid. Copy the whole link from the page you saw after applying, including everything after the # sign.';
 
+    public const NONE_OPEN = 'No district is taking applications from shops right now. Please check back later.';
+
+    /** @return Collection<int, District> */
+    public static function openDistricts(): Collection
+    {
+        return District::openToMerchantApplications()->orderBy('name')->get();
+    }
+
     public function create(): View
     {
-        return view('apply.create', ['district' => District::default()]);
+        return view('apply.create', ['districts' => self::openDistricts()]);
     }
 
     public function store(Request $request, MerchantApplications $applications): View
@@ -47,7 +60,17 @@ class ApplyController extends Controller
             return view('apply.sent', ['link' => null]);
         }
 
+        $open = self::openDistricts();
+        if ($open->isEmpty()) {
+            return view('apply.create', ['districts' => $open]);   // nothing to apply to: nothing saved
+        }
+        // One open district: an old tab (or a form with no choice) still lands there.
+        if ($open->count() === 1 && ! $request->filled('district_id')) {
+            $request->merge(['district_id' => $open->first()->id]);
+        }
+
         $data = $request->validate([
+            'district_id' => ['required', 'integer', Rule::in($open->pluck('id')->all())],
             'business_name' => ['required', 'string', 'max:120'],
             'address' => ['required', 'string', 'max:200'],
             'category' => ['required', Rule::in(array_keys(MerchantApplication::CATEGORIES))],
@@ -57,9 +80,15 @@ class ApplyController extends Controller
         ], [
             'prototype.accepted' => 'Tick "'.self::ACKNOWLEDGEMENT.'" to apply.',
             'independence_answer.min' => 'Tell us a little more: at least 20 characters.',
+            'district_id.required' => 'Choose the district your shop is in.',
+            'district_id.in' => 'Choose one of the districts in the list.',
         ]);
 
-        [$application, $token] = $applications->submit($data);
+        try {
+            [$application, $token] = $applications->applyFromForm($data, $open->firstWhere('id', (int) $data['district_id']));
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages([$e->getMessage() === MerchantApplications::DISTRICT_CLOSED ? 'district_id' : 'address' => $e->getMessage()]);
+        }
 
         return view('apply.sent', ['link' => MerchantApplications::statusLink($application, $token), 'application' => $application]);
     }

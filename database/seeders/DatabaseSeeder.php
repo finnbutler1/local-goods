@@ -333,7 +333,7 @@ class DatabaseSeeder extends Seeder
 
         foreach ($samples as [$status, $data, [$latitude, $longitude], $daysAgo]) {
             $at = now()->subDays($daysAgo);
-            [$application] = app(MerchantApplications::class)->submit($data, isSample: true);
+            [$application] = app(MerchantApplications::class)->submit($data, District::default(), isSample: true);
             $application->forceFill([
                 'status' => $status, 'matched_address' => mb_strtoupper($data['address']), 'latitude' => $latitude, 'longitude' => $longitude,
                 'inside_district' => true, 'ai_eligible' => true, 'ai_classification' => 'independent', 'ai_confidence' => 0.75,

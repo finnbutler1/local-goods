@@ -8,10 +8,8 @@
         default => 'hold',
     };
     // Inside a sandbox (ADR 0045 addendum) shops apply on the sandbox's own form; the public one isn't part of it.
+    // The sandbox's Apply as a new shop places the shop in the sandbox's current district (ADR 0047 step 9).
     $inSandbox = \App\Services\Sandbox\Sandbox::active();
-    // The sandbox's Apply to join places every new shop in the demo district (ADR 0047 step 9 changes that).
-    $joinDistrict = $inSandbox ? \App\Support\CurrentOrganization::demoDistrict() : null;
-    $joinsHere = $joinDistrict !== null && $joinDistrict->is(app(\App\Support\CurrentOrganization::class)->pageDistrict());
 @endphp
 
 <x-app-shell title="Merchant Applications" active="applications">
@@ -30,16 +28,19 @@
             The AI never decides.
         </p>
         <p class="mt-4 max-w-[52rem] text-sm text-muted">{{ MerchantApplication::APPLICANT_LABEL }} Shops become participants only once approved and set up with Stripe.</p>
-        @if ($inSandbox && $joinsHere)
+        @if ($inSandbox)
             <p class="mt-6"><x-button :href="route('sandbox.apply')" variant="secondary" data-sandbox-apply>Apply as a new shop</x-button></p>
-        @elseif ($inSandbox)
-            <p class="mt-6 font-semibold" data-sandbox-apply-elsewhere>In the sandbox, new shops join {{ $joinDistrict?->name }} only.</p>
         @endif
     </header>
 
+    @if ($noBid)
+        <p class="ledger-note" data-no-bid-partner>This district has no BID partner yet, so only the platform admin reviews its merchant applications.</p>
+    @else
     <p class="rule-top flex items-baseline gap-3 text-lg"><span class="money text-5xl">{{ $waiting }}</span> waiting for the BID.</p>
+    @endif
 
-    @if ($applications->isEmpty())
+    @if ($noBid)
+    @elseif ($applications->isEmpty())
         <p class="ledger-note text-muted">No applications yet.@unless ($inSandbox) Shops apply at <a href="{{ route('apply') }}" class="{{ $link }}">/apply</a>.@endunless</p>
     @else
         <x-rtable sticky label="Applications table" class="-mt-4">
@@ -60,7 +61,7 @@
                         <tr class="card-link" data-application-row="{{ $application->status }}">
                             <td data-primary class="px-5 py-3 sm:px-6">
                                 <span class="font-semibold">{{ $application->business_name }}</span>
-                                <span class="block text-sm text-muted">{{ $application->categoryLabel() }}</span>
+                                <span class="block text-sm text-muted">{{ $application->categoryLabel() }}@if ($everyDistrict) · {{ $application->district?->name }}@endif</span>
                                 @if ($application->is_sample) <x-badge :wrap="true">{{ MerchantApplication::SAMPLE_LABEL }}</x-badge> @endif
                             </td>
                             <td data-label="Status" class="px-5 py-3"><x-badge :tone="$tone($application)" :wrap="true">{{ $application->statusLabel() }}</x-badge></td>

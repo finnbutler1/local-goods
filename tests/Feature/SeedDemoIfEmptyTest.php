@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Bid;
+use App\Models\District;
 use App\Models\Employee;
 use App\Models\MerchantApplication;
 use App\Models\MerchantProduct;
@@ -102,7 +103,7 @@ class SeedDemoIfEmptyTest extends TestCase
             DB::table($table)->delete();
         }
         app(MerchantApplications::class)->submit(['business_name' => 'K Street Gym', 'address' => '1700 K St NW',
-            'category' => 'fitness', 'contact_email' => 'gym@example.com', 'independence_answer' => 'One gym, owned by its two trainers.']);
+            'category' => 'fitness', 'contact_email' => 'gym@example.com', 'independence_answer' => 'One gym, owned by its two trainers.'], District::default());
 
         $this->artisan('demo:seed-if-empty')
             ->expectsOutputToContain('Added the demo partnership and the two sample applications; nothing else changed.')

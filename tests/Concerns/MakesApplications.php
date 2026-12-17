@@ -3,10 +3,12 @@
 namespace Tests\Concerns;
 
 use App\Enums\Role;
+use App\Models\District;
 use App\Models\MerchantApplication;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
 use App\Services\Districts\MerchantApplications;
+use App\Support\CurrentOrganization;
 use Tests\Fakes\FakeClaudeClient;
 
 /** Merchant applications (ADR 0031) for tests. Use with FakesDcAddresses. */
@@ -33,10 +35,10 @@ trait MakesApplications
         ];
     }
 
-    /** @return array{0: MerchantApplication, 1: string} */
-    protected function apply(array $overrides = []): array
+    /** Stored straight into $district (default: the demo district), with no form checks. @return array{0: MerchantApplication, 1: string} */
+    protected function apply(array $overrides = [], ?District $district = null): array
     {
-        return app(MerchantApplications::class)->submit($this->applicationData($overrides));
+        return app(MerchantApplications::class)->submit($this->applicationData($overrides), $district ?? CurrentOrganization::demoDistrict());
     }
 
     protected function staff(Role $role = Role::BidAdmin): User

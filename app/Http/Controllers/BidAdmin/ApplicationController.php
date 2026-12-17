@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\BidAdmin;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\MerchantApplication;
 use App\Services\Districts\MerchantApplications;
@@ -31,17 +32,22 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ApplicationController extends Controller
 {
-    public function index(CurrentOrganization $current): View
+    public function index(Request $request, CurrentOrganization $current): View
     {
         $district = $current->listDistrict();
-        $applications = MerchantApplication::query()
+        // A district with no BID row: only the platform admin reviews its applications (ADR 0047 step 9, decision 15).
+        $noBid = $district !== null && $district->bid === null && ! $request->user()->hasRole(Role::PlatformAdmin);
+        $applications = MerchantApplication::with('district')
             ->when($district, fn ($q) => $q->inDistrict($district))
+            ->when($noBid, fn ($q) => $q->whereRaw('1 = 0'))
             ->orderByRaw('CASE status WHEN ? THEN 0 WHEN ? THEN 1 ELSE 2 END', [MerchantApplication::ELIGIBILITY_CHECKED, MerchantApplication::APPLIED])
             ->latest('id')->get();
 
         return view('bid-admin.applications.index', [
             'applications' => $applications,
             'waiting' => $applications->whereIn('status', [MerchantApplication::APPLIED, MerchantApplication::ELIGIBILITY_CHECKED])->count(),
+            'noBid' => $noBid,
+            'everyDistrict' => $district === null,
         ]);
     }
 

@@ -252,9 +252,9 @@ class SandboxDistrictSwitchTest extends TestCase
             }
         }
         $this->assertStringContainsString('Bramblecut Barbers', $seen, 'It sees its own held payment');
-        // The sandbox's Apply to join places new shops in the demo district (step 9 changes that): said, not offered.
-        $this->sandboxGet(route('bid-admin.applications'))->assertOk()->assertDontSee('data-sandbox-apply>', false)
-            ->assertSee('In the sandbox, new shops join Golden Triangle BID only.');
+        // The sandbox's Apply as a new shop places the shop in this district (ADR 0047 step 9): offered here too.
+        $this->sandboxGet(route('bid-admin.applications'))->assertOk()->assertSee('data-sandbox-apply', false)->assertSee('Apply as a new shop')
+            ->assertDontSee('new shops join', false);
         $this->assertStringContainsString('Larkspur Row BID', $seen);
 
         $this->sandboxPost(route('sandbox.district'), ['district' => 'golden-triangle']);
@@ -275,8 +275,7 @@ class SandboxDistrictSwitchTest extends TestCase
         $out = preg_replace('#<nav aria-label="Sandbox districts".*?</nav>#s', '', $html, 1, $count);
         $this->assertSame(1, $count, 'The district choice is on the page');
 
-        // And the applications page says where the sandbox's new shops join (step 9 changes that).
-        return preg_replace('#<p[^>]*data-sandbox-apply-elsewhere>.*?</p>#s', '', $out);
+        return $out;
     }
 
     /** Every parameterless BID admin GET a sandbox opens, plus Where the Money Is. @return list<string> */

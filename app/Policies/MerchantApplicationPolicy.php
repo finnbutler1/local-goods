@@ -11,9 +11,11 @@ use Illuminate\Auth\Access\Response;
 /**
  * Which merchant applications a login may open and act on (ADR 0047 step
  * 2): the platform admin any; a BID admin those to join their own
- * district; a judge the demo district's, read-only. Another district's
- * application answers 404, as if it didn't exist. Who may decide at all
- * stays the decide-merchant-applications gate.
+ * district, and only when that district has a BID row (step 9, decision
+ * 15: no BID partner = platform admin only, as for employer applications);
+ * a judge the demo district's, read-only. Anything else answers 404, as if
+ * it didn't exist. Who may decide at all stays the
+ * decide-merchant-applications gate.
  */
 class MerchantApplicationPolicy
 {
@@ -24,7 +26,8 @@ class MerchantApplicationPolicy
 
         $allowed = match (true) {
             $user->isReadOnly() => $districtId !== null && $districtId === CurrentOrganization::demoDistrict()?->id,
-            $user->hasRole(Role::BidAdmin, Role::PlatformAdmin) => $current->managesDistrict($user, $districtId),
+            $user->hasRole(Role::PlatformAdmin) => $current->managesDistrict($user, $districtId),
+            $user->hasRole(Role::BidAdmin) => $application->district?->bid !== null && $current->managesDistrict($user, $districtId),
             default => false,
         };
 

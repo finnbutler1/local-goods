@@ -86,7 +86,7 @@ class JudgeReadOnlyTest extends TestCase
 
         // A merchant application (ADR 0031), so check, approve and decline have one to change.
         app(MerchantApplications::class)->submit(['business_name' => 'Test Shop', 'address' => '1700 K St NW', 'category' => 'cafe',
-            'contact_email' => 'shop@example.com', 'independence_answer' => 'One shop, locally owned, no franchise.']);
+            'contact_email' => 'shop@example.com', 'independence_answer' => 'One shop, locally owned, no franchise.'], District::default());
 
         // An employer application in the demo district (ADR 0047 step 8), so approve and decline have one to change.
         EmployerApplication::create([

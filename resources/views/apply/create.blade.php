@@ -10,6 +10,9 @@
     $link = 'font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4 hover:decoration-primary-hover';
     $readOnly = auth()->user()?->isReadOnly() ?? false;
     $described = fn (string $id) => "{$id}-hint".($errors->has(str_replace('apply-', '', $id)) ? " {$id}-error" : '');
+    // The districts open to merchant applications (ADR 0047 step 9): one = no choice shown, as before.
+    $choose = $districts->count() > 1;
+    $only = $districts->count() === 1 ? $districts->first() : null;
 @endphp
 
 @section('content')
@@ -18,7 +21,7 @@
 
         <header class="page-head col-span-12 pt-8 lg:col-span-8">
             <x-station-sign as="p">Apply to join</x-station-sign>
-            <h1 class="page-title">Independent shops in the {{ $district->name }}</h1>
+            <h1 class="page-title">Independent shops in {{ $only ? 'the '.$only->name : 'DC\'s business improvement districts' }}</h1>
             <p class="page-lede">
                 Local Goods credits are spent only at independent businesses inside the district. Tell us about your shop. A person at
                 the BID decides; an AI check only suggests. No account needed.
@@ -45,6 +48,9 @@
             </ol>
         </header>
 
+        @if ($districts->isEmpty())
+            <p class="col-span-12 mt-8 rounded-2xl bg-band p-4 lg:col-span-8" data-no-open-districts>{{ ApplyController::NONE_OPEN }} You can also <a href="{{ route('contact') }}" class="{{ $link }}">contact us</a>.</p>
+        @else
         @if ($readOnly)
             <p id="apply-read-only" class="col-span-12 mt-8 border-t-[3px] border-ink bg-band px-4 py-3 text-sm lg:col-span-8"><span class="font-semibold">Read-only.</span> Reviewers can see the form but not send it.</p>
         @endif
@@ -53,8 +59,20 @@
             <x-station-sign heading-id="form-heading">Your shop</x-station-sign>
             <form method="POST" action="{{ route('apply.store') }}" data-busy="Sending your application…" class="mt-6 grid gap-6" novalidate>
                 @csrf
-                <x-error-summary prefix="apply-" :others="true" :fields="['business_name' => 'Business name', 'address' => 'Shop address in DC', 'category' => 'Category', 'contact_email' => 'Contact email', 'independence_answer' => 'What makes you independent?', 'prototype' => 'Prototype acknowledgement']" />
+                <x-error-summary prefix="apply-" :others="true" :fields="[...($choose ? ['district_id' => 'District'] : []), 'business_name' => 'Business name', 'address' => 'Shop address in DC', 'category' => 'Category', 'contact_email' => 'Contact email', 'independence_answer' => 'What makes you independent?', 'prototype' => 'Prototype acknowledgement']" />
                 <fieldset class="contents" @disabled($readOnly)>
+                    @if ($choose)
+                        <x-field name="district_id" id="apply-district_id" label="District" hint="The business improvement district your shop is in.">
+                            <select id="apply-district_id" name="district_id" required class="{{ $input }}">
+                                <option value="">Choose one</option>
+                                @foreach ($districts as $d)
+                                    <option value="{{ $d->id }}" @selected((string) old('district_id') === (string) $d->id)>{{ $d->name }}</option>
+                                @endforeach
+                            </select>
+                        </x-field>
+                    @else
+                        <input type="hidden" name="district_id" value="{{ $only->id }}">
+                    @endif
                     <x-field name="business_name" id="apply-business_name" label="Business name" hint="The name on your door.">
                         <input id="apply-business_name" name="business_name" type="text" required maxlength="120" autocomplete="organization" value="{{ old('business_name') }}" class="{{ $input }}">
                     </x-field>
@@ -108,6 +126,8 @@
                 </fieldset>
             </form>
         </section>
+
+        @endif
 
         <p class="col-span-12 mt-8 text-sm text-muted lg:col-span-8">Already applied? Open the private link you saved, or <a href="{{ route('apply.status') }}" class="{{ $link }}">paste it here</a>.</p>
     </div>
