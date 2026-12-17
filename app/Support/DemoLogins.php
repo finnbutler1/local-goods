@@ -67,6 +67,9 @@ class DemoLogins
         return self::isSharedLogin($user) || ($platformAdmin !== '' && strtolower(trim((string) $user->email)) === $platformAdmin);
     }
 
+    /** On Your account above the platform admin's password form: a change lasts only until the next deploy. */
+    public const PLATFORM_ADMIN_PASSWORD_ACCOUNT_NOTE = 'Your password is set in the Beanstalk environment settings and comes back on every deploy, so a change made here lasts only until the next deploy. Change it in Beanstalk instead.';
+
     /** The sentence on the login and Forgot password pages (only while reset by email exists). */
     public const PLATFORM_ADMIN_PASSWORD_NOTE = 'Platform admin? Your password is set in the Beanstalk environment settings and comes back on every deploy, so a reset link can\'t change it.';
 }

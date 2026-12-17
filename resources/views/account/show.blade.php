@@ -23,6 +23,10 @@
     @elseif (! auth()->user()->isReadOnly())
     <x-card as="section" aria-labelledby="password-heading" class="max-w-xl">
         <h2 id="password-heading" class="text-2xl font-semibold text-primary">Change your password</h2>
+        @if (\App\Support\DemoLogins::passwordSetByDeploy(auth()->user()))
+            {{-- The platform admin's own login: demo:seed-accounts sets it from DEMO_PASSWORD_PLATFORM_ADMIN on every deploy. --}}
+            <p class="mt-2 text-sm text-muted" data-platform-admin-password-note>{{ \App\Support\DemoLogins::PLATFORM_ADMIN_PASSWORD_ACCOUNT_NOTE }}</p>
+        @endif
         <form method="POST" action="{{ route('user-password.update') }}" data-busy="Saving…" class="mt-4 space-y-5">
             @csrf
             @method('PUT')

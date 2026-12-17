@@ -203,6 +203,20 @@ class PasswordResetEmailTest extends TestCase
         $this->assertFalse(Hash::check(self::NEW_PASSWORD, $admin->fresh()->password));
     }
 
+    public function test_your_account_tells_the_platform_admin_a_password_change_lasts_only_until_the_next_deploy(): void
+    {
+        config(['demo.accounts.platform_admin.email' => 'the.admin@inbox.test']);
+        $admin = User::factory()->role(Role::PlatformAdmin)->create(['email' => 'the.admin@inbox.test']);
+        $other = User::factory()->role(Role::PlatformAdmin)->create(['email' => 'another.admin@inbox.test']);
+
+        foreach ([true, false] as $on) {
+            $on ? $this->emailOn() : $this->emailOff();
+            $this->actingAs($admin)->get(route('account'))->assertOk()->assertSee('Change your password')
+                ->assertSee('data-platform-admin-password-note', false)->assertSee('lasts only until the next deploy');
+        }
+        $this->actingAs($other)->get(route('account'))->assertOk()->assertSee('Change your password')->assertDontSee('data-platform-admin-password-note', false);
+    }
+
     public function test_email_off_reads_as_before_and_sends_nothing(): void
     {
         $this->emailOff();
