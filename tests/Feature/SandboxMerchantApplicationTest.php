@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\SandboxApplyController;
+use App\Models\District;
 use App\Models\Employee;
 use App\Models\Merchant;
 use App\Models\MerchantApplication;
@@ -17,6 +18,7 @@ use App\Services\Sandbox\SandboxAddressBudget;
 use App\Services\Sandbox\SandboxAiBudget;
 use App\Services\Sandbox\SandboxRoutes;
 use App\Support\Confirmations;
+use Database\Seeders\SandboxSecondDistrictSeeder;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -173,10 +175,57 @@ class SandboxMerchantApplicationTest extends TestCase
         Notification::assertNothingSent();
     }
 
-    public function test_an_address_outside_the_district_goes_through_the_normal_decline(): void
+    /** ADR 0047 step 9: a shop applies in the sandbox's current district, here Larkspur Row, and shows only in its wallet. */
+    public function test_a_shop_joins_larkspur_row_and_shows_only_in_its_wallet(): void
     {
         $this->startSandbox();
+        $this->switchRole('bid_admin');
+        $this->sandboxPost(route('sandbox.district'), ['district' => SandboxSecondDistrictSeeder::SLUG]);
+        $this->sandboxGet(route('bid-admin.applications'))->assertOk()->assertSee('data-sandbox-apply', false)->assertDontSee('new shops join', false);
+        $this->sandboxGet(route('sandbox.apply'))->assertOk()->assertSee('asking to join the '.SandboxSecondDistrictSeeder::DISTRICT_NAME)
+            ->assertSee('near 14th and M St NW');
+
+        // The Golden Triangle's 1700 K St NW is outside Larkspur Row: nothing saved.
+        $this->sandboxPost(route('sandbox.apply.store'), $this->shop())->assertSessionHasErrors(['address' => MerchantApplications::OUTSIDE]);
+        $application = $this->applyAsBidAdmin(['business_name' => 'Thistledown Teas', 'address' => '1400 M St NW']);
+        $larkspur = $this->insideSandbox(fn () => District::where('slug', SandboxSecondDistrictSeeder::SLUG)->sole());
+        $this->assertSame($larkspur->id, (int) $application->district_id);
+
+        $this->assertSame(2, $this->mapRequests(), 'One lookup per address sent');
+        $this->sandboxPost(route('bid-admin.applications.check', $application->id))->assertSessionHas('status');
+        $this->assertSame(2, $this->mapRequests(), 'The check reuses the lookup made when it was sent');
+        $this->sandboxPost(route('bid-admin.applications.approve', $application->id), ['reason' => 'Independent, inside the district.'])
+            ->assertSessionHas('status');
+
+        $merchant = $this->insideSandbox(fn () => Merchant::find($application->fresh()->merchant_id));
+        $this->assertSame($larkspur->id, (int) $merchant->district_id);
+        $this->assertSame($this->insideSandbox(fn () => $larkspur->bid->id), (int) $merchant->bid_id);
+        $this->assertTrue($merchant->is_demo);
+
+        $this->switchRole('employee');
+        $this->sandboxGet(route('employee.wallet'))->assertOk()->assertSee('Thistledown Teas');
+        $this->sandboxPost(route('sandbox.district'), ['district' => 'golden-triangle']);
+        $this->sandboxGet(route('employee.wallet'))->assertOk()->assertDontSee('Thistledown Teas');
+    }
+
+    public function test_an_address_outside_the_district_is_refused_and_nothing_is_saved(): void
+    {
+        $this->startSandbox();
+        $this->switchRole('bid_admin');
+
+        $this->sandboxPost(route('sandbox.apply.store'), $this->shop(['address' => '50 Massachusetts Ave NE']))
+            ->assertSessionHasErrors(['address' => MerchantApplications::OUTSIDE]);
+
+        $this->assertSame(0, $this->insideSandbox(fn () => MerchantApplication::where('address', '50 Massachusetts Ave NE')->count()));
+    }
+
+    /** DC didn't answer when it was sent (ADR 0047 step 9: saved as before), so the outside address is caught at the check. */
+    public function test_an_outside_address_sent_while_dc_was_down_goes_through_the_normal_decline(): void
+    {
+        $this->startSandbox();
+        $this->fakeDcAddresses(down: true);
         $application = $this->applyAsBidAdmin(['address' => '50 Massachusetts Ave NE']);
+        $this->fakeDcAddresses();
 
         $this->sandboxPost(route('bid-admin.applications.check', $application->id))->assertSessionHas('status');
         $this->assertFalse($this->insideSandbox(fn () => $application->fresh()->inside_district));
@@ -196,8 +245,8 @@ class SandboxMerchantApplicationTest extends TestCase
     public function test_when_dc_is_down_the_check_says_so_without_asking_the_ai_and_the_bid_admin_can_decline(): void
     {
         $this->startSandbox();
-        $application = $this->applyAsBidAdmin(['address' => '1100 Connecticut Ave NW']);
         $this->fakeDcAddresses(down: true);
+        $application = $this->applyAsBidAdmin(['address' => '1100 Connecticut Ave NW']);   // saved as before (ADR 0047 step 9)
 
         $this->sandboxPost(route('bid-admin.applications.check', $application->id))
             ->assertRedirect(route('bid-admin.applications.show', $application->id))
@@ -217,12 +266,13 @@ class SandboxMerchantApplicationTest extends TestCase
         $this->assertSame(50, config('sandbox.address_lookups_per_day'));
 
         $this->startSandbox();
-        $application = $this->applyAsBidAdmin(['address' => '1100 Connecticut Ave NW']);
         $this->insideSandbox(function () {
             for ($i = 0; $i < 5; $i++) {
                 $this->assertTrue(app(SandboxAddressBudget::class)->take());
             }
         });
+        // Over the cap, the application is still saved (ADR 0047 step 9); the check says it couldn't look.
+        $application = $this->applyAsBidAdmin(['address' => '1100 Connecticut Ave NW']);
 
         $this->sandboxPost(route('bid-admin.applications.check', $application->id))
             ->assertSessionHas('error', MerchantApplications::ADDRESS_NOT_CHECKED);

@@ -17,6 +17,7 @@ trait FakesDcAddresses
         '1700 K STREET NW' => [38.90217607, -77.0398332],        // inside the Golden Triangle
         '1100 CONNECTICUT AVENUE NW' => [38.904052, -77.040644], // inside
         '50 MASSACHUSETTS AVENUE NE' => [38.89761945, -77.00617579], // Union Station, outside
+        '1400 M STREET NW' => [38.9057, -77.0322],                 // inside the sandbox's Larkspur Row, outside the Golden Triangle
     ];
 
     /** Set by fakeDcAddresses(down: true); a later call changes it, since the first fake stays registered. */

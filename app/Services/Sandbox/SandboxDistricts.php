@@ -4,6 +4,7 @@ namespace App\Services\Sandbox;
 
 use App\Models\District;
 use App\Support\CurrentOrganization;
+use Database\Seeders\SandboxSecondDistrictSeeder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -22,6 +23,14 @@ use LogicException;
 class SandboxDistricts
 {
     public const SESSION_KEY = 'sandbox_district';
+
+    /** How the sandbox's Apply forms describe an address inside a district (ADR 0047 step 9); else the demo district's. */
+    private const ADDRESS_EXAMPLES = [SandboxSecondDistrictSeeder::SLUG => 'near 14th and M St NW'];
+
+    public static function exampleAddress(?District $district): string
+    {
+        return self::ADDRESS_EXAMPLES[$district?->slug] ?? 'like 1700 K St NW';
+    }
 
     /** @return Collection<int, District> the demo districts in this sandbox, the demo district (Golden Triangle) first */
     public function all(): Collection

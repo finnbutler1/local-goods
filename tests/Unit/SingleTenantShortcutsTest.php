@@ -37,16 +37,12 @@ class SingleTenantShortcutsTest extends TestCase
         'app/Services/Payments/StripeReconciliation.php:70' => 'Reconciliation is platform-wide by design (one Stripe balance); the first BID\'s date is only its "since".',
     ];
 
-    /** To be removed: "path:line" => [ADR 0047 step, why]. */
-    private const KNOWN = [
-        'app/Http/Controllers/Districts/ApplyController.php:40' => [9, 'The merchant application form shows the default district.'],
-        'app/Http/Controllers/SandboxApplyController.php:35' => [9, 'Sandbox application form: the default district.'],
-        'app/Http/Controllers/SandboxApplyController.php:45' => [9, 'Sandbox application form: the default district.'],
-        'app/Http/Controllers/SandboxApplyController.php:59' => [9, 'Sandbox application form: the default district.'],
-        'app/Services/Districts/MerchantApplications.php:80' => [9, 'Every application goes to the default district.'],
-        'app/Services/Districts/MerchantApplications.php:210' => [9, 'A new merchant gets the first BID.'],
-        'app/Services/Districts/MerchantApplications.php:245' => [9, 'A new merchant gets the first BID.'],
-    ];
+    /**
+     * To be removed: "path:line" => [ADR 0047 step, why]. Empty since step 9
+     * (merchant applications choose their district) removed the last ones,
+     * and it stays empty: a new shortcut is fixed, or is global and ALLOWED.
+     */
+    private const KNOWN = [];
 
     public function test_every_single_tenant_shortcut_is_allowed_or_known(): void
     {
@@ -65,10 +61,7 @@ class SingleTenantShortcutsTest extends TestCase
     {
         $this->assertSame([], array_values(array_intersect(array_keys(self::ALLOWED), array_keys(self::KNOWN))));
 
-        foreach (self::KNOWN as $entry => [$step, $why]) {
-            $this->assertContains($step, [4, 9], $entry);
-            $this->assertNotSame('', trim($why), $entry);
-        }
+        $this->assertSame([], self::KNOWN, 'Every step-4 and step-9 shortcut is gone; nothing new may be listed (ADR 0047).');
         foreach (self::ALLOWED as $entry => $why) {
             $this->assertNotSame('', trim($why), $entry);
         }

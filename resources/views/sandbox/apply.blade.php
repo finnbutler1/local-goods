@@ -6,6 +6,7 @@
     $input = 'block w-full rounded-xl border-2 border-edge bg-surface px-3 py-2.5 focus-visible:border-primary';
     $described = fn (string $id) => "{$id}-hint".($errors->has(str_replace('apply-', '', $id)) ? " {$id}-error" : '');
     $sent ??= false;
+    $example = \App\Services\Sandbox\SandboxDistricts::exampleAddress($district);
 @endphp
 
 <x-app-shell title="Apply as a New Shop" active="sandbox">
@@ -42,7 +43,7 @@
                     <input id="apply-business_name" name="business_name" type="text" required maxlength="120" autocomplete="off" value="{{ old('business_name') }}" class="{{ $input }}">
                 </x-field>
                 <x-field name="address" id="apply-address" label="Shop address in DC"
-                         hint="A real DC street address inside the district, like 1700 K St NW. It is looked up in DC's Master Address Repository ({{ config('sandbox.address_lookups_per_sandbox') }} lookups per sandbox). An address outside the district can't be approved.">
+                         hint="A real DC street address inside the {{ $district->name }}, {{ $example }}. It is looked up in DC's Master Address Repository ({{ config('sandbox.address_lookups_per_sandbox') }} lookups per sandbox). An address outside the district is refused.">
                     <input id="apply-address" name="address" type="text" required maxlength="200" autocomplete="off" value="{{ old('address') }}" class="{{ $input }}">
                 </x-field>
                 <x-field name="category" id="apply-category" label="Category" hint="The closest fit.">
