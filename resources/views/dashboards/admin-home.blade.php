@@ -108,6 +108,26 @@
         </section>
     @endif
 
+    @if ($platform && $email)
+        <section aria-labelledby="home-email-heading" class="rule-top" data-home-card="email">
+            <h2 id="home-email-heading" class="figure-label">Email</h2>
+            <p class="mt-2"><span data-email-status>{{ $email['status'] }}</span></p>
+            @if ($email['on'])
+                <p class="mt-2 text-sm text-muted">Sent through Amazon SES ({{ $email['region'] }}) from {{ $email['from'] }}; replies go to {{ $email['reply_to'] }}.</p>
+            @else
+                <p class="mt-2 text-sm text-muted">Nothing is emailed: invite links are copied by hand and there is no password reset by email. Set MAIL_MAILER to "ses" in Beanstalk to turn email on.</p>
+            @endif
+            <p class="mt-2 text-sm text-muted" data-email-counts>Last 7 days: {{ $email['counts'] }}.</p>
+            <form method="POST" action="{{ route('admin.email.test') }}" class="print-hide mt-3" data-busy="Sending the test email…">
+                @csrf
+                <x-button type="submit" :disabled="! $email['on']">Send a test email to me</x-button>
+                @unless ($email['on'])
+                    <p class="mt-2 text-sm text-muted">Unavailable while email is off.</p>
+                @endunless
+            </form>
+        </section>
+    @endif
+
     <section aria-labelledby="home-recent-heading" data-home-card="recent">
         <x-station-sign heading-id="home-recent-heading">Recent Activity</x-station-sign>
         @if ($recent->isEmpty())

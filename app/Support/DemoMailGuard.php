@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Services\Sandbox\Sandbox;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\Log;
@@ -14,6 +15,8 @@ use Symfony\Component\Mime\Email;
  * (config demo.mail_blocked_domains), so the mail layer refuses any message
  * with one of them among its recipients, in every environment, production
  * included. There is no switch to turn this off.
+ *
+ * Inside a sandbox every message is refused, whoever it is to.
  *
  * Exact domains only: a lookalike, a subdomain, uselocalgoods.com itself or a
  * reviewer's real domain is never blocked. Reviewer magic links aren't
@@ -40,6 +43,12 @@ class DemoMailGuard
     /** Listener for every mailer: returning false cancels the send. */
     public static function onMessageSending(MessageSending $event): ?bool
     {
+        // A sandbox never sends anything (ADR 0047 step 10), whoever it is addressed to.
+        if (Sandbox::active()) {
+            Log::info('Mail from a sandbox refused.');
+
+            return false;
+        }
         if (! self::refuses($event->message)) {
             return null;
         }
@@ -53,6 +62,9 @@ class DemoMailGuard
     /** Listener for notifications: stops a mail notification before it is built. */
     public static function onNotificationSending(NotificationSending $event): ?bool
     {
+        if ($event->channel === 'mail' && Sandbox::active()) {
+            return false;
+        }
         if ($event->channel !== 'mail' || ! method_exists($event->notifiable, 'routeNotificationFor')) {
             return null;
         }

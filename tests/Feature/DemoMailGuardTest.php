@@ -43,6 +43,7 @@ class DemoMailGuardTest extends TestCase
             ['jordan.rivera@meridianpolicygroup.com'], ['alex.morgan@meridianpolicygroup.com'],
             ['priya.natarajan@farragutgrind.com'], ['sam.taylor@goldentriangle.uselocalgoods.com'],
             ['Jordan.Rivera@MeridianPolicyGroup.COM'], ['  priya.natarajan@farragutgrind.com  '],
+            ['employer@sandbox.invalid'], ['reviewer-12@retired.invalid'],
         ];
     }
 
@@ -70,7 +71,7 @@ class DemoMailGuardTest extends TestCase
 
     public function test_the_list_is_exactly_the_demo_domains(): void
     {
-        $this->assertSame(['meridianpolicygroup.com', 'farragutgrind.com', 'goldentriangle.uselocalgoods.com'], DemoMailGuard::domains());
+        $this->assertSame(['meridianpolicygroup.com', 'farragutgrind.com', 'goldentriangle.uselocalgoods.com', 'sandbox.invalid', 'retired.invalid'], DemoMailGuard::domains());
     }
 
     public static function environments(): array
@@ -187,7 +188,7 @@ class DemoMailGuardTest extends TestCase
     public function test_the_check_command_says_the_guard_is_on_and_sends_nothing(): void
     {
         $this->artisan('demo:check-mail-guard')
-            ->expectsOutput('Guarded domains: meridianpolicygroup.com, farragutgrind.com, goldentriangle.uselocalgoods.com')
+            ->expectsOutput('Guarded domains: meridianpolicygroup.com, farragutgrind.com, goldentriangle.uselocalgoods.com, sandbox.invalid, retired.invalid')
             ->expectsOutput('jordan.rivera@meridianpolicygroup.com: blocked')
             ->expectsOutput('someone@cua.edu: not blocked')
             ->expectsOutput('The mail guard is on.')

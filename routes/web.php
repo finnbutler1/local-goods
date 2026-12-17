@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\AdjudicationController;
 use App\Http\Controllers\Admin\ChangelogController;
 use App\Http\Controllers\Admin\ContactInboxController;
+use App\Http\Controllers\Admin\EmailTestController;
 use App\Http\Controllers\Admin\FeedbackInboxController;
 use App\Http\Controllers\Admin\HomeController as AdminHomeController;
 use App\Http\Controllers\Admin\InvitationController as AdminInvitationController;
@@ -375,6 +376,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/admin/stripe/demo-merchants', [ReconciliationController::class, 'connectDemoMerchants'])->middleware('throttle:30,1,admin.stripe.demo-merchants')->name('admin.stripe.demo-merchants');
         // Local Goods Operating, the account for Local Goods' own money (ADR 0034).
         Route::post('/admin/stripe/operating-account', [ReconciliationController::class, 'createOperatingAccount'])->middleware('throttle:6,1,admin.stripe.operating-account')->name('admin.stripe.operating-account');
+
+        // Email (ADR 0047 step 10): one test email to the signed-in platform admin.
+        Route::post('/admin/email/test', EmailTestController::class)->middleware('throttle:3,10,admin.email.test')->name('admin.email.test');
 
         Route::get('/admin/feedback', [FeedbackInboxController::class, 'index'])->name('admin.feedback.index');
         Route::patch('/admin/feedback/{feedback}', [FeedbackInboxController::class, 'update'])->name('admin.feedback.update');

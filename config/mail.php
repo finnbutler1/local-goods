@@ -118,9 +118,8 @@ return [
     ],
 
     // Replies go to the inbox Cloudflare Email Routing forwards (ADR 0047 step 10).
-    'reply_to' => [
-        'address' => env('MAIL_REPLY_TO_ADDRESS', 'hello@uselocalgoods.com'),
-        'name' => 'Local Goods',
-    ],
+    // Set on each email by App\Mail\LocalGoodsMail (not Laravel's global
+    // reply_to, which would add it a second time).
+    'local_goods_reply_to' => env('MAIL_REPLY_TO_ADDRESS', 'hello@uselocalgoods.com'),
 
 ];

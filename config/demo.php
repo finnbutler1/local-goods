@@ -64,12 +64,16 @@ return [
     | The demo accounts' fictional organisations. Someone else could own these
     | domains, so no email is ever sent to them, in any environment
     | (App\Support\DemoMailGuard). Exact domains only: never uselocalgoods.com
-    | itself, a real reviewer's domain or anything else.
+    | itself, a real reviewer's domain or anything else. sandbox.invalid (every
+    | sandbox login and invite) and retired.invalid (retired judges) can never
+    | receive mail; they are listed so nothing even tries (ADR 0047 step 10).
     */
     'mail_blocked_domains' => [
         'meridianpolicygroup.com',
         'farragutgrind.com',
         'goldentriangle.uselocalgoods.com',
+        'sandbox.invalid',
+        'retired.invalid',
     ],
 
     /*

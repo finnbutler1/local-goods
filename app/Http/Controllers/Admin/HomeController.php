@@ -10,6 +10,7 @@ use App\Models\Feedback;
 use App\Models\SolvencyCheckRun;
 use App\Services\DemoActivity\ActivityStatus;
 use App\Support\CurrentOrganization;
+use App\Support\EmailCard;
 use App\Support\PublicJudgeLink;
 use App\Support\RecentActivity;
 use App\Support\ShowMore;
@@ -42,6 +43,7 @@ class HomeController extends Controller
             'unreadFeedback' => $platform ? Feedback::where('status', FeedbackStatus::New)->count() : 0,
             'unreadContact' => $platform ? ContactMessage::unread()->count() : 0,
             'publicJudgeUrl' => $platform ? $publicJudgeLink->url() : null,
+            'email' => $platform ? EmailCard::summary() : null,
         ]);
     }
 }
