@@ -5,6 +5,53 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**ADR 0047 step 10: email through Amazon SES, copy links kept — code done (2026-12-17), not
+deployed; off until `MAIL_MAILER=ses` is set in Beanstalk.** One additive migration
+(`2026_12_18_000001_add_email_delivery`, snapshot `before-email`). New package `aws/aws-sdk-php`.
+No fraud prompt or input, eligibility prompt or input, eval data, holdout, lock, money rule, fee or
+Stripe change. `policies_updated` and `pages_updated.faq` must be set to the deploy day (ask Finn)
+before building the zip.
+
+- **One switch:** `App\Support\EmailDelivery::active()` (`mail.default === 'ses'`, never in a
+  sandbox). Off = every page as before, nothing sent or logged (`EmailKillSwitchTest`).
+  **`MAIL_MAILER` only in Beanstalk, never in a deploy file, workflow or seeder**
+  (`EmailDeployFilesTest`). `ProductionConfig` refuses other real mailers, a From outside
+  uselocalgoods.com, and `AWS_ACCESS_KEY_ID`/`SECRET` while on SES (instance role only). From
+  `no-reply@uselocalgoods.com` (`mail.from`), Reply-To `mail.local_goods_reply_to` (hello@), set by
+  `App\Mail\LocalGoodsMail` (never Laravel's global `reply_to`).
+- **`App\Services\Email\Outbox` is the only sender.** Never inside a DB transaction (throws outside
+  production), never to `DemoMailGuard` domains (now also `sandbox.invalid`, `retired.invalid`; a
+  sandbox refuses all mail), shared demo logins, judges or removed logins; failures caught and
+  logged with the AWS error code only. `email_sends` (no address, no body; 90 days,
+  `email-sends:purge`). **A new email = a `LocalGoodsMail` subclass + `EmailType` case (+
+  `EmailCategory` if optional) + HTML and `-text` views, sent through Outbox after commit.**
+  `EmailHash::of()` (HMAC with APP_KEY) for addresses in rows and links: **no URL we make may
+  contain an address** (`NoEmailInUrlsTest`).
+- Invites: emailed by `MakesInvitations::showLinkOnce` and employer application approval
+  (`InviteEmails`); the emailed link adds a proof (`invitations.email_proof_hash`, cleared with the
+  token; `Invitations::proofMatches`, session keeps only `proved`). Copy link = no proof.
+- Confirmation: `users.email_verification_required` (new invite or merchant-application accounts,
+  live only) + `email_verified_at`; `EmailVerification::mustConfirm()`; `EnsureEmailVerified` on the
+  13 routes in `EmailVerificationTest::GATED` (a new money/invite route may need it); routes
+  `verification.verify` (signed, 60 min) and `verification.send` (3/10 min); banner partial in
+  `app-shell`.
+- Password reset: `PasswordResets::byEmail()` = switch; `GenericPasswordResetLinkResponse` for every
+  address; `User::sendPasswordResetNotification` defers an Outbox send; links
+  `/password/new#<token>` (`ChoosePasswordController`, paste field without JS), 30 minutes;
+  `token`/`reset_link` in `dontFlash`; `password-resets:purge`.
+- Optional: shop decisions, employer declines (`ApplicationEmails`), `employer-terms:notify` (by hand,
+  `--apply`, on `artisan-as-webapp.sh`). Unsubscribe `email.unsubscribe` (signed, GET asks, POST acts,
+  CSRF-exempt), Your account "Email updates" (`account.email-preferences`), `EmailOptOuts` only.
+- Contact inbox Reply: `admin.contact.reply` (`Confirmations::replyToContact`, 10/10 min),
+  `contact_replies` (deleted with the message). Admin Home Email card, `admin.email.test` (3/10 min).
+- Bounces: SES account-level suppression only (no SNS webhook yet).
+- Tests: `OutboxTest`, `TestEmailButtonTest`, `InviteEmailTest`, `EmailVerificationTest`,
+  `PasswordResetEmailTest`, `EmailOptOutTest`, `ApplicationDecisionEmailTest`,
+  `EmployerTermsNotifyTest`, `ContactReplyTest`, `NoEmailInUrlsTest`, `EmailKillSwitchTest`,
+  `PurgeEmailSendsTest`, `EmailDeployFilesTest`, `EmailDeliveryMigrationSafetyTest`; helper
+  `Tests\Concerns\SendsEmail` (`emailOn()` = `ses` + `Mail::fake()`). Older `*MigrationSafetyTest`s
+  list the new tables/columns as later ones; `SandboxOutOfDateTest::makeItOld` drops them.
+
 **ADR 0047 step 9: merchant applications choose their district — code done (2026-12-16), not
 deployed.** One additive migration (`2026_12_17_000001_add_merchant_application_districts`,
 snapshot `before-merchant-districts`). No fraud prompt or input, eligibility prompt or input, eval
@@ -2320,6 +2367,8 @@ snapshot step by name when the build says the deploy includes migrations.
    If any demo merchant shows "Not connected to Stripe" on
    `/admin/reconciliation`, press "Connect demo merchants to Stripe (test
    mode)" (Reset demo keeps existing accounts, so usually only once).
+   On Admin Home, the Email card should say "Off (…)" unless Finn has set
+   `MAIL_MAILER=ses` (Beanstalk only); once on, press "Send a test email to me".
    Open `/bid-admin/demo-activity`: it should say "Off" unless Finn has
    switched the generator on (`DEMO_ACTIVITY_ENABLED`, Beanstalk only).
    Open `/where-the-money-is`: the deploy recorded a solvency check. If it

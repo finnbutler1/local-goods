@@ -3,6 +3,25 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-17: Email through Amazon SES (ADR 0047 step 10)
+
+Built, not deployed, and off until `MAIL_MAILER=ses` is set in Beanstalk. With it off, every page
+reads exactly as before.
+
+- **Invite links are emailed too.** The copy link stays and says whether the email went. Opening
+  the emailed link also confirms the address.
+- **New accounts confirm their email** before buying or giving credits, inviting, accepting the
+  employer terms or setting up payouts. A banner offers a new link. Demo logins, judges and older
+  accounts are never asked.
+- **Forgot password works by email**, with the same answer for every address and a 30-minute link.
+- **Optional emails** (decisions on an application, employer terms changes) with a one-click
+  unsubscribe and an "Email updates" section on Your account. No link we send contains an email
+  address.
+- **Reply from the contact inbox**, kept with the message.
+- **Admin Home:** an Email card with "Send a test email to me".
+- **Privacy, Terms and FAQ** say what is emailed, through Amazon SES, and how long the small send
+  log is kept (90 days).
+
 ## 2026-12-16: Security updates
 
 - **Symfony 8.2.2 / 8.1.15 and Guzzle 8.8.1** for 35 advisories reported 2026-12-16

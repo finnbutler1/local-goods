@@ -1,6 +1,6 @@
 # 0047. Many districts and many employers: memberships, explicit scoping, employer sign-up and invite links
 
-**Status:** Proposed (2026-12-10). Steps 0 to 8 built; steps 1 to 4 deployed and checked on live; steps 5 to 8 not deployed. Would supersede ADR 0002 once accepted.
+**Status:** Proposed (2026-12-10). Steps 0 to 10 built; steps 1 to 4 deployed and checked on live; steps 5 to 10 not deployed. Would supersede ADR 0002 once accepted.
 
 ## Context: what exists today
 
@@ -735,6 +735,57 @@ or employer is lined up; step 11 at least a month after the new model is live.**
 10. **Email delivery through SES (paid).** Decided when the first real pilot
     organization is about to join. Invites, then password reset, email verification and
     the employee roster upload.
+   - **Built (2026-12-17); not deployed; off until `MAIL_MAILER=ses` is set in Beanstalk.**
+     One additive migration (`2026_12_18_000001_add_email_delivery`, snapshot `before-email`):
+     `users.email_verification_required`, `invitations.email_proof_hash`, `email_sends`,
+     `email_opt_outs`, `contact_replies`. New package `aws/aws-sdk-php` (Laravel's SES transport).
+     No fraud prompt or input, eligibility prompt or input, eval data, holdout, lock, money rule,
+     fee or Stripe change. The employee roster upload is not part of it. Choices made:
+     - **One switch:** `EmailDelivery::active()` = `mail.default` is exactly `ses` and not a
+       sandbox. Off (unset, `log`, anything else), every page reads as before and nothing is sent
+       or logged (`EmailKillSwitchTest`). `MAIL_MAILER` is set only in Beanstalk
+       (`EmailDeployFilesTest`); `ProductionConfig` refuses another real mailer, a From outside
+       uselocalgoods.com and AWS keys while on SES (the instance role is used). From
+       `Local Goods <no-reply@uselocalgoods.com>`, Reply-To `hello@uselocalgoods.com`
+       (`mail.local_goods_reply_to`, set per email). SES client timeouts 3 s / 5 s.
+     - **One sender:** `App\Services\Email\Outbox` only. Never inside a database transaction
+       (throws outside production; refuses and reports in production), never to a demo or
+       sandbox address (`DemoMailGuard` adds `sandbox.invalid` and `retired.invalid` and refuses
+       everything inside a sandbox), a shared demo login, a judge or a removed login. A failure is
+       caught and logged with the AWS error code only (SES messages can name the address), and the
+       page keeps its copy-link fallback. One `email_sends` row per attempt (type, user id or an
+       HMAC of the address, reference, status; never the address or the body), 90 days
+       (`email-sends:purge`). Plain text plus simple HTML (`LocalGoodsMail`), no images,
+       pixels or tracked links.
+     - **Invites (essential):** every place a link is made emails it after commit; the copy link
+       stays and says whether it went. The emailed link adds a proof (`#id.token.proof`; only its
+       SHA-256 kept, cleared with the token): accepting from it sets `email_verified_at`; the copy
+       link doesn't. The application status page's "Set up your sign-in" isn't emailed.
+     - **Email confirmation:** only accounts made by an invite or a merchant application from now
+       on (`email_verification_required`, live world only); demo logins, judges, sandbox logins and
+       every older account never. `EnsureEmailVerified` on buy, pay, checkout, sandbox return,
+       give, invite (employer, BID, platform admin), new link, accept the terms and Stripe
+       onboarding start; stopping, lowering, revoking and removing never. Signed one-hour link with
+       the login id and an HMAC of the address; Resend 3 per 10 minutes; banner in `app-shell`.
+     - **Password reset:** only while on. Same answer for every address
+       (`GenericPasswordResetLinkResponse`), sent after the response (`defer`) so timing doesn't
+       tell either; 30-minute links to `/password/new#<token>` (`ChoosePasswordController`), with a
+       paste field that works without JavaScript; a mistake re-shows the token in the hidden field
+       only (`token`, `reset_link` never flashed). Resetting confirms the address. Demo logins,
+       judges and removed logins get nothing and can't reset. `password-resets:purge` daily.
+     - **Optional (`EmailCategory`):** shop decisions (approve or decline), employer declines
+       (an approval sends the invite), and terms changes (`employer-terms:notify`, by hand, dry run
+       unless `--apply`, once per version). Decision only, never the reason or a token. One-click
+       unsubscribe (signed, HMAC of the address in `e=`, never the address; GET asks, POST acts,
+       CSRF-exempt for RFC 8058) and "Email updates" on Your account. `NoEmailInUrlsTest`.
+     - **Contact inbox Reply:** platform admin, confirmation, 10–5,000 characters, 10 per 10
+       minutes; saved in `contact_replies` (who, when, text, status) and deleted with the message.
+     - **Bounces and complaints:** SES's account-level suppression list only. SES accepts a call
+       to a suppressed address and drops it, so the app records `sent`; the copy link is the
+       fallback. An SNS webhook is left for later, once real volume shows it is needed.
+     - **Privacy, Terms, FAQ, What We Store About You:** Amazon SES, what is emailed, essential vs
+       optional, opt-outs, four retention rows. `policies_updated` and `pages_updated.faq` are set
+       to the deploy day before the zip is built.
 11. **Cleanup.** Migration dropping `users.role`, `employers.bid_id` and
     `merchants.bid_id`, only after at least a month of the new model on live with tests
     green. Snapshot `before-role-cleanup`. Tests: migration safety, and a source scan for
@@ -773,7 +824,7 @@ sections and steps above. Items 15–16 were added later the same day.
 8. **Employees:** one invite each for now; a roster upload comes later, after SES.
 9. **Multiple memberships:** one login may hold memberships in different
    organizations, using the switcher.
-10. **SES: not yet.** Decide when the first real pilot organization is about to join.
+10. **SES:** built in step 10 (2026-12-17), switched on by `MAIL_MAILER=ses` in Beanstalk only.
 11. **Retention periods** in section 6 are accepted.
 12. **Attestation:** a named person, with their job title, attests they can act for the
     organization. Store name, title, time and terms version.

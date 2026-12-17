@@ -870,9 +870,10 @@ join form keep, and where the AI fits
     request; every application sent in 2026 is deleted on 2027-01-01, as
     first promised (`applications:purge`, daily from the scheduler;
     sample applications are kept). Reset demo also deletes them.
-  - No email is sent. The applicant's private status link is shown once;
+  - The applicant's private status link is shown once and never emailed;
     we keep only a fingerprint of it, and its secret part never reaches
-    our server logs.
+    our server logs. With email on (ADR 0047 step 10) the applicant is
+    emailed only that a decision was made, never the reason or the link.
 - **The AI only suggests.** Merchant Eligibility Matching gives a
   classification, a confidence and its reasoning, with the same frozen
   prompt as for candidates. Whatever it says, the application waits for a
@@ -1137,6 +1138,18 @@ guzzle 8.6.4 → 8.8.1, plus guzzlehttp/psr7 3.6.1 → 3.7.0, which Guzzle
 Severity: we did not record a rating for these; each was judged by whether our
 code reaches the affected part, not by its score. After the update
 `composer audit --locked` reports no advisories and the full test suite passes.
+
+## Email (ADR 0047 step 10)
+
+Email goes out through Amazon SES only when `MAIL_MAILER` is `ses` in Beanstalk; otherwise nothing
+is sent and the copy-a-link pages work as before. All of it goes through one class
+(`app/Services/Email/Outbox.php`), only after the database change it reports is saved, never to a
+demo, sandbox or judge address. We keep a 90-day send log with no addresses or text. Emails carry no
+tracking, and no link in them contains an email address (`tests/Feature/NoEmailInUrlsTest.php`).
+Bounces and spam complaints are handled by SES's own suppression list; the app can't see them yet,
+which is why the copy link stays. Earlier advisories in Symfony's mailer and mime packages
+(listed below) said "no email is sent"; those packages are patched, and now that email can be
+switched on they are in use.
 
 ## How I built Local Goods with Claude Code
 
