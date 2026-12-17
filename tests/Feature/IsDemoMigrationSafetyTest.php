@@ -35,8 +35,9 @@ class IsDemoMigrationSafetyTest extends TestCase
         $this->rollBackSince(self::MIGRATION);
         $this->assertSame($tables, $this->tables(), 'No table is added or removed');
         foreach ($tables as $table) {
-            // Later migrations roll back with it: revoke_reason (ADR 0047 step 5), employer_signup_opened_at (step 8).
-            $later = ['organization_memberships' => ['revoke_reason'], 'districts' => ['employer_signup_opened_at']][$table] ?? [];
+            // Later migrations roll back with it: revoke_reason (ADR 0047 step 5), employer_signup_opened_at (step 8),
+            // merchant_applications_opened_at (step 9).
+            $later = ['organization_memberships' => ['revoke_reason'], 'districts' => ['employer_signup_opened_at', 'merchant_applications_opened_at']][$table] ?? [];
             $expected = array_values(array_diff($columns[$table], in_array($table, self::TABLES, true) ? ['is_demo', ...$later] : $later));
             $this->assertEqualsCanonicalizing($expected, Schema::getColumnListing($table), "{$table}: rolling back drops is_demo only");
         }
@@ -107,8 +108,8 @@ class IsDemoMigrationSafetyTest extends TestCase
             ? DB::table($t)->orderBy('id')->get()->map(function ($r) use ($withoutIsDemo) {
                 $r = (array) $r;
                 if ($withoutIsDemo) {
-                    // employer_signup_opened_at: a later migration's column (ADR 0047 step 8), empty, back with migrateAgain.
-                    unset($r['is_demo'], $r['employer_signup_opened_at']);
+                    // Later migrations' columns (ADR 0047 steps 8 and 9), back with migrateAgain.
+                    unset($r['is_demo'], $r['employer_signup_opened_at'], $r['merchant_applications_opened_at']);
                 }
 
                 return $r;

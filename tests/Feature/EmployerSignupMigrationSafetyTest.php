@@ -47,7 +47,9 @@ class EmployerSignupMigrationSafetyTest extends TestCase
         $columns = $this->columns($tables);
         $rows = $this->rows($tables);
         foreach (self::NEW_TABLES as $table) {
-            $this->assertSame(0, $rows[$table], "{$table} starts empty");
+            // district_signup_changes: the later step-9 migration logs opening the demo district to merchant applications.
+            $later = $table === 'district_signup_changes' ? DB::table($table)->where('kind', 'merchant')->count() : 0;
+            $this->assertSame($later, $rows[$table], "{$table} starts empty");
         }
         $this->assertSame(0, DB::table('districts')->whereNotNull('employer_signup_opened_at')->count(), 'No district is open to sign-up');
         $this->assertTrue($this->bidIdNullable());
@@ -56,7 +58,8 @@ class EmployerSignupMigrationSafetyTest extends TestCase
         $this->rollBackSince(self::MIGRATION);
         $this->assertSame(array_values(array_diff($tables, self::NEW_TABLES)), $this->tables(), 'Rolling back drops the new tables only');
         $without = array_diff_key($columns, array_flip(self::NEW_TABLES));
-        $without['districts'] = array_values(array_diff($without['districts'], ['employer_signup_opened_at']));
+        // The step-9 migration is later and rolls back with this one: its districts column goes too.
+        $without['districts'] = array_values(array_diff($without['districts'], ['employer_signup_opened_at', 'merchant_applications_opened_at']));
         $this->assertEquals($without, $this->columns($this->tables()), 'No other column changes');
         $this->assertEquals(array_diff_key($rows, array_flip(self::NEW_TABLES)), $this->rows($this->tables()), 'Rolling back changes no row');
         $this->assertFalse($this->bidIdNullable(), 'bid_id is required again');

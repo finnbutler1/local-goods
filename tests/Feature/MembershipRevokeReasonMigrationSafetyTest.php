@@ -40,8 +40,8 @@ class MembershipRevokeReasonMigrationSafetyTest extends TestCase
         $this->assertSame($tables, $this->tables(), 'No table is added or removed');
         $expected = $columns;
         $expected['organization_memberships'] = array_values(array_diff($columns['organization_memberships'], ['revoke_reason']));
-        // The employer sign-up migration (ADR 0047 step 8) is later and rolls back too: its empty districts column goes.
-        $expected['districts'] = array_values(array_diff($columns['districts'], ['employer_signup_opened_at']));
+        // The employer sign-up (ADR 0047 step 8) and merchant districts (step 9) migrations are later and roll back too: their districts columns go.
+        $expected['districts'] = array_values(array_diff($columns['districts'], ['employer_signup_opened_at', 'merchant_applications_opened_at']));
         $this->assertEquals($expected, $this->columns($tables), 'Rolling back drops revoke_reason only');
         $this->assertEquals($rows, $this->rows($tables), 'Rolling back changes no row');
 

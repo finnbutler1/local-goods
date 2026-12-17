@@ -39,12 +39,12 @@ class InvitationsMigrationSafetyTest extends TestCase
         $this->assertSame(0, $rows['invitations']);
 
         // The employer sign-up migration (ADR 0047 step 8) is later and rolls back with this one:
-        // its empty tables and its empty districts column go too.
+        // its empty tables and its empty districts column go too, and so does step 9's districts column.
         $gone = ['invitations', ...self::LATER_TABLES];
         $this->rollBackSince(self::MIGRATION);
         $this->assertSame(array_values(array_diff($tables, $gone)), $this->tables(), 'Rolling back drops invitations (and the later tables) only');
         $without = array_diff_key($columns, array_flip($gone));
-        $without['districts'] = array_values(array_diff($without['districts'], ['employer_signup_opened_at']));
+        $without['districts'] = array_values(array_diff($without['districts'], ['employer_signup_opened_at', 'merchant_applications_opened_at']));
         $this->assertEquals($without, $this->columns($this->tables()), 'No other column changes');
         $this->assertEquals(array_diff_key($rows, array_flip($gone)), $this->rows($this->tables()), 'Rolling back changes no row');
 
