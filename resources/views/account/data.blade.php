@@ -172,6 +172,31 @@
         </x-card>
     @endif
 
+    {{-- Email (ADR 0047 step 10): only while email is on, or once something was sent. --}}
+    @php
+        $emailSends = \App\Models\EmailSend::where('user_id', $user->id)->orderByDesc('id')->limit(\App\Support\ShowMore::CAP)->get();
+        $emailOptOuts = \App\Services\Email\EmailOptOuts::optedOutFor($user->email);
+    @endphp
+    @if (\App\Support\EmailDelivery::active() || $emailSends->isNotEmpty() || $emailOptOuts !== [])
+        <x-card as="section" aria-labelledby="data-email-heading" data-email-data>
+            <h2 id="data-email-heading" class="text-2xl font-semibold text-primary">Emails we sent you</h2>
+            <ul class="mt-3 list-disc space-y-1.5 pl-5">
+                @if ($user->email_verification_required)
+                    <li>{{ $user->email_verified_at ? 'You confirmed your email address on '.$user->email_verified_at->setTimezone('America/New_York')->format('F j, Y').'.' : 'You haven\'t confirmed your email address yet.' }}</li>
+                @endif
+                <li>Optional emails you turned off: {{ $emailOptOuts === [] ? 'none' : collect($emailOptOuts)->map->label()->implode('; ') }}. Change this on <a href="{{ route('account') }}#email-updates" class="font-semibold underline">Your account</a>.</li>
+                <li>A send log for {{ config('retention.email_send_days') }} days: which kind of email, when, and whether it went. Never the email's text.</li>
+            </ul>
+            @if ($emailSends->isNotEmpty())
+                <ul class="mt-3 space-y-1 text-sm" data-email-sends>
+                    @foreach ($emailSends as $send)
+                        <li>{{ $send->created_at->setTimezone('America/New_York')->format('M j, Y, g:i A') }}: {{ $send->type->label() }} ({{ strtolower($send->status->label()) }})</li>
+                    @endforeach
+                </ul>
+            @endif
+        </x-card>
+    @endif
+
     <x-card as="section" aria-labelledby="data-session-heading">
         <h2 id="data-session-heading" class="text-2xl font-semibold text-primary">Your visits and your browser</h2>
         <ul class="mt-3 list-disc space-y-1.5 pl-5">

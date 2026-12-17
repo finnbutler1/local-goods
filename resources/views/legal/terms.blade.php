@@ -79,6 +79,7 @@
                 <h2 id="more-heading" class="{{ $h2 }}">The rest</h2>
                 <ul class="{{ $list }}">
                     <li>How we handle your data is in the <a href="{{ route('privacy') }}" class="{{ $link }}">Privacy Policy</a>.</li>
+                    <li>We may email you about your account and what you asked for (invite links, confirming your email address, password resets, replies to your messages). These service emails can't be turned off while you have an account; the optional ones listed in the Privacy Policy can.</li>
                     <li>Local Goods is not for anyone under 18.</li>
                     <li>We may change these Terms; the "Last updated" date above will change when we do. Using Local Goods after that means you accept the new version.</li>
                     <li>Questions: <a href="mailto:{{ $email }}" class="{{ $link }}">{{ $email }}</a>.</li>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\EmailDelivery;
 use Illuminate\View\View;
 
 /**
@@ -89,8 +90,21 @@ class SecurityController extends Controller
         'Card disputes and returned payments aren\'t handled automatically yet (test mode only).',
     ];
 
+    /** With email on (ADR 0047 step 10) the two email claims say what is sent and how; off, GROUPS as written. */
+    public static function groups(): array
+    {
+        $groups = self::GROUPS;
+        if (! EmailDelivery::active()) {
+            return $groups;
+        }
+        $groups['data']['items'][3] = ['Email goes out through Amazon SES only after the change it reports is saved. Demo and sandbox addresses are blocked from ever receiving it, and links in emails never contain an email address.', 'Mail guard', 'app/Services/Email/Outbox.php'];
+        $groups['infrastructure']['items'][2][0] = 'The domain has SPF, DKIM and DMARC records in DNS (DMARC rejects mail that fails the checks), so others can\'t easily send email pretending to be uselocalgoods.com. The app sends its own email (invites, confirmations, password resets) through Amazon SES, signed with DKIM.';
+
+        return $groups;
+    }
+
     public function __invoke(): View
     {
-        return view('security', ['groups' => self::GROUPS, 'notDone' => self::NOT_DONE]);
+        return view('security', ['groups' => self::groups(), 'notDone' => self::NOT_DONE]);
     }
 }

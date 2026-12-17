@@ -24,7 +24,7 @@ use InvalidArgumentException;
  * exactly one open the page shows no choice, with none it says so and
  * saves nothing. An address DC finds outside that district saves nothing.
  * The private status link
- * is shown once, on the page after applying; we send no email. The status
+ * is shown once, on the page after applying, and is never emailed. The status
  * page opens from that link (the token is after the #, so it never reaches
  * a server log) and keeps only the application id in the session.
  */

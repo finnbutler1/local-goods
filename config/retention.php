@@ -25,6 +25,10 @@ return [
     // application is kept with the employer record.
     'employer_application_abandoned_days' => 90,
 
+    // email-sends:purge (ADR 0047 step 10): the send log (kind, sign-in or a
+    // scrambled address, time, status; never the address or the body).
+    'email_send_days' => 90,
+
     // feedback:purge: Feedback button entries.
     'feedback_months' => 12,
 

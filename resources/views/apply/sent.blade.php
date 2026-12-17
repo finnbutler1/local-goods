@@ -11,7 +11,7 @@
             @if ($link)
                 <p class="text-lg">Thank you. <span class="font-semibold">Step 2 of 5: waiting for the eligibility check.</span></p>
                 <div class="print-hide rounded-2xl border-2 border-primary p-4">
-                    <p class="font-semibold">Save this private link now. It is shown only once and we don't send email.</p>
+                    <p class="font-semibold">Save this private link now. It is shown only once{{ \App\Support\EmailDelivery::active() ? ', and we never email it: we only email you when a decision is made' : ' and we don\'t send email' }}.</p>
                     <p class="mt-2 text-sm text-muted">Anyone with the link can see your application and, once it is approved, set up the shop's payouts. Keep it to yourself.</p>
                     <label for="status-link" class="mt-3 block text-sm font-semibold">Your status link</label>
                     <input id="status-link" type="text" readonly value="{{ $link }}" class="mt-1 block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2 font-mono">

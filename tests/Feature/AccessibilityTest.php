@@ -163,6 +163,9 @@ class AccessibilityTest extends TestCase
         if ($action === 'deny') {
             $action = route('bid-admin.deny', Redemption::where('status', Redemption::STATUS_UNDER_REVIEW)->firstOrFail());
         }
+        if ($action === '/forgot-password') {
+            config(['mail.default' => 'ses']);   // the form exists only while email is on (ADR 0047 step 10); nothing is sent here
+        }
 
         $html = $this->from($page)->followingRedirects()->{$method}($action, $data)->assertOk()->getContent();
 

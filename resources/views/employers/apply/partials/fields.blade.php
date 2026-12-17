@@ -36,7 +36,7 @@
     <input id="employer-contact_title" name="contact_title" type="text" required maxlength="120" autocomplete="organization-title" value="{{ old('contact_title') }}" class="{{ $input }}">
 </x-field>
 @if ($askEmail)
-    <x-field name="contact_email" id="employer-contact_email" label="Work email" hint="Your HR admin sign-in, if approved. We send no email.">
+    <x-field name="contact_email" id="employer-contact_email" label="Work email" :hint="\App\Support\EmailDelivery::active() ? 'Your HR admin sign-in, if approved. We email you the invite or the decision.' : 'Your HR admin sign-in, if approved. We send no email.'">
         <input id="employer-contact_email" name="contact_email" type="email" required maxlength="254" autocomplete="email" value="{{ old('contact_email') }}" class="{{ $input }}">
     </x-field>
 @endif

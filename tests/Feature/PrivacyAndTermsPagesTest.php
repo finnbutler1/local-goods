@@ -34,7 +34,7 @@ class PrivacyAndTermsPagesTest extends TestCase
         'lg-sale-alert-own',
     ];
 
-    private const SERVICES = ['Stripe', 'Anthropic', 'Amazon Web Services', 'DC GIS', 'Cloudflare'];
+    private const SERVICES = ['Stripe', 'Anthropic', 'Amazon Web Services', 'Amazon SES', 'DC GIS', 'Cloudflare'];
 
     protected function setUp(): void
     {
@@ -93,7 +93,7 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
-    public function test_the_privacy_page_names_all_five_services_and_the_contact_address(): void
+    public function test_the_privacy_page_names_every_service_and_the_contact_address(): void
     {
         $text = $this->text('/privacy');
 
@@ -119,7 +119,10 @@ class PrivacyAndTermsPagesTest extends TestCase
             'Your sign-in session: kept in an encrypted cookie in your browser, not on our server. It holds who you are signed in as and the page\'s working state, not your IP address or browser string.',
             'Feedback 12 months Deleted automatically every day.',
             'Address lookups (checker and Apply form) 30 days Deleted automatically every day.',
-            'Contact messages 12 months Deleted automatically every day.',
+            'Contact messages and our replies to them 12 months Deleted automatically every day. A reply goes with its message.',
+            'Email send log (kind of email, sign-in or scrambled address, time, whether it went) 90 days Deleted automatically every day.',
+            'Optional emails you turned off (by a scrambled form of your address) Until you turn them back on',
+            'Password reset links (a scrambled copy) 30 minutes; used once',
             '12 months after the last step',
             'Applications sent on or before December 31, 2026 are deleted once that date has passed',
             'Accounts As long as the account exists Deleted on request: email hello@uselocalgoods.com.',
@@ -148,7 +151,8 @@ class PrivacyAndTermsPagesTest extends TestCase
         $text = $this->text('/privacy');
 
         foreach (['Reviewer and judge accounts', 'Employee records', 'Organization memberships', 'who added you and when',
-            'Invitations:', 'the email address they typed', 'we can\'t yet check that an address belongs to the person', 'latitude and longitude', "the AI's eligibility suggestion", 'Stripe account id',
+            'Invitations:', 'the email address they typed', 'opening the emailed link confirms the address is yours',
+            'Email:', 'Essential emails, which you can\'t turn off', 'Optional emails, which you can turn off', 'no link we send contains your email address', 'latitude and longitude', "the AI's eligibility suggestion", 'Stripe account id',
             'audit logs', 'scheduler.log', 'demo-activity.log', 'laravel.log', "visitor's IP address", 'keyed to your IP address',
             'addresses typed into the address checker and the Apply form', 'For the Apply form we keep the address as typed'] as $phrase) {
             $this->assertStringContainsString($phrase, $text);

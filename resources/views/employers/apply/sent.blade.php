@@ -12,7 +12,7 @@
                 <p class="text-lg">Thank you. <span class="font-semibold">{{ $application->stepSentence() }}</span></p>
                 <div class="print-hide rounded-2xl border-2 border-primary p-4">
                     <p class="font-semibold" data-keep-link>Keep this link: it's how you'll check your application.</p>
-                    <p class="mt-2 text-sm text-muted">It is shown only once and we don't send email. Anyone with the link can see your application and, once it is approved, set up its HR admin sign-in. Keep it to yourself.</p>
+                    <p class="mt-2 text-sm text-muted">It is shown only once{{ \App\Support\EmailDelivery::active() ? ' and we never email it' : ' and we don\'t send email' }}. Anyone with the link can see your application and, once it is approved, set up its HR admin sign-in. Keep it to yourself.</p>
                     <label for="status-link" class="mt-3 block text-sm font-semibold">Your status link</label>
                     <input id="status-link" type="text" readonly value="{{ $link }}" class="mt-1 block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2 font-mono">
                     <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">

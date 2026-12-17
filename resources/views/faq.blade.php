@@ -63,6 +63,9 @@
             ['What do you store about me, and how do I get it deleted?', [
                 'The <a href="'.e(route('privacy')).'" class="'.$link.'">Privacy page</a> lists everything we keep, for how long, and how it is deleted. Signed in, <strong>What we store about you</strong> in your account menu shows your own data. To delete your account, email the address on the Privacy page.',
             ]],
+            ['What emails will I get?', [
+                'Only emails about something you did or asked for, sent from no-reply@uselocalgoods.com through Amazon SES: invite links, a link to confirm a new account\'s email address, password reset links, replies to messages you sent us, and (which you can turn off on Your account or with the link in the email) decisions on an application to join and changes to the employer terms. No newsletters, no tracking, and no link we send contains your email address. Replies reach hello@uselocalgoods.com.',
+            ]],
             ['How do I report a security problem?', [
                 'Read <a href="'.e(route('security')).'" class="'.$link.'">Security &amp; Trust</a>; it says how to reach us, and our security.txt file lists the contact.',
             ]],

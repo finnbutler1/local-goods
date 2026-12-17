@@ -87,7 +87,7 @@
                             @endforeach
                         </select>
                     </x-field>
-                    <x-field name="contact_email" id="apply-contact_email" label="Contact email" hint="Used as your merchant sign-in if you are approved. We send no email.">
+                    <x-field name="contact_email" id="apply-contact_email" label="Contact email" :hint="\App\Support\EmailDelivery::active() ? 'Used as your merchant sign-in if you are approved. We email you when a decision is made.' : 'Used as your merchant sign-in if you are approved. We send no email.'">
                         <input id="apply-contact_email" name="contact_email" type="email" required maxlength="254" autocomplete="email" value="{{ old('contact_email') }}" class="{{ $input }}">
                     </x-field>
                     <x-field name="independence_answer" id="apply-independence_answer" label="What makes you independent?" hint="Who owns it, how many locations, any franchise or parent company. 20 to 1,000 characters.">
