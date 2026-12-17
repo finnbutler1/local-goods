@@ -4,17 +4,16 @@ namespace Tests\Feature;
 
 use App\Enums\ReviewerType;
 use App\Enums\Role;
+use App\Mail\PasswordResetEmail;
 use App\Models\Merchant;
 use App\Models\User;
 use App\Services\ReviewerLinks;
 use App\Support\DemoMailGuard;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Message;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification as BaseNotification;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -108,17 +107,18 @@ class DemoMailGuardTest extends TestCase
 
     public function test_a_password_reset_email_is_never_sent_to_a_demo_account(): void
     {
-        config(['mail.default' => 'smtp']);
-        Notification::fake();
+        Mail::fake();
+        config(['mail.default' => 'ses']);   // email through Amazon SES (ADR 0047 step 10)
         $demo = User::factory()->create(['email' => 'alex.morgan@meridianpolicygroup.com']);
         $real = User::factory()->create(['email' => 'someone@cua.edu']);
 
         // The page answers the same way for both, so it doesn't say which addresses are demo accounts.
         $this->post('/forgot-password', ['email' => $demo->email])->assertSessionHas('status');
-        $this->post('/forgot-password', ['email' => $real->email])->assertSessionHas('status');
+        $answer = session('status');
+        $this->post('/forgot-password', ['email' => $real->email])->assertSessionHas('status', $answer);
 
-        Notification::assertNotSentTo($demo, ResetPassword::class);
-        Notification::assertSentTo($real, ResetPassword::class);
+        Mail::assertNotSent(PasswordResetEmail::class, fn (PasswordResetEmail $m) => $m->hasTo($demo->email));
+        Mail::assertSent(PasswordResetEmail::class, fn (PasswordResetEmail $m) => $m->hasTo($real->email));
     }
 
     public function test_demo_accounts_sign_in_with_their_password_without_any_email(): void

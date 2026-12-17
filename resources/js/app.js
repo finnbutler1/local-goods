@@ -634,3 +634,16 @@ if (inviteLinkForm && window.location.hash.length > 1) {
     inviteLinkForm.elements.link.value = key;
     inviteLinkForm.submit();
 }
+
+// Password reset links: /password/new#<token> (ADR 0047 step 10). Same as the
+// invite links: the token goes into the form's hidden field, never a URL the
+// server logs, and is cleared from the address bar. Without a #, or without
+// JavaScript, the paste field stays and takes the whole link.
+const resetLinkForm = document.querySelector('form[data-reset-link]');
+if (resetLinkForm && window.location.hash.length > 1) {
+    const token = window.location.hash.slice(1);
+    history.replaceState(null, '', window.location.pathname);
+    resetLinkForm.elements.token.value = token;
+    const paste = resetLinkForm.querySelector('[data-reset-paste]');
+    if (paste) paste.hidden = true;
+}

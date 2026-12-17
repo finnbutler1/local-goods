@@ -4,9 +4,12 @@ namespace App\Models;
 
 use App\Enums\ReviewerType;
 use App\Enums\Role;
+use App\Mail\PasswordResetEmail;
+use App\Services\Email\Outbox;
 use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
 use App\Support\DemoMailGuard;
+use App\Support\EmailDelivery;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -16,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+
+use function Illuminate\Support\defer;
 
 // role is deliberately not fillable: only seeders and admins set it, with forceFill.
 #[Fillable(['name', 'email', 'password'])]
@@ -157,12 +162,21 @@ class User extends Authenticatable
         return $this->revoked_at !== null;
     }
 
-    /** Fortify's "Forgot password?" email: never to a demo account (DemoMailGuard). */
+    /**
+     * Fortify's "Forgot password?" email (ADR 0047 step 10), through Outbox:
+     * only while email is on, never to a demo address, a shared demo login,
+     * a judge or a removed login. The link keeps the token after #
+     * (/password/new#<token>). Sent after the response, so the page takes
+     * as long for an address with an account as for one without.
+     */
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
     {
-        if (! DemoMailGuard::isBlocked($this->email)) {
-            parent::sendPasswordResetNotification($token);
+        if (! EmailDelivery::active() || DemoMailGuard::isBlocked($this->email)) {
+            return;
         }
+        $link = route('password.choose').'#'.$token;
+        $minutes = (int) config('auth.passwords.users.expire');
+        defer(fn () => app(Outbox::class)->send(new PasswordResetEmail($link, $minutes), $this->email, $this));
     }
 
     public function feedback(): HasMany

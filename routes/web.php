@@ -29,6 +29,7 @@ use App\Http\Controllers\BidAdmin\ProgramFeeController;
 use App\Http\Controllers\BidAdmin\ResetDemoController;
 use App\Http\Controllers\BidAdmin\ReviewRedemptionController;
 use App\Http\Controllers\ChooseMembershipController;
+use App\Http\Controllers\ChoosePasswordController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CorrectionRequestController;
 use App\Http\Controllers\Districts\ApplyController;
@@ -96,6 +97,12 @@ Route::view('/coming-next', 'coming-next')->name('coming-next');
 // Plain-English questions and answers. Public; "Last updated" is config('localgoods.pages_updated.faq').
 Route::view('/faq', 'faq')->name('faq');
 // Apply to join (ADR 0031): no account needed. Sending is limited per IP and guarded by a honeypot.
+// Where an emailed password reset link lands (ADR 0047 step 10): /password/new#<token>. 404 while email is off.
+Route::middleware('guest')->group(function () {
+    Route::get('/password/new', [ChoosePasswordController::class, 'show'])->name('password.choose');
+    Route::post('/password/new', [ChoosePasswordController::class, 'store'])->middleware('throttle:10,1,password.choose.store')->name('password.choose.store');
+});
+
 Route::get('/apply', [ApplyController::class, 'create'])->name('apply');
 Route::post('/apply', [ApplyController::class, 'store'])->middleware('throttle:'.config('applications.per_ten_minutes', 3).',10,apply.store')->name('apply.store');
 Route::get('/apply/status', [ApplyController::class, 'status'])->name('apply.status');

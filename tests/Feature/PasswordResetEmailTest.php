@@ -1,0 +1,189 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\ReviewerType;
+use App\Enums\Role;
+use App\Http\Controllers\ChoosePasswordController;
+use App\Http\Responses\GenericPasswordResetLinkResponse;
+use App\Mail\PasswordResetEmail;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Tests\Concerns\SendsEmail;
+use Tests\Support\AccessibilityAudit;
+use Tests\TestCase;
+
+/**
+ * Password reset by email (ADR 0047 step 10): only while email is on, the
+ * same answer for every address, throttled, a 30-minute link whose token
+ * stays after # (never in a URL path), and a paste field that works without
+ * JavaScript. Demo logins, judges and removed logins never get one.
+ */
+class PasswordResetEmailTest extends TestCase
+{
+    use RefreshDatabase, SendsEmail;
+
+    private const NEW_PASSWORD = 'a-brand-new-fake-password';
+
+    private function requestLink(string $email): PasswordResetEmail
+    {
+        $this->post('/forgot-password', ['email' => $email])->assertSessionHas('status', GenericPasswordResetLinkResponse::SENT);
+        $sent = null;
+        Mail::assertSent(PasswordResetEmail::class, function (PasswordResetEmail $m) use ($email, &$sent) {
+            $sent = $m;
+
+            return $m->hasTo($email);
+        });
+
+        return $sent;
+    }
+
+    private function tokenOf(PasswordResetEmail $mail): string
+    {
+        return substr($mail->link, strpos($mail->link, '#') + 1);
+    }
+
+    public function test_the_link_keeps_the_token_after_the_hash_and_lasts_30_minutes(): void
+    {
+        $this->emailOn();
+        $user = User::factory()->create(['email' => 'pat.example@example.org']);
+
+        $mail = $this->requestLink($user->email);
+
+        $this->assertMatchesRegularExpression('#/password/new\#[A-Za-z0-9]{40,}$#', $mail->link);
+        $this->assertStringNotContainsString('pat.example', $mail->link);
+        $this->assertSame(30, $mail->minutes);
+        $this->assertNull($mail->unsubscribeUrl, 'Essential: no unsubscribe');
+    }
+
+    public function test_every_address_gets_the_same_answer(): void
+    {
+        $this->emailOn();
+        config(['demo.accounts.employee.email' => 'shared.demo@example.org']);
+        User::factory()->create(['email' => 'shared.demo@example.org']);
+        User::factory()->create(['role' => Role::Judge, 'reviewer_type' => ReviewerType::ContestJudge, 'email' => 'a.judge@example.org']);
+        $removed = User::factory()->create(['email' => 'removed@example.org']);
+        $removed->forceFill(['revoked_at' => now()])->save();
+        User::factory()->create(['email' => 'real.person@example.org']);
+
+        foreach (['nobody@example.org', 'shared.demo@example.org', 'a.judge@example.org', 'removed@example.org', 'real.person@example.org', 'someone@farragutgrind.com'] as $email) {
+            $this->post('/forgot-password', ['email' => $email])->assertRedirect()
+                ->assertSessionHas('status', GenericPasswordResetLinkResponse::SENT)->assertSessionHasNoErrors();
+        }
+
+        Mail::assertSent(PasswordResetEmail::class, 1);
+        Mail::assertSent(PasswordResetEmail::class, fn (PasswordResetEmail $m) => $m->hasTo('real.person@example.org'));
+    }
+
+    public function test_a_second_request_within_a_minute_sends_nothing_more_but_answers_the_same(): void
+    {
+        $this->emailOn();
+        $user = User::factory()->create();
+        $this->requestLink($user->email);
+
+        $this->post('/forgot-password', ['email' => $user->email])->assertSessionHas('status', GenericPasswordResetLinkResponse::SENT);
+
+        Mail::assertSent(PasswordResetEmail::class, 1);
+    }
+
+    public function test_choosing_a_new_password_with_the_token_from_the_hash(): void
+    {
+        $this->emailOn();
+        $user = User::factory()->create(['email_verification_required' => true, 'email_verified_at' => null]);
+        $token = $this->tokenOf($this->requestLink($user->email));
+
+        $this->get(route('password.choose'))->assertOk()->assertSee('data-reset-link', false)->assertSee('Link from your email');
+        $this->post(route('password.choose.store'), ['token' => $token, 'email' => $user->email, 'password' => self::NEW_PASSWORD, 'password_confirmation' => self::NEW_PASSWORD])
+            ->assertRedirect(route('login'));
+
+        $this->assertTrue(Hash::check(self::NEW_PASSWORD, $user->fresh()->password));
+        $this->assertNotNull($user->fresh()->email_verified_at, 'The link reached the inbox');
+    }
+
+    public function test_without_javascript_the_pasted_link_works(): void
+    {
+        $this->emailOn();
+        $user = User::factory()->create();
+        $mail = $this->requestLink($user->email);
+
+        $this->post(route('password.choose.store'), ['token' => '', 'reset_link' => $mail->link, 'email' => $user->email, 'password' => self::NEW_PASSWORD, 'password_confirmation' => self::NEW_PASSWORD])
+            ->assertRedirect(route('login'));
+
+        $this->assertTrue(Hash::check(self::NEW_PASSWORD, $user->fresh()->password));
+    }
+
+    public function test_a_mistake_keeps_the_token_in_the_page_never_the_session_or_the_pasted_link(): void
+    {
+        $this->emailOn();
+        $user = User::factory()->create();
+        $mail = $this->requestLink($user->email);
+        $token = $this->tokenOf($mail);
+
+        $page = $this->post(route('password.choose.store'), ['reset_link' => $mail->link, 'email' => $user->email, 'password' => 'short', 'password_confirmation' => 'short'])
+            ->assertStatus(422)->assertHeader('Cache-Control', 'no-store, private');
+
+        $page->assertSee('value="'.$token.'"', false);
+        $this->assertSame(1, substr_count($page->getContent(), $token), 'Only in the hidden field, never echoed in the paste box');
+        $this->assertStringNotContainsString($token, json_encode(session()->all()));
+
+        $this->post(route('password.choose.store'), ['email' => $user->email, 'password' => self::NEW_PASSWORD, 'password_confirmation' => self::NEW_PASSWORD])
+            ->assertStatus(422)->assertSee(ChoosePasswordController::PASTE_THE_LINK);
+    }
+
+    public function test_a_wrong_token_or_another_address_gets_one_plain_answer(): void
+    {
+        $this->emailOn();
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $token = $this->tokenOf($this->requestLink($user->email));
+
+        foreach ([[str_repeat('x', 64), $user->email], [$token, $other->email], [$token, 'nobody@example.org']] as [$t, $email]) {
+            $this->post(route('password.choose.store'), ['token' => $t, 'email' => $email, 'password' => self::NEW_PASSWORD, 'password_confirmation' => self::NEW_PASSWORD])
+                ->assertStatus(422)->assertSee(e(ChoosePasswordController::LINK_NOT_VALID), false);
+        }
+        $this->assertFalse(Hash::check(self::NEW_PASSWORD, $user->fresh()->password));
+    }
+
+    public function test_the_link_expires_after_30_minutes(): void
+    {
+        $this->emailOn();
+        $user = User::factory()->create();
+        $token = $this->tokenOf($this->requestLink($user->email));
+
+        $this->travel(31)->minutes();
+        $this->post(route('password.choose.store'), ['token' => $token, 'email' => $user->email, 'password' => self::NEW_PASSWORD, 'password_confirmation' => self::NEW_PASSWORD])
+            ->assertStatus(422);
+        $this->assertFalse(Hash::check(self::NEW_PASSWORD, $user->fresh()->password));
+    }
+
+    public function test_choosing_is_throttled(): void
+    {
+        $this->emailOn();
+        foreach (range(1, 10) as $i) {
+            $this->post(route('password.choose.store'), ['email' => 'x@example.org'])->assertStatus(422);
+        }
+        $this->post(route('password.choose.store'), ['email' => 'x@example.org'])->assertTooManyRequests();
+    }
+
+    public function test_the_page_passes_the_accessibility_checks_with_and_without_errors(): void
+    {
+        $this->emailOn();
+
+        $this->assertSame([], AccessibilityAudit::problems($this->get(route('password.choose'))->assertOk()->getContent()));
+        $this->assertSame([], AccessibilityAudit::problems($this->post(route('password.choose.store'), [])->assertStatus(422)->getContent()));
+    }
+
+    public function test_email_off_reads_as_before_and_sends_nothing(): void
+    {
+        $this->emailOff();
+        $user = User::factory()->create();
+
+        $this->get('/login')->assertSee('Contact the admin to reset your password.')->assertDontSee('Forgot password?');
+        $this->post('/forgot-password', ['email' => $user->email])->assertSessionHas('status', GenericPasswordResetLinkResponse::OFF);
+        Mail::assertNothingSent();
+        $this->get(route('password.choose'))->assertNotFound();
+        $this->post(route('password.choose.store'), [])->assertNotFound();
+    }
+}

@@ -108,7 +108,8 @@ return [
         'users' => [
             'provider' => 'users',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
-            'expire' => 60,
+            // Emailed reset links last 30 minutes; one per address a minute (ADR 0047 step 10).
+            'expire' => 30,
             'throttle' => 60,
         ],
     ],

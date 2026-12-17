@@ -44,7 +44,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // A pay code is never sent back to the page as old input (ADR 0026).
-        $exceptions->dontFlash(['pay_code']);
+        $exceptions->dontFlash(['pay_code', 'token', 'reset_link']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

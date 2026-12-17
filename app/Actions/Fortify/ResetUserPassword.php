@@ -4,6 +4,7 @@ namespace App\Actions\Fortify;
 
 use App\Models\User;
 use App\Support\DemoLogins;
+use App\Support\EmailDelivery;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -22,9 +23,12 @@ class ResetUserPassword implements ResetsUserPasswords
      */
     public function reset(User $user, array $input): void
     {
-        // Reset emails never reach a demo login (DemoMailGuard); refuse here too.
+        // Reset emails never reach a demo login, a judge or a removed login (Outbox); refuse here too.
         if (DemoLogins::isSharedLogin($user)) {
             throw ValidationException::withMessages(['email' => DemoLogins::PASSWORD_LOCKED]);
+        }
+        if ($user->isReadOnly() || $user->revoked_at !== null) {
+            throw ValidationException::withMessages(['email' => 'This account can\'t reset its password.']);
         }
 
         Validator::make($input, [
@@ -33,6 +37,8 @@ class ResetUserPassword implements ResetsUserPasswords
 
         $user->forceFill([
             'password' => Hash::make($input['password']),
+            // The link reached this inbox, so the address is confirmed (ADR 0047 step 10).
+            ...(EmailDelivery::active() && $user->email_verified_at === null ? ['email_verified_at' => now()] : []),
         ])->save();
     }
 }

@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Mail\PasswordResetEmail;
 use App\Models\User;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -73,12 +73,12 @@ class AuthTest extends TestCase
 
     public function test_forgot_password_link_shows_only_when_mail_is_set_up(): void
     {
-        config(['mail.default' => 'smtp']);
+        config(['mail.default' => 'ses']);   // email through Amazon SES (ADR 0047 step 10)
         $this->get('/login')
             ->assertSee('Forgot password?')
             ->assertDontSee('Contact the admin to reset your password.');
 
-        foreach (['log', null] as $mailer) {
+        foreach (['log', null, 'array', 'smtp'] as $mailer) {
             config(['mail.default' => $mailer]);
             $this->get('/login')
                 ->assertDontSee('Forgot password?')
@@ -92,12 +92,12 @@ class AuthTest extends TestCase
 
     public function test_a_reset_link_can_be_requested_when_mail_is_set_up(): void
     {
-        config(['mail.default' => 'smtp']);
-        Notification::fake();
+        Mail::fake();
+        config(['mail.default' => 'ses']);
         $user = User::factory()->create();
 
         $this->post('/forgot-password', ['email' => $user->email])->assertSessionHas('status');
 
-        Notification::assertSentTo($user, ResetPassword::class);
+        Mail::assertSent(PasswordResetEmail::class, fn (PasswordResetEmail $m) => $m->hasTo($user->email));
     }
 }

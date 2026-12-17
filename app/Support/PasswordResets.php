@@ -3,14 +3,14 @@
 namespace App\Support;
 
 /**
- * Whether "Forgot password?" can email a reset link. Production has no mail
- * service yet, so with the "log" mailer (or none) the link would only land in
- * the server log: the login page says to contact the admin instead.
+ * Whether "Forgot password?" can email a reset link: only while email
+ * through Amazon SES is on (ADR 0047 step 10). Otherwise the login page says
+ * to contact the admin, as before.
  */
 class PasswordResets
 {
     public static function byEmail(): bool
     {
-        return ! in_array(config('mail.default'), [null, '', 'log'], true);
+        return EmailDelivery::active();
     }
 }
