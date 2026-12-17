@@ -9,7 +9,12 @@
         <x-station-sign as="p">Platform admin</x-station-sign>
         <h1 class="page-title">Contact Messages</h1>
         <p class="page-lede">
-            Messages sent from the public Contact page, newest first. Nothing is emailed: reply from your own mailbox.
+            Messages sent from the public Contact page, newest first.
+            @if ($emailOn)
+                Reply below: it is emailed from Local Goods ({{ config('mail.from.address') }}), their answers go to {{ config('mail.local_goods_reply_to') }}, and the reply is kept with the message.
+            @else
+                Nothing is emailed: reply from your own mailbox.
+            @endif
             Messages older than {{ config('localgoods.contact_retention_months') }} months are deleted automatically every day (<code>contact:purge</code>).
         </p>
     </header>
@@ -46,6 +51,38 @@
                             @endif
                         </div>
                         <p class="mt-3 whitespace-pre-line wrap-anywhere-safe">{{ $message->message }}</p>
+
+                        @if ($message->replies->isNotEmpty())
+                            <div class="mt-4 space-y-3 border-t border-line/70 pt-4" data-contact-replies>
+                                <h3 class="text-sm font-semibold">Replies</h3>
+                                @foreach ($message->replies as $reply)
+                                    <div class="rounded-xl bg-band px-3 py-2" data-contact-reply="{{ $reply->id }}">
+                                        <p class="text-sm text-muted">
+                                            {{ $reply->repliedBy ? \App\Models\User::initialsOf($reply->repliedBy->name) : 'Removed account' }}
+                                            · {{ $reply->created_at->setTimezone('America/New_York')->format('M j, Y, g:i A') }}
+                                            · {{ $reply->status->label() }}
+                                        </p>
+                                        <p class="mt-1 whitespace-pre-line wrap-anywhere-safe">{{ $reply->body }}</p>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        @if ($emailOn)
+                            @php
+                                $replyConfirm = \App\Support\Confirmations::replyToContact($message);
+                                $bag = 'reply-'.$message->id;
+                            @endphp
+                            <form method="POST" action="{{ route('admin.contact.reply', $message) }}" id="{{ $replyConfirm->formId() }}" data-busy="Sending…" class="print-hide mt-4 space-y-3 border-t border-line/70 pt-4">
+                                @csrf
+                                <x-error-summary :fields="['body' => ['Reply', 'reply-body-'.$message->id]]" :bag="$bag" />
+                                <x-field name="body" id="reply-body-{{ $message->id }}" label="Reply to {{ Str::limit($message->name, 40) }}" :error="$errors->getBag($bag)->first('body') ?: null" hint="10 to 5,000 characters. Emailed at once and kept with this message.">
+                                    <textarea id="reply-body-{{ $message->id }}" name="body" rows="4" maxlength="5000" required class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2">{{ $errors->getBag($bag)->any() ? old('body') : '' }}</textarea>
+                                </x-field>
+                                <x-button type="submit" size="sm" data-confirm="{{ $replyConfirm->dialogId() }}">Send reply<span class="sr-only"> to {{ Str::limit($message->name, 40) }}</span></x-button>
+                            </form>
+                            <x-confirm :confirmation="$replyConfirm" />
+                        @endif
 
                         <form method="POST" action="{{ route('admin.contact.update', $message) }}" data-busy="Saving…" class="mt-4 border-t border-line/70 pt-4">
                             @csrf

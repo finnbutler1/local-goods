@@ -418,9 +418,11 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/admin/feedback', [FeedbackInboxController::class, 'index'])->name('admin.feedback.index');
         Route::patch('/admin/feedback/{feedback}', [FeedbackInboxController::class, 'update'])->name('admin.feedback.update');
-        // Messages from the public Contact page: read and mark read/unread only.
+        // Messages from the public Contact page: read, mark read/unread, and reply when email is on.
         Route::get('/admin/contact', [ContactInboxController::class, 'index'])->name('admin.contact.index');
         Route::patch('/admin/contact/{contactMessage}', [ContactInboxController::class, 'update'])->middleware('throttle:60,1,admin.contact.update')->name('admin.contact.update');
+        // Reply by email (ADR 0047 step 10): saved with the message, sent through Outbox.
+        Route::post('/admin/contact/{contactMessage}/reply', [ContactInboxController::class, 'reply'])->middleware('throttle:10,10,admin.contact.reply')->name('admin.contact.reply');
         Route::get('/admin/changelog', [ChangelogController::class, 'index'])->name('admin.changelog.index');
         Route::post('/admin/changelog', [ChangelogController::class, 'store'])->name('admin.changelog.store');
 

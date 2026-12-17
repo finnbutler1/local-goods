@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\Role;
 use App\Models\AdjudicationCase;
 use App\Models\AdjudicationSet;
+use App\Models\ContactMessage;
 use App\Models\Correction;
 use App\Models\CreditPurchase;
 use App\Models\Employee;
@@ -67,6 +68,8 @@ final class Confirmations
     public const APPROVE_EMPLOYER_APPLICATION = 'approve-employer-application';
 
     public const DECLINE_EMPLOYER_APPLICATION = 'decline-employer-application';
+
+    public const REPLY_TO_CONTACT = 'reply-to-contact';
 
     private const CANT_UNDO = "This can't be undone.";
 
@@ -283,6 +286,18 @@ final class Confirmations
             "Remove {$who}'s access as {$what}? It ends on their next page; with no other access they are signed out.{$money} They see your reason on What We Store About You. Inviting them again restores it.",
             'Remove access',
             $membership->id,
+        );
+    }
+
+    /** Replying from the contact inbox emails the sender at once (ADR 0047 step 10). */
+    public static function replyToContact(ContactMessage $message): Confirmation
+    {
+        return new Confirmation(
+            self::REPLY_TO_CONTACT,
+            "Send this reply to {$message->name}?",
+            "Send this reply to {$message->name} at {$message->email}? It is emailed at once from Local Goods, with replies going to ".config('mail.local_goods_reply_to').'. '.self::CANT_UNDO,
+            'Send reply',
+            $message->id,
         );
     }
 
