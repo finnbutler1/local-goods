@@ -3,6 +3,17 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-18: Retiring the old role and BID columns, part B (ADR 0047 step 11)
+
+Built, not deployed. Deploy only after part A is live and `memberships:audit` is clean.
+
+- **The three old columns are dropped** (`users.role`, `employers.bid_id`, `merchants.bid_id`).
+  The migration refuses, changing nothing, while any login other than a reviewer has no
+  membership at all.
+- **Rolling it back puts them back**, filled from memberships and each district's BID.
+- **Privacy and What We Store About You** no longer list a role on the account itself: it is in
+  your organizations. Privacy and Terms are dated December 18, 2026.
+
 ## 2026-12-17: Retiring the old role and BID columns, part A (ADR 0047 step 11)
 
 Built, not deployed. Finn chose to do this now rather than wait a month, in two deploys. This

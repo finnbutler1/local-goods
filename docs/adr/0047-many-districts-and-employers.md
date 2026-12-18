@@ -828,12 +828,19 @@ or employer is lined up; step 11 at least a month after the new model is live.**
       `users.role` and on any touch of the three columns outside `LegacyColumns::ALLOWLIST`
       (temporary, emptied by part B) and two permanent lists (other tables' columns of the
       same name; migration safety tests that write into an older schema).
-    - **Part B (a separate deploy after A is live):** a migration that refuses, before any DDL,
-      while `LegacyColumns` exists or any non-reviewer login has no membership at all, then
-      drops the three columns (and the two foreign keys). Its `down()` puts them back
-      (nullable) and fills them: role from the reviewer flag, else the lowest-id active
-      membership, else the most recent one; `bid_id` from the district's BID. Snapshot
-      `before-drop-legacy-columns`.
+    - **Part B (built 2026-12-18; deploy only after A is live):** migration
+      `2026_12_20_000001_drop_legacy_role_and_bid_columns` (snapshot
+      `before-drop-legacy-columns`) refuses, before any change ("Nothing was changed."),
+      while `App\Support\LegacyColumns` exists or any non-reviewer login has no membership
+      row at all (the same check as `memberships:audit`), then drops the three columns (and
+      the two foreign keys). Its `down()` puts them back (nullable) and fills them: role
+      `judge` for reviewers, else the lowest-id active membership's role, else the most
+      recently removed membership's role; `bid_id` from the district's BID row (null
+      without one). `LegacyColumns`, its five calls and `LegacyColumnsGoneTest` are gone; the
+      scan's temporary allowlist is empty. Privacy's "Account details" and What We Store
+      About You no longer list a role on the account (it is in the memberships);
+      `policies_updated` 2026-12-18. If the app breaks after the drop, the part A zip runs
+      without the columns.
 
 ## Risks
 - A missed unscoped query leaks one organization's data to another. The step-0 sweeps

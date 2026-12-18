@@ -5,6 +5,22 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**ADR 0047 step 11 part B: `users.role`, `employers.bid_id` and `merchants.bid_id` dropped — code done
+(2026-12-18), not deployed; deploy only after part A is live.** One migration
+(`2026_12_20_000001_drop_legacy_role_and_bid_columns`, snapshot `before-drop-legacy-columns`). Run
+`memberships:audit` first (must say 0 with no membership at all). No fraud prompt or input,
+eligibility prompt or input, eval data, holdout, lock, money rule, fee, Stripe or email change.
+
+- The migration refuses before any change while `App\Support\LegacyColumns` exists (its
+  `$legacyClass`) or a non-reviewer login has no membership row; `down()` re-adds the columns
+  (nullable) and fills them (reviewer → judge, else lowest-id active membership, else most recently
+  removed; `bid_id` from the district's BID). `DropLegacyColumnsMigrationSafetyTest`.
+- `LegacyColumns`, its calls and `LegacyColumnsGoneTest` are gone; `LegacyColumnsScanTest::TEMPORARY`
+  is empty and must stay so. **Never write or read the three columns again.**
+- Privacy "Account details" and What We Store About You: no role on the account; `policies_updated`
+  2026-12-18 (FAQ stays 2026-12-17). `SandboxOutOfDateTest::makeItOld` re-adds the three columns.
+- Recovery if the app breaks after the drop: upload the part A zip (it runs without the columns).
+
 **ADR 0047 step 11 part A: nothing reads `users.role`, `employers.bid_id` or `merchants.bid_id`
 — code done (2026-12-17), not deployed.** Finn chose to do step 11 now (overriding the one-month
 wait), in two deploys. One additive migration (`2026_12_19_000001_add_is_reviewer_to_users`,
