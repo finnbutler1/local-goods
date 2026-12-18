@@ -87,9 +87,8 @@ class MembershipEnforcementTest extends TestCase
 
     public function test_the_current_membership_decides_not_users_role(): void
     {
-        // Stored as an HR admin, but the only membership is an employee one.
+        // The only membership is an employee one, so it acts as an employee; users.role is retired (ADR 0047 step 11).
         $user = $this->bare(Role::Employee);
-        $user->forceFill(['role' => Role::EmployerAdmin])->save();
         OrganizationMembership::ensure($user, Role::Employee, Employer::orderBy('id')->first());
 
         $this->actingAs($user)->get('/employee')->assertOk();

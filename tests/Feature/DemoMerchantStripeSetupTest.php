@@ -286,8 +286,7 @@ class DemoMerchantStripeSetupTest extends TestCase
         // A real candidate as a merchant row (never happens in the demo), and
         // one disguised under a demo merchant's name: neither is touched.
         $real = collect(MerchantCandidates::load())->first();
-        $bid = Merchant::firstOrFail()->bid_id;
-        $candidate = Merchant::create(['bid_id' => $bid, 'name' => $real['name'], 'category' => 'restaurant', 'address' => $real['address']]);
+        $candidate = Merchant::create(['name' => $real['name'], 'category' => 'restaurant', 'address' => $real['address']]);
         config(['eligibility.candidates_path' => $this->candidatesWith('Press Room Deli')]);
 
         $this->connectAll();

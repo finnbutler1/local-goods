@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Services\Districts\DemoWorld;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * The organization that runs a district (ADR 0047 decision 1: one BID per
@@ -30,15 +29,5 @@ class Bid extends Model
     public function district(): BelongsTo
     {
         return $this->belongsTo(District::class);
-    }
-
-    public function employers(): HasMany
-    {
-        return $this->hasMany(Employer::class);
-    }
-
-    public function merchants(): HasMany
-    {
-        return $this->hasMany(Merchant::class);
     }
 }

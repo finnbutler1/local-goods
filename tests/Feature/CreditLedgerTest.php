@@ -50,10 +50,10 @@ class CreditLedgerTest extends TestCase
 
         $bid = Bid::create(['name' => 'Golden Triangle', 'city' => 'Washington, DC']);
         // In the demo district: an employer with no district program spends nowhere (ADR 0047 step 3).
-        $this->employer = Employer::create(['bid_id' => $bid->id, 'district_id' => District::default()->id, 'name' => 'Meridian Policy Group',
+        $this->employer = Employer::create(['district_id' => District::default()->id, 'name' => 'Meridian Policy Group',
             'monthly_allowance_cents' => 15000, 'staff_count' => 120]);
         $this->employee = Employee::create(['employer_id' => $this->employer->id, 'display_name' => 'Test Employee']);
-        $this->merchant = Merchant::create(['bid_id' => $bid->id, 'name' => 'Farragut Grind', 'category' => 'cafe', 'address' => '1 Test St NW', ...$this->inTheDistrict()]);
+        $this->merchant = Merchant::create(['name' => 'Farragut Grind', 'category' => 'cafe', 'address' => '1 Test St NW', ...$this->inTheDistrict()]);
     }
 
     private function ledger(): CreditLedger

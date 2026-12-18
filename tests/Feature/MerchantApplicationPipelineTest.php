@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Merchant;
 use App\Models\MerchantApplication as Application;
 use App\Models\MerchantApplicationEvent;
+use App\Models\User;
 use App\Services\Districts\DistrictRules;
 use App\Services\Districts\MerchantApplications;
 use Database\Seeders\DatabaseSeeder;
@@ -140,7 +141,7 @@ class MerchantApplicationPipelineTest extends TestCase
         foreach ([Role::Judge, Role::Merchant, Role::EmployerAdmin, Role::Employee] as $role) {
             [$application] = $this->apply(['contact_email' => "{$role->value}@example.com"]);
             try {
-                $this->pipeline()->runCheck($application, \App\Models\User::factory()->role($role)->create());
+                $this->pipeline()->runCheck($application, User::factory()->role($role)->create());
                 $this->fail("{$role->value} ran the check.");
             } catch (LogicException) {
             }
@@ -158,7 +159,7 @@ class MerchantApplicationPipelineTest extends TestCase
         $application = $approved->fresh();
         $merchant = $application->merchant;
 
-        $this->assertSame(Role::Merchant, $user->role);
+        $this->assertTrue($user->memberships()->where('role', Role::Merchant->value)->exists());
         $this->assertSame('owner@example.com', $user->email);
         $this->assertSame(Application::STRIPE_ONBOARDING, $application->status);
         $this->assertSame($user->id, $merchant->user_id);

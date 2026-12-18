@@ -162,7 +162,7 @@ class EmployerDashboardTest extends TestCase
         $this->post('/employer/allocations', ['mode' => 'bulk', 'recipients' => 'selected', 'occasion' => 'monthly', 'amount' => '5'])
             ->assertSessionHasErrors('employee_ids');
 
-        $outsider = Employer::create(['bid_id' => $this->employer->bid_id, 'name' => 'Other Co', 'monthly_allowance_cents' => 100]);
+        $outsider = Employer::create(['name' => 'Other Co', 'monthly_allowance_cents' => 100]);
         $stranger = Employee::create(['employer_id' => $outsider->id, 'display_name' => 'Somebody Else']);
         $this->post('/employer/allocations', ['mode' => 'individual', 'occasion' => 'monthly', 'employee_id' => $stranger->id, 'amount' => '5'])
             ->assertSessionHasErrors('employee_id');

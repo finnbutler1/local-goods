@@ -37,7 +37,7 @@ class ArtisanAsWebappScriptTest extends TestCase
     {
         return [['demo:check-mail-guard'], ['demo:update-emails'], ['demo:update-emails --apply'],
             ['employer-terms:notify'], ['employer-terms:notify --apply'],
-            ['memberships:audit'], ['memberships:top-up'], ['memberships:top-up --apply'],
+            ['memberships:audit'],
             ['retention:preview'], ['reviewers:retire'], ['reviewers:retire --apply'], ['reviewers:retire --anonymize'], ['reviewers:retire --anonymize --apply'],
             ['auth:disable-two-step staff.person@example.test'], ['auth:disable-two-step Staff_Person+2fa@mail.example.co.uk --apply'],
             ['admin:change-email old.admin@example.com finn.real@inbox.test'], ['admin:change-email old.admin@example.com finn.real@inbox.test --apply']];
@@ -57,7 +57,7 @@ class ArtisanAsWebappScriptTest extends TestCase
     {
         return [[[]], [['migrate:fresh']], [['db:wipe']], [['tinker']], [['demo:update-emails', '--force']],
             [['demo:check-mail-guard;', 'rm', '-rf', '/']], [['demo:update-emails', '--apply', '--env=local']],
-            [['memberships:purge']], [['memberships:top-up', '--apply', '--env=local']], [['memberships:audit', '--env=local']],
+            [['memberships:purge']], [['memberships:top-up']], [['memberships:top-up', '--apply']], [['memberships:audit', '--apply']], [['memberships:audit', '--env=local']],
             // auth:disable-two-step: exactly one plain email, then optionally --apply.
             [['auth:disable-two-step']], [['auth:disable-two-step', '--apply']],
             [['auth:disable-two-step', 'a@example.test;rm -rf /']], [['auth:disable-two-step', 'a@example.test rm']],

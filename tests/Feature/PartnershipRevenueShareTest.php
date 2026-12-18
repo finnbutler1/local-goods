@@ -82,7 +82,7 @@ class PartnershipRevenueShareTest extends TestCase
 
     public function test_platform_fees_from_employers_outside_the_district_program_are_not_counted(): void
     {
-        $outsider = Employer::create(['bid_id' => Bid::value('id'), 'name' => 'No Program Co', 'monthly_allowance_cents' => 1000]);
+        $outsider = Employer::create(['name' => 'No Program Co', 'monthly_allowance_cents' => 1000]);
         $purchase = $outsider->creditPurchases()->create(['amount_cents' => 10000, 'platform_fee_cents' => 300, 'reference' => 'X-1', 'purchased_at' => now(), 'status' => 'simulated']);
         DB::table('credit_ledger_entries')->insert(['platform' => true, 'amount_cents' => 300, 'type' => CreditLedgerEntry::TYPE_PLATFORM_FEE,
             'credit_purchase_id' => $purchase->id, 'description' => 'Test fee', 'created_at' => now()]);

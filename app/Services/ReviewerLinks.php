@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\ReviewerType;
 use App\Enums\Role;
 use App\Models\User;
+use App\Support\LegacyColumns;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -36,7 +37,8 @@ class ReviewerLinks
         $user->forceFill([
             'name' => $name,
             'email' => Str::lower($email),
-            'role' => Role::Judge,
+            'is_reviewer' => true,
+            ...LegacyColumns::rollbackRole(Role::Judge),
             'reviewer_type' => $type,
             'invited_at' => now(),
             // Nobody knows this password, and judges can't log in with one anyway.
@@ -53,7 +55,7 @@ class ReviewerLinks
     public function newLink(User $user): string
     {
         // A link may only ever open a read-only reviewer account.
-        if ($user->role !== Role::Judge) {
+        if (! $user->isReadOnly()) {
             throw new InvalidArgumentException('Magic links are only for reviewer (judge) accounts.');
         }
 
@@ -78,7 +80,7 @@ class ReviewerLinks
         $user = User::find((int) $parts[1]);
 
         if (! $user
-            || $user->role !== Role::Judge
+            || ! $user->isReadOnly()
             || $user->isRevoked()
             || $user->invite_token_hash === null) {
             return null;

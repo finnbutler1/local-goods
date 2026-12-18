@@ -10,11 +10,18 @@ use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Services\ReviewerLinks;
+use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        UserFactory::$roles = [];
+        parent::setUp();
+    }
+
     /**
      * Logs in as a user with $role, reusing one already created in this test
      * (so "who decided" stays the same person). A new employee login gets the
@@ -22,7 +29,7 @@ abstract class TestCase extends BaseTestCase
      */
     protected function signIn(Role $role): User
     {
-        $user = User::where('role', $role)->orderBy('id')->first() ?? User::factory()->role($role)->create(match ($role) {
+        $user = $this->loginFor($role) ?? User::factory()->role($role)->create(match ($role) {
             Role::Employee => ['name' => 'Jordan Rivera'],
             Role::BidAdmin => ['name' => 'Sam Taylor'],
             // Fixed: a random Faker name could be "Jordan …", which the
@@ -54,7 +61,8 @@ abstract class TestCase extends BaseTestCase
      */
     protected function giveMembership(User $user): void
     {
-        $organizations = match ($user->role) {
+        $role = $this->roleOf($user);
+        $organizations = match ($role) {
             Role::PlatformAdmin => [null],
             Role::BidAdmin => [District::where('slug', config('districts.default_slug'))->first()],
             Role::EmployerAdmin => [Employer::orderBy('id')->first()],
@@ -64,10 +72,39 @@ abstract class TestCase extends BaseTestCase
         };
 
         foreach ($organizations as $organization) {
-            if ($organization !== null || $user->role === Role::PlatformAdmin) {
-                OrganizationMembership::ensure($user, $user->role, $organization);
+            if ($organization !== null || $role === Role::PlatformAdmin) {
+                OrganizationMembership::ensure($user, $role, $organization);
             }
         }
+    }
+
+    /**
+     * The role a test login is for (users.role is retired, ADR 0047 step 11):
+     * Judge for a reviewer, the role the factory made it for, else its default
+     * membership's role, else the login's own wallet or shop, else Employee.
+     */
+    protected function roleOf(User $user): Role
+    {
+        return match (true) {
+            $user->isReadOnly() => Role::Judge,
+            UserFactory::roleOf($user) !== null => UserFactory::roleOf($user),
+            $user->defaultMembership() !== null => $user->defaultMembership()->role,
+            $user->merchant()->exists() => Role::Merchant,
+            default => Role::Employee,
+        };
+    }
+
+    /** The lowest-id login in this test for $role: made by the factory for it, or holding an active membership with it. */
+    protected function loginFor(Role $role): ?User
+    {
+        if ($role === Role::Judge) {
+            return User::reviewers()->orderBy('id')->first();
+        }
+        $made = array_keys(array_filter(UserFactory::$roles, fn (Role $r) => $r === $role));
+        $member = OrganizationMembership::active()->where('role', $role->value)->pluck('user_id')->all();
+        $ids = array_unique([...$made, ...$member]);
+
+        return $ids === [] ? null : User::notReviewers()->whereIn('id', $ids)->orderBy('id')->first();
     }
 
     /**

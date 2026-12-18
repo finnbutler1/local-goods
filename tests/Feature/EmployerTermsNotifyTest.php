@@ -33,7 +33,7 @@ class EmployerTermsNotifyTest extends TestCase
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
         $district = $this->realDistrict();
-        $employer = Employer::create(['district_id' => $district->id, 'bid_id' => $district->bid?->id, 'name' => 'Calloway & Finch LLP', 'monthly_allowance_cents' => 0, 'staff_count' => 10]);
+        $employer = Employer::create(['district_id' => $district->id, 'name' => 'Calloway & Finch LLP', 'monthly_allowance_cents' => 0, 'staff_count' => 10]);
         $this->hr = User::factory()->role(Role::EmployerAdmin)->withoutMembership()->create(['email' => 'hr.lead@calloway.example']);
         OrganizationMembership::ensure($this->hr, Role::EmployerAdmin, $employer);
         app(EmployerTerms::class)->accept($employer, $this->hr, 'Jordan Ellis', 'HR Director');

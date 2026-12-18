@@ -65,7 +65,7 @@ class MerchantInvitationTest extends TestCase
         $this->acceptAsNew($made['key'], 'ola.shop@example.test');
 
         $user = User::where('email', 'ola.shop@example.test')->firstOrFail();
-        $this->assertSame(Role::Merchant, $user->role);
+        $this->assertSame(Role::Merchant, $user->accountType());
         $this->assertSame($user->id, $shop->fresh()->user_id);
         $m = OrganizationMembership::where('user_id', $user->id)->sole();
         $this->assertSame([OrganizationMembership::TYPE_MERCHANT, $shop->id, Role::Merchant], [$m->organization_type, $m->organization_id, $m->role]);

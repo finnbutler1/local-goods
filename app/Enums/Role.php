@@ -3,7 +3,9 @@
 namespace App\Enums;
 
 /**
- * Each user has exactly one role, stored in users.role.
+ * The role a login acts as: each membership has one (ADR 0047), and
+ * reviewers act as Judge (users.is_reviewer). users.role is retired
+ * (ADR 0047 step 11).
  */
 enum Role: string
 {

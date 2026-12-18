@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -32,7 +33,7 @@ class PasswordToggleTest extends TestCase
     #[DataProvider('pages')]
     public function test_every_password_input_has_a_toggle(string $url, array $fields): void
     {
-        $user = User::factory()->create(['role' => 'platform_admin']);
+        $user = User::factory()->role(Role::PlatformAdmin)->create();
         $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
         if (str_starts_with($url, '/login') || str_starts_with($url, '/reset-password')) {
             auth()->logout();

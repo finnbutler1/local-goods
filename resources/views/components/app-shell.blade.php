@@ -16,14 +16,21 @@
     $demoWorld = \App\Support\HonestyLabels::demoFor($user);
     $context ??= app(\App\Support\CurrentOrganization::class)->contextLine($user);
     $userName = $user?->name ?? 'Design system';
-    // The current membership's role (ADR 0047 step 5); users.role only for a login with none yet.
-    $role = $user?->actingRole() ?? $user?->role ?? $preview;
+    // The current membership's role (ADR 0047 step 5). A login with no active one gets the menu of its
+    // most recently removed membership; with none at all, only Home (its pages say "not linked";
+    // users.role is retired, ADR 0047 step 11).
+    $role = $user?->actingRole() ?? $user?->accountType() ?? $preview;
+    $roleLabel = $role?->label() ?? 'No organization yet';
     // A judge viewing as another role sees that role's menu, read-only.
     $viewAs = \App\Support\ViewAs::current(request());
     $menuRole = $viewAs ?? $role;
-    $groups = $menuRole->navigationGroups();
-    $grouped = $menuRole->hasGroupedNavigation();
-    $nav = $menuRole->navigation();
+    $groups = $menuRole?->navigationGroups() ?? [];
+    $grouped = $menuRole?->hasGroupedNavigation() ?? false;
+    $nav = $menuRole?->navigation() ?? [];
+    if ($menuRole === null) {
+        $nav = ['dashboard' => ['label' => 'Home', 'short' => 'Home', 'route' => 'dashboard', 'icon' => 'M3.75 12 12 4.5l8.25 7.5M5.25 10.5v9h4.5v-5.25h4.5v5.25h4.5v-9']];
+        $groups = ['main' => ['label' => null, 'items' => $nav]];
+    }
     // Personal contacts only vote (ADR 0019): one menu item, no view-as.
     $votingOnly = (bool) $user?->isPersonalContact();
     if ($votingOnly) {
@@ -198,7 +205,7 @@
                             <div class="border-b border-line px-3 pt-2 pb-3">
                                 <p class="text-xs text-muted">Signed in as</p>
                                 <p class="font-semibold break-words">{{ $userName }}</p>
-                                <x-badge tone="primary" :wrap="true" class="mt-1"><span class="sr-only">Role: </span>{{ $role->label() }}@if ($viewAs) · viewing as {{ $viewAs->label() }}@endif</x-badge>
+                                <x-badge tone="primary" :wrap="true" class="mt-1"><span class="sr-only">Role: </span>{{ $roleLabel }}@if ($viewAs) · viewing as {{ $viewAs->label() }}@endif</x-badge>
                             </div>
                             <ul class="mt-1">
                                 @if ($inSandbox)
@@ -255,7 +262,7 @@
                     @else
                         <div class="min-w-0 text-right">
                             <p class="truncate text-sm font-semibold">{{ $userName }}</p>
-                            <x-badge tone="primary" class="mt-0.5"><span class="sr-only">Role: </span>{{ $role->label() }}</x-badge>
+                            <x-badge tone="primary" class="mt-0.5"><span class="sr-only">Role: </span>{{ $roleLabel }}</x-badge>
                         </div>
                     @endif
                 </div>

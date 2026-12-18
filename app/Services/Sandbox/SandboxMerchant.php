@@ -84,7 +84,9 @@ class SandboxMerchant
     public function linkTo(Merchant $merchant, User $user): void
     {
         $this->ensureActive();
-        if (! SandboxUserProvider::isSandboxUser($user) || $user->role !== Role::Merchant) {   // the login's own role (which login), not access
+        // Which login: the sandbox merchant login is the one with a merchant membership (users.role is retired, ADR 0047 step 11).
+        $isMerchantLogin = OrganizationMembership::where('user_id', $user->id)->where('role', Role::Merchant->value)->exists();
+        if (! SandboxUserProvider::isSandboxUser($user) || ! $isMerchantLogin) {
             throw new LogicException('Only the sandbox merchant login can be linked.');
         }
         if ($merchant->getConnectionName() !== Sandbox::CONNECTION) {

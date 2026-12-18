@@ -7,7 +7,6 @@ use App\Models\BidProgramFeePayment;
 use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\Merchant;
-use App\Models\User;
 use App\Services\Payments\OperatingAccountSetup;
 use App\Services\Payments\OperatingSweeps;
 use App\Services\Payments\StripeReconciliation;
@@ -102,7 +101,7 @@ class BidProgramFeeBooksTest extends TestCase
         $this->assertSame($before + self::FEE, $sweeps->sweepable());
         $this->assertSame(OperatingSweeps::channel(), 'stripe');
 
-        $admin = User::where('role', Role::PlatformAdmin)->first() ?? $this->signIn(Role::PlatformAdmin);
+        $admin = $this->loginFor(Role::PlatformAdmin) ?? $this->signIn(Role::PlatformAdmin);
         $sweeps->sweep($admin, self::FEE, 'Program fee for year 1', $sweeps->sweepable());
 
         $now = app(SolvencyCheck::class)->now();

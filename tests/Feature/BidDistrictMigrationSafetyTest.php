@@ -30,6 +30,10 @@ class BidDistrictMigrationSafetyTest extends TestCase
     public function test_it_only_adds_the_column_and_links_the_bid_to_the_default_district(): void
     {
         $this->seed(DatabaseSeeder::class);
+        // As on live then: every employer and merchant carried the BID (the seed stopped writing it in ADR 0047 step 11).
+        $bid = DB::table('bids')->value('id');
+        DB::table('employers')->update(['bid_id' => $bid]);
+        DB::table('merchants')->update(['bid_id' => $bid]);
         $tables = $this->tables();
         $bidColumns = Schema::getColumnListing('bids');
         $rows = $this->rows($tables);

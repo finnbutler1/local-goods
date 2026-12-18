@@ -115,7 +115,7 @@ class MerchantDashboardTest extends TestCase
     {
         Carbon::setTestNow(Carbon::parse('2026-10-24 12:00', 'America/New_York'));
         $owner = User::factory()->role(Role::Merchant)->create();
-        $this->merchant = Merchant::create(['bid_id' => $this->merchant->bid_id, 'name' => 'Test Bakery', 'category' => 'cafe', 'address' => '1 Test St NW', 'user_id' => $owner->id, ...$this->inTheDistrict()]);
+        $this->merchant = Merchant::create(['name' => 'Test Bakery', 'category' => 'cafe', 'address' => '1 Test St NW', 'user_id' => $owner->id, ...$this->inTheDistrict()]);
         $this->actingAs($owner);
         $first = $this->redeem(300, 'clear');
         while ($this->merchant->redemptions()->count() < $count) {
@@ -151,7 +151,7 @@ class MerchantDashboardTest extends TestCase
     public function test_no_show_all_button_with_five_or_fewer(): void
     {
         $owner = User::factory()->role(Role::Merchant)->create();
-        $this->merchant = Merchant::create(['bid_id' => $this->merchant->bid_id, 'name' => 'Test Bakery', 'category' => 'cafe', 'address' => '1 Test St NW', 'user_id' => $owner->id, ...$this->inTheDistrict()]);
+        $this->merchant = Merchant::create(['name' => 'Test Bakery', 'category' => 'cafe', 'address' => '1 Test St NW', 'user_id' => $owner->id, ...$this->inTheDistrict()]);
         $this->actingAs($owner);
         foreach ([300, 400, 500] as $cents) {
             $this->redeem($cents, 'clear');

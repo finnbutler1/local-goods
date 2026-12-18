@@ -13,6 +13,7 @@ use App\Support\EmailDelivery;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -22,7 +23,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 
 use function Illuminate\Support\defer;
 
-// role is deliberately not fillable: only seeders and admins set it, with forceFill.
+// is_reviewer (and the retired users.role) are deliberately not fillable: set with forceFill.
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token', 'invite_token_hash', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
@@ -40,7 +41,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'role' => Role::class,
+            'is_reviewer' => 'boolean',
             'reviewer_type' => ReviewerType::class,
             'invited_at' => 'datetime',
             'first_login_at' => 'datetime',
@@ -73,8 +74,7 @@ class User extends Authenticatable
      * The role this login acts as now: Judge for reviewers (they have no
      * membership and keep their read-only "view as"), otherwise the role of
      * the current membership (CurrentOrganization::current), or null with no
-     * active membership. users.role is still written, as the default
-     * membership's role, but no longer decides access.
+     * active membership. users.role is retired (ADR 0047 step 11).
      */
     public function actingRole(): ?Role
     {
@@ -87,10 +87,57 @@ class User extends Authenticatable
         return $m?->role;
     }
 
-    /** Judges (every invited reviewer) can look at everything but change nothing. */
+    /**
+     * Judges (every invited reviewer) can look at everything but change
+     * nothing. Known by users.is_reviewer (ADR 0047 step 11), set only by
+     * ReviewerLinks::invite and the public judge seed; they never have a
+     * membership.
+     */
     public function isReadOnly(): bool
     {
-        return $this->role === Role::Judge;
+        return (bool) $this->is_reviewer;
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopeReviewers($query): void
+    {
+        $query->where('is_reviewer', true);
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopeNotReviewers($query): void
+    {
+        $query->where('is_reviewer', false);
+    }
+
+    /**
+     * The membership that names this login's account type, for display only
+     * (never access): the lowest-id active one, else the most recently
+     * removed one. Null for reviewers and logins with none.
+     */
+    public function defaultMembership(): ?OrganizationMembership
+    {
+        if ($this->isReadOnly()) {
+            return null;
+        }
+        $rows = $this->relationLoaded('memberships')
+            ? $this->memberships->sortBy('id')->values()
+            : app(CurrentOrganization::class)->memberships($this);
+
+        return $rows->first(fn (OrganizationMembership $m) => $m->isActive())
+            ?? $rows->sortByDesc(fn (OrganizationMembership $m) => [$m->revoked_at?->getTimestamp() ?? 0, $m->id])->first();
+    }
+
+    /** The account type admin pages and logs show (display only, never access): Judge, or the default membership's role. */
+    public function accountType(): ?Role
+    {
+        return $this->isReadOnly() ? Role::Judge : $this->defaultMembership()?->role;
+    }
+
+    /** accountType() as words, or "No organization". */
+    public function accountTypeLabel(): string
+    {
+        return $this->accountType()?->label() ?? 'No organization';
     }
 
     /** The one shared reviewer account behind the README's public judge link. */

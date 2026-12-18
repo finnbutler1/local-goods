@@ -281,7 +281,7 @@ class AdminHomeLiveDataTest extends TestCase
 
     public function test_a_link_pointing_at_a_staff_account_says_not_set(): void
     {
-        $staff = User::where('role', Role::PlatformAdmin)->orderBy('id')->firstOrFail();
+        $staff = $this->loginFor(Role::PlatformAdmin);
         config(['reviewers.public_judge_url' => 'https://uselocalgoods.com/judge-access#'.$staff->id.'.'.str_repeat('a', 48)]);
 
         $this->assertHomeSaysNotSet();
@@ -311,19 +311,11 @@ class AdminHomeLiveDataTest extends TestCase
         $this->assertHomeSaysNotSet();
     }
 
-    public function test_an_unknown_role_on_the_links_row_does_not_break_home(): void
-    {
-        $this->setLink();
-        DB::table('users')->where('id', $this->public->id)->update(['role' => 'retired_role']);
-
-        $this->assertHomeSaysNotSet();
-    }
-
     public function test_blank_names_do_not_break_home(): void
     {
         $this->setLink();
         DB::table('users')->where('id', $this->public->id)->update(['name' => '']);
-        $admin = User::where('role', Role::PlatformAdmin)->orderBy('id')->firstOrFail();
+        $admin = $this->loginFor(Role::PlatformAdmin);
         $admin->forceFill(['name' => ''])->save();
         $this->actingAs($admin);
 

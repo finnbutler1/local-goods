@@ -199,7 +199,6 @@ class SandboxMerchantApplicationTest extends TestCase
 
         $merchant = $this->insideSandbox(fn () => Merchant::find($application->fresh()->merchant_id));
         $this->assertSame($larkspur->id, (int) $merchant->district_id);
-        $this->assertSame($this->insideSandbox(fn () => $larkspur->bid->id), (int) $merchant->bid_id);
         $this->assertTrue($merchant->is_demo);
 
         $this->switchRole('employee');

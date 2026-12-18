@@ -57,7 +57,7 @@ class EmployerApplicationPipelineTest extends TestCase
         $employer = $made['employer']->fresh();
         $this->assertSame('Calloway & Finch LLP', $employer->name);
         $this->assertSame($district->id, $employer->district_id);
-        $this->assertSame($district->bid->id, $employer->bid_id);
+        $this->assertSame($district->id, $employer->district_id);   // its BID is the district's (ADR 0047 step 11)
         $this->assertFalse($employer->is_demo, 'From the district: real');
         $this->assertSame(140, $employer->staff_count);
         $this->assertSame(0, $employer->balanceCents());

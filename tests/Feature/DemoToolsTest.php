@@ -79,7 +79,8 @@ class DemoToolsTest extends TestCase
     {
         $menu = fn (Role $role) => $this->actingAs(User::factory()->role($role)->create())->get('/account')->getContent();
 
-        $this->assertStringContainsString('>Demo Tools</a>', $menu(Role::Employee));
+        $this->signIn(Role::Employee);   // a login with its wallet (and so its employee membership)
+        $this->assertStringContainsString('>Demo Tools</a>', $this->get('/account')->getContent());
         foreach ([Role::Merchant, Role::EmployerAdmin, Role::BidAdmin, Role::PlatformAdmin, Role::Judge] as $role) {
             $this->assertStringNotContainsString('Demo Tools', $menu($role), $role->value);
         }

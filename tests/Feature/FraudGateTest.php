@@ -115,7 +115,7 @@ class FraudGateTest extends TestCase
 
     private function admin(): User
     {
-        return User::where('role', Role::BidAdmin)->first() ?? User::factory()->role(Role::BidAdmin)->create(['name' => 'Sam Taylor']);
+        return $this->loginFor(Role::BidAdmin) ?? User::factory()->role(Role::BidAdmin)->create(['name' => 'Sam Taylor']);
     }
 
     private function assertNoMoneyMoved(Redemption $redemption): void

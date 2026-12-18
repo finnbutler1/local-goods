@@ -71,7 +71,7 @@ class ShowMoreListsTest extends TestCase
     private function newMerchant(): Merchant
     {
         $owner = User::factory()->role(Role::Merchant)->create();
-        $merchant = Merchant::create(['bid_id' => Merchant::where('name', 'Farragut Grind')->sole()->bid_id, 'name' => 'Test Bakery', 'category' => 'cafe', 'address' => '1 Test St NW', 'user_id' => $owner->id, ...$this->inTheDistrict()]);
+        $merchant = Merchant::create(['name' => 'Test Bakery', 'category' => 'cafe', 'address' => '1 Test St NW', 'user_id' => $owner->id, ...$this->inTheDistrict()]);
         $this->actingAs($owner);
 
         return $merchant;

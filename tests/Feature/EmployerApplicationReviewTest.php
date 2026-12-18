@@ -95,7 +95,7 @@ class EmployerApplicationReviewTest extends TestCase
 
         $this->actingAs($this->platformAdmin())->post(route('bid-admin.employer-applications.approve', $application), $this->approvePost($application))->assertRedirect();
         $employer = Employer::where('name', 'Calloway & Finch LLP')->sole();
-        $this->assertNull($employer->bid_id, 'No BID row, so the employer has no BID');
+        $this->assertNull($employer->district->bid, 'No BID row, so the employer has no BID');
         $this->assertSame($noBid->id, $employer->district_id);
         $this->assertFalse($employer->is_demo);
     }

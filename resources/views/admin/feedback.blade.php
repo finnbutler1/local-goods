@@ -94,7 +94,7 @@
                                     @if ($item->status === FeedbackStatus::New)<x-badge tone="accent">New</x-badge>@endif
                                 </p>
                                 <p class="text-sm text-muted">
-                                    {{ $item->user->adminLabel() }}{{ $item->user->reviewer_type ? ' · '.$item->user->reviewer_type->label() : ' · '.$item->user->role->label() }}
+                                    {{ $item->user->adminLabel() }}{{ $item->user->reviewer_type ? ' · '.$item->user->reviewer_type->label() : ' · '.$item->user->accountTypeLabel() }}
                                     · {{ $item->created_at->setTimezone('America/New_York')->format('M j, g:i A') }}
                                 </p>
                                 <p class="mt-1 text-sm">

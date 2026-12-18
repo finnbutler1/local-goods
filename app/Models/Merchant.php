@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Merchant extends Model
 {
     protected $fillable = [
-        'bid_id', 'name', 'category', 'address', 'user_id', 'stripe_account_id', 'stripe_onboarding_key',
+        'name', 'category', 'address', 'user_id', 'stripe_account_id', 'stripe_onboarding_key',
         'stripe_details_submitted', 'stripe_payouts_enabled', 'stripe_transfers_active', 'stripe_synced_at',
         'stripe_set_up_by_platform', 'stripe_tos_accepted_at', 'district_id', 'latitude', 'longitude', 'district_approved_at',
         'district_approved_by_user_id', 'live_at', 'is_demo',
@@ -104,11 +104,6 @@ class Merchant extends Model
     public function groupLabel(): string
     {
         return MerchantGroups::labelFor((string) $this->category);
-    }
-
-    public function bid(): BelongsTo
-    {
-        return $this->belongsTo(Bid::class);
     }
 
     /** The district it is approved in (ADR 0031), if any. */

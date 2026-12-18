@@ -10,6 +10,7 @@ use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Support\CurrentOrganization;
+use App\Support\LegacyColumns;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\SandboxSecondDistrictSeeder;
 use Illuminate\Support\Facades\Artisan;
@@ -125,7 +126,7 @@ class SandboxTemplateBuilder
                 'name' => self::USERS[$key],
                 'email' => SandboxRoutes::email($key),
                 'password' => '!sandbox-login-has-no-password',
-                'role' => $role->value,
+                ...LegacyColumns::rollbackRole($role),
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
@@ -150,7 +151,7 @@ class SandboxTemplateBuilder
             OrganizationMembership::ensure(User::findOrFail($ids[$key]), SandboxRoutes::ROLES[$key][1], $organization);
         }
 
-        if (DB::table('users')->where('role', Role::Judge->value)->exists()) {
+        if (DB::table('users')->where('is_reviewer', true)->exists()) {
             throw new RuntimeException('A sandbox template must not contain reviewer accounts.');
         }
     }
@@ -172,7 +173,7 @@ class SandboxTemplateBuilder
                 'name' => $name,
                 'email' => SandboxRoutes::email($key, $district->slug),
                 'password' => '!sandbox-login-has-no-password',
-                'role' => SandboxRoutes::ROLES[$key][1]->value,
+                ...LegacyColumns::rollbackRole(SandboxRoutes::ROLES[$key][1]),
                 'created_at' => $now,
                 'updated_at' => $now,
             ]));

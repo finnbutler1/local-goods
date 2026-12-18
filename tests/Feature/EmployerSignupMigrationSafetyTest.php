@@ -53,7 +53,9 @@ class EmployerSignupMigrationSafetyTest extends TestCase
         }
         $this->assertSame(0, DB::table('districts')->whereNotNull('employer_signup_opened_at')->count(), 'No district is open to sign-up');
         $this->assertTrue($this->bidIdNullable());
-        $bids = DB::table('employers')->orderBy('id')->pluck('bid_id', 'id')->all();
+        // Rolling back fills a missing bid_id from the district's BID (nothing writes it since ADR 0047 step 11).
+        $bids = DB::table('employers')->orderBy('id')->get()
+            ->mapWithKeys(fn ($e) => [$e->id => $e->bid_id ?? DB::table('bids')->where('district_id', $e->district_id)->value('id')])->all();
 
         $this->rollBackSince(self::MIGRATION);
         $this->assertSame(array_values(array_diff($tables, self::NEW_TABLES)), $this->tables(), 'Rolling back drops the new tables only');
@@ -61,7 +63,7 @@ class EmployerSignupMigrationSafetyTest extends TestCase
         // The step-9 migration is later and rolls back with this one: its districts column goes too.
         $without['districts'] = array_values(array_diff($without['districts'], ['employer_signup_opened_at', 'merchant_applications_opened_at']));
         // The email migration (ADR 0047 step 10) is later and rolls back too: its two columns go.
-        $without['users'] = array_values(array_diff($without['users'], ['email_verification_required']));
+        $without['users'] = array_values(array_diff($without['users'], ['email_verification_required', 'is_reviewer']));
         $without['invitations'] = array_values(array_diff($without['invitations'], ['email_proof_hash']));
         $this->assertEquals($without, $this->columns($this->tables()), 'No other column changes');
         $this->assertEquals(array_diff_key($rows, array_flip(self::NEW_TABLES)), $this->rows($this->tables()), 'Rolling back changes no row');
@@ -81,7 +83,8 @@ class EmployerSignupMigrationSafetyTest extends TestCase
     public function test_rolling_back_refuses_before_any_change_once_an_employer_has_no_bid(): void
     {
         $this->seedDemo();
-        DB::table('employers')->insert(['bid_id' => null, 'name' => 'No BID employer', 'monthly_allowance_cents' => 0, 'is_demo' => false, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('employers')->insert(['bid_id' => null, 'name' => 'No BID employer',   // no district, so no BID to take (ADR 0047 step 11)
+            'monthly_allowance_cents' => 0, 'is_demo' => false, 'created_at' => now(), 'updated_at' => now()]);
         $tables = $this->tables();
 
         try {
@@ -92,7 +95,19 @@ class EmployerSignupMigrationSafetyTest extends TestCase
         }
         $this->assertSame($tables, $this->tables());
         $this->assertTrue($this->bidIdNullable());
-        DB::table('employers')->whereNull('bid_id')->delete(); // so the test's own rollback can run
+        DB::table('employers')->where('name', 'No BID employer')->delete(); // so the test's own rollback can run
+    }
+
+    public function test_rolling_back_fills_a_missing_bid_from_the_district(): void
+    {
+        $this->seedDemo();
+        DB::table('employers')->update(['bid_id' => null]);   // nothing writes it since ADR 0047 step 11
+
+        $this->rollBackSince(self::MIGRATION);
+
+        $this->assertSame(0, DB::table('employers')->whereNull('bid_id')->count());
+        $this->assertFalse($this->bidIdNullable());
+        $this->migrateAgain();
     }
 
     private function bidIdNullable(): bool

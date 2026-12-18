@@ -128,7 +128,7 @@ export default async function globalSetup() {
     if (!mysql) {
         const add = spawnSync('php', ['-r', `
             $pdo = new PDO('sqlite:' . getenv('E2E_DB'));
-            $user = $pdo->query("select id from users where role = 'platform_admin' order by id limit 1")->fetchColumn();
+            $user = $pdo->query("select user_id from organization_memberships where organization_type = 'platform' and revoked_at is null order by id limit 1")->fetchColumn();
             $district = $pdo->query("select id from districts where is_demo = 1 order by id limit 1")->fetchColumn();
             $now = date('Y-m-d H:i:s');
             $pdo->prepare("insert into organization_memberships (user_id, organization_type, organization_id, role, created_at, updated_at) values (?, 'district', ?, 'bid_admin', ?, ?)")
@@ -146,7 +146,7 @@ export default async function globalSetup() {
             $pdo = new PDO('sqlite:' . getenv('E2E_DB'));
             $employer = $pdo->query("select id from employers where is_demo = 1 order by id limit 1")->fetchColumn();
             $now = date('Y-m-d H:i:s');
-            $pdo->prepare("insert into users (name, email, password, role, created_at, updated_at) values ('Harper Scratch', 'e2e.hr@example.com', ?, 'employer_admin', ?, ?)")
+            $pdo->prepare("insert into users (name, email, password, created_at, updated_at) values ('Harper Scratch', 'e2e.hr@example.com', ?, ?, ?)")
                 ->execute([password_hash(getenv('E2E_HR_PASSWORD'), PASSWORD_BCRYPT), $now, $now]);
             $user = $pdo->lastInsertId();
             $pdo->prepare("insert into organization_memberships (user_id, organization_type, organization_id, role, created_at, updated_at) values (?, 'employer', ?, 'employer_admin', ?, ?)")

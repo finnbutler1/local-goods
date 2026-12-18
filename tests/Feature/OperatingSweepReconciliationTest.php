@@ -8,7 +8,6 @@ use App\Models\CreditLedgerEntry;
 use App\Models\CreditPurchase;
 use App\Models\OperatingAccount;
 use App\Models\OperatingSweep;
-use App\Models\User;
 use App\Services\Payments\OperatingAccountSetup;
 use App\Services\Payments\OperatingSweeps;
 use App\Services\Payments\StripeReconciliation;
@@ -162,7 +161,7 @@ class OperatingSweepReconciliationTest extends TestCase
 
     private function sweep(): OperatingSweep
     {
-        $admin = User::where('role', Role::PlatformAdmin)->first() ?? $this->signIn(Role::PlatformAdmin);
+        $admin = $this->loginFor(Role::PlatformAdmin) ?? $this->signIn(Role::PlatformAdmin);
 
         return app(OperatingSweeps::class)->sweep($admin, self::EARNED, 'Fees earned this week', self::EARNED);
     }

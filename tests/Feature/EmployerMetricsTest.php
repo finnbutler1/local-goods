@@ -38,10 +38,10 @@ class EmployerMetricsTest extends TestCase
 
         $district = $this->inTheDistrict()['district_id'];
         $bid = Bid::create(['name' => 'Golden Triangle', 'city' => 'Washington, DC']);   // not linked: one test seeds the demo BID on top
-        $this->employer = Employer::create(['bid_id' => $bid->id, 'district_id' => $district, 'name' => 'Meridian Policy Group', 'monthly_allowance_cents' => 15000, 'staff_count' => 120]);
+        $this->employer = Employer::create(['district_id' => $district, 'name' => 'Meridian Policy Group', 'monthly_allowance_cents' => 15000, 'staff_count' => 120]);
         $this->staff = array_map(fn ($n) => Employee::create(['employer_id' => $this->employer->id, 'display_name' => "Employee {$n}"]), [1, 2, 3]);
-        $this->cafe = Merchant::create(['bid_id' => $bid->id, 'name' => 'Farragut Grind', 'category' => 'cafe', 'address' => '1 Test St NW', ...$this->inTheDistrict()]);
-        $this->books = Merchant::create(['bid_id' => $bid->id, 'name' => 'Page & Quill Books', 'category' => 'retail', 'address' => '2 Test St NW', ...$this->inTheDistrict()]);
+        $this->cafe = Merchant::create(['name' => 'Farragut Grind', 'category' => 'cafe', 'address' => '1 Test St NW', ...$this->inTheDistrict()]);
+        $this->books = Merchant::create(['name' => 'Page & Quill Books', 'category' => 'retail', 'address' => '2 Test St NW', ...$this->inTheDistrict()]);
     }
 
     private function redemption(int $employee, Merchant $merchant, int $cents, string $when, string $status = Redemption::STATUS_APPROVED): void
@@ -120,7 +120,7 @@ class EmployerMetricsTest extends TestCase
         }
     }
 
-    /** ADR 0047 step 2: participating businesses are approved and live in the employer's district, never by bid_id. */
+    /** ADR 0047 step 2: participating businesses are approved and live in the employer's district, never by the employer's own BID link (retired). */
     public function test_participating_businesses_are_the_districts_approved_and_live_merchants(): void
     {
         $metrics = app(EmployerMetrics::class);

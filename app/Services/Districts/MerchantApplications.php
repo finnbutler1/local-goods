@@ -14,6 +14,7 @@ use App\Services\Eligibility\MerchantEligibilityMatcher;
 use App\Services\Geo\AddressLookup;
 use App\Services\Geo\GeocodeResult;
 use App\Services\Sandbox\Sandbox;
+use App\Support\LegacyColumns;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -238,12 +239,12 @@ class MerchantApplications
 
             $user = User::forceCreate([
                 'name' => $application->business_name, 'email' => $application->contact_email,
-                'password' => Str::password(32), 'role' => Role::Merchant,
+                'password' => Str::password(32), ...LegacyColumns::rollbackRole(Role::Merchant),
                 // The status link proves who applied, not the inbox: confirm it (ADR 0047 step 10).
                 'email_verification_required' => ! Sandbox::active(),
             ]);
             $merchant = Merchant::create([
-                'bid_id' => $application->district->bid?->id, 'name' => $application->business_name,   // no BID row = no BID (decision 15)
+                'name' => $application->business_name,
                 'category' => $application->category, 'address' => $application->address, 'user_id' => $user->id,
                 'latitude' => $application->latitude, 'longitude' => $application->longitude,
                 'district_id' => $application->district_id,   // its world (demo or real) comes from the district (ADR 0047 step 3)
@@ -278,7 +279,7 @@ class MerchantApplications
         return DB::transaction(function () use ($application, $by) {
             $this->claim($application, Application::BID_APPROVED, Application::STRIPE_ONBOARDING);
             $merchant = Merchant::create([
-                'bid_id' => $application->district->bid?->id, 'name' => $application->business_name,
+                'name' => $application->business_name,
                 'category' => $application->category, 'address' => $application->address,
                 'latitude' => $application->latitude, 'longitude' => $application->longitude,
                 'district_id' => $application->district_id,   // its world (demo or real) comes from the district (ADR 0047 step 3)

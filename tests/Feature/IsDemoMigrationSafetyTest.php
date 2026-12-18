@@ -37,7 +37,7 @@ class IsDemoMigrationSafetyTest extends TestCase
         foreach ($tables as $table) {
             // Later migrations roll back with it: revoke_reason (ADR 0047 step 5), employer_signup_opened_at (step 8),
             // merchant_applications_opened_at (step 9), email_verification_required (step 10).
-            $later = ['organization_memberships' => ['revoke_reason'], 'districts' => ['employer_signup_opened_at', 'merchant_applications_opened_at'], 'users' => ['email_verification_required']][$table] ?? [];
+            $later = ['organization_memberships' => ['revoke_reason'], 'districts' => ['employer_signup_opened_at', 'merchant_applications_opened_at'], 'users' => ['email_verification_required', 'is_reviewer']][$table] ?? [];
             $expected = array_values(array_diff($columns[$table], in_array($table, self::TABLES, true) ? ['is_demo', ...$later] : $later));
             $this->assertEqualsCanonicalizing($expected, Schema::getColumnListing($table), "{$table}: rolling back drops is_demo only");
         }

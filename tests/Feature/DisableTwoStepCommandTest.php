@@ -82,7 +82,7 @@ class DisableTwoStepCommandTest extends TestCase
             $logged = $message.json_encode($context);
 
             return $message === DisableTwoStepSignIn::LOG_MESSAGE
-                && $context === ['user_id' => $user->id, 'role' => 'platform_admin']
+                && $context === ['user_id' => $user->id, 'account_type' => 'platform_admin']
                 && ! str_contains(strtolower($logged), 'staff.person')
                 && ! str_contains($logged, $before['two_factor_secret'])
                 && ! str_contains($logged, 'fake-recovery-code-one');

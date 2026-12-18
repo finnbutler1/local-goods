@@ -86,7 +86,7 @@ class ConfirmActionsTest extends TestCase
         $this->post("/employer/purchases/{$purchase->id}/cancel", ['confirmed' => Confirmations::CANCEL_PURCHASE])->assertRedirect();
         $this->assertTrue($purchase->fresh()->isCancelled());
 
-        $other = Employer::create(['bid_id' => Employer::firstOrFail()->bid_id, 'name' => 'Other Co', 'monthly_allowance_cents' => 1000, 'staff_count' => 5]);
+        $other = Employer::create(['name' => 'Other Co', 'monthly_allowance_cents' => 1000, 'staff_count' => 5]);
         $theirs = app(CreditLedger::class)->requestPurchase($other, 10000, 'OC-1');
         $this->post("/employer/purchases/{$theirs->id}/cancel")->assertNotFound()->assertDontSee('OC-1')->assertDontSee('$100.00');
     }

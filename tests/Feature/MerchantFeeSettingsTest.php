@@ -34,7 +34,7 @@ class MerchantFeeSettingsTest extends TestCase
 
     private function admin(): User
     {
-        return User::where('role', Role::PlatformAdmin)->first() ?? User::factory()->role(Role::PlatformAdmin)->create(['name' => 'Pat Admin']);
+        return $this->loginFor(Role::PlatformAdmin) ?? User::factory()->role(Role::PlatformAdmin)->create(['name' => 'Pat Admin']);
     }
 
     public function test_the_platform_admin_reviews_then_confirms_a_change(): void
@@ -141,7 +141,7 @@ class MerchantFeeSettingsTest extends TestCase
         }
 
         $this->expectException(LogicException::class);
-        app(MerchantFeeSettings::class)->change(User::where('role', Role::BidAdmin)->firstOrFail(), 250, 0, 'Not allowed.', 0);
+        app(MerchantFeeSettings::class)->change($this->loginFor(Role::BidAdmin), 250, 0, 'Not allowed.', 0);
     }
 
     public function test_setting_the_same_fee_again_writes_nothing(): void

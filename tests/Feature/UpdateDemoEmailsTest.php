@@ -112,7 +112,7 @@ class UpdateDemoEmailsTest extends TestCase
         $after = $this->rows();
         foreach ($before as $id => $row) {
             if (in_array($id, $this->demoIds, true)) {
-                $role = $row['role'];
+                $role = array_keys(config('demo.previous_emails'))[array_search($id, $this->demoIds, true)];   // made in that order
                 $this->assertSame(array_replace($row, ['email' => $this->newEmail($role)]), $after[$id], $role);
             } else {
                 $this->assertSame($row, $after[$id], 'An account outside the four changed');
@@ -256,7 +256,7 @@ class UpdateDemoEmailsTest extends TestCase
             ->assertSuccessful();
 
         $this->assertTrue(User::where('email', 'priya.natarajan@example.com')->exists());
-        $this->assertSame(Role::Employee, $other->fresh()->role);
+        $this->assertSame($this->newEmail('merchant'), $other->fresh()->email);
         $this->assertTrue(User::where('email', $this->newEmail('employee'))->exists());
     }
 

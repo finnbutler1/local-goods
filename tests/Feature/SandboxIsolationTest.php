@@ -92,7 +92,7 @@ class SandboxIsolationTest extends TestCase
     public function test_the_sandbox_guard_finds_no_live_user(): void
     {
         $admin = $this->signIn(Role::PlatformAdmin);
-        $live = User::forceCreate(['name' => 'Live look-alike', 'email' => 'reviewer@sandbox.invalid', 'password' => 'not-a-real-password', 'role' => Role::PlatformAdmin]);
+        $live = User::forceCreate(['name' => 'Live look-alike', 'email' => 'reviewer@sandbox.invalid', 'password' => 'not-a-real-password']);
 
         $provider = Auth::guard(Sandbox::GUARD)->getProvider();
         $this->assertNull($provider->retrieveById($admin->id));

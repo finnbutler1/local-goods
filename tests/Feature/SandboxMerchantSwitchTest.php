@@ -347,7 +347,7 @@ class SandboxMerchantSwitchTest extends TestCase
         $other = $this->otherMerchant();
         // Inside this sandbox, a merchant run by some other login (not a sandbox one).
         $this->insideSandbox(function () use ($other) {
-            $id = DB::table('users')->insertGetId(['name' => 'Someone Else', 'email' => 'someone@example.com', 'password' => '!', 'role' => Role::Merchant->value, 'created_at' => now(), 'updated_at' => now()]);
+            $id = DB::table('users')->insertGetId(['name' => 'Someone Else', 'email' => 'someone@example.com', 'password' => '!', 'created_at' => now(), 'updated_at' => now()]);
             Merchant::whereKey($other->id)->update(['user_id' => $id]);
         });
         $before = $this->insideSandbox(fn () => Merchant::orderBy('id')->pluck('user_id', 'id')->all());

@@ -49,7 +49,7 @@ trait MakesEmployerApplications
 
     protected function platformAdmin(): User
     {
-        return User::where('role', Role::PlatformAdmin)->orderBy('id')->first() ?? User::factory()->role(Role::PlatformAdmin)->create(['name' => 'Pat Admin']);
+        return $this->loginFor(Role::PlatformAdmin) ?? User::factory()->role(Role::PlatformAdmin)->create(['name' => 'Pat Admin']);
     }
 
     /** @return array<string, mixed> */

@@ -2,9 +2,9 @@
 
 namespace App\Support;
 
-use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Demo logins we no longer use. demo:seed-accounts never creates them again,
@@ -26,9 +26,14 @@ class RetiredDemoAccounts
     public static function cleanUp(): array
     {
         $result = ['deleted' => 0, 'revoked' => 0];
+        // The 2026-10-15 migration calls this. On a fresh database that runs before users.is_reviewer
+        // exists (ADR 0047 step 11) and before any login is made, so there is nothing to clean up.
+        if (! Schema::hasColumn('users', 'is_reviewer')) {
+            return $result;
+        }
 
         // Only judge accounts: never touch a login someone reused the address for.
-        foreach (User::whereIn('email', self::EMAILS)->where('role', Role::Judge)->get() as $user) {
+        foreach (User::whereIn('email', self::EMAILS)->where('is_reviewer', true)->get() as $user) {
             if (self::hasRecords($user)) {
                 $user->forceFill(['revoked_at' => $user->revoked_at ?? now(), 'invite_token_hash' => null])->save();
                 $result['revoked']++;

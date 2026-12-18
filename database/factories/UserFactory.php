@@ -25,6 +25,24 @@ class UserFactory extends Factory
     protected static ?string $password;
 
     /**
+     * The role each login was made for in this test, by user id (users.role
+     * is retired, ADR 0047 step 11: the factory never writes it). Tests read
+     * it through roleOf(); Tests\TestCase clears it before every test.
+     *
+     * @var array<int, Role>
+     */
+    public static array $roles = [];
+
+    /** @var \WeakMap<User, Role>|null made but not yet saved */
+    private static ?\WeakMap $pending = null;
+
+    /** The role this test made $user for (Employee when none was asked for), or null for a login not made here. */
+    public static function roleOf(User $user): ?Role
+    {
+        return self::$roles[$user->id] ?? null;
+    }
+
+    /**
      * Define the model's default state.
      *
      * @return array<string, mixed>
@@ -37,7 +55,6 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
-            'role' => Role::Employee,
         ];
     }
 
@@ -51,9 +68,10 @@ class UserFactory extends Factory
         ]);
     }
 
+    /** A login for $role: a reviewer (is_reviewer) for Judge, else the membership configure() gives. */
     public function role(Role $role): static
     {
-        return $this->state(fn (array $attributes) => ['role' => $role]);
+        return $this->state(fn (array $attributes) => ['factory_role' => $role] + ($role === Role::Judge ? ['is_reviewer' => true] : []));
     }
 
     /** No membership is added: for the "not linked" cases (ADR 0047 step 5). */
@@ -76,19 +94,27 @@ class UserFactory extends Factory
      */
     public function configure(): static
     {
-        return $this->afterCreating(function (User $user) {
+        return $this->afterMaking(function (User $user) {
+            // factory_role is not a column: kept aside until the row is saved.
+            self::$pending ??= new \WeakMap;
+            $role = $user->getAttribute('factory_role');
+            self::$pending[$user] = $role instanceof Role ? $role : Role::Employee;
+            unset($user['factory_role']);
+        })->afterCreating(function (User $user) {
+            $role = self::$pending[$user] ?? Role::Employee;
+            self::$roles[$user->id] = $role;
             // A migration safety test may build a login before these tables exist.
             if (! Schema::hasTable('organization_memberships') || ! Schema::hasTable('districts')) {
                 return;
             }
-            $organization = match ($user->role) {
+            $organization = match ($role) {
                 Role::PlatformAdmin => null,
                 Role::BidAdmin => District::where('slug', config('districts.default_slug'))->first(),
                 Role::EmployerAdmin => Employer::orderBy('id')->first(),
                 default => false,
             };
-            if ($organization !== false && ($organization !== null || $user->role === Role::PlatformAdmin)) {
-                OrganizationMembership::ensure($user, $user->role, $organization);
+            if ($organization !== false && ($organization !== null || $role === Role::PlatformAdmin)) {
+                OrganizationMembership::ensure($user, $role, $organization);
             }
         });
     }

@@ -34,7 +34,7 @@ class SecurityHeadersTest extends TestCase
 
     public function test_signed_in_pages_have_the_headers(): void
     {
-        $judge = User::factory()->create(['role' => Role::Judge]);
+        $judge = User::factory()->role(Role::Judge)->create();
         $this->assertBaseline($this->actingAs($judge)->get('/judge'));
     }
 

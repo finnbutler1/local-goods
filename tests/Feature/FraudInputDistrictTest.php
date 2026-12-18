@@ -96,7 +96,7 @@ class FraudInputDistrictTest extends TestCase
             'source_url' => 'https://example.test/second', 'source_edited_on' => '2026-10-01', 'retrieved_on' => '2026-10-01']);
         $bid = Bid::create(['name' => 'Second BID Synthetic', 'city' => 'Washington, DC', 'district_id' => $second->id]);
         OrganizationMembership::ensure(User::factory()->role(Role::BidAdmin)->create(), Role::BidAdmin, $second);
-        Merchant::create(['bid_id' => $bid->id, 'name' => 'Second Cafe Synthetic', 'category' => 'cafe', 'address' => '50 Massachusetts Ave NE',
+        Merchant::create(['name' => 'Second Cafe Synthetic', 'category' => 'cafe', 'address' => '50 Massachusetts Ave NE',
             'district_id' => $second->id, 'latitude' => 38.8976, 'longitude' => -77.0062, 'district_approved_at' => now(), 'live_at' => now()]);
 
         $again = app(RedemptionService::class)->redeem($employee->fresh(), $grind->fresh(), 1265);

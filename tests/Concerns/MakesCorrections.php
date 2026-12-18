@@ -99,7 +99,7 @@ trait MakesCorrections
 
     protected function admin(): User
     {
-        return User::where('role', Role::PlatformAdmin)->first() ?? User::factory()->role(Role::PlatformAdmin)->create(['name' => 'Pat Admin']);
+        return $this->loginFor(Role::PlatformAdmin) ?? User::factory()->role(Role::PlatformAdmin)->create(['name' => 'Pat Admin']);
     }
 
     /** A requested refund of this redemption, as its employee asked. */

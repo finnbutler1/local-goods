@@ -47,7 +47,7 @@ class MerchantApplicationEvent extends Model
             self::ACTOR_APPLICANT => 'You (the applicant)',
             self::ACTOR_STRIPE => 'Stripe',
             self::ACTOR_SEED => 'Demo seed',
-            default => $this->actorUser ? User::initialsOf($this->actorUser->name).' ('.$this->actorUser->role->label().')' : 'Local Goods staff',
+            default => $this->actorUser ? User::initialsOf($this->actorUser->name).' ('.$this->actorUser->accountTypeLabel().')' : 'Local Goods staff',
         };
     }
 }

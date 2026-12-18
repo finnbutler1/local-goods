@@ -126,15 +126,15 @@ class SandboxSecondDistrictSeeder
             'source_edited_on' => '2026-12-11', 'retrieved_on' => '2026-12-11',
         ]);
 
-        $bid = Bid::create(['name' => self::BID_NAME, 'city' => 'Washington, DC', 'district_id' => $district->id]);
+        Bid::create(['name' => self::BID_NAME, 'city' => 'Washington, DC', 'district_id' => $district->id]);
         $employer = Employer::create([
-            'bid_id' => $bid->id, 'district_id' => $district->id, 'name' => self::EMPLOYER,
+            'district_id' => $district->id, 'name' => self::EMPLOYER,
             'monthly_allowance_cents' => self::MONTHLY_ALLOWANCE_CENTS, 'staff_count' => 30,
         ]);
         $employees = collect(self::EMPLOYEES)->map(fn ($name) => Employee::create(['employer_id' => $employer->id, 'display_name' => $name]));
 
         $merchants = collect(self::MERCHANTS)->map(fn ($m) => Merchant::create([
-            'bid_id' => $bid->id, 'name' => $m[0], 'category' => $m[1], 'address' => $m[2],
+            'name' => $m[0], 'category' => $m[1], 'address' => $m[2],
             'district_id' => $district->id, 'latitude' => $m[3][0], 'longitude' => $m[3][1],
             'district_approved_at' => now(), 'live_at' => now(),
         ]));

@@ -71,7 +71,7 @@ class ReviewerMagicLinkTest extends TestCase
         $link = $this->invite();
 
         $user = $this->reviewer();
-        $this->assertSame(Role::Judge, $user->role);
+        $this->assertTrue($user->isReadOnly());
         $this->assertSame(ReviewerType::ContestJudge, $user->reviewer_type);
         $this->assertNotNull($user->invited_at);
         $this->assertNull($user->first_login_at);

@@ -157,7 +157,7 @@ trait TwoTenants
         $ledger = app(CreditLedger::class);
 
         // A marked shop in the Golden Triangle, and a marked purchase on Meridian's dashboard.
-        $shop = Merchant::create(['bid_id' => $bid->id, 'name' => self::MARKER_A.' Shop', 'category' => 'retail',
+        $shop = Merchant::create(['name' => self::MARKER_A.' Shop', 'category' => 'retail',
             'address' => '1 '.self::MARKER_A.' St NW', ...$this->inTheDistrict()]);
         $pending = $ledger->requestPurchase($employer, 20000, self::MARKER_A.'PUR1');
 
@@ -224,7 +224,7 @@ trait TwoTenants
         $district->forceFill(['member_businesses' => 400, 'program_starts_on' => '2026-10-01'])->save();
 
         $bid = Bid::create(['name' => "{$m} BID", 'city' => "{$m} City", 'district_id' => $district->id]);
-        $employer = Employer::create(['bid_id' => $bid->id, 'district_id' => $district->id, 'name' => "{$m} Employer",
+        $employer = Employer::create(['district_id' => $district->id, 'name' => "{$m} Employer",
             'monthly_allowance_cents' => 5000, 'staff_count' => 10]);
 
         $users = [
@@ -240,7 +240,7 @@ trait TwoTenants
         ];
 
         // Union Station: inside the square, and a DC address FakesDcAddresses knows.
-        $merchant = Merchant::create(['bid_id' => $bid->id, 'name' => "{$m} Cafe", 'category' => 'cafe', 'address' => '50 Massachusetts Ave NE',
+        $merchant = Merchant::create(['name' => "{$m} Cafe", 'category' => 'cafe', 'address' => '50 Massachusetts Ave NE',
             'user_id' => $users[Role::Merchant->value]->id, 'district_id' => $district->id, 'latitude' => 38.89761945, 'longitude' => -77.00617579,
             'district_approved_at' => now(), 'live_at' => now()]);
 

@@ -52,7 +52,9 @@ class MerchantDistrictsMigrationSafetyTest extends TestCase
         $tables = $this->tables();
         $columns = $this->columns($tables);
         $rows = $this->rows($tables);
-        $merchants = DB::table('merchants')->orderBy('id')->get()->map(fn ($r) => (array) $r)->all();
+        // Rolling back fills a missing bid_id from the district's BID (nothing writes it since ADR 0047 step 11).
+        $merchants = DB::table('merchants')->orderBy('id')->get()->map(fn ($r) => (array) $r)
+            ->map(fn ($r) => ['bid_id' => $r['bid_id'] ?? DB::table('bids')->where('district_id', $r['district_id'])->value('id')] + $r)->all();
         $employerChanges = DB::table('district_signup_changes')->where('kind', 'employer')->count();
 
         $this->rollBackSince(self::MIGRATION);
@@ -61,13 +63,13 @@ class MerchantDistrictsMigrationSafetyTest extends TestCase
         $without['districts'] = array_values(array_diff($columns['districts'], ['merchant_applications_opened_at']));
         $without['district_signup_changes'] = array_values(array_diff($columns['district_signup_changes'], ['kind']));
         // The email migration (ADR 0047 step 10) is later and rolls back too: its two columns go.
-        $without['users'] = array_values(array_diff($columns['users'], ['email_verification_required']));
+        $without['users'] = array_values(array_diff($columns['users'], ['email_verification_required', 'is_reviewer']));
         $without['invitations'] = array_values(array_diff($columns['invitations'], ['email_proof_hash']));
         $this->assertEquals($without, $this->columns($tables), 'Only the two new columns go');
         $this->assertSame($employerChanges, DB::table('district_signup_changes')->count(), 'Only the backfill\'s log rows go');
         $this->assertSame(array_diff_key($rows, ['district_signup_changes' => 1]), array_diff_key($this->rows($tables), ['district_signup_changes' => 1]), 'No other row changes');
         $this->assertFalse($this->bidIdNullable(), 'merchants.bid_id is required again');
-        $this->assertEquals($merchants, DB::table('merchants')->orderBy('id')->get()->map(fn ($r) => (array) $r)->all(), 'Merchants unchanged');
+        $this->assertEquals($merchants, DB::table('merchants')->orderBy('id')->get()->map(fn ($r) => (array) $r)->all(), 'Merchants unchanged but the filled BID');
 
         $this->migrateAgain();
         $this->assertEquals($columns, $this->columns($tables));
@@ -91,13 +93,28 @@ class MerchantDistrictsMigrationSafetyTest extends TestCase
         DB::table('district_signup_changes')->where('reason', 'A step-8 change.')->delete();
     }
 
-    public function test_rolling_back_refuses_once_a_merchant_has_no_bid(): void
+    public function test_rolling_back_refuses_once_a_merchant_has_no_bid_to_take(): void
     {
         $this->seedDemo();
         $merchant = DB::table('merchants')->orderBy('id')->first();
-        DB::table('merchants')->where('id', $merchant->id)->update(['bid_id' => null]);
+        // No BID and no district to take one from (ADR 0047 step 11 fills it from the district's BID otherwise).
+        DB::table('merchants')->where('id', $merchant->id)->update(['bid_id' => null, 'district_id' => null]);
         $this->assertRefused('Nothing was changed');
-        DB::table('merchants')->where('id', $merchant->id)->update(['bid_id' => $merchant->bid_id]);   // so the test's own rollback can run
+        $this->assertNull(DB::table('merchants')->where('id', $merchant->id)->value('bid_id'), 'Refused before any write');
+        DB::table('merchants')->where('id', $merchant->id)->update(['bid_id' => $merchant->bid_id, 'district_id' => $merchant->district_id]);   // so the test's own rollback can run
+    }
+
+    public function test_rolling_back_fills_a_missing_bid_from_the_district(): void
+    {
+        $this->seedDemo();
+        DB::table('merchants')->update(['bid_id' => null]);   // nothing writes it since ADR 0047 step 11
+
+        $this->rollBackSince(self::MIGRATION);
+
+        $bid = DB::table('bids')->where('district_id', DB::table('districts')->orderBy('id')->value('id'))->value('id');
+        $this->assertSame(0, DB::table('merchants')->whereNull('bid_id')->count());
+        $this->assertSame([(int) $bid], DB::table('merchants')->distinct()->pluck('bid_id')->map(fn ($v) => (int) $v)->all());
+        $this->migrateAgain();
     }
 
     public function test_rolling_back_refuses_once_a_person_used_the_switch(): void

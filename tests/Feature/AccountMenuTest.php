@@ -47,7 +47,9 @@ class AccountMenuTest extends TestCase
 
     public function test_only_the_employee_gets_demo_tools(): void
     {
-        $this->assertStringContainsString('Demo Tools', $this->menuOf(Role::Employee));
+        $this->seed(DatabaseSeeder::class);
+        $this->signIn(Role::Employee);   // a login with its wallet, so an employee membership
+        $this->assertStringContainsString('Demo Tools', $this->get('/account')->getContent());
         $this->assertStringNotContainsString('Demo Tools', $this->menuOf(Role::Merchant));
         $this->assertStringNotContainsString('Demo Tools', $this->menuOf(Role::BidAdmin));
     }

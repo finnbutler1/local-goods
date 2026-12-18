@@ -24,8 +24,8 @@ use Illuminate\Support\Collection;
  *   session (SESSION_KEY, set by /choose, the Account-menu switcher and the
  *   sandbox's switchers) if it is still one of the login's active ones;
  *   else the only active one; else, with several and no choice (role pages
- *   send the login to /choose first), the default one: users.role's, lowest
- *   id. Outside a request (console, the demo generator) the same fallback.
+ *   send the login to /choose first), the default one: the lowest-id
+ *   active one (ADR 0047 step 11; it was users.role's before). Outside a request (console, the demo generator) the same fallback.
  * - Judges (read-only) have no membership. They "view as" the demo
  *   organizations, always is_demo rows (ADR 0047 step 3): the demo district
  *   (config districts.default_slug), the employer named in
@@ -97,8 +97,7 @@ class CurrentOrganization
 
         return ($chosen !== null ? $active->firstWhere('id', $chosen) : null)
             ?? ($active->count() === 1 ? $active->first() : null)
-            ?? $active->first(fn (OrganizationMembership $m) => $m->role === $user->role)   // users.role: the default membership (ADR 0047 §1)
-            ?? $active->first();
+            ?? $active->first();   // the default: the lowest-id active one (users.role is retired, ADR 0047 step 11)
     }
 
     /** True when $user has several active memberships and hasn't chosen one of them in this session. */

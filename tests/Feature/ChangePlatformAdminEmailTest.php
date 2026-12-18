@@ -90,7 +90,7 @@ class ChangePlatformAdminEmailTest extends TestCase
         $hr = User::factory()->role(Role::EmployerAdmin)->create(['email' => 'hr.person@inbox.test']);
         $this->artisan('admin:change-email', ['from' => $hr->email, 'to' => 'other@inbox.test', '--apply' => true])->expectsOutputToContain('no platform admin login')->assertFailed();
 
-        $judge = User::factory()->create(['role' => Role::Judge, 'reviewer_type' => ReviewerType::ContestJudge, 'email' => 'judge.person@inbox.test']);
+        $judge = User::factory()->role(Role::Judge)->create(['reviewer_type' => ReviewerType::ContestJudge, 'email' => 'judge.person@inbox.test']);
         $this->artisan('admin:change-email', ['from' => $judge->email, 'to' => 'other@inbox.test', '--apply' => true])->expectsOutputToContain('no platform admin login')->assertFailed();
 
         $this->artisan('admin:change-email', ['from' => 'RILEY.CHEN@example.com ', 'to' => 'other@inbox.test'])->assertSuccessful();   // typed in another case: same login

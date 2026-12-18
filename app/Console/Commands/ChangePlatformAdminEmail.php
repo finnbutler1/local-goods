@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Enums\Role;
+use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Support\DemoLogins;
 use App\Support\DemoMailGuard;
@@ -105,7 +106,9 @@ class ChangePlatformAdminEmail extends Command
 
     private function login(string $email, bool $lock = false): ?User
     {
-        $user = User::where('role', Role::PlatformAdmin->value)->where('email', $email)
+        // An active platform membership (users.role is retired, ADR 0047 step 11).
+        $user = User::whereHas('memberships', fn ($q) => $q->where('organization_type', OrganizationMembership::TYPE_PLATFORM)->active())
+            ->where('email', $email)
             ->when($lock, fn ($q) => $q->lockForUpdate())->first();
 
         return $user?->email === $email ? $user : null;   // MySQL's comparison ignores case

@@ -8,46 +8,58 @@ use App\Models\User;
 use Illuminate\Console\Command;
 
 /**
- * Read-only check after a deploy (ADR 0047 step 5): how many logins each
- * role has, and how many of them lack an active membership for that role
- * (they would see "You're not linked to an organization yet"). Counts only,
- * never a name, email or id. Exit 1 when anyone lacks one. For the server:
+ * Read-only check after a deploy (ADR 0047 steps 5 and 11): every login that
+ * isn't a reviewer must have a membership. users.role is retired, so the
+ * membership is the only thing that says what a login is.
+ *
+ * - With an active membership: fine.
+ * - With only removed ones: fine (access ended on purpose; they see
+ *   "membership ended"). Counted.
+ * - With none at all: the failure (exit 1). Part B's migration (dropping
+ *   users.role) refuses with the same query: neverLinked().
+ *
+ * Counts only, never a name, email or id. For the server:
  * `sudo /var/app/current/scripts/artisan-as-webapp.sh memberships:audit`.
  */
 class AuditMemberships extends Command
 {
     protected $signature = 'memberships:audit';
 
-    protected $description = 'Count logins by role and those without an active membership (read-only)';
+    protected $description = 'Count logins by membership and those with none at all (read-only)';
+
+    /** Logins that aren't reviewers and have no membership row at all. */
+    public static function neverLinked()
+    {
+        return User::notReviewers()->whereDoesntHave('memberships');
+    }
 
     public function handle(): int
     {
-        $missing = 0;
-        $rows = [];
-        foreach (Role::cases() as $role) {
-            $users = User::where('role', $role->value)->count();
-            if ($role === Role::Judge) {
-                $rows[] = [$role->value, $users, 'no membership needed'];
+        $reviewers = User::reviewers()->count();
+        $active = User::notReviewers()->whereHas('memberships', fn ($q) => $q->active())->count();
+        $removedOnly = User::notReviewers()->whereHas('memberships')->whereDoesntHave('memberships', fn ($q) => $q->active())->count();
+        $never = self::neverLinked()->count();
 
-                continue;
-            }
-            $without = User::where('role', $role->value)
-                ->whereDoesntHave('memberships', fn ($q) => $q->where('role', $role->value)->whereNull('revoked_at'))
-                ->count();
-            $missing += $without;
-            $rows[] = [$role->value, $users, (string) $without];
-        }
+        $this->table(['Logins', 'Count'], [
+            ['Reviewers (no membership needed)', $reviewers],
+            ['With an active membership', $active],
+            ['With only removed memberships (access ended)', $removedOnly],
+            ['With no membership at all', $never],
+        ]);
 
-        $this->table(['Role', 'Logins', 'Without an active membership'], $rows);
+        $this->table(['Active memberships by role', 'Count'], collect(Role::cases())
+            ->reject(fn (Role $role) => $role === Role::Judge)
+            ->map(fn (Role $role) => [$role->value, OrganizationMembership::active()->where('role', $role->value)->count()])
+            ->all());
         $this->line('Memberships: '.OrganizationMembership::whereNull('revoked_at')->count().' active, '
             .OrganizationMembership::whereNotNull('revoked_at')->count().' removed.');
 
-        if ($missing > 0) {
-            $this->error($missing === 1 ? '1 login has no active membership for its role.' : "{$missing} logins have no active membership for their role.");
+        if ($never > 0) {
+            $this->error($never === 1 ? '1 login has no membership at all.' : "{$never} logins have no membership at all.");
 
             return self::FAILURE;
         }
-        $this->info('Every login has an active membership for its role.');
+        $this->info('Every login that isn\'t a reviewer has a membership.');
 
         return self::SUCCESS;
     }

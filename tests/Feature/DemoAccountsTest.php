@@ -41,12 +41,12 @@ class DemoAccountsTest extends TestCase
             if ($role === Role::Judge) {
                 continue; // the public reviewer has no known password (test below)
             }
-            $user = User::where('role', $role)->sole();
+            $user = $this->demoLogin($role);
             $this->assertNotSame('test-only-password', $user->password);
             $this->assertTrue(Hash::check('test-only-password', $user->password));
         }
-        $this->assertSame('Sam Taylor', User::where('role', Role::BidAdmin)->value('name'));
-        $this->assertSame('Jordan Rivera', User::where('role', Role::Employee)->value('name'));
+        $this->assertSame('Sam Taylor', $this->demoLogin(Role::BidAdmin)->name);
+        $this->assertSame('Jordan Rivera', $this->demoLogin(Role::Employee)->name);
     }
 
     public function test_skips_accounts_without_a_password_and_never_prints_one(): void
@@ -60,7 +60,7 @@ class DemoAccountsTest extends TestCase
             ->assertSuccessful();
 
         // The merchant, and the public reviewer, which never needs a password.
-        $this->assertEqualsCanonicalizing([Role::Merchant, Role::Judge], User::pluck('role')->all());
+        $this->assertEqualsCanonicalizing([config('demo.accounts.merchant.email'), config('demo.accounts.judge.email')], User::pluck('email')->all());
     }
 
     public function test_the_judge_account_is_the_one_public_reviewer_with_no_usable_password(): void
@@ -68,7 +68,7 @@ class DemoAccountsTest extends TestCase
         $this->setPasswords();
         $this->artisan('demo:seed-accounts')->assertSuccessful();
 
-        $public = User::where('role', Role::Judge)->sole();
+        $public = $this->demoLogin(Role::Judge);
         $this->assertSame('Public judge access', $public->name);
         $this->assertSame(ReviewerType::Public, $public->reviewer_type);
         $this->assertTrue($public->isPublicReviewer());
@@ -89,7 +89,7 @@ class DemoAccountsTest extends TestCase
 
         $this->artisan('demo:seed-accounts')->assertSuccessful();
 
-        $this->assertSame(Role::Merchant, $merchant->fresh()->role);
+        $this->assertFalse($merchant->fresh()->isReadOnly());
         $this->assertNull($merchant->fresh()->reviewer_type);
     }
 
@@ -102,7 +102,7 @@ class DemoAccountsTest extends TestCase
         $this->artisan('demo:seed-accounts');
 
         $this->assertSame(count(Role::cases()), User::count());
-        $this->assertTrue(Hash::check('rotated-password', User::where('role', Role::Merchant)->value('password')));
+        $this->assertTrue(Hash::check('rotated-password', $this->demoLogin(Role::Merchant)->password));
     }
 
     public function test_employee_login_is_linked_to_the_wallet_in_either_order_and_after_reset(): void
@@ -111,7 +111,7 @@ class DemoAccountsTest extends TestCase
 
         (new DatabaseSeeder)->run();
         $this->artisan('demo:seed-accounts');
-        $jordan = User::where('role', Role::Employee)->sole();
+        $jordan = $this->demoLogin(Role::Employee);
         $this->assertSame($jordan->id, Employee::orderBy('id')->firstOrFail()->user_id);
         $this->assertSame(1, Employee::whereNotNull('user_id')->count());
 
@@ -127,7 +127,7 @@ class DemoAccountsTest extends TestCase
 
         $this->artisan('demo:seed-accounts');
         (new DatabaseSeeder)->run();
-        $priya = User::where('role', Role::Merchant)->sole();
+        $priya = $this->demoLogin(Role::Merchant);
         $this->assertSame('Farragut Grind', $priya->merchant->name);
 
         app(DemoResetter::class)->reset();
@@ -156,10 +156,16 @@ class DemoAccountsTest extends TestCase
         }
     }
 
-    public function test_role_cannot_be_mass_assigned(): void
+    public function test_the_reviewer_marker_cannot_be_mass_assigned(): void
     {
-        $user = User::create(['name' => 'X', 'email' => 'x@example.com', 'password' => 'a-password', 'role' => 'platform_admin']);
+        $user = User::create(['name' => 'X', 'email' => 'x@example.com', 'password' => 'a-password', 'is_reviewer' => true]);
 
-        $this->assertSame(Role::Employee, $user->fresh()->role);
+        $this->assertFalse($user->fresh()->isReadOnly());
+    }
+
+    /** A demo login by its config address (users.role is retired, ADR 0047 step 11). */
+    private function demoLogin(Role $role): User
+    {
+        return User::where('email', config("demo.accounts.{$role->value}.email"))->sole();
     }
 }

@@ -37,7 +37,7 @@
                             <tr>
                                 <td data-primary class="px-5 py-3 font-semibold">{{ $user->adminLabel() }}</td>
                                 <td data-label="Email" class="px-5 py-3">@if ($user->adminEmail())<x-breakable :value="$user->adminEmail()" />@else—@endif</td>
-                                <td data-label="Role" class="px-5 py-3"><x-badge tone="primary">{{ $user->role->label() }}</x-badge></td>
+                                <td data-label="Role" class="px-5 py-3"><x-badge tone="primary">{{ $user->accountTypeLabel() }}</x-badge></td>
                                 <td data-label="Organizations" class="px-5 py-3">
                                     @forelse ($user->memberships as $m)
                                         <p class="text-sm" data-account-membership="{{ $m->id }}">

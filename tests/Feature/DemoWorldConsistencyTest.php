@@ -142,13 +142,13 @@ class DemoWorldConsistencyTest extends TestCase
 
     private function employer(array $attributes = []): Employer
     {
-        return Employer::create(['bid_id' => Bid::orderBy('id')->value('id'), 'name' => 'World Test Employer Synthetic',
+        return Employer::create(['name' => 'World Test Employer Synthetic',
             'monthly_allowance_cents' => 1000, 'staff_count' => 3, ...$attributes]);
     }
 
     private function merchant(array $attributes = []): Merchant
     {
-        return Merchant::create(['bid_id' => Bid::orderBy('id')->value('id'), 'name' => 'World Test Cafe Synthetic',
+        return Merchant::create(['name' => 'World Test Cafe Synthetic',
             'category' => 'cafe', 'address' => '1 Test St NW', ...$attributes]);
     }
 }

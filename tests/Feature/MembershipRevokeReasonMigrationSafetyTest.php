@@ -42,7 +42,7 @@ class MembershipRevokeReasonMigrationSafetyTest extends TestCase
         $expected['organization_memberships'] = array_values(array_diff($columns['organization_memberships'], ['revoke_reason']));
         // The employer sign-up (ADR 0047 step 8) and merchant districts (step 9) migrations are later and roll back too: their districts columns go.
         $expected['districts'] = array_values(array_diff($columns['districts'], ['employer_signup_opened_at', 'merchant_applications_opened_at']));
-        $expected['users'] = array_values(array_diff($columns['users'], ['email_verification_required']));   // email, step 10
+        $expected['users'] = array_values(array_diff($columns['users'], ['email_verification_required', 'is_reviewer']));   // email, step 10
         $this->assertEquals($expected, $this->columns($tables), 'Rolling back drops revoke_reason only');
         $this->assertEquals($rows, $this->rows($tables), 'Rolling back changes no row');
 

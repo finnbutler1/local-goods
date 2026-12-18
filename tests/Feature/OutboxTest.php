@@ -107,7 +107,7 @@ class OutboxTest extends TestCase
     {
         $this->emailOn();
         config(['demo.accounts.employee.email' => 'shared-demo@inbox.test']);
-        $judge = User::factory()->create(['role' => Role::Judge, 'reviewer_type' => ReviewerType::ContestJudge, 'email' => 'a-judge@inbox.test']);
+        $judge = User::factory()->role(Role::Judge)->create(['reviewer_type' => ReviewerType::ContestJudge, 'email' => 'a-judge@inbox.test']);
         $removed = User::factory()->role(Role::EmployerAdmin)->create(['email' => 'gone@inbox.test']);
         $removed->forceFill(['revoked_at' => now()])->save();
 

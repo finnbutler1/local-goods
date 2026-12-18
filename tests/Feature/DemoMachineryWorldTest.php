@@ -54,10 +54,10 @@ class DemoMachineryWorldTest extends TestCase
             'boundary_sha256' => hash('sha256', $geojson), 'description' => 'Synthetic.', 'source_name' => 'Synthetic',
             'source_url' => 'https://example.test/real', 'source_edited_on' => '2026-10-01', 'retrieved_on' => '2026-10-01']);
         $bid = Bid::create(['name' => 'Real BID Synthetic', 'city' => 'Washington, DC', 'district_id' => $district->id]);
-        $employer = Employer::create(['bid_id' => $bid->id, 'district_id' => $district->id, 'name' => config('demo.accounts.employer_admin.business'),
+        $employer = Employer::create(['district_id' => $district->id, 'name' => config('demo.accounts.employer_admin.business'),
             'monthly_allowance_cents' => 5000, 'staff_count' => 5]);
         $employee = Employee::create(['employer_id' => $employer->id, 'display_name' => 'Real Person Synthetic']);
-        $merchant = Merchant::create(['bid_id' => $bid->id, 'name' => config('demo.accounts.merchant.business'), 'category' => 'cafe',
+        $merchant = Merchant::create(['name' => config('demo.accounts.merchant.business'), 'category' => 'cafe',
             'address' => '50 Massachusetts Ave NE', 'district_id' => $district->id, 'latitude' => 38.8976, 'longitude' => -77.0062,
             'district_approved_at' => now(), 'live_at' => now()]);
 

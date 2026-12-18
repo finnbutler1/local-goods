@@ -31,7 +31,7 @@ class AccountPasswordTest extends TestCase
         ])->assertRedirect('/account')->assertSessionHas('status', 'password-updated');
 
         $this->assertTrue(Hash::check('new-password-456', $admin->fresh()->password));
-        $this->assertSame(Role::BidAdmin, $admin->fresh()->role);
+        $this->assertSame(1, $admin->memberships()->where('role', Role::BidAdmin->value)->count());
     }
 
     public function test_the_current_password_is_required(): void
@@ -63,7 +63,7 @@ class AccountPasswordTest extends TestCase
         ]);
 
         $this->assertTrue(Hash::check('other-password-1', $other->fresh()->password));
-        $this->assertSame(Role::BidAdmin, $admin->fresh()->role);
+        $this->assertFalse($admin->memberships()->where('role', Role::PlatformAdmin->value)->exists());
     }
 
     public static function demoLogins(): array

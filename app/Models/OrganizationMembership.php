@@ -15,8 +15,9 @@ use LogicException;
  * merchant. A login may have several. Revoked rows are kept (revoked_at),
  * never deleted by the app; they are kept while the account exists.
  *
- * users.role, employees.user_id and merchants.user_id stay: the wallet and
- * the merchant record still follow those links. A membership says what a
+ * employees.user_id and merchants.user_id stay: the wallet and the
+ * merchant record still follow those links. users.role is retired
+ * (ADR 0047 step 11). A membership says what a
  * login may manage. CurrentOrganization picks one per request.
  */
 class OrganizationMembership extends Model

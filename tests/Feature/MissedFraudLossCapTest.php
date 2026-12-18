@@ -4,16 +4,15 @@ namespace Tests\Feature;
 
 use App\Enums\DenialReason;
 use App\Enums\Role;
-use App\Models\Bid;
 use App\Models\CreditLedgerEntry;
 use App\Models\Employee;
+use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\Redemption;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
-use App\Models\Employer;
-use App\Services\CreditLedger;
 use App\Services\Corrections\CorrectionDecisions;
+use App\Services\CreditLedger;
 use App\Services\PayCodes;
 use App\Services\RedemptionBasket;
 use App\Services\RedemptionReviewService;
@@ -296,7 +295,7 @@ class MissedFraudLossCapTest extends TestCase
 
     public function test_a_shop_outside_the_program_is_refused_before_anything_is_written(): void
     {
-        $outside = Merchant::create(['bid_id' => Bid::value('id'), 'name' => 'Outside Shop', 'category' => 'cafe', 'address' => '1 Test St', ...$this->inTheDistrict(), 'live_at' => null]);
+        $outside = Merchant::create(['name' => 'Outside Shop', 'category' => 'cafe', 'address' => '1 Test St', ...$this->inTheDistrict(), 'live_at' => null]);
         $before = [Redemption::count(), CreditLedgerEntry::count(), $this->balance()];
 
         $this->refusal(fn () => $this->redeem(500, 'clear', $outside));

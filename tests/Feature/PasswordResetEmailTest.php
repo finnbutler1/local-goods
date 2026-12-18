@@ -65,7 +65,7 @@ class PasswordResetEmailTest extends TestCase
         $this->emailOn();
         config(['demo.accounts.employee.email' => 'shared.demo@inbox.test']);
         User::factory()->create(['email' => 'shared.demo@inbox.test']);
-        User::factory()->create(['role' => Role::Judge, 'reviewer_type' => ReviewerType::ContestJudge, 'email' => 'a.judge@inbox.test']);
+        User::factory()->role(Role::Judge)->create(['reviewer_type' => ReviewerType::ContestJudge, 'email' => 'a.judge@inbox.test']);
         $removed = User::factory()->create(['email' => 'removed@inbox.test']);
         $removed->forceFill(['revoked_at' => now()])->save();
         User::factory()->create(['email' => 'real.person@inbox.test']);

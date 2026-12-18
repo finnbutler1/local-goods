@@ -281,7 +281,7 @@ class OperatingSweepTest extends TestCase
 
     private function admin(): User
     {
-        return User::where('role', Role::PlatformAdmin)->first() ?? $this->signIn(Role::PlatformAdmin);
+        return $this->loginFor(Role::PlatformAdmin) ?? $this->signIn(Role::PlatformAdmin);
     }
 
     private function assertSolventEverywhere(): void

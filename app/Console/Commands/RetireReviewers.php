@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Enums\ReviewerType;
-use App\Enums\Role;
 use App\Models\User;
 use App\Services\ReviewerLinks;
 use Illuminate\Console\Command;
@@ -47,7 +46,7 @@ class RetireReviewers extends Command
             return self::FAILURE;
         }
 
-        $reviewers = User::where('role', Role::Judge)->orderBy('id')->get();
+        $reviewers = User::reviewers()->orderBy('id')->get();
         $toDisable = $reviewers->filter(fn (User $u) => ! $u->isRevoked());
         $toAnonymize = $this->option('anonymize')
             ? $reviewers->filter(fn (User $u) => $u->reviewer_type !== ReviewerType::Public && ! str_ends_with((string) $u->email, '@'.self::RETIRED_DOMAIN))

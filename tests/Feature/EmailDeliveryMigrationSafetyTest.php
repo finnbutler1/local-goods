@@ -48,7 +48,7 @@ class EmailDeliveryMigrationSafetyTest extends TestCase
         $this->rollBackSince(self::MIGRATION);
         $this->assertSame(array_values(array_diff($tables, self::NEW_TABLES)), $this->tables(), 'Rolling back drops the new tables only');
         $without = array_diff_key($columns, array_flip(self::NEW_TABLES));
-        $without['users'] = array_values(array_diff($without['users'], ['email_verification_required']));
+        $without['users'] = array_values(array_diff($without['users'], ['email_verification_required', 'is_reviewer']));
         $without['invitations'] = array_values(array_diff($without['invitations'], ['email_proof_hash']));
         $this->assertEquals($without, $this->columns($this->tables()), 'Only the two new columns go');
         $this->assertEquals(array_diff_key($rows, array_flip(self::NEW_TABLES)), $this->rows($this->tables()), 'Rolling back changes no row count');
@@ -102,7 +102,7 @@ class EmailDeliveryMigrationSafetyTest extends TestCase
     private function users(): array
     {
         return DB::table('users')->orderBy('id')->get()
-            ->map(fn ($row) => array_map(fn ($v) => (string) $v, array_diff_key((array) $row, ['email_verification_required' => 1])))
+            ->map(fn ($row) => array_map(fn ($v) => (string) $v, array_diff_key((array) $row, ['email_verification_required' => 1, 'is_reviewer' => 1])))
             ->all();
     }
 }

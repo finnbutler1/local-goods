@@ -36,7 +36,7 @@ class CurrentOrganizationTest extends TestCase
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
         $this->meridian = Employer::where('name', 'Meridian Policy Group')->firstOrFail();
-        $this->second = Employer::create(['bid_id' => Bid::orderBy('id')->value('id'), 'district_id' => $this->meridian->district_id,
+        $this->second = Employer::create(['district_id' => $this->meridian->district_id,
             'name' => 'Second Employer Synthetic', 'monthly_allowance_cents' => 2500, 'staff_count' => 12]);
     }
 

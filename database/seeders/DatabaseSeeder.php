@@ -183,7 +183,6 @@ class DatabaseSeeder extends Seeder
         self::seedDistrictExtras($bid, $district);
 
         $employer = Employer::create([
-            'bid_id' => $bid->id,
             'district_id' => $district->id,
             'name' => 'Meridian Policy Group',
             'monthly_allowance_cents' => 15000,
@@ -204,7 +203,7 @@ class DatabaseSeeder extends Seeder
         // Placed, approved and live in the district (ADR 0031), as if each had
         // gone through the joining pipeline before the demo starts.
         $merchants = collect(self::DEMO_MERCHANTS)->map(fn ($m, $key) => Merchant::create([
-            'bid_id' => $bid->id, 'name' => $m[0], 'category' => $m[1], 'address' => $m[2],
+            'name' => $m[0], 'category' => $m[1], 'address' => $m[2],
             'district_id' => $district->id, 'latitude' => self::DEMO_COORDINATES[$key][0], 'longitude' => self::DEMO_COORDINATES[$key][1],
             'district_approved_at' => now(), 'live_at' => now(),
         ]));

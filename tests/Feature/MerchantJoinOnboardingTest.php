@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Http\Controllers\Districts\ApplyController;
 use App\Models\Employee;
+use App\Models\Merchant;
 use App\Models\MerchantApplication;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
@@ -63,7 +64,7 @@ class MerchantJoinOnboardingTest extends TestCase
 
         $user = User::where('email', 'owner@example.com')->sole();
         $this->assertAuthenticatedAs($user);
-        $this->assertSame(Role::Merchant, $user->role);
+        $this->assertTrue($user->memberships()->where('role', Role::Merchant->value)->exists());
         $this->get('/merchant')->assertOk()->assertSee(ApplyController::PROTOTYPE_NOTICE)->assertSee('Not live yet.');
 
         // Stripe Express onboarding (test mode), the existing flow.
@@ -88,6 +89,6 @@ class MerchantJoinOnboardingTest extends TestCase
     /** @return list<string> */
     private function walletShops(): array
     {
-        return \App\Models\Merchant::redeemableFor(Employee::orderBy('id')->firstOrFail())->pluck('name')->all();
+        return Merchant::redeemableFor(Employee::orderBy('id')->firstOrFail())->pluck('name')->all();
     }
 }

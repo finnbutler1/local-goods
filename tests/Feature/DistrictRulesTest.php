@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
-use App\Models\Bid;
 use App\Models\District;
 use App\Models\Employee;
 use App\Models\Employer;
@@ -63,7 +62,7 @@ class DistrictRulesTest extends TestCase
 
     private function newMerchant(array $columns = []): Merchant
     {
-        return Merchant::create(['bid_id' => Bid::value('id'), 'name' => 'Test Shop', 'category' => 'cafe', 'address' => '1 Test St NW', ...$columns]);
+        return Merchant::create(['name' => 'Test Shop', 'category' => 'cafe', 'address' => '1 Test St NW', ...$columns]);
     }
 
     private function admin(): User
@@ -178,7 +177,7 @@ class DistrictRulesTest extends TestCase
 
     public function test_an_employer_with_no_district_program_spends_nowhere(): void
     {
-        $employer = Employer::create(['bid_id' => Bid::value('id'), 'name' => 'No Program Co', 'monthly_allowance_cents' => 1000]);
+        $employer = Employer::create(['name' => 'No Program Co', 'monthly_allowance_cents' => 1000]);
         $employee = Employee::create(['employer_id' => $employer->id, 'display_name' => 'Test Person']);
 
         // ADR 0047 step 3: no district program, no merchant (it used to be anywhere).

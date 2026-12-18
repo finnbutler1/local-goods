@@ -157,7 +157,7 @@ class TenantIsolationTest extends TestCase
         $employee = $bare(Role::Employee);
         Employee::create(['employer_id' => $employer->id, 'display_name' => 'No Membership Employee', 'user_id' => $employee->id]);
         $merchant = $bare(Role::Merchant);
-        Merchant::create(['bid_id' => $this->tenants['B']['bid']->id, 'name' => 'No Membership Shop', 'category' => 'retail',
+        Merchant::create(['name' => 'No Membership Shop', 'category' => 'retail',
             'address' => '60 Massachusetts Ave NE', 'user_id' => $merchant->id, 'district_id' => $district->id,
             'latitude' => 38.8977, 'longitude' => -77.0062, 'district_approved_at' => now(), 'live_at' => now()]);
 

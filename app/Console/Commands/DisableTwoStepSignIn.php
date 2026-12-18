@@ -53,7 +53,7 @@ class DisableTwoStepSignIn extends Command
         $state = $user->two_factor_confirmed_at
             ? 'on since '.$user->two_factor_confirmed_at->copy()->timezone('America/New_York')->format('Y-m-d H:i T')
             : 'set up but never finished';
-        $who = "account #{$user->id} ({$user->role->label()}), two-step sign-in {$state}";
+        $who = "account #{$user->id} ({$user->accountTypeLabel()}), two-step sign-in {$state}";
 
         if (! $this->option('apply')) {
             $this->line("Would turn off two-step sign-in for {$who}.");
@@ -64,7 +64,7 @@ class DisableTwoStepSignIn extends Command
 
         $user->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null])->save();
 
-        Log::warning(self::LOG_MESSAGE, ['user_id' => $user->id, 'role' => $user->role->value]);
+        Log::warning(self::LOG_MESSAGE, ['user_id' => $user->id, 'account_type' => $user->accountType()?->value]);
 
         $this->info("Turned off two-step sign-in for {$who}.");
         $this->line('They can log in with their password now, and set it up again from Your account.');

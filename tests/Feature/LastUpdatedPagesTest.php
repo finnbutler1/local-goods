@@ -61,7 +61,7 @@ class LastUpdatedPagesTest extends TestCase
 
     public function test_the_business_model_page_shows_one_too(): void
     {
-        $admin = User::factory()->create(['role' => Role::PlatformAdmin]);
+        $admin = User::factory()->role(Role::PlatformAdmin)->create();
         $html = $this->actingAs($admin)->get('/business-model')->assertOk()->getContent();
         $this->assertDated($html, 'business-model');
     }

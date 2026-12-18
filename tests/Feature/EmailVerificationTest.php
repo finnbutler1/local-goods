@@ -159,7 +159,7 @@ class EmailVerificationTest extends TestCase
         $this->emailOn();
         config(['demo.accounts.employer_admin.email' => 'shared.hr@inbox.test']);
         $shared = User::factory()->role(Role::EmployerAdmin)->create(['email' => 'shared.hr@inbox.test', 'email_verification_required' => true, 'email_verified_at' => null]);
-        $judge = User::factory()->create(['role' => Role::Judge, 'reviewer_type' => ReviewerType::ContestJudge, 'email_verification_required' => true, 'email_verified_at' => null]);
+        $judge = User::factory()->role(Role::Judge)->create(['reviewer_type' => ReviewerType::ContestJudge, 'email_verification_required' => true, 'email_verified_at' => null]);
         $older = User::factory()->role(Role::EmployerAdmin)->create(['email_verified_at' => null]);
 
         foreach ([$shared, $judge, $older] as $user) {

@@ -55,7 +55,7 @@ class BidImpactMetricsTest extends TestCase
     {
         $first = Employer::orderBy('id')->firstOrFail();
         // In the same district: an employer with no district program spends nowhere (ADR 0047 step 3).
-        $employer = Employer::create(['bid_id' => $first->bid_id, 'district_id' => $first->district_id, 'name' => 'Second Test Employer', 'monthly_allowance_cents' => 10000, 'staff_count' => 10]);
+        $employer = Employer::create(['district_id' => $first->district_id, 'name' => 'Second Test Employer', 'monthly_allowance_cents' => 10000, 'staff_count' => 10]);
         $ledger = app(CreditLedger::class);
         $ledger->purchase($employer, 50000, 'TEST-1');
         foreach (['Test One', 'Test Two'] as $name) {

@@ -146,7 +146,7 @@ class MoneyGuardsTest extends TestCase
         $admin = User::factory()->role(Role::BidAdmin)->create();
         RedemptionDecision::create([
             'redemption_id' => $cleared->id, 'decision' => RedemptionDecision::DENY, 'reason' => 'Test.',
-            'decided_by_user_id' => $admin->id, 'decided_by_name' => $admin->name, 'decided_by_role' => $admin->role->value,
+            'decided_by_user_id' => $admin->id, 'decided_by_name' => $admin->name, 'decided_by_role' => Role::BidAdmin->value,
             'ai_decision' => 'clear', 'ai_risk_score' => 10, 'ai_scored_by' => 'claude-opus-5-5', 'decided_at' => now(),
         ]);
 
@@ -206,7 +206,7 @@ class MoneyGuardsTest extends TestCase
 
     public function test_credits_cannot_go_to_another_employers_employee(): void
     {
-        $other = Employer::create(['bid_id' => Employer::firstOrFail()->bid_id, 'name' => 'Second Test Employer', 'monthly_allowance_cents' => 10000, 'staff_count' => 10]);
+        $other = Employer::create(['name' => 'Second Test Employer', 'monthly_allowance_cents' => 10000, 'staff_count' => 10]);
         $entries = CreditLedgerEntry::count();
 
         $this->expectExceptionMessage('That employee does not work for this employer.');

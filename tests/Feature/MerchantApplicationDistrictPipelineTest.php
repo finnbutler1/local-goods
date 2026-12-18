@@ -53,7 +53,7 @@ class MerchantApplicationDistrictPipelineTest extends TestCase
         $merchant = $this->liveIn($real, 'Hollow Reed Books');
 
         $this->assertSame($real->id, (int) $merchant->district_id);
-        $this->assertSame($real->bid->id, (int) $merchant->bid_id);
+        $this->assertNotNull($merchant->district->bid, 'Its BID is the district\'s BID row');
         $this->assertFalse($merchant->is_demo, 'Its world comes from the district');
         $this->assertNotNull($merchant->district_approved_at);
     }
@@ -65,7 +65,7 @@ class MerchantApplicationDistrictPipelineTest extends TestCase
         $merchant = $this->liveIn($noBid, 'Quiet Loom Tailors');
 
         $this->assertSame($noBid->id, (int) $merchant->district_id);
-        $this->assertNull($merchant->bid_id);
+        $this->assertNull($merchant->district->bid);
         $this->assertFalse($merchant->is_demo);
     }
 
@@ -74,7 +74,7 @@ class MerchantApplicationDistrictPipelineTest extends TestCase
         $merchant = $this->liveIn(District::default(), 'Pinwheel Bakery');
 
         $this->assertSame(District::default()->id, (int) $merchant->district_id);
-        $this->assertSame(District::default()->bid->id, (int) $merchant->bid_id);
+        $this->assertNotNull($merchant->district->bid);
         $this->assertTrue($merchant->is_demo);
     }
 

@@ -12,6 +12,7 @@ use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
+use App\Support\LegacyColumns;
 use App\Support\RetiredDemoAccounts;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -63,7 +64,7 @@ class DemoAccountSeeder extends Seeder
             }
 
             $user = User::firstOrNew(['email' => $account['email']]);
-            $user->forceFill(['name' => $account['name'], 'role' => Role::from($role)]);
+            $user->forceFill(['name' => $account['name'], ...LegacyColumns::rollbackRole(Role::from($role))]);
 
             if (! $user->exists || ! Hash::check($account['password'], $user->password)) {
                 $user->password = $account['password']; // hashed by the model cast
@@ -94,7 +95,7 @@ class DemoAccountSeeder extends Seeder
 
         return $previous !== null
             && ! User::where('email', $email)->exists()
-            && User::where('role', $role)->where('email', $previous)->exists();
+            && User::notReviewers()->where('email', $previous)->exists();
     }
 
     /**
@@ -105,16 +106,17 @@ class DemoAccountSeeder extends Seeder
      */
     public static function seedPublicReviewer(array $account): void
     {
-        $user = User::where('role', Role::Judge)->where('reviewer_type', ReviewerType::Public)->first()
+        $user = User::reviewers()->where('reviewer_type', ReviewerType::Public)->first()
             ?? User::firstOrNew(['email' => $account['email']]);
 
-        if ($user->exists && $user->role !== Role::Judge) {
+        if ($user->exists && ! $user->isReadOnly()) {
             return; // never turn someone else's login into the public reviewer
         }
 
         $user->forceFill([
             'name' => $account['name'],
-            'role' => Role::Judge,
+            'is_reviewer' => true,
+            ...LegacyColumns::rollbackRole(Role::Judge),
             'reviewer_type' => ReviewerType::Public,
             'invited_at' => $user->invited_at ?? now(),
         ]);
@@ -136,7 +138,7 @@ class DemoAccountSeeder extends Seeder
         }
 
         $employer = $user?->employee()->first()?->employer;
-        if ($user?->role === Role::Employee && $employer !== null) {
+        if ($user !== null && ! $user->isReadOnly() && $employer !== null) {
             OrganizationMembership::ensure($user, Role::Employee, $employer);
         }
     }
@@ -154,7 +156,7 @@ class DemoAccountSeeder extends Seeder
                 ->orderBy('id')->first()?->update(['user_id' => $user->id]);
         }
 
-        if ($user?->role === Role::Merchant) {
+        if ($user !== null && ! $user->isReadOnly()) {
             foreach (Merchant::where('user_id', $user->id)->orderBy('id')->get() as $merchant) {
                 OrganizationMembership::ensure($user, Role::Merchant, $merchant);
             }
@@ -177,7 +179,7 @@ class DemoAccountSeeder extends Seeder
         ];
 
         foreach ($organizations as $role => $find) {
-            $user = User::where('email', config("demo.accounts.{$role}.email"))->where('role', $role)->first();
+            $user = User::notReviewers()->where('email', config("demo.accounts.{$role}.email"))->first();
             $organization = $find();
 
             if ($user !== null && ($organization !== null || $role === Role::PlatformAdmin->value)) {

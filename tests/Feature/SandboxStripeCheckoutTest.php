@@ -360,8 +360,8 @@ class SandboxStripeCheckoutTest extends TestCase
 
         $correction = $this->insideSandbox(function () {
             $employer = Employer::orderBy('id')->firstOrFail();
-            $hr = User::where('role', Role::EmployerAdmin)->orderBy('id')->firstOrFail();
-            $reviewer = User::where('role', Role::PlatformAdmin)->orderBy('id')->firstOrFail();
+            $hr = User::where('email', SandboxRoutes::email('employer'))->firstOrFail();
+            $reviewer = User::where('email', SandboxRoutes::email('reviewer'))->firstOrFail();
             $correction = app(CorrectionRequests::class)->forEmployer($hr, $employer, 'Too many credits bought by mistake', null);
             // Newest payment first: the card purchase just made in this sandbox.
             app(CorrectionDecisions::class)->approveEmployerRefund($correction, $reviewer, 'Approved in the sandbox', 10000);

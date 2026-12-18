@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Enums\Role;
+use App\Models\OrganizationMembership;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -111,8 +112,10 @@ class UpdateDemoEmails extends Command
         foreach (config('demo.previous_emails') as $role => $previous) {
             $new = config("demo.accounts.$role.email");
 
-            $user = User::where('role', $role)
-                ->whereNotIn('role', [Role::Judge->value, Role::PlatformAdmin->value])
+            // Matched by its exact previous address (users.role is retired, ADR 0047 step 11); never a
+            // reviewer or the platform admin.
+            $platform = OrganizationMembership::where('organization_type', OrganizationMembership::TYPE_PLATFORM)->pluck('user_id');
+            $user = User::notReviewers()->whereNotIn('id', $platform)
                 ->where('email', $previous)
                 ->when($lock, fn ($q) => $q->lockForUpdate())
                 ->first();
@@ -121,7 +124,7 @@ class UpdateDemoEmails extends Command
             $holder = User::where('email', $new)->when($lock, fn ($q) => $q->lockForUpdate())->first();
 
             $status = match (true) {
-                $holder !== null && ($user !== null || $holder->role->value !== $role) => self::TAKEN,
+                $holder !== null && ($user !== null || $holder->isReadOnly() || $platform->contains($holder->id)) => self::TAKEN,
                 $holder !== null => self::DONE,
                 $user !== null => self::CHANGE,
                 default => self::NOT_FOUND,
@@ -149,9 +152,11 @@ class UpdateDemoEmails extends Command
     /** Every judge, reviewer and platform admin: this command never changes them. */
     private function showSkipped(): void
     {
-        User::whereIn('role', [Role::Judge->value, Role::PlatformAdmin->value])->orderBy('id')->get()
+        User::where(fn ($q) => $q->where('is_reviewer', true)
+            ->orWhereHas('memberships', fn ($m) => $m->where('organization_type', OrganizationMembership::TYPE_PLATFORM)))
+            ->orderBy('id')->get()
             ->each(fn (User $user) => $this->line(
-                "Skipped {$user->role->value}: #{$user->id} {$user->adminLabel()} (".($user->adminEmail() ?? 'email hidden').')'
+                "Skipped {$user->accountType()?->value}: #{$user->id} {$user->adminLabel()} (".($user->adminEmail() ?? 'email hidden').')'
             ));
     }
 
@@ -163,7 +168,7 @@ class UpdateDemoEmails extends Command
      */
     private function linkCheck(bool $lock = false): array
     {
-        $judges = User::where('role', Role::Judge->value)->orderBy('id')
+        $judges = User::reviewers()->orderBy('id')
             ->when($lock, fn ($q) => $q->lockForUpdate())
             ->get();
 

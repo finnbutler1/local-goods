@@ -100,6 +100,6 @@ class DemoLoginMembershipsTest extends TestCase
             ->whereRaw('organization_id not in (select id from employers) and organization_id not in (select id from merchants)')->count());
         $hr = User::where('email', config('demo.accounts.employer_admin.email'))->firstOrFail();
         $this->actingAs($hr)->get('/employer')->assertOk()->assertSee('Meridian Policy Group');
-        $this->assertSame(Role::EmployerAdmin, $hr->role, 'users.role is unchanged');
+        $this->assertSame(Role::EmployerAdmin, $hr->defaultMembership()?->role);
     }
 }

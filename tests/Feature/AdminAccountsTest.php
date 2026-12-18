@@ -28,7 +28,7 @@ class AdminAccountsTest extends TestCase
 
         $this->get('/admin/accounts')->assertOk()
             ->assertSee('Status')
-            ->assertSeeInOrder(['Avery Active', 'Merchant', 'Active'])
+            ->assertSeeInOrder(['Avery Active', 'No organization', 'Active'])   // no shop yet: the account type comes from memberships (ADR 0047 step 11)
             ->assertDontSee('Morgan Revoked')
             ->assertSee('Show revoked (1)')
             ->assertSee('href="'.route('admin.accounts', ['revoked' => 1]).'"', false);

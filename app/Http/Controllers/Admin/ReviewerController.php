@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\ReviewerType;
-use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\ReviewerLinks;
@@ -27,7 +26,7 @@ class ReviewerController extends Controller
     {
         Gate::authorize('manage-reviewers');
 
-        $reviewers = User::where('role', Role::Judge)->latest('invited_at')->latest('id')->get();
+        $reviewers = User::reviewers()->latest('invited_at')->latest('id')->get();
 
         return view('admin.reviewers', [
             'public' => $reviewers->first(fn (User $user) => $user->isPublicReviewer()),
@@ -59,7 +58,7 @@ class ReviewerController extends Controller
     public function link(Request $request, User $user): Response
     {
         Gate::authorize('manage-reviewers');
-        abort_unless($user->role === Role::Judge, 404);
+        abort_unless($user->isReadOnly(), 404);
 
         if ($ask = Confirmations::newReviewerLink($user)->unconfirmed($request)) {
             return $ask;
@@ -72,7 +71,7 @@ class ReviewerController extends Controller
     public function revoke(Request $request, User $user): Response
     {
         Gate::authorize('manage-reviewers');
-        abort_unless($user->role === Role::Judge, 404);
+        abort_unless($user->isReadOnly(), 404);
 
         if (! $user->isRevoked() && ($ask = Confirmations::revokeReviewer($user)->unconfirmed($request))) {
             return $ask;

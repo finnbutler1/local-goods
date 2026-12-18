@@ -51,13 +51,18 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Refuse before any DDL.
-        if (DB::table('merchants')->whereNull('bid_id')->exists()) {
+        // Refuse before any DDL or write. Since ADR 0047 step 11 (part A) nothing writes bid_id, so a
+        // missing one is filled from the district's BID below; only a merchant whose district has no
+        // BID row can't go back to NOT NULL.
+        if (DB::table('merchants')->whereNull('bid_id')->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('bids')
+            ->whereColumn('bids.district_id', 'merchants.district_id'))->exists()) {
             throw new RuntimeException('Some merchants have no BID (merchants.bid_id is null), so it can\'t be made required again. Nothing was changed.');
         }
         if (DB::table('district_signup_changes')->where('kind', 'merchant')->where('reason', '!=', self::BACKFILL_REASON)->exists()) {
             throw new RuntimeException('A person has opened or closed a district to merchant applications; that log can\'t be dropped. Nothing was changed.');
         }
+        DB::table('merchants')->whereNull('bid_id')
+            ->update(['bid_id' => DB::raw('(select bids.id from bids where bids.district_id = merchants.district_id)')]);
 
         DB::table('district_signup_changes')->where('kind', 'merchant')->delete();   // only the backfill's own rows are left
         Schema::table('district_signup_changes', fn (Blueprint $table) => $table->dropColumn('kind'));

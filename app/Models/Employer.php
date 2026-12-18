@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Employer extends Model
 {
     protected $fillable = [
-        'bid_id', 'district_id', 'name', 'monthly_allowance_cents', 'staff_count',
+        'district_id', 'name', 'monthly_allowance_cents', 'staff_count',
         'monthly_budget_cents', 'welcome_cents', 'birthday_cents', 'recognition_cents', 'is_demo',
     ];
 
@@ -32,11 +32,6 @@ class Employer extends Model
     public function scopeInDistrict(Builder $query, District|int $district): void
     {
         $query->where('district_id', $district instanceof District ? $district->id : $district);
-    }
-
-    public function bid(): BelongsTo
-    {
-        return $this->belongsTo(Bid::class);
     }
 
     /** The district its credit program runs in (ADR 0031): credits are spent only at approved, live merchants there. */

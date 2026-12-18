@@ -59,10 +59,10 @@ class SameWorldRedemptionTest extends TestCase
             'boundary_sha256' => hash('sha256', $geojson), 'description' => 'Synthetic.', 'source_name' => 'Synthetic',
             'source_url' => 'https://example.test/real', 'source_edited_on' => '2026-10-01', 'retrieved_on' => '2026-10-01']);
         $bid = Bid::create(['name' => 'Real BID Synthetic', 'city' => 'Washington, DC', 'district_id' => $district->id]);
-        $employer = Employer::create(['bid_id' => $bid->id, 'district_id' => $district->id, 'name' => 'Real Employer Synthetic',
+        $employer = Employer::create(['district_id' => $district->id, 'name' => 'Real Employer Synthetic',
             'monthly_allowance_cents' => 5000, 'staff_count' => 5]);
         $this->real = Employee::create(['employer_id' => $employer->id, 'display_name' => 'Real Person Synthetic']);
-        $this->realShop = Merchant::create(['bid_id' => $bid->id, 'name' => 'Real Cafe Synthetic', 'category' => 'cafe',
+        $this->realShop = Merchant::create(['name' => 'Real Cafe Synthetic', 'category' => 'cafe',
             'address' => '50 Massachusetts Ave NE', 'district_id' => $district->id, 'latitude' => 38.8976, 'longitude' => -77.0062,
             'district_approved_at' => now(), 'live_at' => now()]);
 
@@ -109,7 +109,7 @@ class SameWorldRedemptionTest extends TestCase
 
     public function test_an_employee_of_an_employer_with_no_district_cant_pay_anywhere(): void
     {
-        $loose = Employer::create(['bid_id' => Bid::orderBy('id')->value('id'), 'name' => 'No District Synthetic', 'monthly_allowance_cents' => 1000, 'staff_count' => 2]);
+        $loose = Employer::create(['name' => 'No District Synthetic', 'monthly_allowance_cents' => 1000, 'staff_count' => 2]);
         $employee = Employee::create(['employer_id' => $loose->id, 'display_name' => 'No District Person']);
         $ledger = app(CreditLedger::class);
         $ledger->purchase($loose, 5000, 'LOOSE-1');

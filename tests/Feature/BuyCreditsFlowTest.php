@@ -294,7 +294,7 @@ class BuyCreditsFlowTest extends TestCase
 
     public function test_another_employers_purchase_is_not_found(): void
     {
-        $other = Employer::create(['bid_id' => $this->employer->bid_id, 'name' => 'Other Co', 'monthly_allowance_cents' => 1000, 'staff_count' => 5]);
+        $other = Employer::create(['name' => 'Other Co', 'monthly_allowance_cents' => 1000, 'staff_count' => 5]);
         $purchase = app(CreditLedger::class)->requestPurchase($other, 10000, 'OC-1');
 
         $this->postJson("/employer/purchases/{$purchase->id}/checkout")->assertNotFound();

@@ -138,8 +138,8 @@ class EmployerApplications
     }
 
     /**
-     * Approves: the Employer (in the application's district, its BID or
-     * none, demo or real from the district) and the first HR admin invite
+     * Approves: the Employer (in the application's district, whose BID row,
+     * if any, is its BID; demo or real from the district) and the first HR admin invite
      * to the contact email, in one transaction. Anything refused rolls all
      * of it back.
      *
@@ -161,7 +161,7 @@ class EmployerApplications
         return DB::transaction(function () use ($application, $by, $reason, $district) {
             $this->claim($application, Application::APPLIED, Application::APPROVED);
             $employer = Employer::create([
-                'bid_id' => $district->bid?->id, 'district_id' => $district->id, 'name' => $application->organization_name,
+                'district_id' => $district->id, 'name' => $application->organization_name,
                 'monthly_allowance_cents' => 0, 'staff_count' => $application->headcount,
             ]);
             $made = $this->invitations->create($by, $employer, Role::EmployerAdmin, $application->contact_email);

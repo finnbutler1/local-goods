@@ -83,7 +83,7 @@ class SecurityPageTest extends TestCase
 
     public function test_signed_in_people_can_open_it_too(): void
     {
-        $judge = User::factory()->create(['role' => Role::Judge]);
+        $judge = User::factory()->role(Role::Judge)->create();
         $this->actingAs($judge)->get('/security')->assertOk();
     }
 

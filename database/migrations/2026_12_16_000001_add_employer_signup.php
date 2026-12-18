@@ -93,10 +93,15 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Refuse before any DDL: an employer with no BID can't go back to NOT NULL.
-        if (DB::table('employers')->whereNull('bid_id')->exists()) {
+        // Refuse before any DDL: an employer with no BID can't go back to NOT NULL. Since ADR 0047
+        // step 11 (part A) nothing writes bid_id, so a missing one is filled from the district's BID;
+        // only an employer whose district has no BID row is refused.
+        if (DB::table('employers')->whereNull('bid_id')->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('bids')
+            ->whereColumn('bids.district_id', 'employers.district_id'))->exists()) {
             throw new RuntimeException('Some employers have no BID (employers.bid_id is null), so it can\'t be made required again. Nothing was changed.');
         }
+        DB::table('employers')->whereNull('bid_id')
+            ->update(['bid_id' => DB::raw('(select bids.id from bids where bids.district_id = employers.district_id)')]);
 
         Schema::dropIfExists('employer_terms_acceptances');
         Schema::dropIfExists('employer_application_events');

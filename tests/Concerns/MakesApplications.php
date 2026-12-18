@@ -43,7 +43,7 @@ trait MakesApplications
 
     protected function staff(Role $role = Role::BidAdmin): User
     {
-        return User::where('role', $role)->first() ?? User::factory()->role($role)->create(['name' => 'Sam Taylor']);
+        return $this->loginFor($role) ?? User::factory()->role($role)->create(['name' => 'Sam Taylor']);
     }
 
     protected function checked(array $overrides = []): MerchantApplication

@@ -141,7 +141,7 @@ class PayrollReportTest extends TestCase
     public function test_another_employers_employees_never_appear(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $other = Employer::create(['bid_id' => $this->employer()->bid_id, 'name' => 'Second Test Employer', 'monthly_allowance_cents' => 10000, 'staff_count' => 10]);
+        $other = Employer::create(['name' => 'Second Test Employer', 'monthly_allowance_cents' => 10000, 'staff_count' => 10]);
         $theirs = Employee::create(['employer_id' => $other->id, 'display_name' => 'Fictional Outsider']);
         $this->giveAt($theirs, 7700, '2026-11-03 15:00:00');
         $this->signIn(Role::EmployerAdmin);
