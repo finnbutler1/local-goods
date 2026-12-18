@@ -16,7 +16,6 @@ use App\Services\Sandbox\Sandbox;
 use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
 use App\Support\EmailDelivery;
-use App\Support\LegacyColumns;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -232,7 +231,6 @@ class Invitations
                     'name' => trim($newAccount['name']),
                     'email' => $invitation->email,
                     'password' => $newAccount['password'],
-                    ...LegacyColumns::rollbackRole($invitation->role),
                     'email_verification_required' => ! Sandbox::active(),
                     'email_verified_at' => $emailProved ? now() : null,
                 ]);

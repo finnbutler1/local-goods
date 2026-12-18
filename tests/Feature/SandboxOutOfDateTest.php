@@ -39,8 +39,11 @@ class SandboxOutOfDateTest extends TestCase
     {
         $path = app(SandboxFiles::class)->databasePath($this->sandboxId());
         $pdo = new \PDO('sqlite:'.$path);
-        $this->assertSame('2026_12_19_000001_add_is_reviewer_to_users', SandboxFiles::latestMigration(), 'Point makeItOld at the newest migration');
-        $pdo->exec('ALTER TABLE users DROP COLUMN is_reviewer');
+        $this->assertSame('2026_12_20_000001_drop_legacy_role_and_bid_columns', SandboxFiles::latestMigration(), 'Point makeItOld at the newest migration');
+        // Before it: the three retired columns still there (ADR 0047 step 11).
+        $pdo->exec("ALTER TABLE users ADD COLUMN role varchar DEFAULT 'employee'");
+        $pdo->exec('ALTER TABLE employers ADD COLUMN bid_id integer');
+        $pdo->exec('ALTER TABLE merchants ADD COLUMN bid_id integer');
         $pdo->exec("DELETE FROM migrations WHERE migration = '".SandboxFiles::latestMigration()."'");
         $pdo = null;
         DB::purge(Sandbox::CONNECTION);

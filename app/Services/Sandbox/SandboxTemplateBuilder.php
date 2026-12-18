@@ -10,7 +10,6 @@ use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Support\CurrentOrganization;
-use App\Support\LegacyColumns;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\SandboxSecondDistrictSeeder;
 use Illuminate\Support\Facades\Artisan;
@@ -121,12 +120,11 @@ class SandboxTemplateBuilder
     {
         $now = now();
         $ids = [];
-        foreach (SandboxRoutes::ROLES as $key => [, $role]) {
+        foreach (array_keys(SandboxRoutes::ROLES) as $key) {
             $ids[$key] = DB::table('users')->insertGetId([
                 'name' => self::USERS[$key],
                 'email' => SandboxRoutes::email($key),
                 'password' => '!sandbox-login-has-no-password',
-                ...LegacyColumns::rollbackRole($role),
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
@@ -173,7 +171,6 @@ class SandboxTemplateBuilder
                 'name' => $name,
                 'email' => SandboxRoutes::email($key, $district->slug),
                 'password' => '!sandbox-login-has-no-password',
-                ...LegacyColumns::rollbackRole(SandboxRoutes::ROLES[$key][1]),
                 'created_at' => $now,
                 'updated_at' => $now,
             ]));

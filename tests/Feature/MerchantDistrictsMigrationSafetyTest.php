@@ -34,6 +34,7 @@ class MerchantDistrictsMigrationSafetyTest extends TestCase
         }
         $this->seed(DatabaseSeeder::class);
         (new DemoAccountSeeder)->run();
+        $this->withRetiredColumns();   // bid_id as it was before ADR 0047 step 11 part B
     }
 
     public function test_it_opens_the_demo_district_and_changes_nothing_else(): void
@@ -142,7 +143,9 @@ class MerchantDistrictsMigrationSafetyTest extends TestCase
 
     private function bidIdNullable(): bool
     {
-        return (bool) collect(Schema::getColumns('merchants'))->firstWhere('name', 'bid_id')['nullable'];
+        $column = collect(Schema::getColumns('merchants'))->firstWhere('name', 'bid_id');
+
+        return $column === null || (bool) $column['nullable'];   // gone since ADR 0047 step 11 part B: nothing requires it
     }
 
     /** @return list<string> */
@@ -158,12 +161,13 @@ class MerchantDistrictsMigrationSafetyTest extends TestCase
     /** @return array<string, list<string>> */
     private function columns(array $tables): array
     {
-        return collect($tables)->mapWithKeys(function ($t) {
+        // users.role and the bid_ids come and go with part B (ADR 0047 step 11); its own test checks them.
+        return $this->withoutRetiredColumns(collect($tables)->mapWithKeys(function ($t) {
             $columns = Schema::getColumnListing($t);
             sort($columns);
 
             return [$t => $columns];
-        })->all();
+        })->all());
     }
 
     /** @return array<string, int> */

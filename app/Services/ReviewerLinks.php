@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Enums\ReviewerType;
 use App\Enums\Role;
 use App\Models\User;
-use App\Support\LegacyColumns;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -38,7 +37,6 @@ class ReviewerLinks
             'name' => $name,
             'email' => Str::lower($email),
             'is_reviewer' => true,
-            ...LegacyColumns::rollbackRole(Role::Judge),
             'reviewer_type' => $type,
             'invited_at' => now(),
             // Nobody knows this password, and judges can't log in with one anyway.

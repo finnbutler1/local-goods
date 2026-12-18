@@ -26,6 +26,33 @@ trait RollsBackMigrations
         }
     }
 
+    /**
+     * Puts users.role, employers.bid_id and merchants.bid_id back, filled, as before ADR 0047
+     * step 11 part B dropped them: for tests about older migrations that read or write them.
+     */
+    protected function withRetiredColumns(): void
+    {
+        $this->rollBackSince('database/migrations/2026_12_20_000001_drop_legacy_role_and_bid_columns.php');
+    }
+
+    /**
+     * A table => columns map without the three retired columns: they exist at any schema before
+     * part B (its rollback puts them back), and DropLegacyColumnsMigrationSafetyTest checks them.
+     *
+     * @param  array<string, list<string>>  $columns
+     * @return array<string, list<string>>
+     */
+    protected function withoutRetiredColumns(array $columns): array
+    {
+        foreach (['users' => 'role', 'employers' => 'bid_id', 'merchants' => 'bid_id'] as $table => $column) {
+            if (isset($columns[$table])) {
+                $columns[$table] = array_values(array_diff($columns[$table], [$column]));
+            }
+        }
+
+        return $columns;
+    }
+
     /** Runs every migration that is not applied, oldest first. */
     protected function migrateAgain(): void
     {

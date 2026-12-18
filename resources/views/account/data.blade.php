@@ -15,7 +15,11 @@
     <x-card as="section" aria-labelledby="data-account-heading">
         <h2 id="data-account-heading" class="text-2xl font-semibold text-primary">Your account</h2>
         <ul class="mt-3 list-disc space-y-1.5 pl-5">
-            <li>Your name and email address, and your role ({{ $role?->label() ?? 'none yet' }}).</li>
+            @if ($isJudge)
+                <li>Your name and email address, and that this is a reviewer (judge) account.</li>
+            @else
+                <li>Your name and email address. What you can do comes from your organizations, below.</li>
+            @endif
             @if ($isJudge)
                 <li>No password you know. Reviewers sign in with their link, and the account holds a random password nobody knows.</li>
             @else

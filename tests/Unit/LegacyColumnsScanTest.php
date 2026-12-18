@@ -2,7 +2,6 @@
 
 namespace Tests\Unit;
 
-use App\Support\LegacyColumns;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
@@ -20,9 +19,10 @@ use Tests\TestCase;
  *    views, seeders, factories, scripts, config, tests; not migrations):
  *    `bid_id`, a users query or users write naming 'role', a forceFill/
  *    forceCreate with 'role', a bid() relation on Employer or Merchant, an
- *    `$employer->bid`/`$merchant->bid` read, and every LegacyColumns:: call.
- *    Expected = LegacyColumns::ALLOWLIST (temporary: the rollback writes,
- *    emptied by part B) + OTHER_BID_COLUMNS and HISTORICAL_SCHEMAS (for good).
+ *    `$employer->bid`/`$merchant->bid` read, and any LegacyColumns:: call
+ *    (part A's rollback writes, removed with the class in part B). Expected =
+ *    TEMPORARY (empty since part B dropped the columns) + OTHER_BID_COLUMNS
+ *    and HISTORICAL_SCHEMAS (for good).
  */
 class LegacyColumnsScanTest extends TestCase
 {
@@ -34,7 +34,7 @@ class LegacyColumnsScanTest extends TestCase
         'app/Models/User.php' => [1, 'accountType(): the default membership\'s own role.'],
         'app/Http/Controllers/BidAdmin/PeopleController.php' => [1, 'A removed membership\'s own role, in the flash message.'],
         'app/Services/Email/InviteEmails.php' => [1, 'The invitation\'s own role, named in the invite email.'],
-        'app/Services/Invitations/Invitations.php' => [9, 'An invitation\'s or removed membership\'s own role.'],
+        'app/Services/Invitations/Invitations.php' => [8, 'An invitation\'s or removed membership\'s own role.'],
         'app/Services/Memberships/RevokeMembership.php' => [3, 'The locked membership row\'s own role ($row).'],
         'resources/views/account/data.blade.php' => [2, 'An invitation\'s own role in How you joined and Invites you sent.'],
         'resources/views/employer/people.blade.php' => [1, 'A membership\'s own role ($row[\'membership\']).'],
@@ -67,17 +67,29 @@ class LegacyColumnsScanTest extends TestCase
      * columns (part B's down() puts them back), so these stay after part B.
      */
     private const HISTORICAL_SCHEMAS = [
-        'tests/Feature/BidDistrictMigrationSafetyTest.php' => [2, 'Employers and merchants carry the BID, as on live before step 11, before rolling back below step 9.'],
+        'tests/Concerns/RollsBackMigrations.php' => [4, 'withRetiredColumns()/withoutRetiredColumns(): the columns as they were before part B, for older migrations\' tests.'],
+        'tests/Feature/DecisionsMigrationSafetyTest.php' => [1, 'A BID admin was users.role in the schema before memberships.'],
         'tests/Feature/DistrictsMigrationSafetyTest.php' => [1, 'Writes rows into the schema before the districts migration (ADR 0031).'],
-        'tests/Feature/LedgerMigrationSafetyTest.php' => [2, 'Writes rows into the original ledger schema.'],
+        'tests/Feature/DropLegacyColumnsMigrationSafetyTest.php' => [14, 'Part B\'s own safety test: the columns after rolling it back, and how down() fills them.'],
+        'tests/Feature/EmailDeliveryMigrationSafetyTest.php' => [1, 'Ignores users.role, which comes back when part B rolls back.'],
+        'tests/Feature/EmployerSignupMigrationSafetyTest.php' => [10, 'employers.bid_id before and after step 8 made it nullable, and its rollback filling a missing one.'],
+        'tests/Feature/IsDemoMigrationSafetyTest.php' => [1, 'Ignores bid_id, which comes back when part B rolls back.'],
+        'tests/Feature/LedgerMigrationSafetyTest.php' => [3, 'Writes rows into the original ledger schema, where bid_id is required.'],
         'tests/Feature/MembershipsMigrationSafetyTest.php' => [1, 'The step-1 backfill reads users.role in the schema before memberships.'],
-        'tests/Feature/EmployerSignupMigrationSafetyTest.php' => [9, 'employers.bid_id before and after step 8 made it nullable, and its rollback filling a missing one.'],
-        'tests/Feature/MerchantDistrictsMigrationSafetyTest.php' => [13, 'merchants.bid_id before and after step 9 made it nullable, and its rollback filling a missing one.'],
+        'tests/Feature/MerchantDistrictsMigrationSafetyTest.php' => [14, 'merchants.bid_id before and after step 9 made it nullable, and its rollback filling a missing one.'],
         'tests/Feature/ReviewerFlagMigrationSafetyTest.php' => [2, 'Judges stored by users.role before users.is_reviewer existed (ADR 0047 step 11 part A).'],
+        'tests/Feature/SandboxOutOfDateTest.php' => [2, 'Makes a sandbox look older than part B: puts the dropped columns back.'],
+        'tests/Feature/TwoStepSignInMigrationSafetyTest.php' => [1, 'Ignores users.role, which comes back when part B rolls back.'],
     ];
 
     /** Files not scanned: this test (it names the patterns) and the class that lists the allowlist. */
-    private const SKIPPED = ['tests/Unit/LegacyColumnsScanTest.php', 'app/Support/LegacyColumns.php'];
+    private const SKIPPED = ['tests/Unit/LegacyColumnsScanTest.php'];
+
+    /**
+     * file => [hits, why]: part A's rollback writes (App\Support\LegacyColumns::ALLOWLIST).
+     * Part B dropped the columns and deleted that class: nothing may touch them again.
+     */
+    private const TEMPORARY = [];
 
     public function test_users_role_is_read_nowhere(): void
     {
@@ -122,7 +134,7 @@ class LegacyColumnsScanTest extends TestCase
         ksort($found);
 
         $expected = [];
-        foreach ([LegacyColumns::ALLOWLIST, self::OTHER_BID_COLUMNS, self::HISTORICAL_SCHEMAS] as $list) {
+        foreach ([self::TEMPORARY, self::OTHER_BID_COLUMNS, self::HISTORICAL_SCHEMAS] as $list) {
             foreach ($list as $path => [$hits]) {
                 $expected[$path] = ($expected[$path] ?? 0) + $hits;
             }
@@ -136,13 +148,19 @@ class LegacyColumnsScanTest extends TestCase
 
     public function test_every_allowlist_entry_says_why(): void
     {
-        foreach ([LegacyColumns::ALLOWLIST, self::OTHER_ROLE_COLUMNS, self::OTHER_BID_COLUMNS, self::HISTORICAL_SCHEMAS] as $list) {
+        foreach ([self::TEMPORARY, self::OTHER_ROLE_COLUMNS, self::OTHER_BID_COLUMNS, self::HISTORICAL_SCHEMAS] as $list) {
             foreach ($list as $path => [$hits, $why]) {
                 $this->assertGreaterThan(0, $hits, $path);
                 $this->assertGreaterThan(10, strlen($why), $path);
                 $this->assertFileExists(base_path($path));
             }
         }
+    }
+
+    public function test_the_temporary_allowlist_is_empty_and_the_class_is_gone(): void
+    {
+        $this->assertSame([], self::TEMPORARY, 'Part B (ADR 0047 step 11) emptied it: the columns are gone');
+        $this->assertFalse(class_exists('App\\Support\\LegacyColumns'), 'Part B\'s migration refuses while it exists');
     }
 
     public function test_the_patterns_see_what_they_should(): void

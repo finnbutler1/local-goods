@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Employee;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Tests\Concerns\RollsBackMigrations;
 use Tests\TestCase;
@@ -71,9 +72,14 @@ class LedgerMigrationSafetyTest extends TestCase
      */
     private function legacyLedger(): array
     {
-        $bid = DB::table('bids')->insertGetId(['name' => 'Golden Triangle', 'city' => 'Washington, DC']);
-        $employer = DB::table('employers')->insertGetId(['bid_id' => $bid, 'name' => 'Meridian Policy Group', 'monthly_allowance_cents' => 15000]);
-        $merchant = DB::table('merchants')->insertGetId(['bid_id' => $bid, 'name' => 'Press Room Deli', 'category' => 'restaurant', 'address' => '1 Test St NW']);
+        // In the district where the schema has districts, so rolling back ADR 0047 step 11 part B can take the
+        // BID from it; bid_id only where the schema still has it (part B dropped it).
+        $district = Schema::hasTable('districts') ? DB::table('districts')->orderBy('id')->value('id') : null;
+        $inDistrict = fn (string $table) => $district !== null && Schema::hasColumn($table, 'district_id') ? ['district_id' => $district] : [];
+        $bid = DB::table('bids')->insertGetId(['name' => 'Golden Triangle', 'city' => 'Washington, DC', ...$inDistrict('bids')]);
+        $withBid = fn (string $table) => [...(Schema::hasColumn($table, 'bid_id') ? ['bid_id' => $bid] : []), ...$inDistrict($table)];
+        $employer = DB::table('employers')->insertGetId([...$withBid('employers'), 'name' => 'Meridian Policy Group', 'monthly_allowance_cents' => 15000]);
+        $merchant = DB::table('merchants')->insertGetId([...$withBid('merchants'), 'name' => 'Press Room Deli', 'category' => 'restaurant', 'address' => '1 Test St NW']);
         $employees = [];
 
         foreach ([['A', 2], ['B', 3]] as [$name, $months]) {

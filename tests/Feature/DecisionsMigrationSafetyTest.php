@@ -33,6 +33,8 @@ class DecisionsMigrationSafetyTest extends TestCase
         $this->rollBackSince(self::MIGRATION);
 
         $reviewer = User::factory()->role(Role::BidAdmin)->create(['name' => 'Sam Taylor']);
+        // This schema predates memberships: a BID admin was users.role (the factory never writes it, ADR 0047 step 11).
+        DB::table('users')->where('id', $reviewer->id)->update(['role' => 'bid_admin']);
         $employee = Employee::orderBy('id')->firstOrFail();
         $merchant = Merchant::firstOrFail();
         $decided = [];

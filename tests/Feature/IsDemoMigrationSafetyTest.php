@@ -39,7 +39,8 @@ class IsDemoMigrationSafetyTest extends TestCase
             // merchant_applications_opened_at (step 9), email_verification_required (step 10).
             $later = ['organization_memberships' => ['revoke_reason'], 'districts' => ['employer_signup_opened_at', 'merchant_applications_opened_at'], 'users' => ['email_verification_required', 'is_reviewer']][$table] ?? [];
             $expected = array_values(array_diff($columns[$table], in_array($table, self::TABLES, true) ? ['is_demo', ...$later] : $later));
-            $this->assertEqualsCanonicalizing($expected, Schema::getColumnListing($table), "{$table}: rolling back drops is_demo only");
+            $actual = $this->withoutRetiredColumns([$table => Schema::getColumnListing($table)])[$table];
+            $this->assertEqualsCanonicalizing($expected, $actual, "{$table}: rolling back drops is_demo only");
         }
         $before = $this->rows($tables);
 
@@ -93,12 +94,13 @@ class IsDemoMigrationSafetyTest extends TestCase
     /** @return array<string, list<string>> */
     private function columns(array $tables): array
     {
-        return collect($tables)->mapWithKeys(function ($t) {
+        // users.role and the bid_ids come and go with part B (ADR 0047 step 11); its own test checks them.
+        return $this->withoutRetiredColumns(collect($tables)->mapWithKeys(function ($t) {
             $columns = Schema::getColumnListing($t);
             sort($columns);
 
             return [$t => $columns];
-        })->all();
+        })->all());
     }
 
     /** @return array<string, int|list<array<string, mixed>>> the four tables in full, every other table by count */
@@ -107,6 +109,7 @@ class IsDemoMigrationSafetyTest extends TestCase
         return collect($tables)->mapWithKeys(fn ($t) => [$t => in_array($t, self::TABLES, true)
             ? DB::table($t)->orderBy('id')->get()->map(function ($r) use ($withoutIsDemo) {
                 $r = (array) $r;
+                unset($r['bid_id']);   // comes and goes with ADR 0047 step 11 part B; its own test checks it
                 if ($withoutIsDemo) {
                     // Later migrations' columns (ADR 0047 steps 8 and 9), back with migrateAgain.
                     unset($r['is_demo'], $r['employer_signup_opened_at'], $r['merchant_applications_opened_at']);

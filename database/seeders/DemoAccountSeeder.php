@@ -12,7 +12,6 @@ use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
-use App\Support\LegacyColumns;
 use App\Support\RetiredDemoAccounts;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -64,7 +63,7 @@ class DemoAccountSeeder extends Seeder
             }
 
             $user = User::firstOrNew(['email' => $account['email']]);
-            $user->forceFill(['name' => $account['name'], ...LegacyColumns::rollbackRole(Role::from($role))]);
+            $user->forceFill(['name' => $account['name']]);
 
             if (! $user->exists || ! Hash::check($account['password'], $user->password)) {
                 $user->password = $account['password']; // hashed by the model cast
@@ -116,7 +115,6 @@ class DemoAccountSeeder extends Seeder
         $user->forceFill([
             'name' => $account['name'],
             'is_reviewer' => true,
-            ...LegacyColumns::rollbackRole(Role::Judge),
             'reviewer_type' => ReviewerType::Public,
             'invited_at' => $user->invited_at ?? now(),
         ]);

@@ -36,8 +36,13 @@ class ReviewerFlagMigrationSafetyTest extends TestCase
         $this->rollBackSince(self::MIGRATION);
         $this->assertFalse(Schema::hasColumn('users', 'is_reviewer'));
         foreach (['judge', 'judge', 'bid_admin', 'employee'] as $i => $role) {
-            DB::table('users')->insert(['name' => "Old login {$i}", 'email' => "old-{$i}@inbox.test", 'password' => '!',
+            $id = DB::table('users')->insertGetId(['name' => "Old login {$i}", 'email' => "old-{$i}@inbox.test", 'password' => '!',
                 'role' => $role, 'created_at' => now(), 'updated_at' => now()]);
+            if ($role !== 'judge') {   // every other login has a membership (part B's migration checks it)
+                DB::table('organization_memberships')->insert(['user_id' => $id, 'organization_type' => $role === 'bid_admin' ? 'district' : 'employer',
+                    'organization_id' => DB::table($role === 'bid_admin' ? 'districts' : 'employers')->orderBy('id')->value('id'),
+                    'role' => $role, 'created_at' => now(), 'updated_at' => now()]);
+            }
         }
         $before = $this->users();
         $tables = $this->tables();
@@ -45,7 +50,8 @@ class ReviewerFlagMigrationSafetyTest extends TestCase
         $judges = DB::table('users')->where('role', 'judge')->orderBy('id')->pluck('id')->all();
         $this->assertCount(3, $judges, 'The public judge and two more');
 
-        $this->migrateAgain();
+        // Only this migration: part B (the next one) drops users.role, which these checks compare.
+        $this->artisan('migrate', ['--path' => self::MIGRATION])->assertSuccessful();
         $this->assertSame($judges, DB::table('users')->where('is_reviewer', true)->orderBy('id')->pluck('id')->all(), 'Exactly the judges');
         $this->assertSame(DB::table('users')->count() - 3, DB::table('users')->where('is_reviewer', false)->count());
         $this->assertEquals($before, $this->users(), 'No other value of any login changes');

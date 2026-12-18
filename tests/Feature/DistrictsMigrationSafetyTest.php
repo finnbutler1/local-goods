@@ -74,6 +74,9 @@ class DistrictsMigrationSafetyTest extends TestCase
 
         $this->assertNull(Merchant::find($other)->district_id);
         $this->assertNull(Merchant::find($other)->live_at);
+        // A merchant with no district has no BID to take back when part B (ADR 0047 step 11) rolls back,
+        // and step 9's rollback then refuses: it goes before the test's own rollback.
+        DB::table('merchants')->where('id', $other)->delete();
     }
 
     /** Unwinds the three district migrations and everything after them. */

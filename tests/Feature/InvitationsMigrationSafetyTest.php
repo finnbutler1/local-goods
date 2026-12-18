@@ -70,12 +70,13 @@ class InvitationsMigrationSafetyTest extends TestCase
     /** @return array<string, list<string>> */
     private function columns(array $tables): array
     {
-        return collect($tables)->mapWithKeys(function ($t) {
+        // users.role and the bid_ids come and go with part B (ADR 0047 step 11); its own test checks them.
+        return $this->withoutRetiredColumns(collect($tables)->mapWithKeys(function ($t) {
             $columns = Schema::getColumnListing($t);
             sort($columns);
 
             return [$t => $columns];
-        })->all();
+        })->all());
     }
 
     /** @return array<string, int> */

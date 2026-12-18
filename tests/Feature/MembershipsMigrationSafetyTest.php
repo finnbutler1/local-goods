@@ -45,8 +45,11 @@ class MembershipsMigrationSafetyTest extends TestCase
         $others = array_values(array_diff($tablesWith, ['organization_memberships', 'migrations', ...$later]));
         $rows = $this->otherRows($others);
 
+        // Back before ADR 0047 step 11 part B, so users.role is filled from the memberships, as live had it.
+        $this->withRetiredColumns();
         DB::table('organization_memberships')->delete();   // as on live: the table arrives empty, the backfill fills it
         $this->rollBackSince(self::MIGRATION);
+        $expected = $this->expected();   // from users.role, which part B drops again below
         $expectedGone = [...$later, 'organization_memberships'];
         sort($expectedGone);
         $this->assertSame($expectedGone, array_values(array_diff($tablesWith, $this->tables())));
@@ -57,11 +60,12 @@ class MembershipsMigrationSafetyTest extends TestCase
         $this->assertEquals($rows, $this->otherRows($others), 'Migrating changes no other row');
 
         $memberships = $this->memberships();
-        $this->assertSame($this->expected(), $memberships);
+        $this->assertSame($expected, $memberships);
         $this->assertSame(0, DB::table('organization_memberships')->join('users', 'users.id', '=', 'organization_memberships.user_id')
-            ->where('users.role', 'judge')->count(), 'Judges get no membership');
+            ->where('users.is_reviewer', true)->count(), 'Judges get no membership');
         $this->assertSame(0, DB::table('organization_memberships')->whereNotNull('revoked_at')->orWhereNotNull('created_by_user_id')->count());
 
+        $this->withRetiredColumns();   // the backfill reads users.role, which part B dropped
         $migration = require base_path(self::MIGRATION);
         $this->assertSame(0, $migration->backfill(), 'Running the backfill again adds nothing');
         $this->assertSame($memberships, $this->memberships());

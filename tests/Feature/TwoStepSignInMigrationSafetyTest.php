@@ -38,7 +38,8 @@ class TwoStepSignInMigrationSafetyTest extends TestCase
         $columnsWithout = Schema::getColumnListing('users');
         // email_verification_required (ADR 0047 step 10) is a later migration and rolls back with this one.
         $this->assertEqualsCanonicalizing(self::COLUMNS, array_values(array_diff($columnsWith, $columnsWithout, ['email_verification_required', 'is_reviewer'])));
-        $this->assertSame([], array_diff($columnsWithout, $columnsWith), 'Rolling back removes only the three columns.');
+        // users.role comes back with part B's rollback (ADR 0047 step 11): it was there before.
+        $this->assertSame([], array_values(array_diff($columnsWithout, $columnsWith, ['role'])), 'Rolling back removes only the three columns.');
         $this->assertSame($before, $this->users());
 
         $this->migrateAgain();
@@ -74,7 +75,7 @@ class TwoStepSignInMigrationSafetyTest extends TestCase
     private function users(): array
     {
         return DB::table('users')->orderBy('id')->get()
-            ->map(fn ($row) => array_map(fn ($v) => (string) $v, array_diff_key((array) $row, array_flip([...self::COLUMNS, 'email_verification_required', 'is_reviewer']))))
+            ->map(fn ($row) => array_map(fn ($v) => (string) $v, array_diff_key((array) $row, array_flip([...self::COLUMNS, 'email_verification_required', 'is_reviewer', 'role']))))
             ->all();
     }
 }
