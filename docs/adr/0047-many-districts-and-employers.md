@@ -798,6 +798,43 @@ or employer is lined up; step 11 at least a month after the new model is live.**
     green. Snapshot `before-role-cleanup`. Tests: migration safety, and a source scan for
     the removed columns.
 
+    **Finn chose (2026-12-17) to do this now, overriding the one-month wait (decision 13),
+    in two separately deployable parts with extra safeguards.**
+
+    - **Part A (built 2026-12-17): stop using the columns, no drop.** Migration
+      `2026_12_19_000001_add_is_reviewer_to_users` (snapshot `before-legacy-columns-a`):
+      `users.is_reviewer` (default false), backfilled true for every `role = 'judge'` row.
+      Reviewers are known by it (`User::isReadOnly()`, `User::reviewers()`); they still have no
+      membership. Every read of the three columns is gone: access was already the current
+      membership's role; the default membership with several and no choice is now the
+      lowest-id active one (was the one `users.role` named); account types shown to admins
+      and in logs come from `User::accountType()` (Judge, else the default membership's role:
+      lowest-id active, else the most recently removed). A district's BID is `district->bid`;
+      `Employer::bid()`, `Merchant::bid()` and `Bid::employers()/merchants()` are gone.
+      `memberships:audit` no longer reads roles: it fails only on a non-reviewer login with no
+      membership row at all (logins whose memberships were all removed are counted, not
+      failed; Finn's choice). `memberships:top-up` is deleted (Finn's choice).
+    - **Writes kept for a rollback of deploy 1:** `users.role` is still written where a login
+      is made (`ReviewerLinks::invite`, `Invitations::accept`, a shop's login at go-live,
+      the sandbox template, `DemoAccountSeeder`), through
+      `App\Support\LegacyColumns::rollbackRole()`, because the previous release knows judges
+      only by `role = 'judge'` and picks the default membership and the sandbox merchant login
+      by it. It writes nothing once the column is gone, so this release also runs after part
+      B's drop (`LegacyColumnsGoneTest`). `bid_id` is no longer written at all: the previous
+      release reads it nowhere. The step 8 and 9 migrations' `down()` now fill a missing
+      `bid_id` from the district's BID before making it required again (they still refuse a
+      row whose district has no BID row).
+    - **Scan:** `LegacyColumnsScanTest` (replaces `ActingRoleScanTest`) fails on any read of
+      `users.role` and on any touch of the three columns outside `LegacyColumns::ALLOWLIST`
+      (temporary, emptied by part B) and two permanent lists (other tables' columns of the
+      same name; migration safety tests that write into an older schema).
+    - **Part B (a separate deploy after A is live):** a migration that refuses, before any DDL,
+      while `LegacyColumns` exists or any non-reviewer login has no membership at all, then
+      drops the three columns (and the two foreign keys). Its `down()` puts them back
+      (nullable) and fills them: role from the reviewer flag, else the lowest-id active
+      membership, else the most recent one; `bid_id` from the district's BID. Snapshot
+      `before-drop-legacy-columns`.
+
 ## Risks
 - A missed unscoped query leaks one organization's data to another. The step-0 sweeps
   and source scan are the defense, and must stay green.
@@ -836,7 +873,8 @@ sections and steps above. Items 15–16 were added later the same day.
 12. **Attestation:** a named person, with their job title, attests they can act for the
     organization. Store name, title, time and terms version.
 13. **Cleanup:** drop `users.role` and `bid_id` only after the new model has run on live
-    for at least a month with tests green.
+    for at least a month with tests green. *Overridden by Finn on 2026-12-17: done now, in
+    two deploys (step 11 parts A and B).*
 14. **Timing:** steps 0–1 now; steps 2–5 in January; steps 6–10 only once a pilot BID
     or employer is lined up.
 15. **"No BID partner"** means the district has no `bids` row (no BID with that

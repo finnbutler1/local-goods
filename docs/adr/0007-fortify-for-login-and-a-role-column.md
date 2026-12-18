@@ -2,6 +2,10 @@
 
 **Status:** Accepted, implemented.
 
+*The role column is superseded by organization memberships (ADR 0047): since step 5 the
+current membership decides access, and since step 11 (2026-12-17) `users.role` is read
+nowhere. Reviewers are known by `users.is_reviewer`. Part B of step 11 drops the column.*
+
 ## Context
 
 The demo pages were open to anyone, and every approve/reject decision was

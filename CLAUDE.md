@@ -5,6 +5,36 @@ building, for whom, and the rules for working in this repo.
 
 ## Current milestone
 
+**ADR 0047 step 11 part A: nothing reads `users.role`, `employers.bid_id` or `merchants.bid_id`
+— code done (2026-12-17), not deployed.** Finn chose to do step 11 now (overriding the one-month
+wait), in two deploys. One additive migration (`2026_12_19_000001_add_is_reviewer_to_users`,
+snapshot `before-legacy-columns-a`). No fraud prompt or input, eligibility prompt or input, eval
+data, holdout, lock, money rule, fee, Stripe or email change. Part B (drop) is a separate commit,
+deployed only after A is live.
+
+- **Reviewers = `users.is_reviewer`** (backfilled from `role = 'judge'`; set by
+  `ReviewerLinks::invite` and the public judge seed). `User::isReadOnly()`, `User::reviewers()`,
+  `notReviewers()`. Never a membership.
+- **Account type for display/logs = `User::accountType()` / `accountTypeLabel()`** (Judge, else the
+  default membership: lowest-id active, else most recently removed). `CurrentOrganization::current()`
+  defaults to the lowest-id active membership. A district's BID = `district->bid`
+  (`Employer::bid()`, `Merchant::bid()`, `Bid::employers()/merchants()` are gone).
+- **`users.role` is still written, only for a rollback of deploy 1**, via
+  `App\Support\LegacyColumns::rollbackRole()` at the five places that make logins (list and
+  reasons in `LegacyColumns::ALLOWLIST`); it writes nothing once the column is gone, so this release
+  runs after part B (`LegacyColumnsGoneTest`). `bid_id` is not written at all. Step 8/9 migrations'
+  `down()` fill a missing `bid_id` from the district's BID first.
+- **`LegacyColumnsScanTest`** (replaced `ActingRoleScanTest`): no read of `users.role` (other tables'
+  `role` in `OTHER_ROLE_COLUMNS`), and every touch of the three columns must be in
+  `LegacyColumns::ALLOWLIST` (temporary, part B empties it), `OTHER_BID_COLUMNS` (partnerships) or
+  `HISTORICAL_SCHEMAS` (safety tests writing into an older schema).
+- `memberships:audit`: fails only on a non-reviewer login with no membership row at all;
+  removed-only logins are counted (Finn). `memberships:top-up` deleted (Finn).
+- Tests: the factory never writes `role`; `role(Role)` gives the membership or `is_reviewer`
+  (`UserFactory::roleOf()`); `TestCase::roleOf()` / `loginFor(Role)` replace `users.role` lookups.
+  `ReviewerFlagMigrationSafetyTest`, `LegacyColumnsGoneTest`, `LegacyColumnsScanTest`;
+  `SandboxOutOfDateTest::makeItOld` drops `is_reviewer`.
+
 **ADR 0047 step 10: email through Amazon SES, copy links kept — code done (2026-12-17), not
 deployed; off until `MAIL_MAILER=ses` is set in Beanstalk.** One additive migration
 (`2026_12_18_000001_add_email_delivery`, snapshot `before-email`). New package `aws/aws-sdk-php`.
@@ -238,8 +268,8 @@ Stripe change. Live demo logins have one membership each and look the same.
 - **The current membership decides access:** `User::actingRole()` = role of
   `CurrentOrganization::current()` (session `membership_id` if still the login's own active one;
   else the only one; else the one `users.role` names). `hasRole()`, `role:`, gates and
-  `forRole()` (current only) read it. **Never read `users.role` for access**
-  (`ActingRoleScanTest` lists the allowed reads; a new one fails). Judges: still `users.role`, no
+  `forRole()` (current only) read it. **Never read `users.role`**
+  (`LegacyColumnsScanTest` since step 11; it was `ActingRoleScanTest`). Judges: still `users.role`, no
   membership, read-only view-as.
 - `ResolveMembership::ENFORCED_ROLES` = every role but judge. Role page: none → `auth/not-linked`;
   several, none chosen → `/choose` (intended URL kept); another membership's page →

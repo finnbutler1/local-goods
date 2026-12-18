@@ -3,6 +3,22 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-17: Retiring the old role and BID columns, part A (ADR 0047 step 11)
+
+Built, not deployed. Finn chose to do this now rather than wait a month, in two deploys. This
+first one changes nothing anyone sees.
+
+- **Nothing reads `users.role`, `employers.bid_id` or `merchants.bid_id` any more.** What a
+  login can do already came from its memberships; now the account type shown on admin pages
+  comes from them too, and a district's BID is found through the district.
+- **Reviewers have their own marker** (`users.is_reviewer`), set for every existing judge by a
+  small migration.
+- **`users.role` is still written** for new logins, only so the previous version keeps working if
+  this deploy is rolled back. This version also runs once the columns are dropped.
+- **`memberships:audit`** now checks that every login except reviewers has a membership.
+  `memberships:top-up` is gone.
+- A new scan test fails if anything starts using the three columns again.
+
 ## 2026-12-17: Email through Amazon SES (ADR 0047 step 10)
 
 Built, not deployed, and off until `MAIL_MAILER=ses` is set in Beanstalk. With it off, every page
