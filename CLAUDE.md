@@ -7,6 +7,7 @@ building, for whom, and the rules for working in this repo.
 
 - ADR 0047: deployed, through step 11 part B (Finn, 2026-12-18: live and checked).
 - ADR 0048 (audit fix step 1, money never sent to Stripe twice): code done, not deployed, no migration.
+- Audit HIGH "restore never tried": done (drill 2026-12-19, `docs/runbooks/database-restore.md`). Next drill due 2027-06-19.
 
 History, newest first: `docs/history/milestones.md`; search it before changing an area or deploying. Also `docs/adr/`, `CHANGELOG.md`, `TRANSPARENCY.md`.
 
@@ -301,6 +302,10 @@ snapshot step by name when the build says the deploy includes migrations.
 6. After deploy: open https://uselocalgoods.com and check that the raw `…elasticbeanstalk.com` address returns "Forbidden", www and the old cloudfront.net address 301 to uselocalgoods.com, and a POST to `/stripe/webhook` on the old address answers 400 (not 301). Log in as each demo role, check `/eval` and `/eval/merchants`. **Never press Reset demo on the live site:** it erases the real examples made there (the in-person payment, menu orders with tax, the completed correction and any other live demo state). Reset demo is for local use only. If any demo merchant shows "Not connected to Stripe" on `/admin/reconciliation`, press "Connect demo merchants to Stripe (test mode)" (Reset demo keeps existing accounts, so usually only once). On Admin Home, the Email card should say "Off (…)" unless Finn has set `MAIL_MAILER=ses` (Beanstalk only); once on, press "Send a test email to me". Open `/bid-admin/demo-activity`: it should say "Off" unless Finn has switched the generator on (`DEMO_ACTIVITY_ENABLED`, Beanstalk only). Open `/where-the-money-is`: the deploy recorded a solvency check. If it says Fail, tell Finn the window, merchant and amount; never write a fix to the ledger without his say-so. On `/admin/reconciliation`, if Local Goods Operating says "Not set up yet", press "Create the Local Goods Operating account (test mode)" once. Then `/where-the-money-is` shows both accounts. Only Finn sweeps on live (Review → Confirm, his own reason); never sweep for him. After a sweep, reconciliation's Local Goods Operating row should say Matches. With Stripe keys set: the employer page shows "Stripe test mode", and `/admin/reconciliation` says everything matches. As the BID admin, press "Run a collusion example" once (one AI call) and check its path line.
 7. Never click New link on the live public judge or named reviewer rows.
 8. Emergency only, if a staff account lost both its phone and its recovery codes: through Session Manager, run `sudo /var/app/current/scripts/artisan-as-webapp.sh auth:disable-two-step <email>` (a dry run that says which account and changes nothing), check the account it names, then the same with `--apply`. It turns off two-step sign-in for that one account only; they sign in with their password and can set it up again from Your account. It refuses the shared demo logins and judges.
+
+## Database restore
+
+- How to restore: `docs/runbooks/database-restore.md`. Repeat the restore drill every 6 months and record it there. No endpoint or credentials in it.
 
 ## Contest
 

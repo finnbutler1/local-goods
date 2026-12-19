@@ -3,6 +3,15 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-19: Database restore tried and written down
+
+No app change. Closes the internal audit's HIGH finding "restore never tried".
+
+- **Drill passed:** a point-in-time restore to a new instance was available in about 7 minutes, its
+  row counts matched live exactly, and the copy was then deleted.
+- **Runbook:** [`docs/runbooks/database-restore.md`](docs/runbooks/database-restore.md). Repeat the
+  drill every 6 months.
+
 ## 2026-12-19: A deploy needs green tests
 
 Built. No migration, and no change to the app itself. Second fix from the internal audit.

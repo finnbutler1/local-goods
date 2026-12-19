@@ -2,6 +2,11 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**Audit HIGH "restore never tried": done (2026-12-19).** Docs only. Point-in-time restore of
+`local-goods-db` to a new instance: available in about 7 minutes, connected from the app server over
+TLS, row counts matched live exactly, copy deleted. Switching the app over was not part of the drill.
+Runbook: `docs/runbooks/database-restore.md`. Next drill due 2027-06-19.
+
 **ADR 0048: money is never sent to Stripe twice (audit fix step 1) — code done (2026-12-18), not
 deployed.** No migration. No fraud prompt or input, eligibility prompt or input, eval data, holdout,
 lock, fee or email change.
