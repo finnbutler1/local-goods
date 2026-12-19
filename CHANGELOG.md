@@ -41,7 +41,7 @@ migration. First fix from the internal audit of 2026-12-18.
 
 ## 2026-12-18: Retiring the old role and BID columns, part B (ADR 0047 step 11)
 
-Built, not deployed. Deploy only after part A is live and `memberships:audit` is clean.
+Deployed and checked on live, after part A.
 
 - **The three old columns are dropped** (`users.role`, `employers.bid_id`, `merchants.bid_id`).
   The migration refuses, changing nothing, while any login other than a reviewer has no
@@ -52,8 +52,8 @@ Built, not deployed. Deploy only after part A is live and `memberships:audit` is
 
 ## 2026-12-17: Retiring the old role and BID columns, part A (ADR 0047 step 11)
 
-Built, not deployed. Finn chose to do this now rather than wait a month, in two deploys. This
-first one changes nothing anyone sees.
+Deployed and checked on live. Finn chose to do this now rather than wait a month, in two deploys.
+This first one changes nothing anyone sees.
 
 - **Nothing reads `users.role`, `employers.bid_id` or `merchants.bid_id` any more.** What a
   login can do already came from its memberships; now the account type shown on admin pages
@@ -68,8 +68,8 @@ first one changes nothing anyone sees.
 
 ## 2026-12-17: Email through Amazon SES (ADR 0047 step 10)
 
-Built, not deployed, and off until `MAIL_MAILER=ses` is set in Beanstalk. With it off, every page
-reads exactly as before.
+Deployed, and off until `MAIL_MAILER=ses` is set in Beanstalk. With it off, every page reads
+exactly as before.
 
 - **Invite links are emailed too.** The copy link stays and says whether the email went. Opening
   the emailed link also confirms the address.
