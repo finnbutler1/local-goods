@@ -77,6 +77,20 @@ interface StripeGateway
      */
     public function createRefund(array $params, string $idempotencyKey): array;
 
+    /**
+     * Read only: every Transfer in this transfer_group, all pages, so "not
+     * there" can be relied on before anything is sent again (ADR 0048).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function findTransfers(string $transferGroup): array;
+
+    /** Read only: every reversal of this Transfer, all pages. @return list<array<string, mixed>> */
+    public function findReversals(string $transferId): array;
+
+    /** Read only: every Refund of this PaymentIntent, all pages. @return list<array<string, mixed>> */
+    public function findRefunds(string $paymentIntentId): array;
+
     /** @return list<array<string, mixed>> Refunds created at or after $since (unix time) */
     public function listRefunds(int $since, int $max = 300): array;
 

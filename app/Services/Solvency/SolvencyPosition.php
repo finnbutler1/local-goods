@@ -20,6 +20,7 @@ final readonly class SolvencyPosition
 {
     /**
      * @param  list<string>  $negativeAccounts  accounts below zero, as "merchant 3"
+     * @param  list<string>  $sweepMismatches  sweeps whose record and ledger lines disagree (ADR 0048)
      */
     public function __construct(
         public int $employerCents,
@@ -40,6 +41,7 @@ final readonly class SolvencyPosition
         public array $negativeAccounts = [],
         public int $negativeCents = 0,
         public int $sweptCents = 0,
+        public array $sweepMismatches = [],
     ) {}
 
     public function customerFundsCents(): int
@@ -110,7 +112,7 @@ final readonly class SolvencyPosition
 
     public function passes(): bool
     {
-        return $this->isSolvent() && $this->isBalanced() && $this->stripeFloorHolds();
+        return $this->isSolvent() && $this->isBalanced() && $this->stripeFloorHolds() && $this->sweepMismatches === [];
     }
 
     /** One plain sentence for a log, a halt reason or a refusal. */
@@ -123,6 +125,7 @@ final readonly class SolvencyPosition
             ! $this->isSolvent() => 'short by '.$money($this->shortfallCents()).$below,
             ! $this->stripeFloorHolds() => 'Stripe money out is above Stripe money in by '.$money($this->stripeShortfallCents()),
             ! $this->isBalanced() => $money($this->surplusCents()).' in hand is not matched by any promise',
+            $this->sweepMismatches !== [] => rtrim($this->sweepMismatches[0], '.'),
             default => null,
         };
     }

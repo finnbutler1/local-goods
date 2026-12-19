@@ -12,6 +12,7 @@ use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\MerchantPayout;
 use App\Models\OperatingSweep;
+use App\Models\StripeEvent;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -97,6 +98,7 @@ class SolvencyCheck
             negativeAccounts: $negatives,
             negativeCents: $negativeCents,
             sweptCents: -$sum(...LedgerTranches::SWEEP_TYPES),
+            sweepMismatches: $this->sweepMismatches(),
         );
     }
 
@@ -308,6 +310,8 @@ class SolvencyCheck
             $mismatches[] = 'Sweeps to Local Goods Operating come to '.$money($sweeps).' but their ledger lines to '.$money($sweepLines).'.';
         }
 
+        array_push($mismatches, ...$this->sweepMismatches(), ...$this->doubleTransfers());
+
         $refunds = (int) CorrectionAction::where('status', CorrectionAction::STATUS_SUCCEEDED)->whereNotNull('credit_purchase_id')
             ->whereHas('correction', fn ($q) => $q->where('type', Correction::TYPE_EMPLOYER_REFUND))->sum('amount_cents');
         $refundLines = array_sum(array_column($this->refundedByCorrection(), 'all'));
@@ -316,6 +320,46 @@ class SolvencyCheck
         }
 
         return $mismatches;
+    }
+
+    /**
+     * Each sweep next to its own ledger lines (ADR 0048): money that went to
+     * Local Goods Operating, or is reserved for it, is off the books by
+     * exactly its amount; a refused sweep nets to nothing. A sweep returned in
+     * the ledger that has a Stripe transfer did leave, so it is a mismatch.
+     *
+     * @return list<string>
+     */
+    public function sweepMismatches(): array
+    {
+        $lines = DB::table('credit_ledger_entries')->whereNotNull('operating_sweep_id')->whereIn('type', LedgerTranches::SWEEP_TYPES)
+            ->groupBy('operating_sweep_id')->selectRaw('operating_sweep_id, -SUM(amount_cents) as swept')->pluck('swept', 'operating_sweep_id');
+        $out = [];
+
+        foreach (DB::table('operating_sweeps')->orderBy('id')->get(['id', 'amount_cents', 'status', 'stripe_transfer_id']) as $sweep) {
+            $left = $sweep->status !== OperatingSweep::STATUS_FAILED || $sweep->stripe_transfer_id !== null ? (int) $sweep->amount_cents : 0;
+            $booked = (int) ($lines[$sweep->id] ?? 0);
+            if ($left !== $booked) {
+                $out[] = 'Sweep #'.$sweep->id.' to Local Goods Operating moved $'.number_format($left / 100, 2).' but its ledger lines say $'.number_format($booked / 100, 2).'.';
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Transfers Stripe reported for money already sent once (ADR 0048), still
+     * not reversed in full. The ledger never counts them; a person decides.
+     *
+     * @return list<string>
+     */
+    private function doubleTransfers(): array
+    {
+        $events = DB::table('stripe_events')->whereIn('type', ['transfer.created', 'transfer.reversed'])->where('outcome', 'like', 'double transfer%')->pluck('outcome');
+        $reversed = $events->filter(fn ($o) => str_starts_with($o, StripeEvent::DOUBLE_REVERSED))->map(fn ($o) => substr($o, strlen(StripeEvent::DOUBLE_REVERSED)));
+
+        return $events->filter(fn ($o) => str_starts_with($o, StripeEvent::DOUBLE))->map(fn ($o) => substr($o, strlen(StripeEvent::DOUBLE)))
+            ->diff($reversed)->unique()->map(fn ($id) => 'Stripe made a second transfer ('.$id.') for money already sent. See Reconciliation.')->values()->all();
     }
 
     /** "merchant:3" → "Farragut Grind (merchant)"; employees only by initials and number. */

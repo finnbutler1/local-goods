@@ -12,10 +12,12 @@ use App\Models\MerchantPayout;
 use App\Models\OperatingAccount;
 use App\Models\OperatingSweep;
 use App\Models\Redemption;
+use App\Services\Solvency\SolvencyCheck;
 use App\Support\Money;
 use App\Support\StripeEnvironment;
 use App\Support\StripeMode;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Puts the ledger next to Stripe for Stripe-funded activity only (ADR 0015):
@@ -63,7 +65,7 @@ class StripeReconciliation
     /** @var list<array{kind: string, line: string}> total lines that such a wait also throws out */
     private array $knockOn = [];
 
-    public function __construct(private StripeGateway $stripe) {}
+    public function __construct(private StripeGateway $stripe, private SolvencyCheck $solvency) {}
 
     public function report(): array
     {
@@ -189,7 +191,7 @@ class StripeReconciliation
         }
         foreach (OperatingSweep::where('status', OperatingSweep::STATUS_PENDING)->get() as $sweep) {
             $report['notes'][] = 'Sweep #'.$sweep->id.' of '.Money::format($sweep->amount_cents).' to Local Goods Operating is reserved but Stripe has not confirmed it'
-                .($sweep->failure_reason ? ' ('.$sweep->failure_reason.')' : '').'. Press Retry owed transfers: it is sent with the same key, so it can never be paid twice.';
+                .($sweep->failure_reason ? ' ('.$sweep->failure_reason.')' : '').'. Press Retry owed transfers: Local Goods asks Stripe what it has first, and only sends if nothing is there.';
         }
 
         $unsent = MerchantPayout::whereIn('status', MerchantPayout::UNPAID_STRIPE_STATUSES)->with('merchant')->get();
@@ -390,7 +392,23 @@ class StripeReconciliation
 
         $known = $rows->pluck('stripe_transfer_id')->filter()->all();
         foreach ($transfers->except($known) as $tr) {
-            $out[] = 'Stripe has a '.Money::format($tr['amount']).' transfer ('.$tr['id'].') to '.($tr['destination'] ?? 'a connected account').' that Local Goods has no record of.';
+            $key = $tr['metadata']['lg_payout_key'] ?? null;
+            $row = StripeSendKey::itemOf($key) === null ? null : MerchantPayout::stripe()->with('merchant')
+                ->where(fn ($q) => StripeSendKey::orWhereItem($q, $key))->first();
+
+            if ($row !== null && $rows->contains('id', $row->id)) {
+                // Sent twice (ADR 0048). Once the extra one is reversed in full the money is back and nothing is off.
+                if (($tr['amount_reversed'] ?? 0) < $tr['amount']) {
+                    $out[] = 'Stripe has a second '.Money::format($tr['amount']).' transfer ('.$tr['id'].') to '.$row->merchant->name.' for a sale already paid by '.$row->stripe_transfer_id
+                        .'. The shop was sent the money twice. Check both in Stripe before reversing the second.';
+                }
+
+                continue;
+            }
+
+            $out[] = $row !== null
+                ? 'Stripe made transfer '.$tr['id'].' of '.Money::format($tr['amount']).' to '.$row->merchant->name.', but Local Goods still shows it as not sent. Press Retry owed transfers to record it; nothing is sent again.'
+                : 'Stripe has a '.Money::format($tr['amount']).' transfer ('.$tr['id'].') to '.($tr['destination'] ?? 'a connected account').' that Local Goods has no record of.';
         }
 
         return $out;
@@ -422,11 +440,24 @@ class StripeReconciliation
             }
         }
 
-        $byKey = OperatingSweep::whereNotNull('idempotency_key')->get()->keyBy('idempotency_key');
+        // Each sweep against its own ledger lines (ADR 0048).
+        array_push($out, ...$this->solvency->sweepMismatches());
+
+        $byItem = OperatingSweep::whereNotNull('idempotency_key')->get()->keyBy(fn ($s) => StripeSendKey::itemOf($s->idempotency_key) ?? $s->idempotency_key);
         foreach ($transfers->except($sent->pluck('stripe_transfer_id')->filter()->all()) as $tr) {
-            $sweep = $byKey->get($tr['metadata']['lg_sweep_key']);
-            $out[] = $sweep?->status === OperatingSweep::STATUS_PENDING
-                ? 'Stripe made sweep transfer '.$tr['id'].' of '.Money::format($tr['amount']).' for sweep #'.$sweep->id.', but Local Goods never got the answer. Press Retry owed transfers to record it (same key, never paid twice).'
+            $sweep = $byItem->get(StripeSendKey::itemOf($tr['metadata']['lg_sweep_key']) ?? $tr['metadata']['lg_sweep_key']);
+            if ($sweep !== null && $sweep->status !== OperatingSweep::STATUS_PENDING) {
+                // Reversed in full: the money is back, so nothing is off.
+                if (($tr['amount_reversed'] ?? 0) < $tr['amount']) {
+                    $out[] = $sweep->status === OperatingSweep::STATUS_SENT
+                        ? 'Stripe has a second '.Money::format($tr['amount']).' transfer ('.$tr['id'].') for sweep #'.$sweep->id.', already sent as '.$sweep->stripe_transfer_id.'. Check both in Stripe before reversing the second.'
+                        : 'Stripe made sweep transfer '.$tr['id'].' of '.Money::format($tr['amount']).' for sweep #'.$sweep->id.', but the ledger says that money came back. A person decides what happens next; nothing is changed automatically.';
+                }
+
+                continue;
+            }
+            $out[] = $sweep !== null
+                ? 'Stripe made sweep transfer '.$tr['id'].' of '.Money::format($tr['amount']).' for sweep #'.$sweep->id.', but Local Goods never got the answer. Press Retry owed transfers to record it; nothing is sent again.'
                 : 'Stripe has a '.Money::format($tr['amount']).' sweep transfer ('.$tr['id'].') that Local Goods has no record of.';
         }
 
@@ -505,9 +536,14 @@ class StripeReconciliation
             }
         }
 
-        $byKey = $actions->keyBy('idempotency_key');
+        $byItem = self::byItem($actions);
         foreach ($stripe->except($actions->where('status', CorrectionAction::STATUS_SUCCEEDED)->pluck('stripe_id')->all()) as $reversal) {
-            $action = $byKey->get($reversal['metadata']['lg_correction_key']) ?? $actions->firstWhere('stripe_id', $reversal['id']);
+            $action = self::actionOf($reversal, $byItem) ?? $actions->firstWhere('stripe_id', $reversal['id']);
+            if ($action?->status === CorrectionAction::STATUS_SUCCEEDED) {
+                $out[] = 'Stripe has a second '.Money::format($reversal['amount']).' reversal ('.$reversal['id'].') on transfer '.$reversal['transfer'].' for a refund already recorded as '.$action->stripe_id.'. The shop was charged for it twice. A person decides what happens next.';
+
+                continue;
+            }
             $out[] = $action
                 ? $this->awaiting('reversal', $action->updated_at, 'Stripe reversed '.Money::format($reversal['amount']).' of transfer '.$reversal['transfer'].' for a refund ('.$reversal['id'].'), but Local Goods hasn\'t recorded it yet: the webhook has not arrived. Check the webhook endpoint in Stripe.')
                 : 'Stripe has a '.Money::format($reversal['amount']).' refund reversal ('.$reversal['id'].') on transfer '.$reversal['transfer'].' that Local Goods has no record of.';
@@ -537,15 +573,33 @@ class StripeReconciliation
             }
         }
 
-        $byKey = $actions->keyBy('idempotency_key');
+        $byItem = self::byItem($actions);
         foreach ($refunds->where('status', 'succeeded')->except($actions->where('status', CorrectionAction::STATUS_SUCCEEDED)->pluck('stripe_id')->all()) as $refund) {
-            $action = $byKey->get($refund['metadata']['lg_correction_key']) ?? $actions->firstWhere('stripe_id', $refund['id']);
+            $action = self::actionOf($refund, $byItem) ?? $actions->firstWhere('stripe_id', $refund['id']);
+            if ($action?->status === CorrectionAction::STATUS_SUCCEEDED) {
+                $out[] = 'Stripe has a second '.Money::format($refund['amount']).' card refund ('.$refund['id'].') for a refund already recorded as '.$action->stripe_id.'. The card was refunded twice. A person decides what happens next.';
+
+                continue;
+            }
             $out[] = $action
                 ? $this->awaiting('refund', $action->updated_at, 'Stripe refunded '.Money::format($refund['amount']).' ('.$refund['id'].'), but Local Goods hasn\'t recorded it yet: the webhook has not arrived. Check the webhook endpoint in Stripe.')
                 : 'Stripe has a '.Money::format($refund['amount']).' refund ('.$refund['id'].') that Local Goods has no record of.';
         }
 
         return $out;
+    }
+
+    /** Correction actions by the item their key is for, whatever the attempt (ADR 0048). */
+    private static function byItem(Collection $actions): Collection
+    {
+        return $actions->whereNotNull('idempotency_key')->keyBy(fn ($a) => StripeSendKey::itemOf($a->idempotency_key) ?? $a->idempotency_key);
+    }
+
+    private static function actionOf(array $object, Collection $byItem): ?CorrectionAction
+    {
+        $key = $object['metadata']['lg_correction_key'];
+
+        return $byItem->get(StripeSendKey::itemOf($key) ?? $key);
     }
 
     private function awaiting(string $kind, $since, string $line): string

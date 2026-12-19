@@ -102,7 +102,7 @@ class ReconciliationController extends Controller
             }
         }
 
-        // A sweep to Local Goods Operating whose answer was lost (ADR 0034): same key, so never paid twice.
+        // A sweep to Local Goods Operating whose answer was unclear (ADR 0034): Stripe is asked what it has before anything is sent (ADR 0048).
         $swept = '';
         foreach (OperatingSweep::where('status', OperatingSweep::STATUS_PENDING)->get() as $sweep) {
             $swept = ' Sweep to Local Goods Operating: '.match ($sweeps->send($sweep)->status) {
@@ -111,6 +111,6 @@ class ReconciliationController extends Controller
         }
 
         return redirect()->route('admin.reconciliation')->with('status',
-            "Sent {$totals['sent']}. Still not sent: {$totals['failed']} refused or unreachable, {$totals['waiting']} waiting for onboarding.".$swept);
+            "Sent {$totals['sent']}. Still not sent: {$totals['failed']} refused or unreachable, {$totals['waiting']} waiting (onboarding not finished, or being sent right now).".$swept);
     }
 }

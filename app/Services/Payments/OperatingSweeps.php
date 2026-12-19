@@ -10,11 +10,15 @@ use App\Models\MerchantPayout;
 use App\Models\OperatingAccount;
 use App\Models\OperatingSweep;
 use App\Models\User;
+use App\Services\Solvency\SolvencyCheck;
 use App\Services\Solvency\SolvencyGuard;
 use App\Support\Money;
 use App\Support\StripeEnvironment;
 use App\Support\StripeMode;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use LogicException;
 
@@ -29,9 +33,10 @@ use LogicException;
  * takes the platform account below zero, which is a shortfall in customer
  * funds, and everything rolls back. A Stripe sweep counts as Stripe money
  * out from that moment, so the Stripe floor is checked there too. Only then,
- * after commit, is Stripe asked. A definite refusal writes an
- * operating_sweep_returned line (the money is unswept again); a lost answer
- * stays pending with the same idempotency key, so a retry can't pay twice.
+ * after commit, is Stripe asked. A clear refusal, once Stripe shows no
+ * transfer for the sweep, writes an operating_sweep_returned line (the money
+ * is unswept again). An unclear answer stays pending and reserved, blocks
+ * another sweep, and is looked up at Stripe before any retry (ADR 0048).
  *
  * In Stripe test mode only money earned on Stripe-paid activity is swept,
  * by a real transfer; money earned on simulated activity is never swept
@@ -43,7 +48,7 @@ class OperatingSweeps
 {
     private const LOCK = 'operating-sweep';
 
-    public function __construct(private StripeGateway $stripe, private SolvencyGuard $solvency) {}
+    public function __construct(private StripeGateway $stripe, private SolvencyGuard $solvency, private SolvencyCheck $check) {}
 
     /** stripe when Stripe test mode is on (a real transfer), otherwise simulated. */
     public static function channel(): string
@@ -110,6 +115,9 @@ class OperatingSweeps
                 if (OperatingSweep::where('open_key', OperatingSweep::OPEN_KEY)->lockForUpdate()->exists()) {
                     throw new InvalidArgumentException('Another sweep is still being sent. Retry or wait for it on Reconciliation; nothing was swept.');
                 }
+                if ($this->check->sweepMismatches() !== []) {
+                    throw new InvalidArgumentException('An earlier sweep and the ledger disagree (see Reconciliation). Nothing can be swept until that is sorted out.');
+                }
 
                 $sweepable = $this->sweepable();
                 if ($reviewedAgainst !== $sweepable) {
@@ -139,7 +147,11 @@ class OperatingSweeps
         return $sweep->isStripe() ? $this->send($sweep) : $sweep;
     }
 
-    /** Sends (or re-sends, same key) a pending Stripe sweep. Never throws for a Stripe failure. */
+    /**
+     * Sends a pending Stripe sweep, or settles one whose answer was unclear
+     * (ADR 0048): Stripe is asked what it has first, then the same key is
+     * used. Left alone while another request is sending it. Never throws for a Stripe failure.
+     */
     public function send(OperatingSweep $sweep): OperatingSweep
     {
         $sweep->refresh();
@@ -148,40 +160,175 @@ class OperatingSweeps
         }
 
         $destination = self::destination();
-        $key = $sweep->idempotency_key ?? self::idempotencyKey($sweep);
-        $sweep->update(['idempotency_key' => $key]);
+        $triedBefore = $this->claim($sweep);
+        if ($triedBefore === null) {
+            return $sweep;
+        }
+        $key = $sweep->idempotency_key;
+
+        if ($triedBefore) {
+            try {
+                $made = $this->alreadyAtStripe($sweep);
+            } catch (StripeGatewayException $e) {
+                return $this->stillUnknown($sweep, 'Couldn\'t check with Stripe whether this was already sent, so nothing was sent. '.$e->getMessage());
+            }
+            if ($made !== null) {
+                $this->recordSent($sweep, $made['id']);
+
+                return $sweep;
+            }
+        }
 
         try {
             $transfer = $this->stripe->createTransfer([
                 'amount' => $sweep->amount_cents,
                 'currency' => config('services.stripe.currency'),
                 'destination' => $destination,
-                'transfer_group' => 'lg-sweep-'.$sweep->id,
+                'transfer_group' => self::transferGroup($sweep),
                 'description' => 'Local Goods: money Local Goods earned, swept to Local Goods Operating (test mode)',
                 'metadata' => ['lg_sweep_key' => $key, 'lg_sweep_id' => (string) $sweep->id] + StripeEnvironment::tag(),
             ], $key);
         } catch (StripeGatewayException $e) {
-            if (! $e->definite) {
-                // We don't know whether Stripe made it: stays pending, same key next time.
-                $sweep->update(['failure_reason' => $e->getMessage()]);
-
-                return $sweep;
-            }
-
-            return $this->solvency->transaction('a sweep Stripe refused coming back', function () use ($sweep, $e) {
-                $sweep->update(['status' => OperatingSweep::STATUS_FAILED, 'open_key' => null, 'attempts' => $sweep->attempts + 1, 'failure_reason' => $e->getMessage()]);
-                CreditLedgerEntry::create([
-                    'platform' => true, 'amount_cents' => $sweep->amount_cents, 'type' => CreditLedgerEntry::TYPE_OPERATING_SWEEP_RETURNED,
-                    'operating_sweep_id' => $sweep->id, 'description' => 'Sweep refused by Stripe, so nothing left the customer funds account: '.$e->getMessage(),
-                ]);
-
-                return $sweep;
-            });
+            // No clear answer: stays reserved and pending, same key next time.
+            return $e->definite ? $this->refused($sweep, $e) : $this->stillUnknown($sweep, $e->getMessage());
         }
 
-        $sweep->update(['status' => OperatingSweep::STATUS_SENT, 'open_key' => null, 'stripe_transfer_id' => $transfer['id'], 'swept_at' => now(), 'failure_reason' => null]);
+        $this->recordSent($sweep, $transfer['id']);
 
         return $sweep;
+    }
+
+    /**
+     * Stripe's transfer.created webhook for a sweep: settles one whose answer
+     * never arrived. Null when the transfer isn't a sweep of ours.
+     *
+     * @return 'recorded'|'already'|'double'|null
+     */
+    public function confirm(array $transfer, Carbon $at): ?string
+    {
+        $key = $transfer['metadata']['lg_sweep_key'] ?? null;
+        $sweep = $key === null ? null : OperatingSweep::where(function ($q) use ($transfer, $key) {
+            $q->where('stripe_transfer_id', $transfer['id'])->orWhere('idempotency_key', $key);
+            StripeSendKey::orWhereItem($q, $key);
+        })->orderBy('id')->first();
+
+        return $sweep === null ? null : $this->recordSent($sweep, $transfer['id'], $at);
+    }
+
+    /** True or false: was it tried before? Null: nothing to do, or another request is sending it now. */
+    private function claim(OperatingSweep $sweep): ?bool
+    {
+        $tried = DB::transaction(function () use ($sweep) {
+            $fresh = OperatingSweep::whereKey($sweep->id)->lockForUpdate()->first();
+            $tried = $fresh->idempotency_key !== null;
+
+            if ($fresh->status !== OperatingSweep::STATUS_PENDING || ($tried && StripeSendKey::stillSending($fresh))) {
+                return null;
+            }
+            $fresh->forceFill(['idempotency_key' => $fresh->idempotency_key ?? self::idempotencyKey($fresh), 'failure_reason' => null, 'updated_at' => now()])->save();
+
+            return $tried;
+        });
+        $sweep->refresh();
+
+        return $tried;
+    }
+
+    private function alreadyAtStripe(OperatingSweep $sweep): ?array
+    {
+        return collect($this->stripe->findTransfers(self::transferGroup($sweep)))
+            ->filter(fn (array $tr) => StripeSendKey::sameItem($tr['metadata']['lg_sweep_key'] ?? null, self::idempotencyKey($sweep)))
+            ->sortBy('created')->first();
+    }
+
+    private function stillUnknown(OperatingSweep $sweep, string $why): OperatingSweep
+    {
+        OperatingSweep::whereKey($sweep->id)->where('status', OperatingSweep::STATUS_PENDING)->update(['failure_reason' => $why]);
+
+        return $sweep->refresh();
+    }
+
+    /**
+     * Stripe clearly refused. The money only goes back to unswept (and can be
+     * swept again under a new key) once Stripe shows no transfer for this
+     * sweep, and only if nothing else settled it meanwhile.
+     */
+    private function refused(OperatingSweep $sweep, StripeGatewayException $e): OperatingSweep
+    {
+        try {
+            $made = $this->alreadyAtStripe($sweep);
+        } catch (StripeGatewayException) {
+            return $this->stillUnknown($sweep, $e->getMessage().' Local Goods couldn\'t confirm with Stripe that nothing was sent, so the money stays reserved.');
+        }
+        if ($made !== null) {
+            $this->recordSent($sweep, $made['id']);
+
+            return $sweep;
+        }
+
+        $this->solvency->transaction('a sweep Stripe refused coming back', function () use ($sweep, $e) {
+            $fresh = OperatingSweep::whereKey($sweep->id)->lockForUpdate()->first();
+            if ($fresh->status !== OperatingSweep::STATUS_PENDING) {
+                return;
+            }
+            $fresh->update(['status' => OperatingSweep::STATUS_FAILED, 'open_key' => null, 'attempts' => $fresh->attempts + 1, 'failure_reason' => $e->getMessage()]);
+            CreditLedgerEntry::create([
+                'platform' => true, 'amount_cents' => $fresh->amount_cents, 'type' => CreditLedgerEntry::TYPE_OPERATING_SWEEP_RETURNED,
+                'operating_sweep_id' => $fresh->id, 'description' => 'Sweep refused by Stripe, so nothing left the customer funds account: '.$e->getMessage(),
+            ]);
+        });
+
+        return $sweep->refresh();
+    }
+
+    /**
+     * Stripe made this transfer. Settles a pending sweep once. If the ledger
+     * already says the money came back, or another transfer is recorded, it
+     * is flagged for a person and the ledger is left as it is.
+     *
+     * @return 'recorded'|'already'|'double'
+     */
+    private function recordSent(OperatingSweep $sweep, string $transferId, ?Carbon $at = null): string
+    {
+        $outcome = DB::transaction(function () use ($sweep, $transferId, $at) {
+            $fresh = OperatingSweep::whereKey($sweep->id)->lockForUpdate()->first();
+
+            if ($fresh->status === OperatingSweep::STATUS_PENDING) {
+                $fresh->update(['status' => OperatingSweep::STATUS_SENT, 'open_key' => null, 'stripe_transfer_id' => $transferId, 'swept_at' => $at ?? now(), 'failure_reason' => null]);
+
+                return 'recorded';
+            }
+            if ($fresh->status === OperatingSweep::STATUS_SENT && $fresh->stripe_transfer_id === $transferId) {
+                return 'already';
+            }
+            if ($fresh->stripe_transfer_id === null) {
+                // Returned in the ledger, yet sent: the solvency check fails on this until a person sorts it out.
+                $fresh->update(['stripe_transfer_id' => $transferId]);
+            }
+
+            return 'double';
+        });
+        $sweep->refresh();
+
+        if ($outcome === 'double') {
+            Log::critical('Stripe has a sweep transfer the ledger does not count as sent; a person must check', ['sweep' => $sweep->id, 'transfer' => $transferId]);
+        }
+        if ($outcome !== 'already') {
+            $this->solvency->afterRecorded('sweep transfer '.$transferId);
+        }
+
+        return $outcome;
+    }
+
+    /** A person reversed, in full, a transfer for a sweep the ledger says came back: now it did. The id stays in stripe_events. */
+    public function extraTransferReversed(string $transferId): void
+    {
+        OperatingSweep::where('status', OperatingSweep::STATUS_FAILED)->where('stripe_transfer_id', $transferId)->update(['stripe_transfer_id' => null]);
+    }
+
+    private static function transferGroup(OperatingSweep $sweep): string
+    {
+        return 'lg-sweep-'.$sweep->id;
     }
 
     /**

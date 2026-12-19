@@ -10,6 +10,11 @@ use Illuminate\Database\Eloquent\Model;
  */
 class StripeEvent extends Model
 {
+    /** Outcomes the solvency check reads (ADR 0048), each followed by the transfer's id. */
+    public const DOUBLE = 'double transfer: ';
+
+    public const DOUBLE_REVERSED = 'double transfer reversed: ';
+
     public $timestamps = false;
 
     protected $fillable = ['stripe_event_id', 'type', 'outcome', 'processed_at'];

@@ -412,15 +412,16 @@ class CreditLedger
     /**
      * Stripe accepted a Transfer for a Stripe-channel payout row: the row is
      * sent and the merchant's account gets its one payout entry. Only flips
-     * a row that is still pending, so it can't be recorded twice.
+     * a row not yet paid, so it can't be recorded twice.
      */
     public function recordStripeTransfer(MerchantPayout $payout, string $transferId, ?Carbon $at = null): bool
     {
         $at ??= now();
 
         $recorded = DB::transaction(function () use ($payout, $transferId, $at) {
+            // Any row not yet paid: if Stripe made the transfer it is paid, even one marked failed (ADR 0048).
             $changed = MerchantPayout::whereKey($payout->id)
-                ->where('status', MerchantPayout::STATUS_PENDING)
+                ->whereIn('status', MerchantPayout::SENDABLE_STATUSES)
                 ->update(['status' => MerchantPayout::STATUS_SENT, 'stripe_transfer_id' => $transferId, 'paid_at' => $at, 'failure_reason' => null]);
 
             $payout->refresh();

@@ -4,6 +4,10 @@ namespace Tests\Fakes;
 
 use App\Services\Payments\StripeGateway;
 use App\Services\Payments\StripeGatewayException;
+use App\Services\Payments\StripeSdkGateway;
+use Closure;
+use Stripe\Exception\IdempotencyException;
+use Stripe\Exception\UnknownApiErrorException;
 
 /**
  * Stripe for tests: no network. Records every call, hands out predictable
@@ -307,6 +311,37 @@ class FakeStripeGateway implements StripeGateway
         });
     }
 
+    public function findTransfers(string $transferGroup): array
+    {
+        $this->lookup('transfers', $transferGroup);
+
+        return array_values(array_filter($this->transfers, fn (array $t) => ($t['transfer_group'] ?? null) === $transferGroup));
+    }
+
+    public function findReversals(string $transferId): array
+    {
+        $this->lookup('reversals', $transferId);
+
+        return $this->transfer($transferId)['reversals']['data'] ?? [];
+    }
+
+    public function findRefunds(string $paymentIntentId): array
+    {
+        $this->lookup('refunds', $paymentIntentId);
+
+        return array_values(array_filter($this->refunds, fn (array $r) => $r['payment_intent'] === $paymentIntentId));
+    }
+
+    private function lookup(string $what, string $for): void
+    {
+        $this->calls[] = ['lookup', ['what' => $what, 'for' => $for]];
+        if ($this->lookupFailures > 0) {
+            $this->lookupFailures--;
+
+            throw new StripeGatewayException('Could not reach Stripe. Nothing was lost; it will be tried again.', definite: false);
+        }
+    }
+
     public function listRefunds(int $since, int $max = 300): array
     {
         return $this->refunds;
@@ -379,23 +414,74 @@ class FakeStripeGateway implements StripeGateway
     /** @var array<string, array> the params each key was first used with */
     private array $paramsByIdempotencyKey = [];
 
-    /** Like Stripe: a reused key replays its answer, but only for exactly the same params. */
+    /**
+     * Runs once, after Stripe has acted on the next transfer, reversal or
+     * refund but before that request gets its answer: the moment another
+     * request can arrive. Stripe answers that one "in use" for the same key.
+     */
+    public ?Closure $beforeAnswer = null;
+
+    /** Stripe acts on this many requests whose answers never arrive (a lost connection). */
+    public int $loseAnswers = 0;
+
+    /** @var array<string, true> keys of requests still being worked on */
+    private array $inProgress = [];
+
+    /**
+     * Like Stripe: a reused key replays its answer, but only for exactly the
+     * same params; a key whose first request is still running is refused
+     * with HTTP 409. The errors go through the real gateway's own reading.
+     */
     private function remember(string $key, array $params, callable $make): array
     {
         $this->idempotencyKeys[] = $key;
 
+        if (isset($this->inProgress[$key])) {
+            $body = ['error' => ['type' => 'invalid_request_error', 'code' => 'idempotency_key_in_use', 'message' => 'There is currently another in-progress request using this key.']];
+
+            throw StripeSdkGateway::failure(UnknownApiErrorException::factory($body['error']['message'], 409, json_encode($body), $body, [], 'idempotency_key_in_use'));
+        }
+
         if (isset($this->byIdempotencyKey[$key])) {
             if ($this->paramsByIdempotencyKey[$key] !== $params) {
-                throw new StripeGatewayException('Stripe refused the request (IdempotencyException). Stripe says: Keys for idempotent requests can only be used with the same parameters they were first used with.');
+                $body = ['error' => ['type' => 'idempotency_error', 'message' => 'Keys for idempotent requests can only be used with the same parameters they were first used with.']];
+
+                throw StripeSdkGateway::failure(IdempotencyException::factory($body['error']['message'], 400, json_encode($body), $body));
             }
 
             return $this->byIdempotencyKey[$key];
         }
 
-        $answer = $make();
-        $this->paramsByIdempotencyKey[$key] = $params;
+        $this->inProgress[$key] = true;
+        try {
+            $answer = $make();
+            [$meanwhile, $this->beforeAnswer] = [$this->beforeAnswer, null];
+            if ($meanwhile !== null) {
+                $meanwhile($answer);
+            }
+        } finally {
+            unset($this->inProgress[$key]);
+        }
 
-        return $this->byIdempotencyKey[$key] = $answer;
+        $this->paramsByIdempotencyKey[$key] = $params;
+        $this->byIdempotencyKey[$key] = $answer;
+
+        if ($this->loseAnswers > 0) {
+            $this->loseAnswers--;
+
+            throw new StripeGatewayException('Could not reach Stripe. Nothing was lost; it will be tried again.', definite: false);
+        }
+
+        return $answer;
+    }
+
+    /** This many lookups of what Stripe has fail (a lost connection). */
+    public int $lookupFailures = 0;
+
+    /** Like Stripe after a day or so: idempotency keys are forgotten; the objects are not. */
+    public function forgetKeys(): void
+    {
+        $this->byIdempotencyKey = $this->paramsByIdempotencyKey = [];
     }
 
     private function next(): string

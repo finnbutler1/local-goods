@@ -19,7 +19,7 @@ use App\Models\RedemptionDecision;
  *
  * Every Stripe transfer goes through MerchantPayouts::sendOne, which asks
  * this just before calling Stripe; StripeFunding::claim asks it too before
- * a payout row is even made. TransferGateTest checks no other code path
+ * a payout row is even made. FraudGateTest checks no other code path
  * can create a transfer.
  */
 class TransferGate

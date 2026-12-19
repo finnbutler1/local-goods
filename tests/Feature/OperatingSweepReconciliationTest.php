@@ -112,22 +112,22 @@ class OperatingSweepReconciliationTest extends TestCase
         $this->assertSame(70, $report['other']['transfer_cents']);
     }
 
-    public function test_a_lost_answer_shows_until_retry_records_it_with_the_same_key(): void
+    public function test_a_lost_answer_shows_until_retry_records_it_without_sending_again(): void
     {
-        $this->stripe->transferFailures = [['Stripe did not answer in time.', false]];
+        // Stripe made it, but its answer never arrived.
+        $this->stripe->loseAnswers = 1;
         $sweep = $this->sweep();
         $this->assertSame(OperatingSweep::STATUS_PENDING, $sweep->status);
-        // Stripe made it after all: the fake remembers keys like Stripe, so put it where a list would find it.
-        $this->stripe->transfers[] = ['id' => 'tr_test_lost', 'object' => 'transfer', 'amount' => self::EARNED,
-            'destination' => OperatingAccount::current()->stripe_account_id, 'metadata' => ['lg_sweep_key' => $sweep->idempotency_key] + StripeEnvironment::tag()];
+        $id = $this->stripe->transfers[0]['id'];
 
         $report = app(StripeReconciliation::class)->report();
-        $this->assertContains('Stripe made sweep transfer tr_test_lost of $1.60 for sweep #'.$sweep->id.', but Local Goods never got the answer. Press Retry owed transfers to record it (same key, never paid twice).', $report['mismatches']);
+        $this->assertContains('Stripe made sweep transfer '.$id.' of $1.60 for sweep #'.$sweep->id.', but Local Goods never got the answer. Press Retry owed transfers to record it; nothing is sent again.', $report['mismatches']);
         $this->assertNotEmpty(array_filter($report['notes'], fn ($n) => str_starts_with($n, 'Sweep #'.$sweep->id.' of $1.60 to Local Goods Operating is reserved')));
 
         $this->signIn(Role::PlatformAdmin);
         $this->post(route('admin.reconciliation.retry'))->assertSessionHas('status', fn ($m) => str_ends_with($m, 'Sweep to Local Goods Operating: sent.'));
-        $this->assertSame(OperatingSweep::STATUS_SENT, $sweep->fresh()->status);
+        $this->assertSame([OperatingSweep::STATUS_SENT, $id], [$sweep->fresh()->status, $sweep->fresh()->stripe_transfer_id]);
+        $this->assertCount(1, $this->stripe->transfers);
     }
 
     public function test_after_a_reset_a_balance_left_from_earlier_sweeps_is_a_note_not_a_mismatch(): void

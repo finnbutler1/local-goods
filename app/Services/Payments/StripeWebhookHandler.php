@@ -10,6 +10,7 @@ use App\Models\MerchantPayout;
 use App\Models\StripeEvent;
 use App\Services\Corrections\CorrectionProcessor;
 use App\Services\CreditLedger;
+use App\Services\Solvency\SolvencyGuard;
 use App\Support\StripeEnvironment;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -40,6 +41,8 @@ class StripeWebhookHandler
         private MerchantPayouts $payouts,
         private CorrectionProcessor $corrections,
         private BidProgramFees $bidFees,
+        private OperatingSweeps $sweeps,
+        private SolvencyGuard $solvency,
     ) {}
 
     /** @return string a short outcome, for the log and stripe_events */
@@ -85,7 +88,7 @@ class StripeWebhookHandler
             'payment_intent.payment_failed' => $this->paymentFailed($object),
             'checkout.session.expired' => $this->checkoutExpired($object),
             'account.updated' => $this->accountUpdated($object, $after),
-            'transfer.created' => $this->transferCreated($object, $at),
+            'transfer.created' => $this->transferCreated($object, $at, $after),
             'transfer.reversed' => $this->transferReversed($object, $at),
             'refund.created', 'refund.updated', 'refund.failed' => $this->corrections->confirmRefund($object, $at) ?? 'ignored: not a Local Goods refund',
             default => 'ignored: not an event Local Goods uses',
@@ -249,13 +252,26 @@ class StripeWebhookHandler
     private function payoutFor(array $transfer): ?MerchantPayout
     {
         return MerchantPayout::stripe()
-            ->where(fn ($q) => $q->where('stripe_transfer_id', $transfer['id'] ?? '')
-                ->orWhere('idempotency_key', $transfer['metadata']['lg_payout_key'] ?? '-'))
+            ->where(function ($q) use ($transfer) {
+                $key = $transfer['metadata']['lg_payout_key'] ?? null;
+                $q->where('stripe_transfer_id', $transfer['id'] ?? '')->orWhere('idempotency_key', $key ?? '-');
+                // An earlier attempt's key still means this payout (ADR 0048).
+                StripeSendKey::orWhereItem($q, $key);
+            })
             ->first();
     }
 
-    private function transferCreated(array $transfer, Carbon $at): string
+    private function transferCreated(array $transfer, Carbon $at, ?callable &$after): string
     {
+        $swept = $this->sweeps->confirm($transfer, $at);
+        if ($swept !== null) {
+            return match ($swept) {
+                'recorded' => 'sweep recorded from webhook: '.$transfer['id'],
+                'already' => 'sweep already recorded: '.$transfer['id'],
+                'double' => $this->doubleTransfer($transfer['id'], $after),
+            };
+        }
+
         $payout = $this->payoutFor($transfer);
 
         if ($payout === null) {
@@ -268,9 +284,22 @@ class StripeWebhookHandler
         // A merchant adjustment waiting on this row is done (ADR 0028).
         $this->corrections->payoutSent($payout->refresh(), $at);
 
+        if (! $recorded && $payout->stripe_transfer_id !== $transfer['id']) {
+            return $this->doubleTransfer($transfer['id'], $after);
+        }
+
         return $recorded
             ? 'transfer recorded from webhook: '.$transfer['id']
             : 'transfer already recorded: '.$transfer['id'];
+    }
+
+    /** A second transfer for money already sent (ADR 0048): never in the ledger; logged, and the solvency check fails until it is reversed. */
+    private function doubleTransfer(string $id, ?callable &$after): string
+    {
+        Log::critical('Stripe made a second transfer for money already sent; a person must check', ['transfer' => $id]);
+        $after = fn () => $this->solvency->recordFullCheck('second transfer '.$id);
+
+        return StripeEvent::DOUBLE.$id;
     }
 
     /**
@@ -283,6 +312,13 @@ class StripeWebhookHandler
      */
     private function transferReversed(array $transfer, Carbon $at): string
     {
+        // Undoing a second transfer (ADR 0048) puts Stripe back in step with the ledger, so the ledger doesn't change.
+        if (StripeEvent::where('type', 'transfer.created')->where('outcome', StripeEvent::DOUBLE.($transfer['id'] ?? '-'))->exists()) {
+            return ($transfer['reversed'] ?? false)
+                ? $this->doubleReversed($transfer['id'])
+                : 'part of a second transfer reversed: '.$transfer['id'];
+        }
+
         $payout = $this->payoutFor($transfer);
 
         if ($payout === null) {
@@ -306,5 +342,12 @@ class StripeWebhookHandler
         }
 
         return implode('; ', $outcomes) ?: 'refunds already recorded: '.$transfer['id'];
+    }
+
+    private function doubleReversed(string $id): string
+    {
+        $this->sweeps->extraTransferReversed($id);
+
+        return StripeEvent::DOUBLE_REVERSED.$id;
     }
 }

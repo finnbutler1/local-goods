@@ -273,11 +273,13 @@ class CorrectionDecisions
      * Stop a failed correction: nothing more is sent, and an employer
      * refund's credits that never went back are the employer's again. Not
      * while any part's outcome at Stripe is still unknown (a lost answer):
-     * retry first, so a refund that did happen is never also released.
+     * retry first, so a refund that did happen is never also released. Stripe
+     * is asked once more before anything is released (ADR 0048).
      */
     public function close(Correction $correction, User $by, string $reason): Correction
     {
         $reason = $this->checkDecider($by, $reason);
+        $this->processor->refuseCloseIfStripeActed($correction);
 
         return $this->solvency->transaction('closing this correction', function () use ($correction, $by, $reason) {
             $changed = Correction::whereKey($correction->id)->where('status', Correction::STATUS_FAILED)
@@ -301,8 +303,9 @@ class CorrectionDecisions
 
     /**
      * Retry a failed (or unconfirmed) correction's Stripe actions. Safe to
-     * press any number of times: an action whose outcome is unknown keeps its
-     * idempotency key, and only a definite refusal gets a new one.
+     * press any number of times: Stripe is asked what it has first, an action
+     * whose outcome is unknown keeps its idempotency key, and only a clear
+     * refusal with nothing at Stripe gets a new one (ADR 0048).
      */
     public function retry(Correction $correction, User $by): Correction
     {

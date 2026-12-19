@@ -107,6 +107,16 @@ class SolvencyGuard
         }
     }
 
+    /** Stores a full check now, for a problem only the full check can see (a second transfer, ADR 0048). Never throws. */
+    public function recordFullCheck(string $what): void
+    {
+        try {
+            SolvencyCheckRun::record($this->check->history(), SolvencyCheckRun::TRIGGER_STRIPE);
+        } catch (Throwable $e) {
+            Log::warning('Solvency check after a Stripe event could not run', ['what' => $what, 'error' => $e->getMessage()]);
+        }
+    }
+
     /**
      * Runs $seed with the guard off, for the demo seeder only, which writes
      * history out of time order and is checked as a whole afterwards.

@@ -110,7 +110,8 @@ class SolvencySweepTest extends TestCase
         OperatingSweep::create(['amount_cents' => 16, 'channel' => OperatingSweep::CHANNEL_SIMULATED, 'status' => OperatingSweep::STATUS_SIMULATED,
             'reason' => 'Example reason', 'reviewed_against_cents' => 16]);
 
-        $this->assertSame(['Sweeps to Local Goods Operating come to $0.16 but their ledger lines to $0.00.'], app(SolvencyCheck::class)->recordsAgree());
+        $this->assertSame(['Sweeps to Local Goods Operating come to $0.16 but their ledger lines to $0.00.',
+            'Sweep #'.OperatingSweep::sole()->id.' to Local Goods Operating moved $0.16 but its ledger lines say $0.00.'], app(SolvencyCheck::class)->recordsAgree());
     }
 
     /** Fees Local Goods earned, the way a paid platform fee arrives: money in, on the platform account. */

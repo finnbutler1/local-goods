@@ -34,7 +34,7 @@ class SingleTenantShortcutsTest extends TestCase
     /** Legitimately global: "path:line" (or a folder ending in /) => why. */
     private const ALLOWED = [
         'app/Console/' => 'Console commands run as the platform, never for a signed-in organization.',
-        'app/Services/Payments/StripeReconciliation.php:70' => 'Reconciliation is platform-wide by design (one Stripe balance); the first BID\'s date is only its "since".',
+        'app/Services/Payments/StripeReconciliation.php:72' => 'Reconciliation is platform-wide by design (one Stripe balance); the first BID\'s date is only its "since".',
     ];
 
     /**

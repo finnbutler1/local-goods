@@ -76,6 +76,21 @@ class NoticeSafeStripeGateway implements StripeGateway
         return StripeNotices::quietly('refunds.create', fn () => $this->inner->createRefund($params, $idempotencyKey));
     }
 
+    public function findTransfers(string $transferGroup): array
+    {
+        return StripeNotices::quietly('transfers.find', fn () => $this->inner->findTransfers($transferGroup));
+    }
+
+    public function findReversals(string $transferId): array
+    {
+        return StripeNotices::quietly('transfers.reversals.find', fn () => $this->inner->findReversals($transferId));
+    }
+
+    public function findRefunds(string $paymentIntentId): array
+    {
+        return StripeNotices::quietly('refunds.find', fn () => $this->inner->findRefunds($paymentIntentId));
+    }
+
     public function listRefunds(int $since, int $max = 300): array
     {
         return StripeNotices::quietly('refunds.list', fn () => $this->inner->listRefunds($since, $max));

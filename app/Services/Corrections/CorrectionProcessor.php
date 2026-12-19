@@ -9,6 +9,7 @@ use App\Services\CreditLedger;
 use App\Services\Payments\MerchantPayouts;
 use App\Services\Payments\StripeGateway;
 use App\Services\Payments\StripeGatewayException;
+use App\Services\Payments\StripeSendKey;
 use App\Services\Solvency\SolvencyGuard;
 use App\Support\Money;
 use App\Support\StripeEnvironment;
@@ -16,6 +17,7 @@ use App\Support\StripeMode;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
 use Throwable;
 
 /**
@@ -34,8 +36,9 @@ class CorrectionProcessor
 
     /**
      * One key per action and attempt: this server, the correction, the
-     * action, when it was made, and how many times Stripe definitely refused
-     * it. Retrying after a timeout reuses the key, so Stripe acts once.
+     * action, when it was made, and how many times Stripe clearly refused it.
+     * An unclear answer is retried with the same key, after asking Stripe
+     * what it has (StripeSendKey, ADR 0048).
      */
     public static function idempotencyKey(CorrectionAction $action): string
     {
@@ -73,27 +76,37 @@ class CorrectionProcessor
 
     private function send(CorrectionAction $action): void
     {
-        // Claim it for this attempt. An action whose outcome we never learned keeps its key.
-        $key = DB::transaction(function () use ($action) {
-            $fresh = CorrectionAction::whereKey($action->id)->lockForUpdate()->first();
-
-            if ($fresh->status === CorrectionAction::STATUS_SUCCEEDED || ($fresh->status === CorrectionAction::STATUS_PROCESSING && $fresh->stripe_id !== null)) {
-                return null;
-            }
-
-            $key = $fresh->status === CorrectionAction::STATUS_PROCESSING && $fresh->idempotency_key !== null
-                ? $fresh->idempotency_key
-                : self::idempotencyKey($fresh);
-            $fresh->update(['status' => CorrectionAction::STATUS_PROCESSING, 'idempotency_key' => $key]);
-
-            return $key;
-        });
-
-        if ($key === null) {
+        $was = $this->claim($action);
+        if ($was === null) {
             return;
         }
 
+        // Tried before: what does Stripe already have for this step (ADR 0048)?
+        if ($was['key'] !== null) {
+            try {
+                $made = $this->alreadyAtStripe($action);
+            } catch (StripeGatewayException $e) {
+                $this->settle($action, ['status' => $was['status'], 'failure_reason' => 'Couldn\'t check with Stripe whether this was already sent, so nothing was sent. '.$e->getMessage()]);
+
+                return;
+            }
+
+            if ($made !== null) {
+                // The same as Stripe's answer: the webhook writes the ledger lines.
+                $this->settle($action, ['stripe_id' => $made['id'], 'failure_reason' => null]);
+
+                return;
+            }
+
+            // Clearly refused, and Stripe has nothing for it: the next attempt's key. An unclear answer keeps its own.
+            if ($was['status'] === CorrectionAction::STATUS_FAILED && ($next = self::idempotencyKey($action)) !== $action->idempotency_key
+                && ! $this->settle($action, ['idempotency_key' => $next])) {
+                return;
+            }
+        }
+
         $action->refresh();
+        $key = $action->idempotency_key;
         $metadata = ['lg_correction_key' => $key, 'lg_correction_id' => (string) $action->correction_id] + StripeEnvironment::tag();
 
         try {
@@ -117,7 +130,90 @@ class CorrectionProcessor
             return;
         }
 
-        $action->update(['stripe_id' => $made['id'], 'failure_reason' => null]);
+        $this->settle($action, ['stripe_id' => $made['id'], 'failure_reason' => null]);
+    }
+
+    /**
+     * Claims the action for this request, or null when there is nothing to
+     * do: done, waiting for the webhook, being sent by another request now,
+     * or its correction was closed. Returns how it was: a key means an
+     * earlier attempt may have reached Stripe.
+     *
+     * @return array{status: string, key: ?string}|null
+     */
+    private function claim(CorrectionAction $action): ?array
+    {
+        $was = DB::transaction(function () use ($action) {
+            $fresh = CorrectionAction::whereKey($action->id)->lockForUpdate()->first();
+            // Closing releases the credits, so a correction closed meanwhile is never sent.
+            $open = Correction::whereKey($action->correction_id)->lockForUpdate()->first()?->status;
+
+            if ($fresh === null || ! in_array($open, [Correction::STATUS_APPROVED, Correction::STATUS_PROCESSING, Correction::STATUS_FAILED], true)
+                || $fresh->status === CorrectionAction::STATUS_SUCCEEDED
+                || ($fresh->status === CorrectionAction::STATUS_PROCESSING && ($fresh->stripe_id !== null || StripeSendKey::stillSending($fresh)))) {
+                return null;
+            }
+
+            $was = ['status' => $fresh->status, 'key' => $fresh->idempotency_key];
+            $fresh->forceFill(['status' => CorrectionAction::STATUS_PROCESSING, 'idempotency_key' => $fresh->idempotency_key ?? self::idempotencyKey($fresh),
+                'stripe_id' => null, 'failure_reason' => null, 'updated_at' => now()])->save();
+
+            return $was;
+        });
+        $action->refresh();
+
+        return $was;
+    }
+
+    /** Writes this request's outcome, only if the action is still the one it claimed: the webhook may have finished it. */
+    private function settle(CorrectionAction $action, array $outcome): bool
+    {
+        return CorrectionAction::whereKey($action->id)->where('status', CorrectionAction::STATUS_PROCESSING)
+            ->where('idempotency_key', $action->idempotency_key)->update($outcome) === 1;
+    }
+
+    /** The refund or reversal Stripe already made for this action, under any attempt's key. One that failed moved no money. */
+    private function alreadyAtStripe(CorrectionAction $action): ?array
+    {
+        $made = $action->kind === CorrectionAction::KIND_TRANSFER_REVERSAL
+            ? $this->stripe->findReversals($action->payout->stripe_transfer_id)
+            : $this->stripe->findRefunds($action->creditPurchase->stripe_payment_intent_id);
+
+        return collect($made)
+            ->filter(fn (array $o) => StripeSendKey::sameItem($o['metadata']['lg_correction_key'] ?? null, self::idempotencyKey($action)))
+            ->reject(fn (array $o) => in_array($o['status'] ?? null, ['failed', 'canceled'], true))
+            ->sortBy('created')->first();
+    }
+
+    /**
+     * Before a failed correction is closed and its credits released: does
+     * Stripe have any of its refunds after all? Then it isn't failed, and
+     * the webhook finishes it. Throws a plain sentence when closing must wait.
+     */
+    public function refuseCloseIfStripeActed(Correction $correction): void
+    {
+        $tried = $correction->actions()->where('status', CorrectionAction::STATUS_FAILED)->whereNotNull('idempotency_key')
+            ->whereIn('kind', [CorrectionAction::KIND_TRANSFER_REVERSAL, CorrectionAction::KIND_CARD_REFUND])->get();
+
+        foreach ($tried as $action) {
+            if (! StripeMode::active()) {
+                throw new InvalidArgumentException('Stripe test mode is off on this server, so Local Goods can\'t check whether Stripe made this refund. Nothing was closed.');
+            }
+
+            try {
+                $made = $this->alreadyAtStripe($action);
+            } catch (StripeGatewayException $e) {
+                throw new InvalidArgumentException('Couldn\'t check with Stripe whether this refund was made, so nothing was closed. Try again in a minute.', previous: $e);
+            }
+
+            if ($made !== null) {
+                CorrectionAction::whereKey($action->id)->where('status', CorrectionAction::STATUS_FAILED)
+                    ->update(['status' => CorrectionAction::STATUS_PROCESSING, 'stripe_id' => $made['id'], 'failure_reason' => null]);
+                self::syncStatus($correction);
+
+                throw new InvalidArgumentException('Stripe did make this refund ('.$made['id'].'), so it can\'t be closed. It completes when Stripe\'s webhook arrives.');
+            }
+        }
     }
 
     /**
@@ -127,7 +223,7 @@ class CorrectionProcessor
      */
     private function sendOwedPayout(CorrectionAction $action): void
     {
-        $action->update(['status' => CorrectionAction::STATUS_PROCESSING]);
+        CorrectionAction::whereKey($action->id)->where('status', '!=', CorrectionAction::STATUS_SUCCEEDED)->update(['status' => CorrectionAction::STATUS_PROCESSING]);
         $this->payouts->send($action->payout->merchant);
         $payout = $action->payout->fresh();
 
@@ -159,11 +255,15 @@ class CorrectionProcessor
         }
     }
 
-    /** A refusal (definite: Stripe made nothing, next try gets a new key) or a lost answer (same key next time). */
+    /**
+     * A clear refusal (Stripe made nothing: failed, and the next try may use a
+     * new key) or no clear answer (still processing, same key). Never
+     * overwrites an action the webhook finished or Stripe already accepted.
+     */
     private function fail(CorrectionAction $action, string $message, bool $definite): void
     {
         $action->refresh();
-        $action->update([
+        CorrectionAction::whereKey($action->id)->where('status', CorrectionAction::STATUS_PROCESSING)->whereNull('stripe_id')->update([
             'status' => $definite ? CorrectionAction::STATUS_FAILED : CorrectionAction::STATUS_PROCESSING,
             'attempts' => $action->attempts + ($definite ? 1 : 0),
             'failure_reason' => $message,
@@ -188,6 +288,28 @@ class CorrectionProcessor
         }
     }
 
+    /** The action a refund or reversal belongs to: by its Stripe id or exact key, otherwise an earlier attempt of the same one. */
+    private static function actionFor(string $kind, array $object): ?CorrectionAction
+    {
+        $key = $object['metadata']['lg_correction_key'] ?? null;
+
+        return CorrectionAction::where('kind', $kind)->where(function ($q) use ($object, $key) {
+            $q->where('stripe_id', $object['id'] ?? '-')->orWhere('idempotency_key', $key ?? '-');
+            StripeSendKey::orWhereItem($q, $key);
+        })->first();
+    }
+
+    /** A second refund or reversal for an action already done (ADR 0048): never in the ledger; a person must check. */
+    private static function alreadyDone(CorrectionAction $action, string $stripeId): ?string
+    {
+        if ($action->refresh()->stripe_id === $stripeId) {
+            return null;
+        }
+        Log::critical('Stripe has a second refund for one correction step; a person must check', ['action' => $action->id, 'recorded' => $action->stripe_id, 'also' => $stripeId]);
+
+        return 'double refund: '.$stripeId;
+    }
+
     /**
      * Stripe's webhook confirmed a reversal for one of our actions (by its
      * key, or by the trr_ id we stored). Writes the refund's ledger lines
@@ -196,9 +318,7 @@ class CorrectionProcessor
      */
     public function confirmReversal(array $reversal, Carbon $at): ?string
     {
-        $action = CorrectionAction::where('kind', CorrectionAction::KIND_TRANSFER_REVERSAL)
-            ->where(fn ($q) => $q->where('stripe_id', $reversal['id'] ?? '-')->orWhere('idempotency_key', $reversal['metadata']['lg_correction_key'] ?? '-'))
-            ->first();
+        $action = self::actionFor(CorrectionAction::KIND_TRANSFER_REVERSAL, $reversal);
 
         if ($action === null) {
             return null;
@@ -214,7 +334,7 @@ class CorrectionProcessor
             ->update(['status' => CorrectionAction::STATUS_SUCCEEDED, 'stripe_id' => $reversal['id'], 'completed_at' => $at, 'failure_reason' => null]);
 
         if ($changed === 0) {
-            return 'refund already recorded: '.$reversal['id'];
+            return self::alreadyDone($action, $reversal['id']) ?? 'refund already recorded: '.$reversal['id'];
         }
 
         $correction = $action->correction;
@@ -237,9 +357,7 @@ class CorrectionProcessor
      */
     public function confirmRefund(array $refund, Carbon $at): ?string
     {
-        $action = CorrectionAction::where('kind', CorrectionAction::KIND_CARD_REFUND)
-            ->where(fn ($q) => $q->where('stripe_id', $refund['id'] ?? '-')->orWhere('idempotency_key', $refund['metadata']['lg_correction_key'] ?? '-'))
-            ->first();
+        $action = self::actionFor(CorrectionAction::KIND_CARD_REFUND, $refund);
 
         if ($action === null) {
             return null;
@@ -248,6 +366,11 @@ class CorrectionProcessor
         $status = (string) ($refund['status'] ?? '');
 
         if (in_array($status, ['failed', 'canceled'], true)) {
+            // News about an earlier attempt that a newer one has replaced.
+            if ($action->stripe_id !== $refund['id'] && $action->idempotency_key !== ($refund['metadata']['lg_correction_key'] ?? null)) {
+                return 'ignored: an earlier attempt, '.$status.': '.$refund['id'];
+            }
+
             $changed = CorrectionAction::whereKey($action->id)->where('status', '!=', CorrectionAction::STATUS_FAILED)->update([
                 'status' => CorrectionAction::STATUS_FAILED, 'stripe_id' => $refund['id'], 'attempts' => $action->attempts + 1,
                 'failure_reason' => 'Stripe says the card refund '.$status.($refund['failure_reason'] ?? null ? ' ('.str_replace('_', ' ', $refund['failure_reason']).')' : '').'. The credits stay held; retry or close it.',
@@ -258,7 +381,8 @@ class CorrectionProcessor
         }
 
         if ($status !== 'succeeded') {
-            $action->update(['stripe_id' => $refund['id'], 'failure_reason' => 'Stripe shows the card refund as '.str_replace('_', ' ', $status).'; waiting for it to finish.']);
+            CorrectionAction::whereKey($action->id)->where('status', '!=', CorrectionAction::STATUS_SUCCEEDED)->update(['status' => CorrectionAction::STATUS_PROCESSING,
+                'stripe_id' => $refund['id'], 'failure_reason' => 'Stripe shows the card refund as '.str_replace('_', ' ', $status).'; waiting for it to finish.']);
 
             return 'card refund '.$status.': '.$refund['id'];
         }
@@ -273,7 +397,7 @@ class CorrectionProcessor
             ->update(['status' => CorrectionAction::STATUS_SUCCEEDED, 'stripe_id' => $refund['id'], 'completed_at' => $at, 'failure_reason' => null]);
 
         if ($changed === 0) {
-            return 'card refund already recorded: '.$refund['id'];
+            return self::alreadyDone($action, $refund['id']) ?? 'card refund already recorded: '.$refund['id'];
         }
 
         $this->ledger->completeEmployerRefund($action->correction, $action->creditPurchase, $action->amount_cents, $refund['id'], $at);

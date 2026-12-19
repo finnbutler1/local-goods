@@ -71,8 +71,8 @@ class MerchantPayouts
     /**
      * One key per redemption (ADR 0016): this server, the redemption, when its
      * payout row was made, and how many times Stripe definitely refused it.
-     * The same redemption always asks Stripe with the same key, so a double
-     * click or a retry after a timeout can't create a second transfer. The
+     * An unclear answer is retried with the same key, and Stripe is asked what
+     * it has before any retry (StripeSendKey, ADR 0048). The
      * server id and the row's time keep keys apart when local and production
      * share a Stripe sandbox, or after a Reset demo reuses redemption ids.
      */
@@ -85,8 +85,39 @@ class MerchantPayouts
     /** @return 'sent'|'failed'|'waiting' */
     private function sendOne(Merchant $merchant, MerchantPayout $row): string
     {
+        $was = $this->claim($row);
+        if ($was === null) {
+            return 'waiting';
+        }
+
+        // Tried before: what does Stripe already have for this sale (ADR 0048)?
+        if ($was['key'] !== null) {
+            try {
+                $made = $this->alreadyAtStripe($row);
+            } catch (StripeGatewayException $e) {
+                $this->settle($row, ['status' => $was['status'], 'failure_reason' => 'Couldn\'t check with Stripe whether this was already sent, so nothing was sent. '.$e->getMessage()]);
+
+                return 'failed';
+            }
+
+            if ($made !== null) {
+                $this->record($row, $made['id']);
+
+                return 'sent';
+            }
+
+            // Clearly refused, and Stripe has nothing for it: the next attempt's key. An unclear answer keeps its own.
+            if ($was['status'] === MerchantPayout::STATUS_FAILED && ($next = self::idempotencyKey($row)) !== $row->idempotency_key) {
+                if (! $this->settle($row, ['idempotency_key' => $next])) {
+                    return 'waiting';
+                }
+                $row->refresh();
+            }
+        }
+
         if ($row->redemption === null || ! $this->gate->allows($row->redemption)) {
-            $row->update(['status' => MerchantPayout::STATUS_FAILED, 'failure_reason' => 'The transfer gate no longer allows this redemption.']);
+            $this->settle($row, ['status' => $was['status'] === MerchantPayout::STATUS_PENDING ? MerchantPayout::STATUS_PENDING : MerchantPayout::STATUS_FAILED,
+                'failure_reason' => 'The transfer gate no longer allows this redemption.']);
 
             return 'failed';
         }
@@ -96,32 +127,12 @@ class MerchantPayouts
         try {
             $this->solvency->beforeTransfer($merchant, $row->amount_cents);
         } catch (SolvencyRefused $e) {
-            $row->update(['failure_reason' => $e->getMessage()]);
+            $this->settle($row, ['status' => $was['status'], 'idempotency_key' => $was['key'], 'failure_reason' => $e->getMessage()]);
 
             return 'waiting';
         }
 
-        // Claim the row for this attempt. A row left pending by a call whose
-        // outcome we never learned keeps its key, so Stripe won't pay twice.
-        $key = DB::transaction(function () use ($row) {
-            $fresh = MerchantPayout::whereKey($row->id)->lockForUpdate()->first();
-
-            if (! in_array($fresh->status, MerchantPayout::SENDABLE_STATUSES, true)) {
-                return null;
-            }
-
-            $key = $fresh->status === MerchantPayout::STATUS_PENDING && $fresh->idempotency_key !== null
-                ? $fresh->idempotency_key
-                : self::idempotencyKey($fresh);
-
-            $fresh->update(['status' => MerchantPayout::STATUS_PENDING, 'idempotency_key' => $key]);
-
-            return $key;
-        });
-
-        if ($key === null) {
-            return 'waiting';
-        }
+        $key = $row->idempotency_key;
 
         try {
             $transfer = $this->stripe->createTransfer(array_filter([
@@ -137,21 +148,68 @@ class MerchantPayouts
                     + StripeEnvironment::tag(),
             ], fn ($v) => $v !== null), $key);
         } catch (StripeGatewayException $e) {
-            $row->refresh();
-            $row->update([
-                // A timeout stays pending (same key next time). A refusal is
-                // failed: Stripe made no transfer, so the next attempt may use
-                // a new key (attempts + 1).
-                'status' => $e->definite ? MerchantPayout::STATUS_FAILED : MerchantPayout::STATUS_PENDING,
-                'attempts' => $row->attempts + ($e->definite ? 1 : 0),
-                'failure_reason' => $e->getMessage(),
-            ]);
+            // No clear answer stays pending (same key next time). A clear refusal is failed:
+            // Stripe made no transfer, so the next attempt may use a new key (attempts + 1).
+            $this->settle($row, $e->definite
+                ? ['status' => MerchantPayout::STATUS_FAILED, 'attempts' => $row->attempts + 1, 'failure_reason' => $e->getMessage()]
+                : ['failure_reason' => $e->getMessage()]);
 
             return 'failed';
         }
 
-        $this->ledger->recordStripeTransfer($row->refresh(), $transfer['id']);
+        $this->record($row, $transfer['id']);
 
         return 'sent';
+    }
+
+    /**
+     * Claims the row for this request, or null when there is nothing to do:
+     * already settled, or another request is sending it now. Returns how the
+     * row was: a key means an earlier attempt may have reached Stripe.
+     *
+     * @return array{status: string, key: ?string}|null
+     */
+    private function claim(MerchantPayout $row): ?array
+    {
+        $was = DB::transaction(function () use ($row) {
+            $fresh = MerchantPayout::whereKey($row->id)->lockForUpdate()->first();
+
+            if ($fresh === null || ! in_array($fresh->status, MerchantPayout::SENDABLE_STATUSES, true)
+                || ($fresh->status === MerchantPayout::STATUS_PENDING && StripeSendKey::stillSending($fresh))) {
+                return null;
+            }
+
+            $was = ['status' => $fresh->status, 'key' => $fresh->idempotency_key];
+            $fresh->forceFill(['status' => MerchantPayout::STATUS_PENDING, 'idempotency_key' => $fresh->idempotency_key ?? self::idempotencyKey($fresh),
+                'failure_reason' => null, 'updated_at' => now()])->save();
+
+            return $was;
+        });
+
+        $row->refresh();
+
+        return $was;
+    }
+
+    /** Writes this request's outcome, only if the row is still the one it claimed: a late answer never undoes a recorded transfer. */
+    private function settle(MerchantPayout $row, array $outcome): bool
+    {
+        return MerchantPayout::whereKey($row->id)->where('status', MerchantPayout::STATUS_PENDING)
+            ->where('idempotency_key', $row->idempotency_key)->update($outcome) === 1;
+    }
+
+    /** The transfer Stripe already made for this row, under any attempt's key. */
+    private function alreadyAtStripe(MerchantPayout $row): ?array
+    {
+        return collect($this->stripe->findTransfers($row->transfer_group))
+            ->filter(fn (array $tr) => StripeSendKey::sameItem($tr['metadata']['lg_payout_key'] ?? null, self::idempotencyKey($row)))
+            ->sortBy('created')->first();
+    }
+
+    private function record(MerchantPayout $row, string $transferId): void
+    {
+        if (! $this->ledger->recordStripeTransfer($row->refresh(), $transferId) && $row->stripe_transfer_id !== $transferId) {
+            Log::critical('Stripe has a second transfer for one payout; a person must check', ['payout' => $row->id, 'recorded' => $row->stripe_transfer_id, 'also' => $transferId]);
+        }
     }
 }
