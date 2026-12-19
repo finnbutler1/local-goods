@@ -1,6 +1,6 @@
 # Money safety case
 
-Nine ways money could go wrong in Local Goods, what stops each one, the test that shows it, and what is still open. Everything here runs in Stripe **test mode** against fictional people; no real money moves. "Proves" means "a test in this repository fails if the protection is removed". It does not mean the app is free of bugs. Tests use a fake Stripe, a fake AI client and (for most runs) an in-memory SQLite database; CI also runs the whole suite on MySQL 8.4 ([`ci.yml`](../.github/workflows/ci.yml)).
+Ten ways money could go wrong in Local Goods, what stops each one, the test that shows it, and what is still open. Everything here runs in Stripe **test mode** against fictional people; no real money moves. "Proves" means "a test in this repository fails if the protection is removed". It does not mean the app is free of bugs. Tests use a fake Stripe, a fake AI client and (for most runs) an in-memory SQLite database; CI also runs the whole suite on MySQL 8.4 ([`ci.yml`](../.github/workflows/ci.yml)).
 
 Run any test with `php -d memory_limit=2G vendor/bin/phpunit --filter <TestName>`.
 
@@ -57,6 +57,13 @@ Run any test with `php -d memory_limit=2G vendor/bin/phpunit --filter <TestName>
 - **What stops it:** an employer refund covers unspent credits only. It is held at approval, taken from the newest payment first, never takes what a transfer has claimed, and never refunds either platform fee, the percent fee or the employer platform fee per participating employee (ADR 0042, switched on in Stripe test mode on 2026-11-12 (no real money)) ([`CorrectionLimits.php`](../app/Services/Corrections/CorrectionLimits.php) `employerPlan`, [`CorrectionDecisions.php`](../app/Services/Corrections/CorrectionDecisions.php)).
 - **Test that proves it:** [`EmployerRefundTest`](../tests/Feature/EmployerRefundTest.php) (`test_only_unspent_credits_can_be_refunded`, `test_the_refund_splits_newest_first_and_never_takes_what_transfers_claimed`, `test_the_platform_fee_is_never_refunded`, `test_refunded_money_never_funds_a_later_stripe_transfer`; [`EmployerPlatformFeeChargeTest`](../tests/Feature/EmployerPlatformFeeChargeTest.php) `test_the_fee_is_never_refunded_and_never_funds_a_merchant_transfer`, `test_a_refund_stripe_reports_failed_fails_the_correction_and_keeps_the_hold`); [`MysqlEmployerRefundSnapshotTest`](../tests/Feature/MysqlEmployerRefundSnapshotTest.php) for the MySQL lock behaviour.
 - **Still open:** the same race-test gap as in section 2. A refund Stripe reports failed keeps the hold until a person closes it.
+
+## 10. The same money is sent to Stripe twice
+
+- **What stops it:** payouts, sweeps, card refunds and refund reversals share one rule ([`StripeSendKey.php`](../app/Services/Payments/StripeSendKey.php), ADR 0048). Only a clear refusal counts as refused; an unclear answer keeps its idempotency key. Before anything is sent again, Stripe is asked what it already has, and nothing is sent if it can't be asked. One request at a time sends a row, and a late error can't undo a recorded success. An internal audit on 2026-12-18 found this protection was incomplete; this is the fix.
+- **If it happened anyway:** the solvency check compares each sweep with its own ledger lines and fails on a second transfer Stripe reports; reconciliation names a second transfer, sweep, refund or reversal. The ledger is never changed automatically.
+- **Test that proves it:** [`StripeSendOnceTest`](../tests/Feature/StripeSendOnceTest.php) (overlapping sends, lost answers, late errors, for each sender); [`StripeUnclearAnswerTest`](../tests/Unit/StripeUnclearAnswerTest.php) (how each Stripe answer is read); [`StripeDoubleSendDetectionTest`](../tests/Feature/StripeDoubleSendDetectionTest.php); [`MysqlStripeSendRaceTest`](../tests/Feature/MysqlStripeSendRaceTest.php) (two MySQL connections, for each sender).
+- **Still open:** the tests use a fake Stripe, so Stripe's real timing isn't tested. A second card refund or reversal shows on reconciliation and in the log, not in the solvency check. Reconciliation reads at most 300 of each kind of Stripe object, when someone opens it.
 
 ## What this doesn't cover yet
 

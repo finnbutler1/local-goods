@@ -3,6 +3,18 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-18: Money is never sent to Stripe twice (ADR 0048)
+
+Built, not deployed. No migration. First fix from the internal audit of 2026-12-18.
+
+- **An unclear answer from Stripe is no longer read as "refused".** Merchant payouts, sweeps to
+  Local Goods Operating, card refunds and refund reversals now keep the same key and stay pending.
+- **Local Goods asks Stripe what it already has before any retry.** If the payment is there, it is
+  recorded. If Stripe can't be asked, nothing is sent.
+- **A refund Stripe did make can't be closed as failed**, so its credits aren't released too.
+- **The solvency check and reconciliation flag anything sent twice.** The ledger is never changed
+  automatically.
+
 ## 2026-12-18: Retiring the old role and BID columns, part B (ADR 0047 step 11)
 
 Built, not deployed. Deploy only after part A is live and `memberships:audit` is clean.

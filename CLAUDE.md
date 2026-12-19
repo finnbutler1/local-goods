@@ -5,7 +5,8 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-18)
 
-- ADR 0047: steps 1–4 deployed and checked on live; steps 5–11 code done, not deployed per their notes. Step 11 deploys in two parts, part A first (if the app breaks after part B, upload the part A zip).
+- ADR 0047: deployed, through step 11 part B (Finn, 2026-12-18: live and checked).
+- ADR 0048 (audit fix step 1, money never sent to Stripe twice): code done, not deployed, no migration.
 
 History, newest first: `docs/history/milestones.md`; search it before changing an area or deploying. Also `docs/adr/`, `CHANGELOG.md`, `TRANSPARENCY.md`.
 
@@ -97,7 +98,8 @@ Use these exact names in code, UI, and docs.
 - A locking read sees the latest commit; a plain read after it doesn't. In a money transaction take every lock a check depends on before the first plain read.
 - Say "no deadlocks in these runs", never "deadlock-free".
 - `employees.credits_opted_out_at` + append-only `credit_opt_out_changes` (who, when, which way; never a reason). Only `CreditOptOut::stop/start` change them (employee row lock). Every allocation goes through `CreditLedger::allocate`, which refuses an opted-out employee (`EmployeeOptedOut`, an `InvalidArgumentException`); `allocateMany` checks all of them first. A new allocation path must use the ledger.
-- `TransferGate::allows` re-reads the row: approved + merchant earning in the ledger + (AI cleared itself via `Redemption::wasClearedByAi`, or a `redemption_decisions` Approve). Held, denied, unreviewed, seed: never. `MerchantPayouts::sendOne` is the only `createTransfer` caller and asks the gate first; `FraudGateTest` checks this (source scan + gate shut). attempts only go up after a definite refusal.
+- `TransferGate::allows` re-reads the row: approved + merchant earning in the ledger + (AI cleared itself via `Redemption::wasClearedByAi`, or a `redemption_decisions` Approve). Held, denied, unreviewed, seed: never. `MerchantPayouts::sendOne` is the only `createTransfer` caller and asks the gate first; `FraudGateTest` checks this (source scan + gate shut). attempts only go up after a clear refusal.
+- Sending money to Stripe (ADR 0048, `StripeSendKey`; payouts, sweeps, card refunds, reversals, and any new sender): only `StripeGatewayException::$definite` means refused; anything else is unknown and keeps its key. Claim the row under a lock, look at Stripe (`findTransfers`/`findReversals`/`findRefunds`) before any retry, send nothing if the lookup fails, and save an outcome only if the row is still as claimed. A new key only after a clear refusal and a lookup that finds nothing. `failure_reason` null on a claimed row means "being sent now". A second transfer is flagged, never written to the ledger.
 - Purchases: pending until a signed `payment_intent.succeeded` (`CreditLedger::markPurchasePaidByStripe`, status `paid`, once). Never label one as the other. Simulated mode keeps `payPurchase` (status `simulated`).
 - Payouts: two channels that never mix. everything else, including all seeded history, stays simulated and is never sent to Stripe. `MerchantPayouts::send` runs after commit, only once the merchant is onboarded. Ledger payout entries only for `sent`/`simulated` rows.
 - Mode: `App\Support\StripeMode::active()` only with `STRIPE_KEY`, `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET` all set and test keys; otherwise simulated (CI, tests, missing/live keys). Never print, log or commit keys. All Stripe calls go through `App\Services\Payments\StripeGateway`; tests use `Tests\Concerns\UsesFakeStripe` / `Tests\Fakes\FakeStripeGateway`. Every Stripe call is wrapped in `NoticeSafeStripeGateway`. Don't bind the SDK gateway unwrapped.
@@ -268,7 +270,6 @@ Use these exact names in code, UI, and docs.
 
 ### Release notes
 
-- _Step 11:_ deploy only after part A is live. Run `memberships:audit` first (must say 0 with no membership at all).
 - `policies_updated` and `pages_updated.faq` are 2026-12-17 (the deploy day; change both, and `PrivacyAndTermsPagesTest`, if it moves). `policies_updated` and `pages_updated.faq` must be set to the deploy day (ask Finn) before building the zip.
 - The CI Composer job runs `composer audit --locked`, so a new advisory fails the build: patch/minor within PHP 8.4.1, ask Finn before a major.
 - Platform admin's real inbox: `admin:change-email <from> <to> [--apply]`. Then set `PLATFORM_ADMIN_EMAIL` to the same address at once, or the next deploy seeds a second platform admin at the old one.

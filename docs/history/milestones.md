@@ -2,6 +2,19 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**ADR 0048: money is never sent to Stripe twice (audit fix step 1) — code done (2026-12-18), not
+deployed.** No migration. No fraud prompt or input, eligibility prompt or input, eval data, holdout,
+lock, fee or email change.
+
+- One rule for payouts, sweeps, card refunds and reversals (`StripeSendKey`): only a clear refusal is
+  refused, look at Stripe before any retry, new key only after a clear refusal and an empty lookup.
+- `SolvencyCheck::sweepMismatches()` (quick and full) and second transfers (full); reconciliation
+  names a second transfer, sweep, refund or reversal. `StripeEvent::DOUBLE` outcomes are read by the
+  solvency check: don't reword them.
+- Tests: `StripeSendOnceTest`, `StripeUnclearAnswerTest`, `StripeDoubleSendDetectionTest`,
+  `MysqlStripeSendRaceTest`.
+- ADR 0047 step 11 part B is live and checked (Finn, 2026-12-18).
+
 **ADR 0047 step 11 part B: `users.role`, `employers.bid_id` and `merchants.bid_id` dropped — code done
 (2026-12-18), not deployed; deploy only after part A is live.** One migration
 (`2026_12_20_000001_drop_legacy_role_and_bid_columns`, snapshot `before-drop-legacy-columns`). Run

@@ -303,7 +303,8 @@ what the AI originally said, once per redemption.
 `lg-transfer-<instance>-r<redemption id>-<payout row created>-<attempt>`.
 A double click, a second tab or a retry after a timeout asks Stripe with
 the same key, so Stripe can't create a second transfer. The attempt number
-only goes up after Stripe definitely refused (no transfer exists). The
+only goes up after a clear refusal, and the new key is only used once Stripe
+shows no transfer for the item (ADR 0048). The
 instance id and the row's creation time keep keys apart between local and
 production, and after a Reset demo reuses redemption ids.
 
@@ -320,9 +321,11 @@ transferred tr_…*.
   row is *failed* with the reason, still owed, and retried on the next
   clearance or with **Retry owed transfers** on the reconciliation page, with
   the next attempt's key.
-- **No answer from Stripe** (a timeout): the row stays *pending* and is
-  retried with the **same** idempotency key, so Stripe can't pay twice. A
-  `transfer.created` webhook also records it.
+- **No clear answer from Stripe** (a timeout, "in progress", a Stripe error):
+  the row stays *pending*. Before any retry Local Goods asks Stripe what it
+  already has, records it if it is there, and otherwise sends with the
+  **same** idempotency key. A `transfer.created` webhook also records it.
+  Sweeps, card refunds and reversals follow the same rule (ADR 0048).
 - **A transfer is reversed in Stripe:** the merchant is owed it again
   (*reversed*), and a person decides; it is never re-sent automatically.
   Refunds and merchant adjustments (ADR 0028) refuse such a payout: it is
