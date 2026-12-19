@@ -40,10 +40,7 @@ multi-BID data model.
 
 ## Customers, in priority order
 
-1. Major employers in the BID (banks, law firms, agencies), through their HR departments. They are the buyer and fund the program. Their pitch: a perk employees actually use, and a reason for staff to get out of the office into the neighborhood.
-2. The Golden Triangle BID. The channel that introduces us to employers.
-3. Merchants (restaurants, retail, salons, gyms). They gain incremental sales and have almost no barrier to joining.
-
+Major BID employers, through HR (the buyer and funder); then the Golden Triangle BID (our channel) and merchants.
 The employer/HR experience gets the most polish.
 
 ## Redemption is closed-loop
@@ -117,6 +114,7 @@ Use these exact names in code, UI, and docs.
 - `amount_cents` stays the total (subtotal + tax): the AI, ledger debit, merchant earning and Stripe transfer all use it as before. Rates only in `config/tax.php` (basis points, `effective_from` in DC time, sources, `verified_on`); a change is a new row. Tax is added on menu items only; a typed-in amount or Other amount is the shop's total. Screens read only the snapshot (`partials/tax-breakdown`). Never "tax-free", never tax advice: merchants file and remit. Items plus their tax (ADR 0027) always add up to the amount.
 - _Cancel a held payment:_ held in-person only, by its own merchant login or a BID/platform admin, never the employee. Approve/deny stay admin only.
 - _Operating account screens:_ never "ongoing income" with fees off.
+- Append-only `redemption_decisions`, one per redemption (unique index), reason required, keeps the AI's original answer.
 
 ### AI (frozen prompts and inputs)
 
@@ -134,6 +132,8 @@ Use these exact names in code, UI, and docs.
 - Professor Yoest's rule: "public business information only, with no owner names or personal details." `source_url` never asks for `ENTITYNAME`; the points file has no license numbers (`fetch-activity` reads them from `source_url`). The locked `merchant_labels.csv` keeps 8 links with Finn's own tracking IDs, on purpose (lock intact).
 - Real candidates must never appear in synthetic data or seeds, and any page showing one must label it "Candidate — not a Local Goods participant." (`config('eligibility.candidate_label')`). Never store owner or agent names.
 - Labels are Finn's alone: never fill in, suggest or hint at `my_label`, `fail_reason`, `evidence_url` or `my_note`. `fail_reason` is one of local_chain, franchise, national_chain, outside_control (part 1 of the rule). Never edit a locked row (CI fails via `MerchantLabelLockTest`); a deliberate change needs Finn's say-so and `merchant:lock --force`.
+- summary in TRANSPARENCY.md "Merchant data: public business information only" (keep it true).
+- Results (`AdjudicationResults`) on the admin page and `/eval#adjudication`; they never change labels or the headline.
 
 ### Organizations and memberships
 
@@ -195,6 +195,10 @@ Use these exact names in code, UI, and docs.
 - Rate limits: write routes use `throttle:N,1,<route name>` (plain `throttle:N,1` shares one counter per person).
 - Each has `--dry-run` and prints counts only. A new retention rule = command + entry in `DAILY_PURGES` + test + row on /privacy. `reviewers:retire` (by hand only, dry run unless `--apply`; refuses before judging ends): revokes every judge via `ReviewerLinks::revoke`; `--anonymize` (refused before `retention.reviewers_anonymize_after`) sets name `Reviewer #id`, email `reviewer-id@retired.invalid`; never the Public account's name, never deletes (feedback and adjudication votes cascade). never the Public account's name, never deletes. Ask Finn before running it with `--apply` on live.
 - Never rewrite history again without Finn's say-so. The old working copy holds the old history: never push from it or pull into it. Never print the names; the runbook's script prints counts only.
+- `DemoLogins::passwordSetByDeploy()` (the four shared logins and the platform admin's own login): no reset email, `ResetUserPassword` refuses, same generic answer.
+- link `/invite#<id>.<token>` posted by `form[data-invite-link]`; never log the token or put it in a URL.
+- Finn's decisions: judges anonymized (never deleted) from 2027-01-31; applications rolling 12 months but everything sent in 2026 goes on 2027-01-01 (the date first promised); the scheduler always runs; CloudFront access logging is off; money and audit records "kept for 7 years for accounting and fraud prevention" (no delete code). `config/retention.php` holds every period (contact months stay in `localgoods.contact_retention_months`).
+- `User::sendPasswordResetNotification` skips them too; `Merchant::stripeContactEmail` never hands one to Stripe (read only when an account is created).
 
 ### Demo logins and judges
 
@@ -206,6 +210,7 @@ Use these exact names in code, UI, and docs.
 - Never write to the adjudication tables to close it. Never add the groups together.
 - Seed: Meridian (120 staff, 40 enrolled). Jordan Rivera must stay the first employee with the same 12 redemptions (fraud eval signal test and wallet demo depend on it). Reset demo clears `DemoResetter::DEMO_TABLES` only. Seed: one completed partial refund (Cold brew + tax) and one rejected request at Farragut Grind, never Jordan; tables in `DEMO_TABLES` and `EMPTY_AFTER_SEED`. one real AI call, a seeded synthetic employee (never Jordan) at Farragut Grind.
 - _Where the Money Is:_ judges see no operating or money-in-hand figures.
+- Personal contacts reach only the routes in `KeepPersonalContactsToAdjudication::ALLOWED_ROUTES`; everything else is 403 (`PersonalContactAccessTest`). A new page needs no change; it's refused for them automatically.
 
 ### Wording and UI
 
@@ -234,6 +239,12 @@ Use these exact names in code, UI, and docs.
 - _Wallet tabs:_ keep the attribute line layout that `PayInPersonWalletTest` matches.
 - A new page a sandbox must open goes in `SandboxRoutes::ALLOWED`.
 - `ActivityStatus::today()` stays an array (the demo activity page needs it).
+- `<x-error-summary :fields="[key => label | [label, control id]]" bag prefix :others>` is the first child of every form that can show errors (`role="alert"`, `data-error-summary`, `data-flash`).
+- `/security` (`SecurityController::GROUPS`): every claim cites a file, `SecurityPageTest` checks the files exist.
+- Pages: `/projection` public, district numbers only; `/business-model` and `/business-model.csv` for judge, BID admin, platform admin (personal contacts refused by their middleware).
+- Phones: every `x-button` size and select is 44px; standalone links use `tap-target`; summaries and checkbox/radio rows are 44px (rules in `app.css`).
+- wide tables in `.scroll-region` with `role="region" tabindex="0" aria-label`. animations only `motion-safe:`.
+- Error pages in `resources/views/errors` show detail only for our own 403 reasons.
 
 ### Test conventions
 
@@ -291,4 +302,4 @@ snapshot step by name when the build says the deploy includes migrations.
 
 ## Contest
 
-Keep accessibility (labels, contrast, keyboard use) and ethical AI (explain AI decisions, let a human override, show confidence) in mind on every screen.
+The contest is over (judging criteria: `docs/history/milestones.md`, "Contest"). Keep accessibility (labels, contrast, keyboard use) and ethical AI (explain AI decisions, let a human override, show confidence) in mind on every screen.

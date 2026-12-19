@@ -2316,3 +2316,15 @@ CUA Busch School AI Vibe Coding Contest, judged the **week of Nov 23, 2026**.
 
 Keep accessibility (labels, contrast, keyboard use) and ethical AI (explain
 AI decisions, let a human override, show confidence) in mind on every screen.
+
+## Customers, in priority order
+
+1. **Major employers in the BID** (banks, law firms, agencies), through their
+   HR departments. They are the buyer and fund the program. Their pitch: a
+   perk employees actually use, and a reason for staff to get out of the
+   office into the neighborhood.
+2. **The Golden Triangle BID.** The channel that introduces us to employers.
+3. **Merchants** (restaurants, retail, salons, gyms). They gain incremental
+   sales and have almost no barrier to joining.
+
+**The employer/HR experience gets the most polish.**

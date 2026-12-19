@@ -16,24 +16,55 @@ The first search missed these: they were in neither list. They are also counted 
 - [x] L348: The district decides the world: `App\Services\Districts\DemoWorld` → **KEPT in CLAUDE.md line 141**
 - [x] L332: No hard-coded "Golden Triangle" on a signed-in app page → **KEPT in CLAUDE.md line 142**
 - [x] L34: Account type for display/logs = `User::accountType()` / `accountTypeLabel()` → **KEPT in CLAUDE.md line 140**
-- [x] L1551: "Projection, not results" on every screen. → **KEPT in CLAUDE.md line 213**
-- [x] L637: One toast markup: `<x-toast>`. → **KEPT in CLAUDE.md line 212**
-- [x] L1540: One source: `config/projections.php` (each assumption: low/base/high, unit, `source_url` or exactly "Assumption: to validate in customer discovery", note, `verified_on`). → **KEPT in CLAUDE.md line 212**
-- [x] L1777: No fee, revenue or interchange figures on public pages or the README (tests check). → **KEPT in CLAUDE.md line 213**
-- [x] L2041: Every Stripe object we create carries `StripeEnvironment::tag()` (`lg_env` + `lg_instance` from `APP_KEY`) → **KEPT in CLAUDE.md line 92**
+- [x] L1551: "Projection, not results" on every screen. → **KEPT in CLAUDE.md line 218**
+- [x] L637: One toast markup: `<x-toast>`. → **KEPT in CLAUDE.md line 217**
+- [x] L1540: One source: `config/projections.php` (each assumption: low/base/high, unit, `source_url` or exactly "Assumption: to validate in customer discovery", note, `verified_on`). → **KEPT in CLAUDE.md line 217**
+- [x] L1777: No fee, revenue or interchange figures on public pages or the README (tests check). → **KEPT in CLAUDE.md line 218**
+- [x] L2041: Every Stripe object we create carries `StripeEnvironment::tag()` (`lg_env` + `lg_instance` from `APP_KEY`) → **KEPT in CLAUDE.md line 89**
 - [x] L1933: `RateLimitsTest` fails a write route that can reach Claude without a throttle. → **KEPT in CLAUDE.md line 180**
 
-## A. Rules kept (487)
+## S. The 15 rules added from the skim list
 
-- [x] L8 *Release notes*: deploy only after part A is live → **KEPT in CLAUDE.md line 260**
-- [x] L8 *Release notes*: Run `memberships:audit` first (must say 0 with no membership at all). → **KEPT in CLAUDE.md line 260**
+- [x] L103: `DemoLogins::passwordSetByDeploy()` (the four shared logins and the platform admin's own login): no reset email, `ResetUserPassword` refuses, same generic answer → **KEPT in CLAUDE.md line 198**
+- [x] L245: link `/invite#<id>.<token>` posted by `form[data-invite-link]`; never log the token or put it in a URL. → **KEPT in CLAUDE.md line 199**
+- [x] L581: Finn's decisions: judges anonymized (never deleted) from 2027-01-31; applications rolling 12 months but everything sent in 2026 goes on 2027-01-01 (the date first promised); the scheduler always runs; CloudFront access logging is off; money and audit records "kept for 7 years for accounting and fraud prevention" (no delete code). → **KEPT in CLAUDE.md line 200**
+- [x] L589: `config/retention.php` holds every period (contact months stay in `localgoods.contact_retention_months`) → **KEPT in CLAUDE.md line 200**
+- [x] L1214: `User::sendPasswordResetNotification` skips them too; `Merchant::stripeContactEmail` never hands one to Stripe (read only when an account is created). → **KEPT in CLAUDE.md line 201**
+- [x] L714: `<x-error-summary :fields="[key => label | [label, control id]]" bag prefix :others>` is the first child of every form that can show errors (`role="alert"`, `data-error-summary`, `data-flash`). → **KEPT in CLAUDE.md line 242**
+- [x] L1112: `/security` (`SecurityController::GROUPS`): every claim cites a file, `SecurityPageTest` checks the files exist → **KEPT in CLAUDE.md line 243**
+- [x] L1551: Pages: `/projection` public, district numbers only; `/business-model` and `/business-model.csv` for judge, BID admin, platform admin (personal contacts refused by their middleware). → **KEPT in CLAUDE.md line 244**
+- [x] L1700: Phones: every `x-button` size and select is 44px; standalone links use `tap-target`; summaries and checkbox/radio rows are 44px (rules in `app.css`). → **KEPT in CLAUDE.md line 245**
+- [x] L1854: summary in TRANSPARENCY.md "Merchant data: public business information only" (keep it true). → **KEPT in CLAUDE.md line 135**
+- [x] L1951: every POST form has `data-busy="…"` (a test checks; logout and magic link exempt) → **KEPT in CLAUDE.md line 229**
+- [x] L1951: wide tables in `.scroll-region` with `role="region" tabindex="0" aria-label` → **KEPT in CLAUDE.md line 246**
+- [x] L1951: animations only `motion-safe:` → **KEPT in CLAUDE.md line 246**
+- [x] L1958: Error pages in `resources/views/errors` show detail only for our own 403 reasons. → **KEPT in CLAUDE.md line 247**
+- [x] L1995: Append-only `redemption_decisions`, one per redemption (unique index), reason required, keeps the AI's original answer. → **KEPT in CLAUDE.md line 117**
+- [x] L2155: Results (`AdjudicationResults`) on the admin page and `/eval#adjudication`; they never change labels or the headline. → **KEPT in CLAUDE.md line 136**
+- [x] L1911 (reworded: the old list of pages is out of date; the old sentence is in the history): Personal contacts reach only the routes in `KeepPersonalContactsToAdjudication::ALLOWED_ROUTES`; everything else is 403 (`PersonalContactAccessTest`). A new page needs no change; it's refused for them automatically. → **KEPT in CLAUDE.md line 213**
+
+## T. Customers section, shortened
+
+- 1. **Major employers in the BID** (banks, law firms, agencies), through their → **MOVED to docs/history/milestones.md line 2322** (two-line summary in CLAUDE.md)
+-    HR departments. They are the buyer and fund the program. Their pitch: a → **MOVED to docs/history/milestones.md line 2323** (two-line summary in CLAUDE.md)
+-    perk employees actually use, and a reason for staff to get out of the → **MOVED to docs/history/milestones.md line 2324** (two-line summary in CLAUDE.md)
+-    office into the neighborhood. → **MOVED to docs/history/milestones.md line 2325** (two-line summary in CLAUDE.md)
+- 2. **The Golden Triangle BID.** The channel that introduces us to employers. → **MOVED to docs/history/milestones.md line 2326** (two-line summary in CLAUDE.md)
+- 3. **Merchants** (restaurants, retail, salons, gyms). They gain incremental → **MOVED to docs/history/milestones.md line 2327** (two-line summary in CLAUDE.md)
+-    sales and have almost no barrier to joining. → **MOVED to docs/history/milestones.md line 2328** (two-line summary in CLAUDE.md)
+- **The employer/HR experience gets the most polish.** → **MOVED to docs/history/milestones.md line 2330** (two-line summary in CLAUDE.md)
+
+## A. Rules kept (495)
+
+- [x] L8 *Release notes*: deploy only after part A is live → **KEPT in CLAUDE.md line 271**
+- [x] L8 *Release notes*: Run `memberships:audit` first (must say 0 with no membership at all). → **KEPT in CLAUDE.md line 271**
 - [x] L18 *Organizations and memberships*: `LegacyColumnsScanTest::TEMPORARY` is empty and must stay so. → **KEPT in CLAUDE.md line 149**
 - [x] L18 *Organizations and memberships*: Never write or read the three columns again. → **KEPT in CLAUDE.md line 149**
 - [x] L31 *Organizations and memberships*: Reviewers = `users.is_reviewer` (backfilled from `role = 'judge'`; set by `ReviewerLinks::invite` and the public judge seed). → **KEPT in CLAUDE.md line 150**
 - [x] L31 *Organizations and memberships*: Never a membership. → **KEPT in CLAUDE.md line 150**
 - [x] L34 *Organizations and memberships*: Account type for display/logs = `User::accountType()` / `accountTypeLabel()` → **KEPT in CLAUDE.md line 140**
-- [x] L49 *Test conventions*: Tests: the factory never writes `role`; `role(Role)` gives the membership or `is_reviewer` (`UserFactory::roleOf()`); `TestCase::roleOf()` / `loginFor(Role)` replace `users.role` lookups. → **KEPT in CLAUDE.md line 243**
-- [x] L54 *Release notes*: `policies_updated` and `pages_updated.faq` are 2026-12-17 (the deploy day; change both, and `PrivacyAndTermsPagesTest`, if it moves). → **KEPT in CLAUDE.md line 261**
+- [x] L49 *Test conventions*: Tests: the factory never writes `role`; `role(Role)` gives the membership or `is_reviewer` (`UserFactory::roleOf()`); `TestCase::roleOf()` / `loginFor(Role)` replace `users.role` lookups. → **KEPT in CLAUDE.md line 254**
+- [x] L54 *Release notes*: `policies_updated` and `pages_updated.faq` are 2026-12-17 (the deploy day; change both, and `PrivacyAndTermsPagesTest`, if it moves). → **KEPT in CLAUDE.md line 272**
 - [x] L62 *Flags and Beanstalk settings*: One switch: `App\Support\EmailDelivery::active()` (`mail.default === 'ses'`, never in a sandbox). → **KEPT in CLAUDE.md line 165**
 - [x] L62 *Flags and Beanstalk settings*: `MAIL_MAILER` only in Beanstalk, never in a deploy file, workflow or seeder (`EmailDeployFilesTest`). → **KEPT in CLAUDE.md line 165**
 - [x] L62 *Flags and Beanstalk settings*: `ProductionConfig` refuses other real mailers, a From outside uselocalgoods.com, and `AWS_ACCESS_KEY_ID`/`SECRET` while on SES (instance role only). → **KEPT in CLAUDE.md line 165**
@@ -44,14 +75,15 @@ The first search missed these: they were in neither list. They are also counted 
 - [x] L69 *Security, email and data*: `EmailHash::of()` (HMAC with APP_KEY) for addresses in rows and links: no URL we make may contain an address (`NoEmailInUrlsTest`). → **KEPT in CLAUDE.md line 183**
 - [x] L80 *Organizations and memberships*: `EnsureEmailVerified` on the 13 routes in `EmailVerificationTest::GATED` (a new money/invite route may need it) → **KEPT in CLAUDE.md line 161**
 - [x] L95 *Security, email and data*: Tests that send mail use a non-reserved fake domain such as `@inbox.test`. → **KEPT in CLAUDE.md line 185**
-- [x] L98 *Release notes*: Platform admin's real inbox: `admin:change-email <from> <to> [--apply]` → **KEPT in CLAUDE.md line 263**
-- [x] L98 *Release notes*: Then set `PLATFORM_ADMIN_EMAIL` to the same address at once, or the next deploy seeds a second platform admin at the old one. → **KEPT in CLAUDE.md line 263**
-- [x] L107 *Test conventions*: Older `*MigrationSafetyTest`s list the new tables/columns as later ones; `SandboxOutOfDateTest::makeItOld` drops them. → **KEPT in CLAUDE.md line 241**
-- [x] L125 *AI (frozen prompts and inputs)*: The lookup is not stored on the application and never reaches the AI; `runCheck` reuses the cached lookup. → **KEPT in CLAUDE.md line 128**
+- [x] L98 *Release notes*: Platform admin's real inbox: `admin:change-email <from> <to> [--apply]` → **KEPT in CLAUDE.md line 274**
+- [x] L98 *Release notes*: Then set `PLATFORM_ADMIN_EMAIL` to the same address at once, or the next deploy seeds a second platform admin at the old one. → **KEPT in CLAUDE.md line 274**
+- [x] L103 *Security, email and data*: `DemoLogins::passwordSetByDeploy()` (the four shared logins and the platform admin's own login): no reset email, `ResetUserPassword` refuses, same generic answer → **KEPT in CLAUDE.md line 198**
+- [x] L107 *Test conventions*: Older `*MigrationSafetyTest`s list the new tables/columns as later ones; `SandboxOutOfDateTest::makeItOld` drops them. → **KEPT in CLAUDE.md line 252**
+- [x] L125 *AI (frozen prompts and inputs)*: The lookup is not stored on the application and never reaches the AI; `runCheck` reuses the cached lookup. → **KEPT in CLAUDE.md line 126**
 - [x] L125 *Organizations and memberships*: only found-and-outside refuses (`OUTSIDE`) → **KEPT in CLAUDE.md line 158**
-- [x] L137 *AI (frozen prompts and inputs)*: The eligibility AI input must stay byte-identical (`MerchantEligibilityInputTest`, fixture `tests/Fixtures/eligibility/demo-application-ai-input.json`, recorded before step 9). → **KEPT in CLAUDE.md line 128**
+- [x] L137 *AI (frozen prompts and inputs)*: The eligibility AI input must stay byte-identical (`MerchantEligibilityInputTest`, fixture `tests/Fixtures/eligibility/demo-application-ai-input.json`, recorded before step 9). → **KEPT in CLAUDE.md line 126**
 - [x] L137 *Organizations and memberships*: `SingleTenantShortcutsTest::KNOWN` is empty and must stay so. → **KEPT in CLAUDE.md line 151**
-- [x] L147 *Release notes*: `policies_updated` and `pages_updated.faq` must be set to the deploy day (ask Finn) before building the zip. → **KEPT in CLAUDE.md line 261**
+- [x] L147 *Release notes*: `policies_updated` and `pages_updated.faq` must be set to the deploy day (ask Finn) before building the zip. → **KEPT in CLAUDE.md line 272**
 - [x] L153 *Flags and Beanstalk settings*: `/employers/apply` only when `EMPLOYER_SIGNUP_ENABLED` is exactly true (`config('employer_signup.enabled')`, Beanstalk only, never in a deploy file or seeder, `EmployerSignupFlagTest`) → **KEPT in CLAUDE.md line 166**
 - [x] L160 *Organizations and memberships*: `EmployerApplications` (uses the shared `App\Services\Applications\ApplicationPipeline` trait, as `MerchantApplications` now does) is the only status changer → **KEPT in CLAUDE.md line 158**
 - [x] L169 *Organizations and memberships*: Stopping, lowering or exiting always works (cancel, revoke, roster remove, remove access, `employer.correction.store`). → **KEPT in CLAUDE.md line 155**
@@ -63,11 +95,12 @@ The first search missed these: they were in neither list. They are also counted 
 - [x] L203 *Organizations and memberships*: Name an invite's organization with `Invitation::organization()/organizationName()`, never `->employer` (only right for employer invites). → **KEPT in CLAUDE.md line 157**
 - [x] L207 *Organizations and memberships*: `RevokeMembership`: a BID admin removes HR admin and merchant memberships in its district and its own BID access, never as the last one (`OWN_LAST_DISTRICT_ADMIN`) → **KEPT in CLAUDE.md line 148**
 - [x] L224 *Organizations and memberships*: Never paste arguments into a command string. → **KEPT in CLAUDE.md line 160**
-- [x] L226 *Wording and UI*: nothing may imply the Golden Triangle BID is a partner. → **KEPT in CLAUDE.md line 217**
+- [x] L226 *Wording and UI*: nothing may imply the Golden Triangle BID is a partner. → **KEPT in CLAUDE.md line 222**
 - [x] L242 *Organizations and memberships*: Memberships come only from invites or an admin (and `DemoAccountSeeder` for the demo logins). → **KEPT in CLAUDE.md line 147**
 - [x] L242 *Organizations and memberships*: `KNOWN_MEMBERSHIP_GAPS` is empty and must stay so. → **KEPT in CLAUDE.md line 147**
 - [x] L245 *Organizations and memberships*: `App\Services\Invitations\InvitationRules` decides who may invite (HR admin: employees and HR admins of the employer they act for now; platform admin: any employer; no one else; judges never; shared demo logins only inside a sandbox, `INVITES_LOCKED`). → **KEPT in CLAUDE.md line 157**
 - [x] L245 *Organizations and memberships*: `Invitations` is the only writer of `invitations`: `Str::random(48)` token, only its SHA-256 stored (cleared on use or revoke) → **KEPT in CLAUDE.md line 157**
+- [x] L245 *Security, email and data*: link `/invite#<id>.<token>` posted by `form[data-invite-link]`; never log the token or put it in a URL. → **KEPT in CLAUDE.md line 199**
 - [x] L254 *Organizations and memberships*: `/invite`, `/invite/accept` (`InvitationAcceptController`, before the old `/invite/{any}` catch-all): session keeps id + fingerprint, never the token. → **KEPT in CLAUDE.md line 157**
 - [x] L254 *Organizations and memberships*: `ensure()` still never revives. → **KEPT in CLAUDE.md line 157**
 - [x] L259 *Organizations and memberships*: a new table with `employee_id` must be added there → **KEPT in CLAUDE.md line 153**
@@ -75,11 +108,11 @@ The first search missed these: they were in neither list. They are also counted 
 - [x] L284 *Organizations and memberships*: The current membership decides access: `User::actingRole()` = role of `CurrentOrganization::current()` → **KEPT in CLAUDE.md line 149**
 - [x] L300 *Organizations and memberships*: Revocation: `RevokeMembership` only (platform admin, and since step 6 an HR admin in their own employer; not your own last platform access, not a shared demo login) → **KEPT in CLAUDE.md line 148**
 - [x] L303 *Organizations and memberships*: A new `*_by_user_id` column must be classed in `MembershipRetention` (`MembershipRetentionTest`). → **KEPT in CLAUDE.md line 154**
-- [x] L307 *Test conventions*: the factory gives platform/BID/HR admin logins the step-1 membership (`withoutMembership()` to skip); `actingAs()` gives any login with no membership row its role's one (`actingAsWithoutMembership()` to skip) → **KEPT in CLAUDE.md line 243**
-- [x] L320 *Test conventions*: bump it when the template's contents change without a migration. → **KEPT in CLAUDE.md line 252**
-- [x] L320 *Test conventions*: refuses outside the template build; only `SandboxTemplateBuilder` runs it (`LiveSeedOneDistrictTest`). → **KEPT in CLAUDE.md line 252**
+- [x] L307 *Test conventions*: the factory gives platform/BID/HR admin logins the step-1 membership (`withoutMembership()` to skip); `actingAs()` gives any login with no membership row its role's one (`actingAsWithoutMembership()` to skip) → **KEPT in CLAUDE.md line 254**
+- [x] L320 *Test conventions*: bump it when the template's contents change without a migration. → **KEPT in CLAUDE.md line 263**
+- [x] L320 *Test conventions*: refuses outside the template build; only `SandboxTemplateBuilder` runs it (`LiveSeedOneDistrictTest`). → **KEPT in CLAUDE.md line 263**
 - [x] L332 *Organizations and memberships*: No hard-coded "Golden Triangle" on a signed-in app page → **KEPT in CLAUDE.md line 142**
-- [x] L348 *AI (frozen prompts and inputs)*: Never pass `is_demo` to signals or the AI. → **KEPT in CLAUDE.md line 129**
+- [x] L348 *AI (frozen prompts and inputs)*: Never pass `is_demo` to signals or the AI. → **KEPT in CLAUDE.md line 127**
 - [x] L348 *Organizations and memberships*: The district decides the world: `App\Services\Districts\DemoWorld` → **KEPT in CLAUDE.md line 141**
 - [x] L348 *Organizations and memberships*: New row or first district = takes the district's flag; any other mismatch is refused (`DemoWorld::MISMATCH`); a district's flag is fixed once anything belongs to it. → **KEPT in CLAUDE.md line 143**
 - [x] L348 *Organizations and memberships*: Only the backfill and DemoResetter write around the hooks. → **KEPT in CLAUDE.md line 143**
@@ -88,72 +121,75 @@ The first search missed these: they were in neither list. They are also counted 
 - [x] L356 *Organizations and memberships*: `DemoResetter` refuses with `REAL_ORGANIZATIONS_EXIST` when any real row exists. → **KEPT in CLAUDE.md line 143**
 - [x] L356 *Organizations and memberships*: `DatabaseSeeder` refuses a non-demo default district. → **KEPT in CLAUDE.md line 143**
 - [x] L356 *Organizations and memberships*: A new demo-only feature must select `is_demo` rows. → **KEPT in CLAUDE.md line 143**
-- [x] L365 *Test conventions*: Migration safety tests must insert with the query builder after rolling back (the models write `is_demo`). → **KEPT in CLAUDE.md line 242**
+- [x] L365 *Test conventions*: Migration safety tests must insert with the query builder after rolling back (the models write `is_demo`). → **KEPT in CLAUDE.md line 253**
 - [x] L376 *Organizations and memberships*: No `bids` row for a district = no BID partner (decision 15): starting a partnership there is refused. → **KEPT in CLAUDE.md line 145**
 - [x] L380 *Organizations and memberships*: BID code takes the district only from here; never `District::default()` or `Bid::first()` for a signed-in user. → **KEPT in CLAUDE.md line 145**
-- [x] L400 *Test conventions*: `SandboxOutOfDateTest::makeItOld` names the newest migration: update it with each new one. → **KEPT in CLAUDE.md line 240**
+- [x] L400 *Test conventions*: `SandboxOutOfDateTest::makeItOld` names the newest migration: update it with each new one. → **KEPT in CLAUDE.md line 251**
 - [x] L411 *Organizations and memberships*: never deleted (Reset demo's query-builder delete of employer/merchant rows is the one exception). → **KEPT in CLAUDE.md line 147**
 - [x] L411 *Organizations and memberships*: The unique index can't see a null `organization_id`: use `OrganizationMembership::ensure()` (idempotent, never revives a revoked row). → **KEPT in CLAUDE.md line 147**
 - [x] L417 *Organizations and memberships*: Employer code takes the employer only from here. → **KEPT in CLAUDE.md line 146**
 - [x] L417 *Organizations and memberships*: Judges get `demoEmployer()` (by `demo.accounts.employer_admin.business`), never a membership. → **KEPT in CLAUDE.md line 147**
 - [x] L426 *Organizations and memberships*: A new place that creates a login must create its membership. → **KEPT in CLAUDE.md line 147**
-- [x] L426 *Test conventions*: Tests: `TestCase::signIn()` gives one (HR admin → lowest-id employer). → **KEPT in CLAUDE.md line 243**
-- [x] L448 *Test conventions*: `Tests\Concerns\TwoTenants` (`buildTwoTenants()` after the seed; not `setUpTwoTenants`, Laravel would call that before seeding) → **KEPT in CLAUDE.md line 248**
+- [x] L426 *Test conventions*: Tests: `TestCase::signIn()` gives one (HR admin → lowest-id employer). → **KEPT in CLAUDE.md line 254**
+- [x] L448 *Test conventions*: `Tests\Concerns\TwoTenants` (`buildTwoTenants()` after the seed; not `setUpTwoTenants`, Laravel would call that before seeding) → **KEPT in CLAUDE.md line 259**
 - [x] L458 *Organizations and memberships*: A new leak fails, and a fixed leak still listed fails: steps 1–2 remove entries as they fix them. → **KEPT in CLAUDE.md line 152**
 - [x] L458 *Organizations and memberships*: A moved line fails the scan: update its number. → **KEPT in CLAUDE.md line 152**
-- [x] L466 *AI (frozen prompts and inputs)*: Display only: never pass a group to signals or the AI; the stored category stays what fraud, tax defaults and eligibility read. → **KEPT in CLAUDE.md line 129**
+- [x] L466 *AI (frozen prompts and inputs)*: Display only: never pass a group to signals or the AI; the stored category stays what fraud, tax defaults and eligibility read. → **KEPT in CLAUDE.md line 127**
 - [x] L466 *Organizations and memberships*: A new merchant category must be added to `OF_CATEGORY`. → **KEPT in CLAUDE.md line 159**
-- [x] L488 *Wording and UI*: Wording rule: say "independent shops and services" and give one non-food example (a coffee, a haircut, a birthday card); food stays where it is accurate. → **KEPT in CLAUDE.md line 214**
-- [x] L488 *Wording and UI*: `TaglineAndWordingTest` fails on the old food-only phrases. → **KEPT in CLAUDE.md line 214**
-- [x] L488 *Wording and UI*: "Order to go" is the feature name and stays. → **KEPT in CLAUDE.md line 214**
-- [x] L493 *Wording and UI*: Employer/BID fee answers use no dollar figures and say the employer fee setting through `EmployerPlatformFee::status()` (`PublicClaimsTest` bans fee + number; never edit the test, reword). → **KEPT in CLAUDE.md line 215**
-- [x] L512 *Money and Stripe*: never a new Checkout by itself. → **KEPT in CLAUDE.md line 108**
-- [x] L520 *Wording and UI*: `.card-link` + `.stretched-link` (app.css): a card/row with exactly ONE control, a real link stretched over it. → **KEPT in CLAUDE.md line 229**
-- [x] L520 *Wording and UI*: Hover in `@media (hover: hover)` only; `:active` press; focus ring round the whole card; colours only; nothing in print. → **KEPT in CLAUDE.md line 229**
-- [x] L520 *Wording and UI*: Put `stretched-link` last in the link's class list (two tests match the start). → **KEPT in CLAUDE.md line 229**
-- [x] L548 *Wording and UI*: Radio `name` must not start with `lg-theme` (`PrivacyAndTermsPagesTest` scans for storage keys). → **KEPT in CLAUDE.md line 229**
-- [x] L551 *Wording and UI*: everything else `inert` except live regions (`[data-toasts]`, `[data-toast-live]`, `role=status`, `role=alert`, `aria-live`; new ones must match that list) → **KEPT in CLAUDE.md line 229**
-- [x] L556 *Test conventions*: A stale `php -S` on port 8765 (left by a killed Playwright run) makes every e2e login fail: `pkill -f "php -S 127.0.0.1:8765"`. → **KEPT in CLAUDE.md line 254**
-- [x] L565 *Wording and UI*: A new view that shows a pay code, link, recovery code or key gets `print-hide` (`PrintSecretsTest`); a new page needs nothing else. → **KEPT in CLAUDE.md line 230**
-- [x] L573 *Test conventions*: Run `npm run build` after CSS changes (`test:e2e` rebuilds only for JS). → **KEPT in CLAUDE.md line 256**
-- [x] L575 *Wording and UI*: Update the date when the meaning changes, not for typos. → **KEPT in CLAUDE.md line 230**
+- [x] L488 *Wording and UI*: Wording rule: say "independent shops and services" and give one non-food example (a coffee, a haircut, a birthday card); food stays where it is accurate. → **KEPT in CLAUDE.md line 219**
+- [x] L488 *Wording and UI*: `TaglineAndWordingTest` fails on the old food-only phrases. → **KEPT in CLAUDE.md line 219**
+- [x] L488 *Wording and UI*: "Order to go" is the feature name and stays. → **KEPT in CLAUDE.md line 219**
+- [x] L493 *Wording and UI*: Employer/BID fee answers use no dollar figures and say the employer fee setting through `EmployerPlatformFee::status()` (`PublicClaimsTest` bans fee + number; never edit the test, reword). → **KEPT in CLAUDE.md line 220**
+- [x] L512 *Money and Stripe*: never a new Checkout by itself. → **KEPT in CLAUDE.md line 105**
+- [x] L520 *Wording and UI*: `.card-link` + `.stretched-link` (app.css): a card/row with exactly ONE control, a real link stretched over it. → **KEPT in CLAUDE.md line 234**
+- [x] L520 *Wording and UI*: Hover in `@media (hover: hover)` only; `:active` press; focus ring round the whole card; colours only; nothing in print. → **KEPT in CLAUDE.md line 234**
+- [x] L520 *Wording and UI*: Put `stretched-link` last in the link's class list (two tests match the start). → **KEPT in CLAUDE.md line 234**
+- [x] L548 *Wording and UI*: Radio `name` must not start with `lg-theme` (`PrivacyAndTermsPagesTest` scans for storage keys). → **KEPT in CLAUDE.md line 234**
+- [x] L551 *Wording and UI*: everything else `inert` except live regions (`[data-toasts]`, `[data-toast-live]`, `role=status`, `role=alert`, `aria-live`; new ones must match that list) → **KEPT in CLAUDE.md line 234**
+- [x] L556 *Test conventions*: A stale `php -S` on port 8765 (left by a killed Playwright run) makes every e2e login fail: `pkill -f "php -S 127.0.0.1:8765"`. → **KEPT in CLAUDE.md line 265**
+- [x] L565 *Wording and UI*: A new view that shows a pay code, link, recovery code or key gets `print-hide` (`PrintSecretsTest`); a new page needs nothing else. → **KEPT in CLAUDE.md line 235**
+- [x] L573 *Test conventions*: Run `npm run build` after CSS changes (`test:e2e` rebuilds only for JS). → **KEPT in CLAUDE.md line 267**
+- [x] L575 *Wording and UI*: Update the date when the meaning changes, not for typos. → **KEPT in CLAUDE.md line 235**
+- [x] L581 *Security, email and data*: Finn's decisions: judges anonymized (never deleted) from 2027-01-31; applications rolling 12 months but everything sent in 2026 goes on 2027-01-01 (the date first promised); the scheduler always runs; CloudFront access logging is off; money and audit records "kept for 7 years for accounting and fraud prevention" (no delete code). → **KEPT in CLAUDE.md line 200**
+- [x] L589 *Security, email and data*: `config/retention.php` holds every period (contact months stay in `localgoods.contact_retention_months`) → **KEPT in CLAUDE.md line 200**
 - [x] L592 *Security, email and data*: Each has `--dry-run` and prints counts only. → **KEPT in CLAUDE.md line 196**
 - [x] L592 *Security, email and data*: A new retention rule = command + entry in `DAILY_PURGES` + test + row on /privacy. → **KEPT in CLAUDE.md line 196**
 - [x] L602 *Security, email and data*: `reviewers:retire` (by hand only, dry run unless `--apply`; refuses before judging ends): revokes every judge via `ReviewerLinks::revoke`; `--anonymize` (refused before `retention.reviewers_anonymize_after`) sets name `Reviewer #id`, email `reviewer-id@retired.invalid`; never the Public account's name, never deletes (feedback and adjudication votes cascade). → **KEPT in CLAUDE.md line 196**
 - [x] L602 *Security, email and data*: never the Public account's name, never deletes → **KEPT in CLAUDE.md line 196**
 - [x] L602 *Security, email and data*: Ask Finn before running it with `--apply` on live. → **KEPT in CLAUDE.md line 196**
-- [x] L633 *Wording and UI*: `OrderAlertCursor` (highest id seen, never a count, plus `scope`) and its `message()`: "J.R. just bought … (to go)" / "just paid $X (in person)" only when approved; "Waiting for review: … (never "paid")"; "Cancelled: … not owed"; "Denied: … not owed". → **KEPT in CLAUDE.md line 232**
-- [x] L633 *Wording and UI*: "Waiting for review: … (never "paid") → **KEPT in CLAUDE.md line 232**
-- [x] L637 *Wording and UI*: One toast markup: `<x-toast>`. → **KEPT in CLAUDE.md line 212**
-- [x] L637 *Wording and UI*: `resources/js/toast.js` (all toast wiring; `window.LocalGoods.toast({text})`, never moves focus) → **KEPT in CLAUDE.md line 221**
-- [x] L646 *Wording and UI*: the endpoint reads `latest` first and caps the list at `id <= latest`, so every sale up to `latest` is listed or counted in `more`; the script moves its cursor only over listed sales (to `latest` only when `more` > 0), never to a bare `latest`. → **KEPT in CLAUDE.md line 232**
-- [x] L646 *Test conventions*: Live-like e2e: `E2E_MYSQL_DATABASE=e2e_<name> E2E_MYSQL_PORT=… npm run test:e2e` (empty local MySQL database, cookie sessions; drop it before a MySQL phpunit run on the same server, or the `*MigrationSafetyTest`s see its tables and fail). → **KEPT in CLAUDE.md line 254**
-- [x] L669 *Money and Stripe*: `employees.credits_opted_out_at` + append-only `credit_opt_out_changes` (who, when, which way; never a reason). → **KEPT in CLAUDE.md line 102**
-- [x] L669 *Money and Stripe*: Only `CreditOptOut::stop/start` change them (employee row lock). → **KEPT in CLAUDE.md line 102**
-- [x] L672 *Money and Stripe*: Every allocation goes through `CreditLedger::allocate`, which refuses an opted-out employee (`EmployeeOptedOut`, an `InvalidArgumentException`); `allocateMany` checks all of them first. → **KEPT in CLAUDE.md line 102**
-- [x] L672 *Money and Stripe*: A new allocation path must use the ledger. → **KEPT in CLAUDE.md line 102**
-- [x] L682 *Demo logins and judges*: Shared demo logins can't stop or start it on the live site (`DemoLogins::mayChangeCreditSetting`: shown with a note, POST refused with `CREDITS_SETTING_LOCKED`, nothing changes); always allowed inside a sandbox. → **KEPT in CLAUDE.md line 204**
+- [x] L633 *Wording and UI*: `OrderAlertCursor` (highest id seen, never a count, plus `scope`) and its `message()`: "J.R. just bought … (to go)" / "just paid $X (in person)" only when approved; "Waiting for review: … (never "paid")"; "Cancelled: … not owed"; "Denied: … not owed". → **KEPT in CLAUDE.md line 237**
+- [x] L633 *Wording and UI*: "Waiting for review: … (never "paid") → **KEPT in CLAUDE.md line 237**
+- [x] L637 *Wording and UI*: One toast markup: `<x-toast>`. → **KEPT in CLAUDE.md line 217**
+- [x] L637 *Wording and UI*: `resources/js/toast.js` (all toast wiring; `window.LocalGoods.toast({text})`, never moves focus) → **KEPT in CLAUDE.md line 226**
+- [x] L646 *Wording and UI*: the endpoint reads `latest` first and caps the list at `id <= latest`, so every sale up to `latest` is listed or counted in `more`; the script moves its cursor only over listed sales (to `latest` only when `more` > 0), never to a bare `latest`. → **KEPT in CLAUDE.md line 237**
+- [x] L646 *Test conventions*: Live-like e2e: `E2E_MYSQL_DATABASE=e2e_<name> E2E_MYSQL_PORT=… npm run test:e2e` (empty local MySQL database, cookie sessions; drop it before a MySQL phpunit run on the same server, or the `*MigrationSafetyTest`s see its tables and fail). → **KEPT in CLAUDE.md line 265**
+- [x] L669 *Money and Stripe*: `employees.credits_opted_out_at` + append-only `credit_opt_out_changes` (who, when, which way; never a reason). → **KEPT in CLAUDE.md line 99**
+- [x] L669 *Money and Stripe*: Only `CreditOptOut::stop/start` change them (employee row lock). → **KEPT in CLAUDE.md line 99**
+- [x] L672 *Money and Stripe*: Every allocation goes through `CreditLedger::allocate`, which refuses an opted-out employee (`EmployeeOptedOut`, an `InvalidArgumentException`); `allocateMany` checks all of them first. → **KEPT in CLAUDE.md line 99**
+- [x] L672 *Money and Stripe*: A new allocation path must use the ledger. → **KEPT in CLAUDE.md line 99**
+- [x] L682 *Demo logins and judges*: Shared demo logins can't stop or start it on the live site (`DemoLogins::mayChangeCreditSetting`: shown with a note, POST refused with `CREDITS_SETTING_LOCKED`, nothing changes); always allowed inside a sandbox. → **KEPT in CLAUDE.md line 208**
 - [x] L693 *Security, email and data*: Every password input goes through `<x-password-input id autocomplete …>` inside `<x-field>` (never a bare `type="password"`; `PasswordToggleTest` scans the views). → **KEPT in CLAUDE.md line 191**
 - [x] L693 *Security, email and data*: Its button is named by its visible text ("Show"/"Hide" + sr-only " password"), has `aria-controls`, no `aria-pressed` and no `aria-label` (Finn's decision), and a polite status line `{id}-visibility`. → **KEPT in CLAUDE.md line 191**
 - [x] L693 *Security, email and data*: Only `type` changes. → **KEPT in CLAUDE.md line 191**
 - [x] L693 *Security, email and data*: Do not pass `@error` blocks inside the component tag: use `{{ }}`. → **KEPT in CLAUDE.md line 191**
-- [x] L708 *Wording and UI*: `<x-field>` sets `aria-invalid` and `aria-describedby` (`{id}-hint`, `{id}-error`) on its one control → **KEPT in CLAUDE.md line 223**
-- [x] L708 *Wording and UI*: Never hand-write them inside `<x-field>`; `:error="false"` skips the helper (employer allocation). → **KEPT in CLAUDE.md line 223**
-- [x] L714 *Wording and UI*: List only that form's own fields. → **KEPT in CLAUDE.md line 223**
+- [x] L708 *Wording and UI*: `<x-field>` sets `aria-invalid` and `aria-describedby` (`{id}-hint`, `{id}-error`) on its one control → **KEPT in CLAUDE.md line 228**
+- [x] L708 *Wording and UI*: Never hand-write them inside `<x-field>`; `:error="false"` skips the helper (employer allocation). → **KEPT in CLAUDE.md line 228**
+- [x] L714 *Wording and UI*: List only that form's own fields. → **KEPT in CLAUDE.md line 228**
+- [x] L714 *Wording and UI*: `<x-error-summary :fields="[key => label | [label, control id]]" bag prefix :others>` is the first child of every form that can show errors (`role="alert"`, `data-error-summary`, `data-flash`). → **KEPT in CLAUDE.md line 242**
 - [x] L731 *Security, email and data*: The page never re-posts `Confirmation::NEVER_REPOSTED` or any field containing password, secret or token. → **KEPT in CLAUDE.md line 192**
-- [x] L736 *Wording and UI*: A new action that can't be undone uses this, never `confirm()` (`NoNativeConfirmTest`). → **KEPT in CLAUDE.md line 222**
-- [x] L736 *Wording and UI*: In views: → **KEPT in CLAUDE.md line 222**
-- [x] L738 *Wording and UI*: the form gets `id="{{ $c->formId() }}"`; → **KEPT in CLAUDE.md line 222**
-- [x] L739 *Wording and UI*: its submit button gets `data-confirm="{{ $c->dialogId() }}"`; → **KEPT in CLAUDE.md line 222**
-- [x] L740 *Wording and UI*: `<x-confirm :confirmation="$c">` goes outside any menu panel; → **KEPT in CLAUDE.md line 222**
-- [x] L741 *Wording and UI*: use `:id` and `:form` suffixes when one action appears twice on a page; → **KEPT in CLAUDE.md line 222**
-- [x] L742 *Wording and UI*: use `:formaction` for Deny and Reject. → **KEPT in CLAUDE.md line 222**
-- [x] L744 *Wording and UI*: `AccessibilityAudit` checks the markup on every page it sweeps. → **KEPT in CLAUDE.md line 222**
-- [x] L745 *Test conventions*: Test posts to covered routes send `['confirmed' => Confirmations::KEY]`. → **KEPT in CLAUDE.md line 250**
-- [x] L745 *Test conventions*: `UsesSandboxes::startSandbox()` always does. → **KEPT in CLAUDE.md line 250**
+- [x] L736 *Wording and UI*: A new action that can't be undone uses this, never `confirm()` (`NoNativeConfirmTest`). → **KEPT in CLAUDE.md line 227**
+- [x] L736 *Wording and UI*: In views: → **KEPT in CLAUDE.md line 227**
+- [x] L738 *Wording and UI*: the form gets `id="{{ $c->formId() }}"`; → **KEPT in CLAUDE.md line 227**
+- [x] L739 *Wording and UI*: its submit button gets `data-confirm="{{ $c->dialogId() }}"`; → **KEPT in CLAUDE.md line 227**
+- [x] L740 *Wording and UI*: `<x-confirm :confirmation="$c">` goes outside any menu panel; → **KEPT in CLAUDE.md line 227**
+- [x] L741 *Wording and UI*: use `:id` and `:form` suffixes when one action appears twice on a page; → **KEPT in CLAUDE.md line 227**
+- [x] L742 *Wording and UI*: use `:formaction` for Deny and Reject. → **KEPT in CLAUDE.md line 227**
+- [x] L744 *Wording and UI*: `AccessibilityAudit` checks the markup on every page it sweeps. → **KEPT in CLAUDE.md line 227**
+- [x] L745 *Test conventions*: Test posts to covered routes send `['confirmed' => Confirmations::KEY]`. → **KEPT in CLAUDE.md line 261**
+- [x] L745 *Test conventions*: `UsesSandboxes::startSandbox()` always does. → **KEPT in CLAUDE.md line 261**
 - [x] L756 *Security, email and data*: Never sends email; the page shows one address only, the mailto `config('localgoods.contact_email')` under the form. → **KEPT in CLAUDE.md line 186**
 - [x] L756 *Security, email and data*: Judges see it read-only (`BlockJudgeWrites` refuses the POST). → **KEPT in CLAUDE.md line 186**
-- [x] L787 *Wording and UI*: General information only: no rates or figures; never say Local Goods qualifies or describe the district's income level. → **KEPT in CLAUDE.md line 218**
+- [x] L787 *Wording and UI*: General information only: no rates or figures; never say Local Goods qualifies or describe the district's income level. → **KEPT in CLAUDE.md line 223**
 - [x] L820 *Flags and Beanstalk settings*: `SANDBOX_STRIPE_ENABLED` (exactly `true`) + `SANDBOX_STRIPE_SECRET` (`sk_test_` only, from a separate Stripe test account; Beanstalk only, never in a deploy file or seeder). → **KEPT in CLAUDE.md line 168**
 - [x] L820 *Flags and Beanstalk settings*: Only `SandboxStripe` reads the key, only while `Sandbox::active()`; `SandboxStripeClient` = create/retrieve/expire Checkout only, through `StripeNotices::quietlyInSandbox`. → **KEPT in CLAUDE.md line 168**
 - [x] L820 *Flags and Beanstalk settings*: Deploy check refuses the live key as the sandbox key. → **KEPT in CLAUDE.md line 168**
@@ -163,253 +199,263 @@ The first search missed these: they were in neither list. They are also counted 
 - [x] L856 *Flags and Beanstalk settings*: `SANDBOX_ENABLED` (Beanstalk only, default off) and an SQLite PDO driver (`Sandbox::enabled()`); off = no button, every `/sandbox*` 404. → **KEPT in CLAUDE.md line 167**
 - [x] L860 *Flags and Beanstalk settings*: never in a web request → **KEPT in CLAUDE.md line 167**
 - [x] L867 *Flags and Beanstalk settings*: `SandboxUserProvider`: sandbox only, `@sandbox.invalid` only, no passwords → **KEPT in CLAUDE.md line 167**
-- [x] L867 *Wording and UI*: A new page a sandbox must open goes in `SandboxRoutes::ALLOWED`. → **KEPT in CLAUDE.md line 235**
+- [x] L867 *Wording and UI*: A new page a sandbox must open goes in `SandboxRoutes::ALLOWED`. → **KEPT in CLAUDE.md line 240**
 - [x] L898 *Flags and Beanstalk settings*: `BID_PROGRAM_FEE_ENABLED` must be exactly `true`; never set it in a deploy file or seeder and never turn it on without Finn's say-so. → **KEPT in CLAUDE.md line 169**
 - [x] L898 *Flags and Beanstalk settings*: Charges only in Stripe test mode (`BidProgramFee::charges()`). → **KEPT in CLAUDE.md line 169**
-- [x] L904 *Money and Stripe*: `BidProgramFees` is the only place a payment changes → **KEPT in CLAUDE.md line 113**
-- [x] L904 *Money and Stripe*: Webhook branch on `lg_bid_fee_token`; amount, currency and metadata must match. → **KEPT in CLAUDE.md line 113**
-- [x] L908 *Money and Stripe*: Never refunded in the app; platform admin writes a note only. → **KEPT in CLAUDE.md line 113**
-- [x] L926 *Wording and UI*: `unspent_estimate` is display only, never in revenue, EBITDA or break-even (`BusinessModelTest`). → **KEPT in CLAUDE.md line 219**
+- [x] L904 *Money and Stripe*: `BidProgramFees` is the only place a payment changes → **KEPT in CLAUDE.md line 110**
+- [x] L904 *Money and Stripe*: Webhook branch on `lg_bid_fee_token`; amount, currency and metadata must match. → **KEPT in CLAUDE.md line 110**
+- [x] L908 *Money and Stripe*: Never refunded in the app; platform admin writes a note only. → **KEPT in CLAUDE.md line 110**
+- [x] L926 *Wording and UI*: `unspent_estimate` is display only, never in revenue, EBITDA or break-even (`BusinessModelTest`). → **KEPT in CLAUDE.md line 224**
 - [x] L935 *Flags and Beanstalk settings*: The employer fee was switched on in Stripe test mode on live on Thursday evening, 2026-11-12 (Finn's time); keep 2026-11-12 everywhere. → **KEPT in CLAUDE.md line 170**
 - [x] L971 *Flags and Beanstalk settings*: `EMPLOYER_PLATFORM_FEE_ENABLED` must be exactly `true` (unset = off, everywhere); never set it in a deploy file or seeder and never turn it on without Finn's say-so. → **KEPT in CLAUDE.md line 170**
 - [x] L971 *Flags and Beanstalk settings*: Refused together with `PLATFORM_FEE_PERCENT` (`EmployerPlatformFee::problem`, in `ProductionConfig`). → **KEPT in CLAUDE.md line 170**
-- [x] L975 *Money and Stripe*: Participants = `App\Support\ParticipatingEmployees` only → **KEPT in CLAUDE.md line 114**
-- [x] L979 *Money and Stripe*: Charged in `CreditLedger::requestPurchase` after the employer lock: first purchase of the month, unique `employer_fee_key`; cancelling only through `CreditPurchase::cancelIfPending` (frees the key). → **KEPT in CLAUDE.md line 114**
-- [x] L979 *Money and Stripe*: Never refundable (refunds cap at credits). → **KEPT in CLAUDE.md line 114**
-- [x] L997 *Wording and UI*: Held payments, Fraud Review, corrections, applications are never folded; a pending purchase never is. → **KEPT in CLAUDE.md line 233**
+- [x] L975 *Money and Stripe*: Participants = `App\Support\ParticipatingEmployees` only → **KEPT in CLAUDE.md line 111**
+- [x] L979 *Money and Stripe*: Charged in `CreditLedger::requestPurchase` after the employer lock: first purchase of the month, unique `employer_fee_key`; cancelling only through `CreditPurchase::cancelIfPending` (frees the key). → **KEPT in CLAUDE.md line 111**
+- [x] L979 *Money and Stripe*: Never refundable (refunds cap at credits). → **KEPT in CLAUDE.md line 111**
+- [x] L997 *Wording and UI*: Held payments, Fraud Review, corrections, applications are never folded; a pending purchase never is. → **KEPT in CLAUDE.md line 238**
 - [x] L1013 *Security, email and data*: Key and codes encrypted by Fortify with `APP_KEY` (never rotate APP_KEY: it would also break these). → **KEPT in CLAUDE.md line 190**
 - [x] L1026 *Security, email and data*: `demo:seed-accounts` clears the columns on the four shared logins only; no deploy step may touch the platform admin's or any other account's two-factor columns (`TwoStepSignInTest`). → **KEPT in CLAUDE.md line 190**
 - [x] L1043 *Flags and Beanstalk settings*: Reset demo: the `reset-demo` gate also needs `config('demo.reset_enabled')` (true only when APP_ENV is local/testing, no env override) and refuses whenever `app()->isProduction()`. → **KEPT in CLAUDE.md line 176**
 - [x] L1043 *Flags and Beanstalk settings*: Never add a switch that turns it on live. → **KEPT in CLAUDE.md line 176**
-- [x] L1046 *Demo logins and judges*: `App\Support\DemoLogins` = the four shared logins (BID admin, employer, employee, merchant; platform admin and judge excluded). → **KEPT in CLAUDE.md line 204**
-- [x] L1046 *Demo logins and judges*: They can't change or reset their password (`UpdateUserPassword`, `ResetUserPassword`; `/account` shows a note). → **KEPT in CLAUDE.md line 204**
-- [x] L1092 *Wording and UI*: It must say "We have not partnered with any delivery service." and never imply a partnership or endorsement; the page never names the director or the district (the README names him, with his permission, since 2026-11-15). → **KEPT in CLAUDE.md line 217**
-- [x] L1092 *Wording and UI*: Keep `$` figures away from fee/revenue words (`PublicClaimsTest`). → **KEPT in CLAUDE.md line 217**
+- [x] L1046 *Demo logins and judges*: `App\Support\DemoLogins` = the four shared logins (BID admin, employer, employee, merchant; platform admin and judge excluded). → **KEPT in CLAUDE.md line 208**
+- [x] L1046 *Demo logins and judges*: They can't change or reset their password (`UpdateUserPassword`, `ResetUserPassword`; `/account` shows a note). → **KEPT in CLAUDE.md line 208**
+- [x] L1092 *Wording and UI*: It must say "We have not partnered with any delivery service." and never imply a partnership or endorsement; the page never names the director or the district (the README names him, with his permission, since 2026-11-15). → **KEPT in CLAUDE.md line 222**
+- [x] L1092 *Wording and UI*: Keep `$` figures away from fee/revenue words (`PublicClaimsTest`). → **KEPT in CLAUDE.md line 222**
 - [x] L1106 *Security, email and data*: The Content-Security-Policy is report-only and must stay that way before the freeze; enforcing it needs Finn's say-so. → **KEPT in CLAUDE.md line 194**
 - [x] L1106 *Security, email and data*: A new outside origin (script, frame, API) goes into its policy. → **KEPT in CLAUDE.md line 194**
 - [x] L1112 *Security, email and data*: Never add "secure", "guarantee" or "bank-grade"; change the list with the protection. → **KEPT in CLAUDE.md line 194**
-- [x] L1126 *Demo logins and judges*: Never write to the adjudication tables to close it. → **KEPT in CLAUDE.md line 206**
-- [x] L1134 *Test conventions*: Tests of the dormant voting code switch the setting off in `setUp`. → **KEPT in CLAUDE.md line 251**
-- [x] L1142 *Wording and UI*: README "Where it's going" gains residential property owners funding credits, Apple Pay/Google Pay for the card, and delivery partners for Order to go, credited to feedback from Mike Maggitti, Executive Director of Downtown Visions (named in the README and roadmap with his permission, 2026-11-15; shown as feedback, never as an endorsement or partnership). → **KEPT in CLAUDE.md line 216**
-- [x] L1164 *Wording and UI*: `ActivityStatus::today()` stays an array (the demo activity page needs it). → **KEPT in CLAUDE.md line 236**
+- [x] L1112 *Wording and UI*: `/security` (`SecurityController::GROUPS`): every claim cites a file, `SecurityPageTest` checks the files exist → **KEPT in CLAUDE.md line 243**
+- [x] L1126 *Demo logins and judges*: Never write to the adjudication tables to close it. → **KEPT in CLAUDE.md line 210**
+- [x] L1134 *Test conventions*: Tests of the dormant voting code switch the setting off in `setUp`. → **KEPT in CLAUDE.md line 262**
+- [x] L1142 *Wording and UI*: README "Where it's going" gains residential property owners funding credits, Apple Pay/Google Pay for the card, and delivery partners for Order to go, credited to feedback from Mike Maggitti, Executive Director of Downtown Visions (named in the README and roadmap with his permission, 2026-11-15; shown as feedback, never as an endorsement or partnership). → **KEPT in CLAUDE.md line 221**
+- [x] L1164 *Wording and UI*: `ActivityStatus::today()` stays an array (the demo activity page needs it). → **KEPT in CLAUDE.md line 241**
 - [x] L1179 *Flags and Beanstalk settings*: `App\Support\PublicJudgeLink::url()` reads `PUBLIC_JUDGE_URL` (Beanstalk only; never ask for, print or commit it). → **KEPT in CLAUDE.md line 174**
-- [x] L1190 *Demo logins and judges*: Public account is shared: it sends feedback but never sees or edits past feedback (`FeedbackPolicy::update`, `/account`); `auth-forms` counts it per IP. → **KEPT in CLAUDE.md line 203**
+- [x] L1190 *Demo logins and judges*: Public account is shared: it sends feedback but never sees or edits past feedback (`FeedbackPolicy::update`, `/account`); `auth-forms` counts it per IP. → **KEPT in CLAUDE.md line 207**
 - [x] L1214 *Security, email and data*: `App\Support\DemoMailGuard` (listeners on `MessageSending` and `NotificationSending` in `AppServiceProvider`, every environment, no switch) refuses any mail with a recipient on an exact domain in `config('demo.mail_blocked_domains')`. → **KEPT in CLAUDE.md line 184**
 - [x] L1214 *Security, email and data*: Never add uselocalgoods.com, a reviewer's domain or a suffix match. → **KEPT in CLAUDE.md line 184**
 - [x] L1214 *Security, email and data*: Magic links are never emailed. → **KEPT in CLAUDE.md line 184**
+- [x] L1214 *Security, email and data*: `User::sendPasswordResetNotification` skips them too; `Merchant::stripeContactEmail` never hands one to Stripe (read only when an account is created). → **KEPT in CLAUDE.md line 201**
 - [x] L1235 *Security, email and data*: Never rewrite history again without Finn's say-so. → **KEPT in CLAUDE.md line 197**
 - [x] L1235 *Security, email and data*: The old working copy holds the old history: never push from it or pull into it. → **KEPT in CLAUDE.md line 197**
 - [x] L1245 *Flags and Beanstalk settings*: APP_URL = `https://uselocalgoods.com` (Beanstalk only). → **KEPT in CLAUDE.md line 175**
 - [x] L1245 *Flags and Beanstalk settings*: Never redirect `/stripe/webhook` or `/up`; keep `SESSION_DOMAIN` unset. → **KEPT in CLAUDE.md line 175**
 - [x] L1251 *Flags and Beanstalk settings*: Judge links are path-based, so old ones still work: never press New link for this. → **KEPT in CLAUDE.md line 175**
-- [x] L1266 *Wording and UI*: Change both together; never imply the BID endorses or partners with us. → **KEPT in CLAUDE.md line 217**
+- [x] L1266 *Wording and UI*: Change both together; never imply the BID endorses or partners with us. → **KEPT in CLAUDE.md line 222**
 - [x] L1269 *Security, email and data*: Never print the names; the runbook's script prints counts only. → **KEPT in CLAUDE.md line 197**
-- [x] L1272 *Release notes*: The CI Composer job runs `composer audit --locked`, so a new advisory fails the build: patch/minor within PHP 8.4.1, ask Finn before a major. → **KEPT in CLAUDE.md line 262**
-- [x] L1282 *Wording and UI*: A new admin page must be added to a group (`AdminMenuCoverageTest`); a menu page's `<title>` and `<h1>` equal its Title Case label (old heading goes in a line under it). → **KEPT in CLAUDE.md line 231**
-- [x] L1287 *Wording and UI*: `/bid-admin` stays Fraud Review. → **KEPT in CLAUDE.md line 231**
-- [x] L1287 *Wording and UI*: Cards read stored data only, never Stripe (`AdminHomeTest`); accounts table at `/admin/accounts`. → **KEPT in CLAUDE.md line 231**
-- [x] L1303 *Money and Stripe*: Lock order everywhere: employer, employee, purchases, then everything else (a redemption refund, which never touches the employer or purchases: employee, redemption, payout, merchant). → **KEPT in CLAUDE.md line 99**
-- [x] L1303 *Money and Stripe*: A new transaction that locks these rows must follow it. → **KEPT in CLAUDE.md line 99**
-- [x] L1303 *Money and Stripe*: `lockEmployer` and `lockPurchases` in `StripeFunding` come first in `redeem` (cleared only) and in `decide` (approve only), with Stripe on; `requestPurchase` and `markPurchasePaidByStripe` lock the employer first. → **KEPT in CLAUDE.md line 99**
-- [x] L1303 *Money and Stripe*: Never put the AI call or Stripe inside these transactions. → **KEPT in CLAUDE.md line 99**
-- [x] L1303 *Money and Stripe*: Say "no deadlocks in these runs", never "deadlock-free". → **KEPT in CLAUDE.md line 101**
-- [x] L1314 *Test conventions*: A MySQL test that commits a competing change from a hook must check the hook ran before it can fail on anything else, or it can fail on old code for the wrong reason. → **KEPT in CLAUDE.md line 245**
-- [x] L1317 *Money and Stripe*: A locking read sees the latest commit; a plain read after it doesn't. → **KEPT in CLAUDE.md line 100**
-- [x] L1317 *Money and Stripe*: In a money transaction take every lock a check depends on before the first plain read. → **KEPT in CLAUDE.md line 100**
-- [x] L1320 *Test conventions*: Tests: pick a row with `orderBy('id')`, never a bare `first()`, and use real ids. → **KEPT in CLAUDE.md line 244**
-- [x] L1320 *Test conventions*: To check by hand: MySQL with `auto_increment_increment=7`, `--order-by=random`, and SQLite with `PRAGMA reverse_unordered_selects=ON`. → **KEPT in CLAUDE.md line 244**
-- [x] L1342 *Wording and UI*: keep the attribute line layout that `PayInPersonWalletTest` matches. → **KEPT in CLAUDE.md line 234**
-- [x] L1354 *Money and Stripe*: `OperatingAccountSetup` makes Local Goods Operating (v2, no dashboard, never a bank account, one per environment, `operating_accounts`, kept by Reset demo) from a button on Reconciliation. → **KEPT in CLAUDE.md line 112**
-- [x] L1359 *Money and Stripe*: Sweeps: `OperatingSweeps` only → **KEPT in CLAUDE.md line 112**
-- [x] L1359 *Money and Stripe*: Only Stripe-earned money is swept in Stripe mode. → **KEPT in CLAUDE.md line 112**
-- [x] L1359 *Money and Stripe*: Destination only from `OperatingSweeps::destination()` (refuses a merchant's account; `FraudGateTest` allows this one other `createTransfer` caller). → **KEPT in CLAUDE.md line 112**
-- [x] L1373 *Money and Stripe*: With no fee earned, employer and reconciliation pages never say "fee" (`BuyCreditsFlowTest`): say "money Local Goods has earned". → **KEPT in CLAUDE.md line 112**
-- [x] L1373 *Money and Stripe*: never "ongoing income" with fees off → **KEPT in CLAUDE.md line 119**
-- [x] L1395 *Money and Stripe*: A new entry type must be added to `ACCOUNT_OF_TYPE` (`LedgerTranchesTest`). → **KEPT in CLAUDE.md line 94**
-- [x] L1399 *Money and Stripe*: Rule: money in hand (paid purchases + platform fees − payouts + reversals/refund reversals − employer refunds) ≥ promised (each employee/employer/merchant account above zero only + held redemptions + open refund holds + operating), at every moment; we expect exactly 0 (more = "not balanced"). → **KEPT in CLAUDE.md line 96**
-- [x] L1399 *Money and Stripe*: Stripe floor: Stripe out ≤ Stripe in. → **KEPT in CLAUDE.md line 96**
-- [x] L1406 *Money and Stripe*: Guard: `SolvencyGuard::transaction($what, fn)` around every money operation we decide → **KEPT in CLAUDE.md line 97**
-- [x] L1406 *Money and Stripe*: It reads once, at the end, inside the transaction (never before the operation's locks: MySQL snapshot). → **KEPT in CLAUDE.md line 97**
-- [x] L1406 *Money and Stripe*: The seed runs `paused()` and must pass `history()`. → **KEPT in CLAUDE.md line 97**
-- [x] L1421 *Money and Stripe*: never below zero, never from Stripe-owed money. → **KEPT in CLAUDE.md line 98**
-- [x] L1427 *Demo logins and judges*: judges see no operating or money-in-hand figures → **KEPT in CLAUDE.md line 208**
-- [x] L1441 *AI (frozen prompts and inputs)*: Never decides (no approve/deny/refund decision; a source scan checks). → **KEPT in CLAUDE.md line 131**
-- [x] L1441 *AI (frozen prompts and inputs)*: Never Jordan or the collusion pattern members (`demo_activity.excluded_employees`). → **KEPT in CLAUDE.md line 131**
-- [x] L1441 *AI (frozen prompts and inputs)*: normal services only (`requestPurchase` + `StripeTestPayments`, `allocateMany`, `redeem`, `PayCodes`, `CorrectionRequests` as the Farragut Grind login). → **KEPT in CLAUDE.md line 131**
-- [x] L1447 *AI (frozen prompts and inputs)*: `DayPlanner` is pure (same date, same plan); about every other day one slot is "planned as unusual" (recorded, never told to the AI). → **KEPT in CLAUDE.md line 131**
-- [x] L1449 *AI (frozen prompts and inputs)*: `StripeGateway::createTestPayment` (pm_card_visa, Checkout's metadata + `lg_demo_activity`), only from `StripeTestPayments` → **KEPT in CLAUDE.md line 131**
+- [x] L1272 *Release notes*: The CI Composer job runs `composer audit --locked`, so a new advisory fails the build: patch/minor within PHP 8.4.1, ask Finn before a major. → **KEPT in CLAUDE.md line 273**
+- [x] L1282 *Wording and UI*: A new admin page must be added to a group (`AdminMenuCoverageTest`); a menu page's `<title>` and `<h1>` equal its Title Case label (old heading goes in a line under it). → **KEPT in CLAUDE.md line 236**
+- [x] L1287 *Wording and UI*: `/bid-admin` stays Fraud Review. → **KEPT in CLAUDE.md line 236**
+- [x] L1287 *Wording and UI*: Cards read stored data only, never Stripe (`AdminHomeTest`); accounts table at `/admin/accounts`. → **KEPT in CLAUDE.md line 236**
+- [x] L1303 *Money and Stripe*: Lock order everywhere: employer, employee, purchases, then everything else (a redemption refund, which never touches the employer or purchases: employee, redemption, payout, merchant). → **KEPT in CLAUDE.md line 96**
+- [x] L1303 *Money and Stripe*: A new transaction that locks these rows must follow it. → **KEPT in CLAUDE.md line 96**
+- [x] L1303 *Money and Stripe*: `lockEmployer` and `lockPurchases` in `StripeFunding` come first in `redeem` (cleared only) and in `decide` (approve only), with Stripe on; `requestPurchase` and `markPurchasePaidByStripe` lock the employer first. → **KEPT in CLAUDE.md line 96**
+- [x] L1303 *Money and Stripe*: Never put the AI call or Stripe inside these transactions. → **KEPT in CLAUDE.md line 96**
+- [x] L1303 *Money and Stripe*: Say "no deadlocks in these runs", never "deadlock-free". → **KEPT in CLAUDE.md line 98**
+- [x] L1314 *Test conventions*: A MySQL test that commits a competing change from a hook must check the hook ran before it can fail on anything else, or it can fail on old code for the wrong reason. → **KEPT in CLAUDE.md line 256**
+- [x] L1317 *Money and Stripe*: A locking read sees the latest commit; a plain read after it doesn't. → **KEPT in CLAUDE.md line 97**
+- [x] L1317 *Money and Stripe*: In a money transaction take every lock a check depends on before the first plain read. → **KEPT in CLAUDE.md line 97**
+- [x] L1320 *Test conventions*: Tests: pick a row with `orderBy('id')`, never a bare `first()`, and use real ids. → **KEPT in CLAUDE.md line 255**
+- [x] L1320 *Test conventions*: To check by hand: MySQL with `auto_increment_increment=7`, `--order-by=random`, and SQLite with `PRAGMA reverse_unordered_selects=ON`. → **KEPT in CLAUDE.md line 255**
+- [x] L1342 *Wording and UI*: keep the attribute line layout that `PayInPersonWalletTest` matches. → **KEPT in CLAUDE.md line 239**
+- [x] L1354 *Money and Stripe*: `OperatingAccountSetup` makes Local Goods Operating (v2, no dashboard, never a bank account, one per environment, `operating_accounts`, kept by Reset demo) from a button on Reconciliation. → **KEPT in CLAUDE.md line 109**
+- [x] L1359 *Money and Stripe*: Sweeps: `OperatingSweeps` only → **KEPT in CLAUDE.md line 109**
+- [x] L1359 *Money and Stripe*: Only Stripe-earned money is swept in Stripe mode. → **KEPT in CLAUDE.md line 109**
+- [x] L1359 *Money and Stripe*: Destination only from `OperatingSweeps::destination()` (refuses a merchant's account; `FraudGateTest` allows this one other `createTransfer` caller). → **KEPT in CLAUDE.md line 109**
+- [x] L1373 *Money and Stripe*: With no fee earned, employer and reconciliation pages never say "fee" (`BuyCreditsFlowTest`): say "money Local Goods has earned". → **KEPT in CLAUDE.md line 109**
+- [x] L1373 *Money and Stripe*: never "ongoing income" with fees off → **KEPT in CLAUDE.md line 116**
+- [x] L1395 *Money and Stripe*: A new entry type must be added to `ACCOUNT_OF_TYPE` (`LedgerTranchesTest`). → **KEPT in CLAUDE.md line 91**
+- [x] L1399 *Money and Stripe*: Rule: money in hand (paid purchases + platform fees − payouts + reversals/refund reversals − employer refunds) ≥ promised (each employee/employer/merchant account above zero only + held redemptions + open refund holds + operating), at every moment; we expect exactly 0 (more = "not balanced"). → **KEPT in CLAUDE.md line 93**
+- [x] L1399 *Money and Stripe*: Stripe floor: Stripe out ≤ Stripe in. → **KEPT in CLAUDE.md line 93**
+- [x] L1406 *Money and Stripe*: Guard: `SolvencyGuard::transaction($what, fn)` around every money operation we decide → **KEPT in CLAUDE.md line 94**
+- [x] L1406 *Money and Stripe*: It reads once, at the end, inside the transaction (never before the operation's locks: MySQL snapshot). → **KEPT in CLAUDE.md line 94**
+- [x] L1406 *Money and Stripe*: The seed runs `paused()` and must pass `history()`. → **KEPT in CLAUDE.md line 94**
+- [x] L1421 *Money and Stripe*: never below zero, never from Stripe-owed money. → **KEPT in CLAUDE.md line 95**
+- [x] L1427 *Demo logins and judges*: judges see no operating or money-in-hand figures → **KEPT in CLAUDE.md line 212**
+- [x] L1441 *AI (frozen prompts and inputs)*: Never decides (no approve/deny/refund decision; a source scan checks). → **KEPT in CLAUDE.md line 129**
+- [x] L1441 *AI (frozen prompts and inputs)*: Never Jordan or the collusion pattern members (`demo_activity.excluded_employees`). → **KEPT in CLAUDE.md line 129**
+- [x] L1441 *AI (frozen prompts and inputs)*: normal services only (`requestPurchase` + `StripeTestPayments`, `allocateMany`, `redeem`, `PayCodes`, `CorrectionRequests` as the Farragut Grind login). → **KEPT in CLAUDE.md line 129**
+- [x] L1447 *AI (frozen prompts and inputs)*: `DayPlanner` is pure (same date, same plan); about every other day one slot is "planned as unusual" (recorded, never told to the AI). → **KEPT in CLAUDE.md line 129**
+- [x] L1449 *AI (frozen prompts and inputs)*: `StripeGateway::createTestPayment` (pm_card_visa, Checkout's metadata + `lg_demo_activity`), only from `StripeTestPayments` → **KEPT in CLAUDE.md line 129**
 - [x] L1452 *Flags and Beanstalk settings*: Safety: `DEMO_ACTIVITY_ENABLED` (default false; never set it in a deploy file or seeder, a test checks) → **KEPT in CLAUDE.md line 173**
 - [x] L1466 *Flags and Beanstalk settings*: The hook must never fail a deploy (no `set -e`, ends `exit 0`; `DemoActivityScheduleTest`). → **KEPT in CLAUDE.md line 173**
 - [x] L1486 *Organizations and memberships*: `districts`: the Golden Triangle row, copied from `data/sources/golden_triangle_bid.geojson` → **KEPT in CLAUDE.md line 144**
 - [x] L1486 *Organizations and memberships*: Never fetched at runtime. → **KEPT in CLAUDE.md line 144**
-- [x] L1492 *AI (frozen prompts and inputs)*: Never pass district fields to signals or the AI (`FraudInputDistrictTest`). → **KEPT in CLAUDE.md line 129**
+- [x] L1492 *AI (frozen prompts and inputs)*: Never pass district fields to signals or the AI (`FraudInputDistrictTest`). → **KEPT in CLAUDE.md line 127**
 - [x] L1492 *Organizations and memberships*: `App\Services\Districts\DistrictRules` is the one place for the rules → **KEPT in CLAUDE.md line 144**
-- [x] L1492 *Test conventions*: Test merchants for the seeded employee use `Tests\Concerns\PlacesMerchantsInTheDistrict`. → **KEPT in CLAUDE.md line 249**
-- [x] L1500 *Money and Stripe*: Partnerships: `PartnershipSettings` only (BID or platform admin, reason, reviewed change id, status forward only) → **KEPT in CLAUDE.md line 116**
-- [x] L1511 *AI (frozen prompts and inputs)*: The AI only suggests (name, address, category, empty activity; never the answer or email). → **KEPT in CLAUDE.md line 129**
+- [x] L1492 *Test conventions*: Test merchants for the seeded employee use `Tests\Concerns\PlacesMerchantsInTheDistrict`. → **KEPT in CLAUDE.md line 260**
+- [x] L1500 *Money and Stripe*: Partnerships: `PartnershipSettings` only (BID or platform admin, reason, reviewed change id, status forward only) → **KEPT in CLAUDE.md line 113**
+- [x] L1511 *AI (frozen prompts and inputs)*: The AI only suggests (name, address, category, empty activity; never the answer or email). → **KEPT in CLAUDE.md line 127**
 - [x] L1511 *Organizations and memberships*: `MerchantApplications` is the only status changer → **KEPT in CLAUDE.md line 158**
-- [x] L1540 *Wording and UI*: One source: `config/projections.php` (each assumption: low/base/high, unit, `source_url` or exactly "Assumption: to validate in customer discovery", note, `verified_on`). → **KEPT in CLAUDE.md line 212**
-- [x] L1546 *Wording and UI*: Customer funds and breakage are never revenue. → **KEPT in CLAUDE.md line 219**
-- [x] L1546 *Wording and UI*: `App\Support\Projections\BusinessModel` (pure, 72 months, P&L 48; never reads MerchantFee/PlatformFee/ledger/Stripe, nothing in `app/Services` calls it) → **KEPT in CLAUDE.md line 219**
-- [x] L1551 *Wording and UI*: "Projection, not results" on every screen. → **KEPT in CLAUDE.md line 213**
-- [x] L1551 *Wording and UI*: Fee/revenue/profit figures only there and in the README `## Business model` section (`PublicClaimsTest`). → **KEPT in CLAUDE.md line 215**
-- [x] L1556 *Wording and UI*: After changing an assumption run `php artisan projections:docs` (rewrites the marked blocks in README and `docs/finance/MODEL.md`; `BusinessModelDocsTest` fails until you do). → **KEPT in CLAUDE.md line 219**
-- [x] L1562 *Test conventions*: Tests that spend seeded balances seed on a fixed date (`Tests\Concerns\SeedsOnAFixedDate`, 2026-10-24): the seed's 8-week window gives one allowance fewer once its start crosses a month. → **KEPT in CLAUDE.md line 246**
+- [x] L1540 *Wording and UI*: One source: `config/projections.php` (each assumption: low/base/high, unit, `source_url` or exactly "Assumption: to validate in customer discovery", note, `verified_on`). → **KEPT in CLAUDE.md line 217**
+- [x] L1546 *Wording and UI*: Customer funds and breakage are never revenue. → **KEPT in CLAUDE.md line 224**
+- [x] L1546 *Wording and UI*: `App\Support\Projections\BusinessModel` (pure, 72 months, P&L 48; never reads MerchantFee/PlatformFee/ledger/Stripe, nothing in `app/Services` calls it) → **KEPT in CLAUDE.md line 224**
+- [x] L1551 *Wording and UI*: "Projection, not results" on every screen. → **KEPT in CLAUDE.md line 218**
+- [x] L1551 *Wording and UI*: Fee/revenue/profit figures only there and in the README `## Business model` section (`PublicClaimsTest`). → **KEPT in CLAUDE.md line 220**
+- [x] L1551 *Wording and UI*: Pages: `/projection` public, district numbers only; `/business-model` and `/business-model.csv` for judge, BID admin, platform admin (personal contacts refused by their middleware). → **KEPT in CLAUDE.md line 244**
+- [x] L1556 *Wording and UI*: After changing an assumption run `php artisan projections:docs` (rewrites the marked blocks in README and `docs/finance/MODEL.md`; `BusinessModelDocsTest` fails until you do). → **KEPT in CLAUDE.md line 224**
+- [x] L1562 *Test conventions*: Tests that spend seeded balances seed on a fixed date (`Tests\Concerns\SeedsOnAFixedDate`, 2026-10-24): the seed's 8-week window gives one allowance fewer once its start crosses a month. → **KEPT in CLAUDE.md line 257**
 - [x] L1572 *Flags and Beanstalk settings*: Only `MerchantFeeSettings::change`, platform admin (`change-merchant-fee`), reason, reviewed-against id. → **KEPT in CLAUDE.md line 172**
 - [x] L1572 *Flags and Beanstalk settings*: Never set a nonzero fee on live or in a seeder (`MerchantFeeSeedTest`); tests use `Tests\Concerns\SetsMerchantFee`. → **KEPT in CLAUDE.md line 172**
-- [x] L1580 *AI (frozen prompts and inputs)*: Never pass the fee to signals or the AI (`FraudInputMerchantFeeTest`). → **KEPT in CLAUDE.md line 129**
-- [x] L1592 *Demo logins and judges*: Judges count as the public: no fee figures for them → **KEPT in CLAUDE.md line 201**
-- [x] L1615 *Money and Stripe*: Decisions: `CorrectionDecisions`, platform admin only (`decide-corrections`), always a reason the requester sees. → **KEPT in CLAUDE.md line 115**
-- [x] L1615 *Money and Stripe*: Queue `/bid-admin/corrections` (BID admin and judges read-only). → **KEPT in CLAUDE.md line 115**
-- [x] L1620 *Money and Stripe*: Stripe after commit in `CorrectionProcessor` (key per action/attempt, never throws). → **KEPT in CLAUDE.md line 115**
-- [x] L1620 *Money and Stripe*: Approval: claim (requested only) + lock the item + re-check every counted correction → **KEPT in CLAUDE.md line 115**
-- [x] L1624 *Money and Stripe*: Employer refund: hold at approval, newest payment first, credits only → **KEPT in CLAUDE.md line 115**
-- [x] L1636 *AI (frozen prompts and inputs)*: Never send corrections to the AI (`FraudInputCorrectionsTest`). → **KEPT in CLAUDE.md line 129**
-- [x] L1636 *Demo logins and judges*: Seed: one completed partial refund (Cold brew + tax) and one rejected request at Farragut Grind, never Jordan; tables in `DEMO_TABLES` and `EMPTY_AFTER_SEED`. → **KEPT in CLAUDE.md line 207**
-- [x] L1659 *Money and Stripe*: `amount_cents` stays the total (subtotal + tax): the AI, ledger debit, merchant earning and Stripe transfer all use it as before. → **KEPT in CLAUDE.md line 117**
-- [x] L1659 *AI (frozen prompts and inputs)*: Never add tax fields to the AI input (`FraudInputTaxTest`). → **KEPT in CLAUDE.md line 129**
-- [x] L1662 *Money and Stripe*: Rates only in `config/tax.php` (basis points, `effective_from` in DC time, sources, `verified_on`); a change is a new row. → **KEPT in CLAUDE.md line 117**
-- [x] L1668 *Money and Stripe*: Tax is added on menu items only; a typed-in amount or Other amount is the shop's total → **KEPT in CLAUDE.md line 117**
-- [x] L1673 *Money and Stripe*: Screens read only the snapshot (`partials/tax-breakdown`). → **KEPT in CLAUDE.md line 117**
-- [x] L1673 *Money and Stripe*: Never "tax-free", never tax advice: merchants file and remit. → **KEPT in CLAUDE.md line 117**
-- [x] L1691 *Wording and UI*: Every body cell needs `data-label="Column"`, `data-primary` (card title) or `data-label=""` (actions). → **KEPT in CLAUDE.md line 226**
-- [x] L1691 *Wording and UI*: Only a short table that fits 320px may be `data-rtable="fit"`. → **KEPT in CLAUDE.md line 226**
-- [x] L1696 *Wording and UI*: Never `break-all` (a test checks). → **KEPT in CLAUDE.md line 227**
-- [x] L1696 *Wording and UI*: Tests that look for an email must strip `<wbr>` (`EmployeeNamePrivacyTest` does). → **KEPT in CLAUDE.md line 227**
+- [x] L1580 *AI (frozen prompts and inputs)*: Never pass the fee to signals or the AI (`FraudInputMerchantFeeTest`). → **KEPT in CLAUDE.md line 127**
+- [x] L1592 *Demo logins and judges*: Judges count as the public: no fee figures for them → **KEPT in CLAUDE.md line 205**
+- [x] L1615 *Money and Stripe*: Decisions: `CorrectionDecisions`, platform admin only (`decide-corrections`), always a reason the requester sees. → **KEPT in CLAUDE.md line 112**
+- [x] L1615 *Money and Stripe*: Queue `/bid-admin/corrections` (BID admin and judges read-only). → **KEPT in CLAUDE.md line 112**
+- [x] L1620 *Money and Stripe*: Stripe after commit in `CorrectionProcessor` (key per action/attempt, never throws). → **KEPT in CLAUDE.md line 112**
+- [x] L1620 *Money and Stripe*: Approval: claim (requested only) + lock the item + re-check every counted correction → **KEPT in CLAUDE.md line 112**
+- [x] L1624 *Money and Stripe*: Employer refund: hold at approval, newest payment first, credits only → **KEPT in CLAUDE.md line 112**
+- [x] L1636 *AI (frozen prompts and inputs)*: Never send corrections to the AI (`FraudInputCorrectionsTest`). → **KEPT in CLAUDE.md line 127**
+- [x] L1636 *Demo logins and judges*: Seed: one completed partial refund (Cold brew + tax) and one rejected request at Farragut Grind, never Jordan; tables in `DEMO_TABLES` and `EMPTY_AFTER_SEED`. → **KEPT in CLAUDE.md line 211**
+- [x] L1659 *Money and Stripe*: `amount_cents` stays the total (subtotal + tax): the AI, ledger debit, merchant earning and Stripe transfer all use it as before. → **KEPT in CLAUDE.md line 114**
+- [x] L1659 *AI (frozen prompts and inputs)*: Never add tax fields to the AI input (`FraudInputTaxTest`). → **KEPT in CLAUDE.md line 127**
+- [x] L1662 *Money and Stripe*: Rates only in `config/tax.php` (basis points, `effective_from` in DC time, sources, `verified_on`); a change is a new row. → **KEPT in CLAUDE.md line 114**
+- [x] L1668 *Money and Stripe*: Tax is added on menu items only; a typed-in amount or Other amount is the shop's total → **KEPT in CLAUDE.md line 114**
+- [x] L1673 *Money and Stripe*: Screens read only the snapshot (`partials/tax-breakdown`). → **KEPT in CLAUDE.md line 114**
+- [x] L1673 *Money and Stripe*: Never "tax-free", never tax advice: merchants file and remit. → **KEPT in CLAUDE.md line 114**
+- [x] L1691 *Wording and UI*: Every body cell needs `data-label="Column"`, `data-primary` (card title) or `data-label=""` (actions). → **KEPT in CLAUDE.md line 231**
+- [x] L1691 *Wording and UI*: Only a short table that fits 320px may be `data-rtable="fit"`. → **KEPT in CLAUDE.md line 231**
+- [x] L1696 *Wording and UI*: Never `break-all` (a test checks). → **KEPT in CLAUDE.md line 232**
+- [x] L1696 *Wording and UI*: Tests that look for an email must strip `<wbr>` (`EmployeeNamePrivacyTest` does). → **KEPT in CLAUDE.md line 232**
+- [x] L1700 *Wording and UI*: Phones: every `x-button` size and select is 44px; standalone links use `tap-target`; summaries and checkbox/radio rows are 44px (rules in `app.css`). → **KEPT in CLAUDE.md line 245**
 - [x] L1704 *Organizations and memberships*: Honesty lines must never sit in anything hidden on phones (`PhoneHonestyTest`). → **KEPT in CLAUDE.md line 156**
 - [x] L1720 *Security, email and data*: `App\Services\PayCodes` is the only place codes change → **KEPT in CLAUDE.md line 187**
 - [x] L1720 *Security, email and data*: Never log a code, never put it in a URL or JSON; `pay_code` is in `dontFlash`. → **KEPT in CLAUDE.md line 187**
-- [x] L1726 *AI (frozen prompts and inputs)*: never pass it to signals or the AI (`FraudInputByChannelTest`). → **KEPT in CLAUDE.md line 129**
-- [x] L1732 *Money and Stripe*: held in-person only, by its own merchant login or a BID/platform admin, never the employee → **KEPT in CLAUDE.md line 118**
-- [x] L1732 *Money and Stripe*: Approve/deny stay admin only. → **KEPT in CLAUDE.md line 118**
-- [x] L1748 *Wording and UI*: Light in `@theme`, dark in the two dark blocks (keep them identical). → **KEPT in CLAUDE.md line 228**
-- [x] L1748 *Wording and UI*: Never reintroduce forest, cream, paper, amber, sage or the awning. → **KEPT in CLAUDE.md line 228**
-- [x] L1759 *Wording and UI*: Motif only in: landing route line, `<x-eyebrow>`, `.merchant-rail` on participating merchants (never on candidates). → **KEPT in CLAUDE.md line 228**
-- [x] L1761 *Wording and UI*: Spinner only when motion allowed. → **KEPT in CLAUDE.md line 224**
-- [x] L1777 *Wording and UI*: No fee, revenue or interchange figures on public pages or the README (tests check). → **KEPT in CLAUDE.md line 213**
-- [x] L1777 *Wording and UI*: The 3x line only via `partials/recirculation-evidence` (label, rates and ratio from `config/impact.php`, pilot line, source); README carries the same label and source in its section. → **KEPT in CLAUDE.md line 215**
-- [x] L1777 *Wording and UI*: Never "Local Goods creates/delivers 3x", never "guaranteed", never a measured result. → **KEPT in CLAUDE.md line 215**
-- [x] L1792 *Money and Stripe*: Items plus their tax (ADR 0027) always add up to the amount → **KEPT in CLAUDE.md line 117**
-- [x] L1792 *AI (frozen prompts and inputs)*: Never pass items into signals or the AI (`RedemptionItemsTest` checks the input is identical). → **KEPT in CLAUDE.md line 129**
-- [x] L1810 *Money and Stripe*: Only `DatabaseSeeder::DEMO_MERCHANTS` with no login, never a name in `merchant_candidates.csv`. → **KEPT in CLAUDE.md line 110**
-- [x] L1810 *Money and Stripe*: Idempotent, test mode only. → **KEPT in CLAUDE.md line 110**
-- [x] L1823 *Money and Stripe*: Never use this path for anyone with a login or any real business; they self-onboard on Express pages. → **KEPT in CLAUDE.md line 110**
-- [x] L1826 *Test conventions*: Scratch trials against real Stripe use their own `APP_KEY`/`APP_ENV` (a different `lg_instance` from Finn's local app) and delete throwaway accounts afterwards. → **KEPT in CLAUDE.md line 253**
-- [x] L1834 *Money and Stripe*: GETs never create anything. → **KEPT in CLAUDE.md line 107**
-- [x] L1842 *Money and Stripe*: Cancel/Try again: `StripeCheckout::close()` (expire if open; complete = never cancel) before `cancelled` or a new token (`restart()`). → **KEPT in CLAUDE.md line 107**
-- [x] L1842 *Money and Stripe*: Webhook refuses payments for cancelled purchases. → **KEPT in CLAUDE.md line 107**
+- [x] L1726 *AI (frozen prompts and inputs)*: never pass it to signals or the AI (`FraudInputByChannelTest`). → **KEPT in CLAUDE.md line 127**
+- [x] L1732 *Money and Stripe*: held in-person only, by its own merchant login or a BID/platform admin, never the employee → **KEPT in CLAUDE.md line 115**
+- [x] L1732 *Money and Stripe*: Approve/deny stay admin only. → **KEPT in CLAUDE.md line 115**
+- [x] L1748 *Wording and UI*: Light in `@theme`, dark in the two dark blocks (keep them identical). → **KEPT in CLAUDE.md line 233**
+- [x] L1748 *Wording and UI*: Never reintroduce forest, cream, paper, amber, sage or the awning. → **KEPT in CLAUDE.md line 233**
+- [x] L1759 *Wording and UI*: Motif only in: landing route line, `<x-eyebrow>`, `.merchant-rail` on participating merchants (never on candidates). → **KEPT in CLAUDE.md line 233**
+- [x] L1761 *Wording and UI*: Spinner only when motion allowed. → **KEPT in CLAUDE.md line 229**
+- [x] L1777 *Wording and UI*: No fee, revenue or interchange figures on public pages or the README (tests check). → **KEPT in CLAUDE.md line 218**
+- [x] L1777 *Wording and UI*: The 3x line only via `partials/recirculation-evidence` (label, rates and ratio from `config/impact.php`, pilot line, source); README carries the same label and source in its section. → **KEPT in CLAUDE.md line 220**
+- [x] L1777 *Wording and UI*: Never "Local Goods creates/delivers 3x", never "guaranteed", never a measured result. → **KEPT in CLAUDE.md line 220**
+- [x] L1792 *Money and Stripe*: Items plus their tax (ADR 0027) always add up to the amount → **KEPT in CLAUDE.md line 114**
+- [x] L1792 *AI (frozen prompts and inputs)*: Never pass items into signals or the AI (`RedemptionItemsTest` checks the input is identical). → **KEPT in CLAUDE.md line 127**
+- [x] L1810 *Money and Stripe*: Only `DatabaseSeeder::DEMO_MERCHANTS` with no login, never a name in `merchant_candidates.csv`. → **KEPT in CLAUDE.md line 107**
+- [x] L1810 *Money and Stripe*: Idempotent, test mode only. → **KEPT in CLAUDE.md line 107**
+- [x] L1823 *Money and Stripe*: Never use this path for anyone with a login or any real business; they self-onboard on Express pages. → **KEPT in CLAUDE.md line 107**
+- [x] L1826 *Test conventions*: Scratch trials against real Stripe use their own `APP_KEY`/`APP_ENV` (a different `lg_instance` from Finn's local app) and delete throwaway accounts afterwards. → **KEPT in CLAUDE.md line 264**
+- [x] L1834 *Money and Stripe*: GETs never create anything. → **KEPT in CLAUDE.md line 104**
+- [x] L1842 *Money and Stripe*: Cancel/Try again: `StripeCheckout::close()` (expire if open; complete = never cancel) before `cancelled` or a new token (`restart()`). → **KEPT in CLAUDE.md line 104**
+- [x] L1842 *Money and Stripe*: Webhook refuses payments for cancelled purchases. → **KEPT in CLAUDE.md line 104**
 - [x] L1845 *Flags and Beanstalk settings*: Leave it at 0 unless Finn says otherwise. → **KEPT in CLAUDE.md line 171**
-- [x] L1851 *Test conventions*: Local trial: `stripe listen` needs `--events`. → **KEPT in CLAUDE.md line 253**
-- [x] L1854 *AI (frozen prompts and inputs)*: Professor Yoest's rule: "public business information only, with no owner names or personal details." → **KEPT in CLAUDE.md line 134**
-- [x] L1860 *AI (frozen prompts and inputs)*: `MerchantOutputPrivacyTest` scans every committed merchant output for named individuals: a new `merchant:eval` run that names someone must be redacted before committing. → **KEPT in CLAUDE.md line 133**
-- [x] L1864 *AI (frozen prompts and inputs)*: `source_url` never asks for `ENTITYNAME`; the points file has no license numbers (`fetch-activity` reads them from `source_url`). → **KEPT in CLAUDE.md line 134**
-- [x] L1868 *AI (frozen prompts and inputs)*: The locked `merchant_labels.csv` keeps 8 links with Finn's own tracking IDs, on purpose (lock intact). → **KEPT in CLAUDE.md line 134**
-- [x] L1879 *Wording and UI*: Keys: `status` (✓), `notice` (still waiting) and `error` only; never add new flash keys. → **KEPT in CLAUDE.md line 221**
-- [x] L1883 *Wording and UI*: Approvals end with `App\Support\PayoutOutcome::sentence()` (by payout channel; "paid" only for a sent Stripe transfer). → **KEPT in CLAUDE.md line 221**
-- [x] L1883 *Wording and UI*: Display only, never sends. → **KEPT in CLAUDE.md line 221**
-- [x] L1915 *Demo logins and judges*: Never add the groups together. → **KEPT in CLAUDE.md line 206**
+- [x] L1851 *Test conventions*: Local trial: `stripe listen` needs `--events`. → **KEPT in CLAUDE.md line 264**
+- [x] L1854 *AI (frozen prompts and inputs)*: Professor Yoest's rule: "public business information only, with no owner names or personal details." → **KEPT in CLAUDE.md line 132**
+- [x] L1854 *AI (frozen prompts and inputs)*: summary in TRANSPARENCY.md "Merchant data: public business information only" (keep it true). → **KEPT in CLAUDE.md line 135**
+- [x] L1860 *AI (frozen prompts and inputs)*: `MerchantOutputPrivacyTest` scans every committed merchant output for named individuals: a new `merchant:eval` run that names someone must be redacted before committing. → **KEPT in CLAUDE.md line 131**
+- [x] L1864 *AI (frozen prompts and inputs)*: `source_url` never asks for `ENTITYNAME`; the points file has no license numbers (`fetch-activity` reads them from `source_url`). → **KEPT in CLAUDE.md line 132**
+- [x] L1868 *AI (frozen prompts and inputs)*: The locked `merchant_labels.csv` keeps 8 links with Finn's own tracking IDs, on purpose (lock intact). → **KEPT in CLAUDE.md line 132**
+- [x] L1879 *Wording and UI*: Keys: `status` (✓), `notice` (still waiting) and `error` only; never add new flash keys. → **KEPT in CLAUDE.md line 226**
+- [x] L1883 *Wording and UI*: Approvals end with `App\Support\PayoutOutcome::sentence()` (by payout channel; "paid" only for a sent Stripe transfer). → **KEPT in CLAUDE.md line 226**
+- [x] L1883 *Wording and UI*: Display only, never sends. → **KEPT in CLAUDE.md line 226**
+- [x] L1915 *Demo logins and judges*: Never add the groups together. → **KEPT in CLAUDE.md line 210**
 - [x] L1918 *Security, email and data*: Admin pages name a personal contact with `User::adminLabel()` / `adminEmail()` (initials, no email); never their name anywhere (`EmployeeNamePrivacyTest`). → **KEPT in CLAUDE.md line 193**
 - [x] L1926 *Security, email and data*: `scripts/scan-history-for-secrets.sh` (`SecretScanScriptTest`, CI `fetch-depth: 0`): never prints a value, fails on a shallow clone. → **KEPT in CLAUDE.md line 188**
 - [x] L1926 *Security, email and data*: Fake values in tests must say fake / not-a-real / example, or the scan fails. → **KEPT in CLAUDE.md line 188**
 - [x] L1933 *Security, email and data*: `RateLimitsTest` fails a write route that can reach Claude without a throttle. → **KEPT in CLAUDE.md line 180**
 - [x] L1933 *Security, email and data*: Rate limits: write routes use `throttle:N,1,<route name>` (plain `throttle:N,1` shares one counter per person). → **KEPT in CLAUDE.md line 195**
-- [x] L1945 *Wording and UI*: `docs/accessibility.md` lists only checks that actually ran (not tested with a screen reader or a real phone). → **KEPT in CLAUDE.md line 225**
-- [x] L1945 *Wording and UI*: Keep it true when adding pages. → **KEPT in CLAUDE.md line 225**
-- [x] L1947 *Wording and UI*: New pages are covered automatically and must pass. → **KEPT in CLAUDE.md line 224**
-- [x] L1951 *Wording and UI*: every POST form has `data-busy="…"` (a test checks; logout and magic link exempt) → **KEPT in CLAUDE.md line 224**
-- [x] L1975 *Wording and UI*: Recirculation: only as the boxed "Estimate from an outside study, not measured by Local Goods", Civic Economics Indie Impact national summary, 52.3% (config `impact.recirculation`). → **KEPT in CLAUDE.md line 215**
-- [x] L1975 *Wording and UI*: "Roughly 3x" / "local multiplier" only with that label and source (ADR 0024); never a measured result (tests check). → **KEPT in CLAUDE.md line 215**
-- [x] L1990 *Money and Stripe*: `TransferGate::allows` re-reads the row: approved + merchant earning in the ledger + (AI cleared itself via `Redemption::wasClearedByAi`, or a `redemption_decisions` Approve). → **KEPT in CLAUDE.md line 103**
-- [x] L1990 *Money and Stripe*: Held, denied, unreviewed, seed: never. → **KEPT in CLAUDE.md line 103**
-- [x] L1990 *Money and Stripe*: `MerchantPayouts::sendOne` is the only `createTransfer` caller and asks the gate first; `FraudGateTest` checks this (source scan + gate shut). → **KEPT in CLAUDE.md line 103**
-- [x] L1995 *AI (frozen prompts and inputs)*: Not eval labels: never read by the fraud eval, `/eval` or adjudication. → **KEPT in CLAUDE.md line 132**
-- [x] L2004 *Money and Stripe*: attempts only go up after a definite refusal. → **KEPT in CLAUDE.md line 103**
-- [x] L2008 *Demo logins and judges*: one real AI call, a seeded synthetic employee (never Jordan) at Farragut Grind. → **KEPT in CLAUDE.md line 207**
-- [x] L2011 *AI (frozen prompts and inputs)*: Honest limit: the planted collusion patterns look ordinary one redemption at a time; catching them needs new signals (new prompt version + fresh holdout, Finn's say-so). → **KEPT in CLAUDE.md line 130**
-- [x] L2018 *Money and Stripe*: Mode: `App\Support\StripeMode::active()` only with `STRIPE_KEY`, `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET` all set and test keys; otherwise simulated (CI, tests, missing/live keys). → **KEPT in CLAUDE.md line 106**
-- [x] L2018 *Money and Stripe*: Never print, log or commit keys. → **KEPT in CLAUDE.md line 106**
-- [x] L2018 *Money and Stripe*: All Stripe calls go through `App\Services\Payments\StripeGateway`; tests use `Tests\Concerns\UsesFakeStripe` / `Tests\Fakes\FakeStripeGateway`. → **KEPT in CLAUDE.md line 106**
-- [x] L2023 *Money and Stripe*: Purchases: pending until a signed `payment_intent.succeeded` (`CreditLedger::markPurchasePaidByStripe`, status `paid`, once). → **KEPT in CLAUDE.md line 104**
-- [x] L2023 *Money and Stripe*: Never label one as the other. → **KEPT in CLAUDE.md line 104**
-- [x] L2023 *Money and Stripe*: Simulated mode keeps `payPurchase` (status `simulated`). → **KEPT in CLAUDE.md line 104**
-- [x] L2026 *Money and Stripe*: Payouts: two channels that never mix. → **KEPT in CLAUDE.md line 105**
-- [x] L2026 *Money and Stripe*: everything else, including all seeded history, stays simulated and is never sent to Stripe. → **KEPT in CLAUDE.md line 105**
-- [x] L2026 *Money and Stripe*: `MerchantPayouts::send` runs after commit, only once the merchant is onboarded. → **KEPT in CLAUDE.md line 105**
-- [x] L2026 *Money and Stripe*: Ledger payout entries only for `sent`/`simulated` rows. → **KEPT in CLAUDE.md line 105**
-- [x] L2033 *Money and Stripe*: Webhook `/stripe/webhook` in `routes/stripe.php`, outside the web group (no session/CSRF/user); signature is the only auth; `stripe_events` dedupes (not a demo table). → **KEPT in CLAUDE.md line 107**
-- [x] L2033 *Money and Stripe*: The judge sweep skips only `stripe.webhook`. → **KEPT in CLAUDE.md line 107**
-- [x] L2036 *Money and Stripe*: GET return/refresh pages never create anything; Reset demo keeps `stripe_account_id`. → **KEPT in CLAUDE.md line 109**
-- [x] L2041 *Money and Stripe*: Every Stripe object we create carries `StripeEnvironment::tag()` (`lg_env` + `lg_instance` from `APP_KEY`) → **KEPT in CLAUDE.md line 92**
-- [x] L2041 *Money and Stripe*: Reconciliation: `/admin/reconciliation`, Stripe-funded activity only, this environment only. → **KEPT in CLAUDE.md line 111**
-- [x] L2041 *Money and Stripe*: Never suggest refunds without "check before". → **KEPT in CLAUDE.md line 111**
-- [x] L2047 *Money and Stripe*: Every Stripe call is wrapped in `NoticeSafeStripeGateway` → **KEPT in CLAUDE.md line 106**
-- [x] L2047 *Money and Stripe*: Don't bind the SDK gateway unwrapped. → **KEPT in CLAUDE.md line 106**
-- [x] L2057 *Money and Stripe*: Purchases: `CreditLedger::requestPurchase` writes only a `pending` `credit_purchases` row, no ledger entry; only a paid purchase (`simulated` or Stripe `paid`) is in the ledger, once. → **KEPT in CLAUDE.md line 95**
-- [x] L2057 *Money and Stripe*: Pending credits can't be allocated or spent. → **KEPT in CLAUDE.md line 95**
-- [x] L2057 *Money and Stripe*: Ledger invariant counts paid purchases only. → **KEPT in CLAUDE.md line 95**
-- [x] L2066 *Wording and UI*: Each number on the page says how it's counted; keep the code and that text in step. → **KEPT in CLAUDE.md line 220**
+- [x] L1945 *Wording and UI*: `docs/accessibility.md` lists only checks that actually ran (not tested with a screen reader or a real phone). → **KEPT in CLAUDE.md line 230**
+- [x] L1945 *Wording and UI*: Keep it true when adding pages. → **KEPT in CLAUDE.md line 230**
+- [x] L1947 *Wording and UI*: New pages are covered automatically and must pass. → **KEPT in CLAUDE.md line 229**
+- [x] L1951 *Wording and UI*: every POST form has `data-busy="…"` (a test checks; logout and magic link exempt) → **KEPT in CLAUDE.md line 229**
+- [x] L1951 *Wording and UI*: wide tables in `.scroll-region` with `role="region" tabindex="0" aria-label` → **KEPT in CLAUDE.md line 246**
+- [x] L1951 *Wording and UI*: animations only `motion-safe:` → **KEPT in CLAUDE.md line 246**
+- [x] L1958 *Wording and UI*: Error pages in `resources/views/errors` show detail only for our own 403 reasons. → **KEPT in CLAUDE.md line 247**
+- [x] L1975 *Wording and UI*: Recirculation: only as the boxed "Estimate from an outside study, not measured by Local Goods", Civic Economics Indie Impact national summary, 52.3% (config `impact.recirculation`). → **KEPT in CLAUDE.md line 220**
+- [x] L1975 *Wording and UI*: "Roughly 3x" / "local multiplier" only with that label and source (ADR 0024); never a measured result (tests check). → **KEPT in CLAUDE.md line 220**
+- [x] L1990 *Money and Stripe*: `TransferGate::allows` re-reads the row: approved + merchant earning in the ledger + (AI cleared itself via `Redemption::wasClearedByAi`, or a `redemption_decisions` Approve). → **KEPT in CLAUDE.md line 100**
+- [x] L1990 *Money and Stripe*: Held, denied, unreviewed, seed: never. → **KEPT in CLAUDE.md line 100**
+- [x] L1990 *Money and Stripe*: `MerchantPayouts::sendOne` is the only `createTransfer` caller and asks the gate first; `FraudGateTest` checks this (source scan + gate shut). → **KEPT in CLAUDE.md line 100**
+- [x] L1995 *Money and Stripe*: Append-only `redemption_decisions`, one per redemption (unique index), reason required, keeps the AI's original answer. → **KEPT in CLAUDE.md line 117**
+- [x] L1995 *AI (frozen prompts and inputs)*: Not eval labels: never read by the fraud eval, `/eval` or adjudication. → **KEPT in CLAUDE.md line 130**
+- [x] L2004 *Money and Stripe*: attempts only go up after a definite refusal. → **KEPT in CLAUDE.md line 100**
+- [x] L2008 *Demo logins and judges*: one real AI call, a seeded synthetic employee (never Jordan) at Farragut Grind. → **KEPT in CLAUDE.md line 211**
+- [x] L2011 *AI (frozen prompts and inputs)*: Honest limit: the planted collusion patterns look ordinary one redemption at a time; catching them needs new signals (new prompt version + fresh holdout, Finn's say-so). → **KEPT in CLAUDE.md line 128**
+- [x] L2018 *Money and Stripe*: Mode: `App\Support\StripeMode::active()` only with `STRIPE_KEY`, `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET` all set and test keys; otherwise simulated (CI, tests, missing/live keys). → **KEPT in CLAUDE.md line 103**
+- [x] L2018 *Money and Stripe*: Never print, log or commit keys. → **KEPT in CLAUDE.md line 103**
+- [x] L2018 *Money and Stripe*: All Stripe calls go through `App\Services\Payments\StripeGateway`; tests use `Tests\Concerns\UsesFakeStripe` / `Tests\Fakes\FakeStripeGateway`. → **KEPT in CLAUDE.md line 103**
+- [x] L2023 *Money and Stripe*: Purchases: pending until a signed `payment_intent.succeeded` (`CreditLedger::markPurchasePaidByStripe`, status `paid`, once). → **KEPT in CLAUDE.md line 101**
+- [x] L2023 *Money and Stripe*: Never label one as the other. → **KEPT in CLAUDE.md line 101**
+- [x] L2023 *Money and Stripe*: Simulated mode keeps `payPurchase` (status `simulated`). → **KEPT in CLAUDE.md line 101**
+- [x] L2026 *Money and Stripe*: Payouts: two channels that never mix. → **KEPT in CLAUDE.md line 102**
+- [x] L2026 *Money and Stripe*: everything else, including all seeded history, stays simulated and is never sent to Stripe. → **KEPT in CLAUDE.md line 102**
+- [x] L2026 *Money and Stripe*: `MerchantPayouts::send` runs after commit, only once the merchant is onboarded. → **KEPT in CLAUDE.md line 102**
+- [x] L2026 *Money and Stripe*: Ledger payout entries only for `sent`/`simulated` rows. → **KEPT in CLAUDE.md line 102**
+- [x] L2033 *Money and Stripe*: Webhook `/stripe/webhook` in `routes/stripe.php`, outside the web group (no session/CSRF/user); signature is the only auth; `stripe_events` dedupes (not a demo table). → **KEPT in CLAUDE.md line 104**
+- [x] L2033 *Money and Stripe*: The judge sweep skips only `stripe.webhook`. → **KEPT in CLAUDE.md line 104**
+- [x] L2036 *Money and Stripe*: GET return/refresh pages never create anything; Reset demo keeps `stripe_account_id`. → **KEPT in CLAUDE.md line 106**
+- [x] L2041 *Money and Stripe*: Every Stripe object we create carries `StripeEnvironment::tag()` (`lg_env` + `lg_instance` from `APP_KEY`) → **KEPT in CLAUDE.md line 89**
+- [x] L2041 *Money and Stripe*: Reconciliation: `/admin/reconciliation`, Stripe-funded activity only, this environment only. → **KEPT in CLAUDE.md line 108**
+- [x] L2041 *Money and Stripe*: Never suggest refunds without "check before". → **KEPT in CLAUDE.md line 108**
+- [x] L2047 *Money and Stripe*: Every Stripe call is wrapped in `NoticeSafeStripeGateway` → **KEPT in CLAUDE.md line 103**
+- [x] L2047 *Money and Stripe*: Don't bind the SDK gateway unwrapped. → **KEPT in CLAUDE.md line 103**
+- [x] L2057 *Money and Stripe*: Purchases: `CreditLedger::requestPurchase` writes only a `pending` `credit_purchases` row, no ledger entry; only a paid purchase (`simulated` or Stripe `paid`) is in the ledger, once. → **KEPT in CLAUDE.md line 92**
+- [x] L2057 *Money and Stripe*: Pending credits can't be allocated or spent. → **KEPT in CLAUDE.md line 92**
+- [x] L2057 *Money and Stripe*: Ledger invariant counts paid purchases only. → **KEPT in CLAUDE.md line 92**
+- [x] L2066 *Wording and UI*: Each number on the page says how it's counted; keep the code and that text in step. → **KEPT in CLAUDE.md line 225**
 - [x] L2069 *Security, email and data*: Privacy: outside an employee's own wallet show `Employee::initials()` or `publicLabel()` ("H.M. · #014"), never `display_name`. → **KEPT in CLAUDE.md line 193**
-- [x] L2074 *Test conventions*: Local trial runs: `php artisan serve` doesn't pass `DB_DATABASE` to its worker, so it uses `.env`'s database. → **KEPT in CLAUDE.md line 255**
-- [x] L2074 *Test conventions*: Use `php -S` from `public/` with a scratchpad SQLite instead. → **KEPT in CLAUDE.md line 255**
-- [x] L2078 *AI (frozen prompts and inputs)*: The AI is a triage tool and only recommends; a person makes every decision (`MerchantReviewDecision` refuses anyone but a BID or platform admin). → **KEPT in CLAUDE.md line 124**
-- [x] L2078 *AI (frozen prompts and inputs)*: Prompt frozen at `458e8c2d` (`eligibility.frozen_prompt_version`, CI checks it) → **KEPT in CLAUDE.md line 124**
-- [x] L2078 *AI (frozen prompts and inputs)*: A prompt change needs Finn's say-so and a fresh unseen holdout. → **KEPT in CLAUDE.md line 124**
-- [x] L2086 *AI (frozen prompts and inputs)*: Input is only name, address, category and license business activity (`data/sources/merchant_candidate_activity.csv`, from `eligibility:fetch-activity`); never read the label file in it. → **KEPT in CLAUDE.md line 125**
-- [x] L2086 *AI (frozen prompts and inputs)*: Fails closed to undetermined + human review; undetermined or confidence < 0.7 always needs review. → **KEPT in CLAUDE.md line 125**
-- [x] L2086 *AI (frozen prompts and inputs)*: The AI has no web access: keep `KNOWLEDGE_NOTICE` next to any reasoning shown. → **KEPT in CLAUDE.md line 125**
-- [x] L2094 *AI (frozen prompts and inputs)*: Refuses if the label lock doesn't match. → **KEPT in CLAUDE.md line 126**
-- [x] L2094 *AI (frozen prompts and inputs)*: Change the prompt using dev only; holdout runs once per prompt version (refused after that). → **KEPT in CLAUDE.md line 126**
-- [x] L2094 *AI (frozen prompts and inputs)*: Dev and holdout never pooled. → **KEPT in CLAUDE.md line 126**
-- [x] L2094 *AI (frozen prompts and inputs)*: Always tell Finn the `--dry-run` call count before a real run. → **KEPT in CLAUDE.md line 126**
-- [x] L2094 *AI (frozen prompts and inputs)*: production never calls the API for it → **KEPT in CLAUDE.md line 126**
-- [x] L2100 *AI (frozen prompts and inputs)*: Approving never creates a merchant or transaction. → **KEPT in CLAUDE.md line 127**
-- [x] L2102 *AI (frozen prompts and inputs)*: Real names: only for admins and named reviewers (`User::maySeeCandidateNames`); logged-out visitors and the Public judge account see totals only on `/eval/merchants` and the queue. → **KEPT in CLAUDE.md line 127**
-- [x] L2125 *Money and Stripe*: Ledger (ADR 0012): one append-only ledger, each entry on exactly one account (employee, employer or merchant). → **KEPT in CLAUDE.md line 93**
-- [x] L2125 *Money and Stripe*: A merchant earns a redemption only once it clears, never while held. → **KEPT in CLAUDE.md line 93**
-- [x] L2125 *Money and Stripe*: Invariant: purchases − payouts (sent or simulated) − amounts under review = sum of all entries. → **KEPT in CLAUDE.md line 93**
-- [x] L2125 *Money and Stripe*: With corrections (ADR 0028): payouts are net of `refund_reversal` lines, and employer refunds held or done come off too (`MakesCorrections::assertLedgerInvariant`). → **KEPT in CLAUDE.md line 93**
-- [x] L2133 *Demo logins and judges*: Seed: Meridian (120 staff, 40 enrolled). → **KEPT in CLAUDE.md line 207**
-- [x] L2133 *Demo logins and judges*: Jordan Rivera must stay the first employee with the same 12 redemptions (fraud eval signal test and wallet demo depend on it). → **KEPT in CLAUDE.md line 207**
-- [x] L2133 *Demo logins and judges*: Reset demo clears `DemoResetter::DEMO_TABLES` only. → **KEPT in CLAUDE.md line 207**
-- [x] L2139 *AI (frozen prompts and inputs)*: Real candidates must never appear in synthetic data or seeds, and any page showing one must label it "Candidate — not a Local Goods participant." (`config('eligibility.candidate_label')`). → **KEPT in CLAUDE.md line 135**
-- [x] L2139 *AI (frozen prompts and inputs)*: Never store owner or agent names. → **KEPT in CLAUDE.md line 135**
-- [x] L2146 *AI (frozen prompts and inputs)*: Labels are Finn's alone: never fill in, suggest or hint at `my_label`, `fail_reason`, `evidence_url` or `my_note`. → **KEPT in CLAUDE.md line 136**
-- [x] L2146 *AI (frozen prompts and inputs)*: `fail_reason` is one of local_chain, franchise, national_chain, outside_control (part 1 of the rule). → **KEPT in CLAUDE.md line 136**
-- [x] L2151 *AI (frozen prompts and inputs)*: Never edit a locked row (CI fails via `MerchantLabelLockTest`); a deliberate change needs Finn's say-so and `merchant:lock --force`. → **KEPT in CLAUDE.md line 136**
-- [x] L2166 *Demo logins and judges*: Magic links (ADR 0010, supersedes 0008's invites): judges never create accounts or set passwords. → **KEPT in CLAUDE.md line 202**
-- [x] L2166 *Demo logins and judges*: `App\Services\ReviewerLinks` makes a reusable link `/judge-access#<id>.<token>` (token after `#`, so never in logs; the page posts it). → **KEPT in CLAUDE.md line 202**
-- [x] L2166 *Demo logins and judges*: Only its hash is stored, compared with `hash_equals` → **KEPT in CLAUDE.md line 202**
-- [x] L2166 *Demo logins and judges*: Only ever opens a judge account; judges can't log in with a password. → **KEPT in CLAUDE.md line 202**
-- [x] L2166 *Demo logins and judges*: After a new public link, update README's "For judges" link. → **KEPT in CLAUDE.md line 202**
-- [x] L2166 *Test conventions*: In tests, `actingAs($judge)` gives them a link-backed session (`tests/TestCase.php`); use `be()` for one without. → **KEPT in CLAUDE.md line 243**
-- [x] L2180 *Demo logins and judges*: judges are read-only: `BlockJudgeWrites` (allowlist: judge-access.store, logout, feedback.store, feedback.update) plus gates and policies; `JudgeReadOnlyTest` sweeps every write route, so any new write route must pass it. → **KEPT in CLAUDE.md line 201**
-- [x] L2180 *Demo logins and judges*: Judges can GET the BID admin, employer, employee and merchant pages ("view as", `App\Support\ViewAs`) but never `/admin/*`, which holds real reviewers' names and emails. → **KEPT in CLAUDE.md line 201**
+- [x] L2074 *Test conventions*: Local trial runs: `php artisan serve` doesn't pass `DB_DATABASE` to its worker, so it uses `.env`'s database. → **KEPT in CLAUDE.md line 266**
+- [x] L2074 *Test conventions*: Use `php -S` from `public/` with a scratchpad SQLite instead. → **KEPT in CLAUDE.md line 266**
+- [x] L2078 *AI (frozen prompts and inputs)*: The AI is a triage tool and only recommends; a person makes every decision (`MerchantReviewDecision` refuses anyone but a BID or platform admin). → **KEPT in CLAUDE.md line 122**
+- [x] L2078 *AI (frozen prompts and inputs)*: Prompt frozen at `458e8c2d` (`eligibility.frozen_prompt_version`, CI checks it) → **KEPT in CLAUDE.md line 122**
+- [x] L2078 *AI (frozen prompts and inputs)*: A prompt change needs Finn's say-so and a fresh unseen holdout. → **KEPT in CLAUDE.md line 122**
+- [x] L2086 *AI (frozen prompts and inputs)*: Input is only name, address, category and license business activity (`data/sources/merchant_candidate_activity.csv`, from `eligibility:fetch-activity`); never read the label file in it. → **KEPT in CLAUDE.md line 123**
+- [x] L2086 *AI (frozen prompts and inputs)*: Fails closed to undetermined + human review; undetermined or confidence < 0.7 always needs review. → **KEPT in CLAUDE.md line 123**
+- [x] L2086 *AI (frozen prompts and inputs)*: The AI has no web access: keep `KNOWLEDGE_NOTICE` next to any reasoning shown. → **KEPT in CLAUDE.md line 123**
+- [x] L2094 *AI (frozen prompts and inputs)*: Refuses if the label lock doesn't match. → **KEPT in CLAUDE.md line 124**
+- [x] L2094 *AI (frozen prompts and inputs)*: Change the prompt using dev only; holdout runs once per prompt version (refused after that). → **KEPT in CLAUDE.md line 124**
+- [x] L2094 *AI (frozen prompts and inputs)*: Dev and holdout never pooled. → **KEPT in CLAUDE.md line 124**
+- [x] L2094 *AI (frozen prompts and inputs)*: Always tell Finn the `--dry-run` call count before a real run. → **KEPT in CLAUDE.md line 124**
+- [x] L2094 *AI (frozen prompts and inputs)*: production never calls the API for it → **KEPT in CLAUDE.md line 124**
+- [x] L2100 *AI (frozen prompts and inputs)*: Approving never creates a merchant or transaction. → **KEPT in CLAUDE.md line 125**
+- [x] L2102 *AI (frozen prompts and inputs)*: Real names: only for admins and named reviewers (`User::maySeeCandidateNames`); logged-out visitors and the Public judge account see totals only on `/eval/merchants` and the queue. → **KEPT in CLAUDE.md line 125**
+- [x] L2125 *Money and Stripe*: Ledger (ADR 0012): one append-only ledger, each entry on exactly one account (employee, employer or merchant). → **KEPT in CLAUDE.md line 90**
+- [x] L2125 *Money and Stripe*: A merchant earns a redemption only once it clears, never while held. → **KEPT in CLAUDE.md line 90**
+- [x] L2125 *Money and Stripe*: Invariant: purchases − payouts (sent or simulated) − amounts under review = sum of all entries. → **KEPT in CLAUDE.md line 90**
+- [x] L2125 *Money and Stripe*: With corrections (ADR 0028): payouts are net of `refund_reversal` lines, and employer refunds held or done come off too (`MakesCorrections::assertLedgerInvariant`). → **KEPT in CLAUDE.md line 90**
+- [x] L2133 *Demo logins and judges*: Seed: Meridian (120 staff, 40 enrolled). → **KEPT in CLAUDE.md line 211**
+- [x] L2133 *Demo logins and judges*: Jordan Rivera must stay the first employee with the same 12 redemptions (fraud eval signal test and wallet demo depend on it). → **KEPT in CLAUDE.md line 211**
+- [x] L2133 *Demo logins and judges*: Reset demo clears `DemoResetter::DEMO_TABLES` only. → **KEPT in CLAUDE.md line 211**
+- [x] L2139 *AI (frozen prompts and inputs)*: Real candidates must never appear in synthetic data or seeds, and any page showing one must label it "Candidate — not a Local Goods participant." (`config('eligibility.candidate_label')`). → **KEPT in CLAUDE.md line 133**
+- [x] L2139 *AI (frozen prompts and inputs)*: Never store owner or agent names. → **KEPT in CLAUDE.md line 133**
+- [x] L2146 *AI (frozen prompts and inputs)*: Labels are Finn's alone: never fill in, suggest or hint at `my_label`, `fail_reason`, `evidence_url` or `my_note`. → **KEPT in CLAUDE.md line 134**
+- [x] L2146 *AI (frozen prompts and inputs)*: `fail_reason` is one of local_chain, franchise, national_chain, outside_control (part 1 of the rule). → **KEPT in CLAUDE.md line 134**
+- [x] L2151 *AI (frozen prompts and inputs)*: Never edit a locked row (CI fails via `MerchantLabelLockTest`); a deliberate change needs Finn's say-so and `merchant:lock --force`. → **KEPT in CLAUDE.md line 134**
+- [x] L2155 *AI (frozen prompts and inputs)*: Results (`AdjudicationResults`) on the admin page and `/eval#adjudication`; they never change labels or the headline. → **KEPT in CLAUDE.md line 136**
+- [x] L2166 *Demo logins and judges*: Magic links (ADR 0010, supersedes 0008's invites): judges never create accounts or set passwords. → **KEPT in CLAUDE.md line 206**
+- [x] L2166 *Demo logins and judges*: `App\Services\ReviewerLinks` makes a reusable link `/judge-access#<id>.<token>` (token after `#`, so never in logs; the page posts it). → **KEPT in CLAUDE.md line 206**
+- [x] L2166 *Demo logins and judges*: Only its hash is stored, compared with `hash_equals` → **KEPT in CLAUDE.md line 206**
+- [x] L2166 *Demo logins and judges*: Only ever opens a judge account; judges can't log in with a password. → **KEPT in CLAUDE.md line 206**
+- [x] L2166 *Demo logins and judges*: After a new public link, update README's "For judges" link. → **KEPT in CLAUDE.md line 206**
+- [x] L2166 *Test conventions*: In tests, `actingAs($judge)` gives them a link-backed session (`tests/TestCase.php`); use `be()` for one without. → **KEPT in CLAUDE.md line 254**
+- [x] L2180 *Demo logins and judges*: judges are read-only: `BlockJudgeWrites` (allowlist: judge-access.store, logout, feedback.store, feedback.update) plus gates and policies; `JudgeReadOnlyTest` sweeps every write route, so any new write route must pass it. → **KEPT in CLAUDE.md line 205**
+- [x] L2180 *Demo logins and judges*: Judges can GET the BID admin, employer, employee and merchant pages ("view as", `App\Support\ViewAs`) but never `/admin/*`, which holds real reviewers' names and emails. → **KEPT in CLAUDE.md line 205**
 - [x] L2189 *Security, email and data*: `TrustCloudFront` believes X-Forwarded-For only with the `X-Origin-Verify` secret (`CLOUDFRONT_ORIGIN_SECRET`) → **KEPT in CLAUDE.md line 189**
 - [x] L2189 *Security, email and data*: Never trust proxies with `*`. → **KEPT in CLAUDE.md line 189**
 - [x] L2196 *Security, email and data*: Demo logins come from `php artisan demo:seed-accounts` with `DEMO_PASSWORD_*` settings (local `.env` and Beanstalk environment properties; never commit or print them). → **KEPT in CLAUDE.md line 188**
-- [x] L2196 *Demo logins and judges*: `role:` middleware and `RedemptionPolicy` (only bid_admin and platform_admin approve or reject). → **KEPT in CLAUDE.md line 205**
-- [x] L2212 *AI (frozen prompts and inputs)*: headline is `holdout_3` (50 cases, 26 suspicious, locked in `data/fraud_eval_lock.json` at labeling commit 5f594c1) → **KEPT in CLAUDE.md line 123**
-- [x] L2212 *AI (frozen prompts and inputs)*: Prompt frozen at `8d5e1e70`. → **KEPT in CLAUDE.md line 123**
-- [x] L2212 *AI (frozen prompts and inputs)*: Never edit locked holdout_3 rows (CI fails and `fraud:eval` refuses); a prompt change needs a fresh unseen split. → **KEPT in CLAUDE.md line 123**
-- [x] L2227 *Notes for later*: Turn on Dependabot security updates (GitHub settings) after the freeze. → **KEPT in CLAUDE.md line 267**
-- [x] L2228 *Notes for later*: Handle `charge.dispute.*` and returned or failed payments, and show a clear pending or failed state for employers, before enabling any bank debit or other delayed payment method. → **KEPT in CLAUDE.md line 268**
-- [x] L2228 *Notes for later*: Stripe payment methods are limited to cards, Apple Pay and Google Pay on purpose (a Dashboard setting, not code; the webhook credits only on `payment_intent.succeeded`). → **KEPT in CLAUDE.md line 268**
-- [x] L2235 *Test conventions*: Sandbox tests run on `UsesSandboxes`'s fixed template date (2026-10-24, the clock too). → **KEPT in CLAUDE.md line 246**
-- [x] L2235 *Test conventions*: Tests of judges during judging use `Tests\Concerns\DuringJudging` (end date a year after the test's now); `ReviewerMagicLinkTest` proves the 410 on a fixed clock. → **KEPT in CLAUDE.md line 247**
-- [x] L2240 *Demo logins and judges*: Framework 13.35+ routes the QUERY method, which is why `BlockJudgeWrites` allows a judge GET, HEAD and OPTIONS only (`BlockJudgeWritesMethodsTest`). → **KEPT in CLAUDE.md line 201**
-- [x] L2240 *Notes for later*: `TrustCloudFront` trusts X-Forwarded-For only (`$headers`; `BehindCloudFrontTest` checks Prefix/Host/Proto/Port are ignored): never widen it. → **KEPT in CLAUDE.md line 269**
-- [x] L2240 *Notes for later*: Two audit ignores in `composer.json` `config.policy.advisories.ignore-id` → **KEPT in CLAUDE.md line 269**
-- [x] L2240 *Notes for later*: Check monthly whether Packagist has fixed the ranges (`composer audit --locked` with the entries removed); remove the entries once it has. → **KEPT in CLAUDE.md line 269**
-- [x] L2240 *Notes for later*: Never add another ignore without Finn's say-so. → **KEPT in CLAUDE.md line 269**
-- [x] L2240 *Notes for later*: Update laravel/tinker (3.0.2 → 3.1.0, PR #2) after the contest: → **KEPT in CLAUDE.md line 270**
-- [x] L2240 *Notes for later*: Re-run the full suite and the cached boot smoke after the tinker update. → **KEPT in CLAUDE.md line 270**
-- [x] L2260 *Notes for later*: Parked (Finn, 2026-12-10): add a services category and a dry cleaner the next time the fraud prompt/eval is unfrozen and re-evaluated (after Research Day). → **KEPT in CLAUDE.md line 271**
-- [x] L2275 *Notes for later*: Needs: a `category_ticket_ranges` entry and the prompt's category list (new prompt version, fresh holdout, Finn's say-so) → **KEPT in CLAUDE.md line 271**
-- [x] L2282 *Notes for later*: Renew `/.well-known/security.txt` before 2027-11-10. → **KEPT in CLAUDE.md line 272**
-- [x] L2296 *Notes for later*: When real Golden Triangle merchant names are seeded from public records, update the footer in `resources/views/layouts/app.blade.php` and `tests/Feature/LandingPageTest.php` together. → **KEPT in CLAUDE.md line 273**
-- [x] L2296 *Notes for later*: Until then the footer must say all businesses are fictional, and the test checks that "public records" does not appear. → **KEPT in CLAUDE.md line 273**
-- [x] L2301 *Notes for later*: Stripe Issuing card preview: not built (ADR 0036). → **KEPT in CLAUDE.md line 274**
-- [x] L2301 *Notes for later*: Don't retry without Finn's say-so; the trial is `scripts/stripe-trial-issuing.php`. → **KEPT in CLAUDE.md line 274**
+- [x] L2196 *Demo logins and judges*: `role:` middleware and `RedemptionPolicy` (only bid_admin and platform_admin approve or reject). → **KEPT in CLAUDE.md line 209**
+- [x] L2212 *AI (frozen prompts and inputs)*: headline is `holdout_3` (50 cases, 26 suspicious, locked in `data/fraud_eval_lock.json` at labeling commit 5f594c1) → **KEPT in CLAUDE.md line 121**
+- [x] L2212 *AI (frozen prompts and inputs)*: Prompt frozen at `8d5e1e70`. → **KEPT in CLAUDE.md line 121**
+- [x] L2212 *AI (frozen prompts and inputs)*: Never edit locked holdout_3 rows (CI fails and `fraud:eval` refuses); a prompt change needs a fresh unseen split. → **KEPT in CLAUDE.md line 121**
+- [x] L2227 *Notes for later*: Turn on Dependabot security updates (GitHub settings) after the freeze. → **KEPT in CLAUDE.md line 278**
+- [x] L2228 *Notes for later*: Handle `charge.dispute.*` and returned or failed payments, and show a clear pending or failed state for employers, before enabling any bank debit or other delayed payment method. → **KEPT in CLAUDE.md line 279**
+- [x] L2228 *Notes for later*: Stripe payment methods are limited to cards, Apple Pay and Google Pay on purpose (a Dashboard setting, not code; the webhook credits only on `payment_intent.succeeded`). → **KEPT in CLAUDE.md line 279**
+- [x] L2235 *Test conventions*: Sandbox tests run on `UsesSandboxes`'s fixed template date (2026-10-24, the clock too). → **KEPT in CLAUDE.md line 257**
+- [x] L2235 *Test conventions*: Tests of judges during judging use `Tests\Concerns\DuringJudging` (end date a year after the test's now); `ReviewerMagicLinkTest` proves the 410 on a fixed clock. → **KEPT in CLAUDE.md line 258**
+- [x] L2240 *Demo logins and judges*: Framework 13.35+ routes the QUERY method, which is why `BlockJudgeWrites` allows a judge GET, HEAD and OPTIONS only (`BlockJudgeWritesMethodsTest`). → **KEPT in CLAUDE.md line 205**
+- [x] L2240 *Notes for later*: `TrustCloudFront` trusts X-Forwarded-For only (`$headers`; `BehindCloudFrontTest` checks Prefix/Host/Proto/Port are ignored): never widen it. → **KEPT in CLAUDE.md line 280**
+- [x] L2240 *Notes for later*: Two audit ignores in `composer.json` `config.policy.advisories.ignore-id` → **KEPT in CLAUDE.md line 280**
+- [x] L2240 *Notes for later*: Check monthly whether Packagist has fixed the ranges (`composer audit --locked` with the entries removed); remove the entries once it has. → **KEPT in CLAUDE.md line 280**
+- [x] L2240 *Notes for later*: Never add another ignore without Finn's say-so. → **KEPT in CLAUDE.md line 280**
+- [x] L2240 *Notes for later*: Update laravel/tinker (3.0.2 → 3.1.0, PR #2) after the contest: → **KEPT in CLAUDE.md line 281**
+- [x] L2240 *Notes for later*: Re-run the full suite and the cached boot smoke after the tinker update. → **KEPT in CLAUDE.md line 281**
+- [x] L2260 *Notes for later*: Parked (Finn, 2026-12-10): add a services category and a dry cleaner the next time the fraud prompt/eval is unfrozen and re-evaluated (after Research Day). → **KEPT in CLAUDE.md line 282**
+- [x] L2275 *Notes for later*: Needs: a `category_ticket_ranges` entry and the prompt's category list (new prompt version, fresh holdout, Finn's say-so) → **KEPT in CLAUDE.md line 282**
+- [x] L2282 *Notes for later*: Renew `/.well-known/security.txt` before 2027-11-10. → **KEPT in CLAUDE.md line 283**
+- [x] L2296 *Notes for later*: When real Golden Triangle merchant names are seeded from public records, update the footer in `resources/views/layouts/app.blade.php` and `tests/Feature/LandingPageTest.php` together. → **KEPT in CLAUDE.md line 284**
+- [x] L2296 *Notes for later*: Until then the footer must say all businesses are fictional, and the test checks that "public records" does not appear. → **KEPT in CLAUDE.md line 284**
+- [x] L2301 *Notes for later*: Stripe Issuing card preview: not built (ADR 0036). → **KEPT in CLAUDE.md line 285**
+- [x] L2301 *Notes for later*: Don't retry without Finn's say-so; the trial is `scripts/stripe-trial-issuing.php`. → **KEPT in CLAUDE.md line 285**
 - [x] L2308 *What Local Goods is*: Employers inside a Business Improvement District (BID) buy credits. → **KEPT in CLAUDE.md line 32**
 - [x] L2309 *What Local Goods is*: Their employees can spend those credits only at independent merchants in that BID. → **KEPT in CLAUDE.md line 33**
 - [x] L2311 *What Local Goods is*: Stripe Connect (test mode) holds and moves the money. → **KEPT in CLAUDE.md line 34**
@@ -417,107 +463,100 @@ The first search missed these: they were in neither list. They are also counted 
 - [x] L2315 *What Local Goods is*: MVP scope: ONE BID (Golden Triangle, Washington DC) and ONE employer. → **KEPT in CLAUDE.md line 37**
 - [x] L2315 *What Local Goods is*: Do not build for multiple BIDs. → **KEPT in CLAUDE.md line 37**
 - [x] L2315 *What Local Goods is*: No tenant switching, no BID selector, no multi-BID data model. → **KEPT in CLAUDE.md line 38**
-- [x] L2321 *Customers, in priority order*: 1. → **KEPT in CLAUDE.md line 43**
-- [x] L2321 *Customers, in priority order*: Major employers in the BID (banks, law firms, agencies), through their HR departments. → **KEPT in CLAUDE.md line 43**
-- [x] L2321 *Customers, in priority order*: They are the buyer and fund the program. → **KEPT in CLAUDE.md line 43**
-- [x] L2321 *Customers, in priority order*: Their pitch: a perk employees actually use, and a reason for staff to get out of the office into the neighborhood. → **KEPT in CLAUDE.md line 43**
-- [x] L2325 *Customers, in priority order*: 2. → **KEPT in CLAUDE.md line 44**
-- [x] L2325 *Customers, in priority order*: The Golden Triangle BID. → **KEPT in CLAUDE.md line 44**
-- [x] L2325 *Customers, in priority order*: The channel that introduces us to employers. → **KEPT in CLAUDE.md line 44**
-- [x] L2326 *Customers, in priority order*: 3. → **KEPT in CLAUDE.md line 45**
-- [x] L2326 *Customers, in priority order*: Merchants (restaurants, retail, salons, gyms). → **KEPT in CLAUDE.md line 45**
-- [x] L2326 *Customers, in priority order*: They gain incremental sales and have almost no barrier to joining. → **KEPT in CLAUDE.md line 45**
-- [x] L2329 *Customers, in priority order*: The employer/HR experience gets the most polish. → **KEPT in CLAUDE.md line 47**
-- [x] L2333 *Redemption is closed-loop*: The employee's phone is the card. → **KEPT in CLAUDE.md line 51**
-- [x] L2333 *Redemption is closed-loop*: Redemptions happen in the app. → **KEPT in CLAUDE.md line 51**
-- [x] L2334 *Redemption is closed-loop*: Merchants are paid out through Stripe Connect. → **KEPT in CLAUDE.md line 52**
-- [x] L2335 *Redemption is closed-loop*: No Visa/Mastercard card program in the MVP. → **KEPT in CLAUDE.md line 53**
-- [x] L2335 *Redemption is closed-loop*: Do not add card issuing. → **KEPT in CLAUDE.md line 53**
-- [x] L2339 *The two named AI functions*: 1. → **KEPT in CLAUDE.md line 43**
-- [x] L2339 *The two named AI functions*: Merchant Eligibility Matching. → **KEPT in CLAUDE.md line 57**
-- [x] L2339 *The two named AI functions*: Decides whether a business in the BID is independent and eligible under the rule below, with written reasoning and a confidence score. → **KEPT in CLAUDE.md line 57**
-- [x] L2342 *The two named AI functions*: 2. → **KEPT in CLAUDE.md line 44**
-- [x] L2342 *The two named AI functions*: Redemption Fraud Detection. → **KEPT in CLAUDE.md line 58**
-- [x] L2342 *The two named AI functions*: Scores every redemption for abuse such as credit-to-cash collusion. → **KEPT in CLAUDE.md line 58**
-- [x] L2342 *The two named AI functions*: It gates real Stripe transfers: a flagged redemption is held and no money moves until it is cleared. → **KEPT in CLAUDE.md line 58**
-- [x] L2342 *The two named AI functions*: It fails closed: any API error or invalid reply means hold, never clear. → **KEPT in CLAUDE.md line 58**
-- [x] L2342 *The two named AI functions*: Only anonymous signals (no names) are sent to the AI. → **KEPT in CLAUDE.md line 58**
-- [x] L2348 *The two named AI functions*: Use these exact names in code, UI, and docs. → **KEPT in CLAUDE.md line 60**
-- [x] L2352 *Independence rule (verbatim — do not paraphrase in code or prompts)*: > A merchant is independent and eligible only if (1) it is owned and operated → **KEPT in CLAUDE.md line 64**
-- [x] L2353 *Independence rule (verbatim — do not paraphrase in code or prompts)*: > by individuals or a company headquartered in the DC metro area with no → **KEPT in CLAUDE.md line 65**
-- [x] L2354 *Independence rule (verbatim — do not paraphrase in code or prompts)*: > outside parent, private-equity, or public-company control; (2) it and any → **KEPT in CLAUDE.md line 66**
-- [x] L2355 *Independence rule (verbatim — do not paraphrase in code or prompts)*: > sister brands have five or fewer locations; (3) it is not a franchisee. → **KEPT in CLAUDE.md line 67**
+- [x] L2321 *Customers, in priority order*: 1. → **KEPT in CLAUDE.md line 54**
+- [x] L2325 *Customers, in priority order*: 2. → **KEPT in CLAUDE.md line 55**
+- [x] L2326 *Customers, in priority order*: 3. → **KEPT in CLAUDE.md line 70**
+- [x] L2329 *Customers, in priority order*: The employer/HR experience gets the most polish. → **KEPT in CLAUDE.md line 44**
+- [x] L2333 *Redemption is closed-loop*: The employee's phone is the card. → **KEPT in CLAUDE.md line 48**
+- [x] L2333 *Redemption is closed-loop*: Redemptions happen in the app. → **KEPT in CLAUDE.md line 48**
+- [x] L2334 *Redemption is closed-loop*: Merchants are paid out through Stripe Connect. → **KEPT in CLAUDE.md line 49**
+- [x] L2335 *Redemption is closed-loop*: No Visa/Mastercard card program in the MVP. → **KEPT in CLAUDE.md line 50**
+- [x] L2335 *Redemption is closed-loop*: Do not add card issuing. → **KEPT in CLAUDE.md line 50**
+- [x] L2339 *The two named AI functions*: 1. → **KEPT in CLAUDE.md line 54**
+- [x] L2339 *The two named AI functions*: Merchant Eligibility Matching. → **KEPT in CLAUDE.md line 54**
+- [x] L2339 *The two named AI functions*: Decides whether a business in the BID is independent and eligible under the rule below, with written reasoning and a confidence score. → **KEPT in CLAUDE.md line 54**
+- [x] L2342 *The two named AI functions*: 2. → **KEPT in CLAUDE.md line 55**
+- [x] L2342 *The two named AI functions*: Redemption Fraud Detection. → **KEPT in CLAUDE.md line 55**
+- [x] L2342 *The two named AI functions*: Scores every redemption for abuse such as credit-to-cash collusion. → **KEPT in CLAUDE.md line 55**
+- [x] L2342 *The two named AI functions*: It gates real Stripe transfers: a flagged redemption is held and no money moves until it is cleared. → **KEPT in CLAUDE.md line 55**
+- [x] L2342 *The two named AI functions*: It fails closed: any API error or invalid reply means hold, never clear. → **KEPT in CLAUDE.md line 55**
+- [x] L2342 *The two named AI functions*: Only anonymous signals (no names) are sent to the AI. → **KEPT in CLAUDE.md line 55**
+- [x] L2348 *The two named AI functions*: Use these exact names in code, UI, and docs. → **KEPT in CLAUDE.md line 57**
+- [x] L2352 *Independence rule (verbatim — do not paraphrase in code or prompts)*: > A merchant is independent and eligible only if (1) it is owned and operated → **KEPT in CLAUDE.md line 61**
+- [x] L2353 *Independence rule (verbatim — do not paraphrase in code or prompts)*: > by individuals or a company headquartered in the DC metro area with no → **KEPT in CLAUDE.md line 62**
+- [x] L2354 *Independence rule (verbatim — do not paraphrase in code or prompts)*: > outside parent, private-equity, or public-company control; (2) it and any → **KEPT in CLAUDE.md line 63**
+- [x] L2355 *Independence rule (verbatim — do not paraphrase in code or prompts)*: > sister brands have five or fewer locations; (3) it is not a franchisee. → **KEPT in CLAUDE.md line 64**
 - [x] L2355 *Independence rule (verbatim — do not paraphrase in code or prompts)*: If → **KEPT in CLAUDE.md line 22**
-- [x] L2356 *Independence rule (verbatim — do not paraphrase in code or prompts)*: > ownership can't be established from public sources it is labeled → **KEPT in CLAUDE.md line 68**
-- [x] L2357 *Independence rule (verbatim — do not paraphrase in code or prompts)*: > undetermined. → **KEPT in CLAUDE.md line 69**
-- [x] L2361 *Stack*: Laravel — check `composer.json` for the version (currently `^13.17`, PHP `^8.4.1`, the real minimum of the locked packages; `config.platform.php` pins it and CI checks the lock against it). → **KEPT in CLAUDE.md line 73**
-- [x] L2362 *Stack*: Tailwind via Vite (`npm run dev` / `npm run build`). → **KEPT in CLAUDE.md line 74**
-- [x] L2363 *Stack*: Database: SQLite at `storage/database.sqlite` (gitignored) for local development; tests use in-memory SQLite. → **KEPT in CLAUDE.md line 75**
-- [x] L2363 *Stack*: Production uses Amazon RDS MySQL (database `local_goods`), configured only through Beanstalk environment properties (`DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`). → **KEPT in CLAUDE.md line 75**
-- [x] L2363 *Stack*: CI runs the tests on both SQLite and MySQL. → **KEPT in CLAUDE.md line 75**
-- [x] L2368 *Stack*: Deploys never wipe data. → **KEPT in CLAUDE.md line 76**
-- [x] L2368 *Stack*: The predeploy hook (`.platform/hooks/predeploy/01_database.sh`, also run on config changes via `.platform/confighooks/`) checks the DB_ settings, then runs `migrate --force`, `demo:seed-accounts` and `demo:seed-if-empty`. → **KEPT in CLAUDE.md line 76**
-- [x] L2368 *Stack*: It runs before PHP restarts, so a failure stops the deployment and the running site is unchanged. → **KEPT in CLAUDE.md line 76**
-- [x] L2368 *Stack*: Never cache config in it. → **KEPT in CLAUDE.md line 76**
-- [x] L2368 *Stack*: Never put `migrate:fresh`, `db:wipe` or `--seed` back in it (`tests/Unit/DeployHookTest.php` enforces this). → **KEPT in CLAUDE.md line 76**
-- [x] L2368 *Stack*: Every migration must work on both SQLite and MySQL. → **KEPT in CLAUDE.md line 76**
-- [x] L2368 *Stack*: Reset demo clears only `DemoResetter::DEMO_TABLES`. → **KEPT in CLAUDE.md line 76**
-- [x] L2376 *Stack*: Claude API via the official `anthropic-ai/sdk` package, wrapped in `App\Services\Ai\ClaudeClient`. → **KEPT in CLAUDE.md line 77**
-- [x] L2376 *Stack*: Key from `ANTHROPIC_API_KEY`; model from `ANTHROPIC_MODEL` (default `claude-opus-5-5`). → **KEPT in CLAUDE.md line 77**
-- [x] L2376 *Stack*: Prompts live in `resources/prompts/`. → **KEPT in CLAUDE.md line 77**
-- [x] L2376 *Stack*: Tests use `Tests\Fakes\FakeClaudeClient` and never call the real API. → **KEPT in CLAUDE.md line 77**
-- [x] L2380 *Stack*: AWS Elastic Beanstalk, PHP platform, single instance. → **KEPT in CLAUDE.md line 78**
-- [x] L2380 *Stack*: Config lives in `.ebextensions/`. → **KEPT in CLAUDE.md line 78**
-- [x] L2380 *Stack*: EB runs `composer install` on deploy, so `vendor/` is not shipped. → **KEPT in CLAUDE.md line 78**
-- [x] L2383 *Stack*: Deploying: run `scripts/build-deploy-zip.sh`, then upload the resulting `deploy.zip` in the Elastic Beanstalk console. → **KEPT in CLAUDE.md line 79**
-- [x] L2383 *Stack*: There is no auto-deploy from GitHub. → **KEPT in CLAUDE.md line 79**
-- [x] L2383 *Stack*: Laravel's error log (`storage/logs/*.log`) is included in the console's Logs → Request logs downloads (`.ebextensions/laravel-logs.config`). → **KEPT in CLAUDE.md line 79**
-- [x] L2387 *Stack*: Live URL is in `README.md`. → **KEPT in CLAUDE.md line 80**
-- [x] L2391 *Deploy checklist*: Follow these in order for every deploy. → **KEPT in CLAUDE.md line 279**
-- [x] L2391 *Deploy checklist*: Whenever you build a deploy zip for Finn, repeat this checklist in your final message, and call out the snapshot step by name when the build says the deploy includes migrations. → **KEPT in CLAUDE.md line 279**
-- [x] L2395 *Deploy checklist*: 1. → **KEPT in CLAUDE.md line 43**
-- [x] L2395 *Deploy checklist*: Stop `composer dev` (Control+C) before building the zip (`scripts/build-deploy-zip.sh`). → **KEPT in CLAUDE.md line 283**
-- [x] L2397 *Deploy checklist*: 2. → **KEPT in CLAUDE.md line 44**
-- [x] L2397 *Deploy checklist*: Confirm CI is green on `main` for the commit being deployed (both the SQLite and the MySQL job). → **KEPT in CLAUDE.md line 284**
-- [x] L2399 *Deploy checklist*: 3. → **KEPT in CLAUDE.md line 45**
-- [x] L2399 *Deploy checklist*: If this deploy includes any new migration: take a manual RDS snapshot first (RDS → local-goods-db → Actions → Take snapshot, named `before-<short-feature-name>`) and wait until it shows Available. → **KEPT in CLAUDE.md line 285**
-- [x] L2399 *Deploy checklist*: The build ends by listing the migrations since the last deployed commit, or saying "No migrations in this deploy." (`scripts/deploy-migrations.sh`; a reminder only, it never blocks the build). → **KEPT in CLAUDE.md line 285**
-- [x] L2405 *Deploy checklist*: 4. → **KEPT in CLAUDE.md line 73**
-- [x] L2405 *Deploy checklist*: Origin lock (ADR 0018): Beanstalk must have `CLOUDFRONT_ORIGIN_SECRET`, and the CloudFront origin must send the same value as its custom header `X-Origin-Verify`. → **KEPT in CLAUDE.md line 286**
-- [x] L2405 *Deploy checklist*: The deploy stops ("CLOUDFRONT_ORIGIN_SECRET is empty") if the secret is missing while `ORIGIN_VERIFY_ENFORCE` is on (default), and also if `APP_DEBUG` is true, `APP_ENV` isn't production or `SESSION_SECURE_COOKIE` isn't true (`app:check-production-config`). → **KEPT in CLAUDE.md line 286**
-- [x] L2405 *Deploy checklist*: Kill switch: if the live site returns a bare "Forbidden" through CloudFront, set the Beanstalk environment property `ORIGIN_VERIFY_ENFORCE` to `false` (a configuration change, no redeploy), fix the header, then set it back to `true`. → **KEPT in CLAUDE.md line 286**
-- [x] L2415 *Deploy checklist*: 5. → **KEPT in CLAUDE.md line 287**
-- [x] L2415 *Deploy checklist*: Upload `deploy.zip` in Elastic Beanstalk with the next version label and wait for green. → **KEPT in CLAUDE.md line 287**
-- [x] L2415 *Deploy checklist*: Then run `scripts/mark-deployed.sh` to record the commit the zip was built from in `.last-deploy-commit` (git-ignored). → **KEPT in CLAUDE.md line 287**
-- [x] L2418 *Deploy checklist*: 6. → **KEPT in CLAUDE.md line 288**
-- [x] L2418 *Deploy checklist*: After deploy: open https://uselocalgoods.com and check that the raw `…elasticbeanstalk.com` address returns "Forbidden", www and the old cloudfront.net address 301 to uselocalgoods.com, and a POST to `/stripe/webhook` on the old address answers 400 (not 301). → **KEPT in CLAUDE.md line 288**
-- [x] L2418 *Deploy checklist*: Log in as each demo role, check `/eval` and `/eval/merchants`. → **KEPT in CLAUDE.md line 288**
-- [x] L2418 *Deploy checklist*: Never press Reset demo on the live site: it erases the real examples made there (the in-person payment, menu orders with tax, the completed correction and any other live demo state). → **KEPT in CLAUDE.md line 288**
-- [x] L2418 *Deploy checklist*: Reset demo is for local use only. → **KEPT in CLAUDE.md line 288**
-- [x] L2418 *Deploy checklist*: If any demo merchant shows "Not connected to Stripe" on `/admin/reconciliation`, press "Connect demo merchants to Stripe (test mode)" (Reset demo keeps existing accounts, so usually only once). → **KEPT in CLAUDE.md line 288**
-- [x] L2418 *Deploy checklist*: On Admin Home, the Email card should say "Off (…)" unless Finn has set `MAIL_MAILER=ses` (Beanstalk only); once on, press "Send a test email to me". → **KEPT in CLAUDE.md line 288**
-- [x] L2418 *Deploy checklist*: Open `/bid-admin/demo-activity`: it should say "Off" unless Finn has switched the generator on (`DEMO_ACTIVITY_ENABLED`, Beanstalk only). → **KEPT in CLAUDE.md line 288**
-- [x] L2418 *Deploy checklist*: Open `/where-the-money-is`: the deploy recorded a solvency check. → **KEPT in CLAUDE.md line 288**
-- [x] L2418 *Deploy checklist*: If it says Fail, tell Finn the window, merchant and amount; never write a fix to the ledger without his say-so. → **KEPT in CLAUDE.md line 288**
-- [x] L2418 *Deploy checklist*: On `/admin/reconciliation`, if Local Goods Operating says "Not set up yet", press "Create the Local Goods Operating account (test mode)" once. → **KEPT in CLAUDE.md line 288**
-- [x] L2418 *Deploy checklist*: Then `/where-the-money-is` shows both accounts. → **KEPT in CLAUDE.md line 288**
-- [x] L2418 *Deploy checklist*: Only Finn sweeps on live (Review → Confirm, his own reason); never sweep for him. → **KEPT in CLAUDE.md line 288**
-- [x] L2418 *Deploy checklist*: After a sweep, reconciliation's Local Goods Operating row should say Matches. → **KEPT in CLAUDE.md line 288**
-- [x] L2418 *Deploy checklist*: With Stripe keys set: the employer page shows "Stripe test mode", and `/admin/reconciliation` says everything matches. → **KEPT in CLAUDE.md line 288**
-- [x] L2418 *Deploy checklist*: As the BID admin, press "Run a collusion example" once (one AI call) and check its path line. → **KEPT in CLAUDE.md line 288**
-- [x] L2444 *Deploy checklist*: 7. → **KEPT in CLAUDE.md line 85**
-- [x] L2444 *Deploy checklist*: Never click New link on the live public judge or named reviewer rows. → **KEPT in CLAUDE.md line 289**
-- [x] L2445 *Deploy checklist*: 8. → **KEPT in CLAUDE.md line 73**
-- [x] L2445 *Deploy checklist*: Emergency only, if a staff account lost both its phone and its recovery codes: through Session Manager, run `sudo /var/app/current/scripts/artisan-as-webapp.sh auth:disable-two-step <email>` (a dry run that says which account and changes nothing), check the account it names, then the same with `--apply`. → **KEPT in CLAUDE.md line 290**
-- [x] L2445 *Deploy checklist*: It turns off two-step sign-in for that one account only; they sign in with their password and can set it up again from Your account. → **KEPT in CLAUDE.md line 290**
-- [x] L2445 *Deploy checklist*: It refuses the shared demo logins and judges. → **KEPT in CLAUDE.md line 290**
-- [x] L2469 *Contest*: Keep accessibility (labels, contrast, keyboard use) and ethical AI (explain AI decisions, let a human override, show confidence) in mind on every screen. → **KEPT in CLAUDE.md line 294**
+- [x] L2356 *Independence rule (verbatim — do not paraphrase in code or prompts)*: > ownership can't be established from public sources it is labeled → **KEPT in CLAUDE.md line 65**
+- [x] L2357 *Independence rule (verbatim — do not paraphrase in code or prompts)*: > undetermined. → **KEPT in CLAUDE.md line 66**
+- [x] L2361 *Stack*: Laravel — check `composer.json` for the version (currently `^13.17`, PHP `^8.4.1`, the real minimum of the locked packages; `config.platform.php` pins it and CI checks the lock against it). → **KEPT in CLAUDE.md line 70**
+- [x] L2362 *Stack*: Tailwind via Vite (`npm run dev` / `npm run build`). → **KEPT in CLAUDE.md line 71**
+- [x] L2363 *Stack*: Database: SQLite at `storage/database.sqlite` (gitignored) for local development; tests use in-memory SQLite. → **KEPT in CLAUDE.md line 72**
+- [x] L2363 *Stack*: Production uses Amazon RDS MySQL (database `local_goods`), configured only through Beanstalk environment properties (`DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`). → **KEPT in CLAUDE.md line 72**
+- [x] L2363 *Stack*: CI runs the tests on both SQLite and MySQL. → **KEPT in CLAUDE.md line 72**
+- [x] L2368 *Stack*: Deploys never wipe data. → **KEPT in CLAUDE.md line 73**
+- [x] L2368 *Stack*: The predeploy hook (`.platform/hooks/predeploy/01_database.sh`, also run on config changes via `.platform/confighooks/`) checks the DB_ settings, then runs `migrate --force`, `demo:seed-accounts` and `demo:seed-if-empty`. → **KEPT in CLAUDE.md line 73**
+- [x] L2368 *Stack*: It runs before PHP restarts, so a failure stops the deployment and the running site is unchanged. → **KEPT in CLAUDE.md line 73**
+- [x] L2368 *Stack*: Never cache config in it. → **KEPT in CLAUDE.md line 73**
+- [x] L2368 *Stack*: Never put `migrate:fresh`, `db:wipe` or `--seed` back in it (`tests/Unit/DeployHookTest.php` enforces this). → **KEPT in CLAUDE.md line 73**
+- [x] L2368 *Stack*: Every migration must work on both SQLite and MySQL. → **KEPT in CLAUDE.md line 73**
+- [x] L2368 *Stack*: Reset demo clears only `DemoResetter::DEMO_TABLES`. → **KEPT in CLAUDE.md line 73**
+- [x] L2376 *Stack*: Claude API via the official `anthropic-ai/sdk` package, wrapped in `App\Services\Ai\ClaudeClient`. → **KEPT in CLAUDE.md line 74**
+- [x] L2376 *Stack*: Key from `ANTHROPIC_API_KEY`; model from `ANTHROPIC_MODEL` (default `claude-opus-5-5`). → **KEPT in CLAUDE.md line 74**
+- [x] L2376 *Stack*: Prompts live in `resources/prompts/`. → **KEPT in CLAUDE.md line 74**
+- [x] L2376 *Stack*: Tests use `Tests\Fakes\FakeClaudeClient` and never call the real API. → **KEPT in CLAUDE.md line 74**
+- [x] L2380 *Stack*: AWS Elastic Beanstalk, PHP platform, single instance. → **KEPT in CLAUDE.md line 75**
+- [x] L2380 *Stack*: Config lives in `.ebextensions/`. → **KEPT in CLAUDE.md line 75**
+- [x] L2380 *Stack*: EB runs `composer install` on deploy, so `vendor/` is not shipped. → **KEPT in CLAUDE.md line 75**
+- [x] L2383 *Stack*: Deploying: run `scripts/build-deploy-zip.sh`, then upload the resulting `deploy.zip` in the Elastic Beanstalk console. → **KEPT in CLAUDE.md line 76**
+- [x] L2383 *Stack*: There is no auto-deploy from GitHub. → **KEPT in CLAUDE.md line 76**
+- [x] L2383 *Stack*: Laravel's error log (`storage/logs/*.log`) is included in the console's Logs → Request logs downloads (`.ebextensions/laravel-logs.config`). → **KEPT in CLAUDE.md line 76**
+- [x] L2387 *Stack*: Live URL is in `README.md`. → **KEPT in CLAUDE.md line 77**
+- [x] L2391 *Deploy checklist*: Follow these in order for every deploy. → **KEPT in CLAUDE.md line 290**
+- [x] L2391 *Deploy checklist*: Whenever you build a deploy zip for Finn, repeat this checklist in your final message, and call out the snapshot step by name when the build says the deploy includes migrations. → **KEPT in CLAUDE.md line 290**
+- [x] L2395 *Deploy checklist*: 1. → **KEPT in CLAUDE.md line 54**
+- [x] L2395 *Deploy checklist*: Stop `composer dev` (Control+C) before building the zip (`scripts/build-deploy-zip.sh`). → **KEPT in CLAUDE.md line 294**
+- [x] L2397 *Deploy checklist*: 2. → **KEPT in CLAUDE.md line 55**
+- [x] L2397 *Deploy checklist*: Confirm CI is green on `main` for the commit being deployed (both the SQLite and the MySQL job). → **KEPT in CLAUDE.md line 295**
+- [x] L2399 *Deploy checklist*: 3. → **KEPT in CLAUDE.md line 70**
+- [x] L2399 *Deploy checklist*: If this deploy includes any new migration: take a manual RDS snapshot first (RDS → local-goods-db → Actions → Take snapshot, named `before-<short-feature-name>`) and wait until it shows Available. → **KEPT in CLAUDE.md line 296**
+- [x] L2399 *Deploy checklist*: The build ends by listing the migrations since the last deployed commit, or saying "No migrations in this deploy." (`scripts/deploy-migrations.sh`; a reminder only, it never blocks the build). → **KEPT in CLAUDE.md line 296**
+- [x] L2405 *Deploy checklist*: 4. → **KEPT in CLAUDE.md line 70**
+- [x] L2405 *Deploy checklist*: Origin lock (ADR 0018): Beanstalk must have `CLOUDFRONT_ORIGIN_SECRET`, and the CloudFront origin must send the same value as its custom header `X-Origin-Verify`. → **KEPT in CLAUDE.md line 297**
+- [x] L2405 *Deploy checklist*: The deploy stops ("CLOUDFRONT_ORIGIN_SECRET is empty") if the secret is missing while `ORIGIN_VERIFY_ENFORCE` is on (default), and also if `APP_DEBUG` is true, `APP_ENV` isn't production or `SESSION_SECURE_COOKIE` isn't true (`app:check-production-config`). → **KEPT in CLAUDE.md line 297**
+- [x] L2405 *Deploy checklist*: Kill switch: if the live site returns a bare "Forbidden" through CloudFront, set the Beanstalk environment property `ORIGIN_VERIFY_ENFORCE` to `false` (a configuration change, no redeploy), fix the header, then set it back to `true`. → **KEPT in CLAUDE.md line 297**
+- [x] L2415 *Deploy checklist*: 5. → **KEPT in CLAUDE.md line 298**
+- [x] L2415 *Deploy checklist*: Upload `deploy.zip` in Elastic Beanstalk with the next version label and wait for green. → **KEPT in CLAUDE.md line 298**
+- [x] L2415 *Deploy checklist*: Then run `scripts/mark-deployed.sh` to record the commit the zip was built from in `.last-deploy-commit` (git-ignored). → **KEPT in CLAUDE.md line 298**
+- [x] L2418 *Deploy checklist*: 6. → **KEPT in CLAUDE.md line 299**
+- [x] L2418 *Deploy checklist*: After deploy: open https://uselocalgoods.com and check that the raw `…elasticbeanstalk.com` address returns "Forbidden", www and the old cloudfront.net address 301 to uselocalgoods.com, and a POST to `/stripe/webhook` on the old address answers 400 (not 301). → **KEPT in CLAUDE.md line 299**
+- [x] L2418 *Deploy checklist*: Log in as each demo role, check `/eval` and `/eval/merchants`. → **KEPT in CLAUDE.md line 299**
+- [x] L2418 *Deploy checklist*: Never press Reset demo on the live site: it erases the real examples made there (the in-person payment, menu orders with tax, the completed correction and any other live demo state). → **KEPT in CLAUDE.md line 299**
+- [x] L2418 *Deploy checklist*: Reset demo is for local use only. → **KEPT in CLAUDE.md line 299**
+- [x] L2418 *Deploy checklist*: If any demo merchant shows "Not connected to Stripe" on `/admin/reconciliation`, press "Connect demo merchants to Stripe (test mode)" (Reset demo keeps existing accounts, so usually only once). → **KEPT in CLAUDE.md line 299**
+- [x] L2418 *Deploy checklist*: On Admin Home, the Email card should say "Off (…)" unless Finn has set `MAIL_MAILER=ses` (Beanstalk only); once on, press "Send a test email to me". → **KEPT in CLAUDE.md line 299**
+- [x] L2418 *Deploy checklist*: Open `/bid-admin/demo-activity`: it should say "Off" unless Finn has switched the generator on (`DEMO_ACTIVITY_ENABLED`, Beanstalk only). → **KEPT in CLAUDE.md line 299**
+- [x] L2418 *Deploy checklist*: Open `/where-the-money-is`: the deploy recorded a solvency check. → **KEPT in CLAUDE.md line 299**
+- [x] L2418 *Deploy checklist*: If it says Fail, tell Finn the window, merchant and amount; never write a fix to the ledger without his say-so. → **KEPT in CLAUDE.md line 299**
+- [x] L2418 *Deploy checklist*: On `/admin/reconciliation`, if Local Goods Operating says "Not set up yet", press "Create the Local Goods Operating account (test mode)" once. → **KEPT in CLAUDE.md line 299**
+- [x] L2418 *Deploy checklist*: Then `/where-the-money-is` shows both accounts. → **KEPT in CLAUDE.md line 299**
+- [x] L2418 *Deploy checklist*: Only Finn sweeps on live (Review → Confirm, his own reason); never sweep for him. → **KEPT in CLAUDE.md line 299**
+- [x] L2418 *Deploy checklist*: After a sweep, reconciliation's Local Goods Operating row should say Matches. → **KEPT in CLAUDE.md line 299**
+- [x] L2418 *Deploy checklist*: With Stripe keys set: the employer page shows "Stripe test mode", and `/admin/reconciliation` says everything matches. → **KEPT in CLAUDE.md line 299**
+- [x] L2418 *Deploy checklist*: As the BID admin, press "Run a collusion example" once (one AI call) and check its path line. → **KEPT in CLAUDE.md line 299**
+- [x] L2444 *Deploy checklist*: 7. → **KEPT in CLAUDE.md line 82**
+- [x] L2444 *Deploy checklist*: Never click New link on the live public judge or named reviewer rows. → **KEPT in CLAUDE.md line 300**
+- [x] L2445 *Deploy checklist*: 8. → **KEPT in CLAUDE.md line 70**
+- [x] L2445 *Deploy checklist*: Emergency only, if a staff account lost both its phone and its recovery codes: through Session Manager, run `sudo /var/app/current/scripts/artisan-as-webapp.sh auth:disable-two-step <email>` (a dry run that says which account and changes nothing), check the account it names, then the same with `--apply`. → **KEPT in CLAUDE.md line 301**
+- [x] L2445 *Deploy checklist*: It turns off two-step sign-in for that one account only; they sign in with their password and can set it up again from Your account. → **KEPT in CLAUDE.md line 301**
+- [x] L2445 *Deploy checklist*: It refuses the shared demo logins and judges. → **KEPT in CLAUDE.md line 301**
+- [x] L2469 *Contest*: Keep accessibility (labels, contrast, keyboard use) and ethical AI (explain AI decisions, let a human override, show confidence) in mind on every screen. → **KEPT in CLAUDE.md line 305**
 
-## B. Matched the rule-word search, moved (268)
+## B. Matched the rule-word search, moved (260)
 
 I read these as descriptions of what was built, one-off release steps, repeats of a rule in part A, or superseded by a later milestone. **This is a judgment call: tell me any you count as a rule.**
 
-- L8: ADR 0047 step 11 part B: `users.role`, `employers.bid_id` and `merchants.bid_id` dropped — code done (2026-12-18), not deployed; deploy only after part A is live. → **MOVED to docs/history/milestones.md line 5**; rule part KEPT in CLAUDE.md line 260
+- L8: ADR 0047 step 11 part B: `users.role`, `employers.bid_id` and `merchants.bid_id` dropped — code done (2026-12-18), not deployed; deploy only after part A is live. → **MOVED to docs/history/milestones.md line 5**; rule part KEPT in CLAUDE.md line 271
 - L14: The migration refuses before any change while `App\Support\LegacyColumns` exists (its `$legacyClass`) or a non-reviewer login has no membership row; `down()` re-adds the columns (nullable) and fills them (reviewer → judge, else lowest-id active membership, else most recently removed; `bid_id` from the district's BID). → **MOVED to docs/history/milestones.md line 11**
 - L18: `LegacyColumns`, its calls and `LegacyColumnsGoneTest` are gone; `LegacyColumnsScanTest::TEMPORARY` is empty and must stay so. → **MOVED to docs/history/milestones.md line 15**; rule part KEPT in CLAUDE.md line 149
 - L20: Privacy "Account details" and What We Store About You: no role on the account; `policies_updated` 2026-12-18 (FAQ stays 2026-12-17). → **MOVED to docs/history/milestones.md line 17**
@@ -531,8 +570,8 @@ I read these as descriptions of what was built, one-off release steps, repeats o
 - L89: Unsubscribe `email.unsubscribe` (signed, GET asks, POST acts, CSRF-exempt), Your account "Email updates" (`account.email-preferences`), `EmailOptOuts` only. → **MOVED to docs/history/milestones.md line 86**
 - L94: Bounces: SES account-level suppression only (no SNS webhook yet). → **MOVED to docs/history/milestones.md line 91**
 - L95: `DemoMailGuard` also blocks the reserved `example.com/.org/.net/.test` (exact domains): the platform admin's fallback, the public judge and old demo addresses use them. → **MOVED to docs/history/milestones.md line 92**
-- L98: Platform admin's real inbox: `admin:change-email <from> <to> [--apply]` (dry run; platform-admin login matched by exact address; email only, clears `email_verified_at` and reset links; refuses blocked, shared-login and taken addresses; prints no address; on `artisan-as-webapp.sh`). → **MOVED to docs/history/milestones.md line 95**; rule part KEPT in CLAUDE.md line 263
-- L103: `DemoLogins::passwordSetByDeploy()` (the four shared logins and the platform admin's own login): no reset email, `ResetUserPassword` refuses, same generic answer; the login and Forgot password pages say the platform admin password is set in Beanstalk (only while email is on); Your account says a change there lasts only until the next deploy. → **MOVED to docs/history/milestones.md line 100**
+- L98: Platform admin's real inbox: `admin:change-email <from> <to> [--apply]` (dry run; platform-admin login matched by exact address; email only, clears `email_verified_at` and reset links; refuses blocked, shared-login and taken addresses; prints no address; on `artisan-as-webapp.sh`). → **MOVED to docs/history/milestones.md line 95**; rule part KEPT in CLAUDE.md line 274
+- L103: `DemoLogins::passwordSetByDeploy()` (the four shared logins and the platform admin's own login): no reset email, `ResetUserPassword` refuses, same generic answer; the login and Forgot password pages say the platform admin password is set in Beanstalk (only while email is on); Your account says a change there lasts only until the next deploy. → **MOVED to docs/history/milestones.md line 100**; rule part KEPT in CLAUDE.md line 198
 - L119: Log: the same append-only `district_signup_changes`, new `kind` (`employer` default | `merchant`; `DistrictSignupSettings::set(..., $kind)`). → **MOVED to docs/history/milestones.md line 116**
 - L125: `MerchantApplications::applyFromForm($data, $district, $anyDistrict)` = open check + address lookup (`DistrictCheck`): only found-and-outside refuses (`OUTSIDE`); not found, DC down or the sandbox cap = saved as before. → **MOVED to docs/history/milestones.md line 122**; rule part KEPT in CLAUDE.md line 158
 - L125: `submit($data, District $district, $isSample)` stores only (seeds, tests). → **MOVED to docs/history/milestones.md line 122**
@@ -551,7 +590,7 @@ I read these as descriptions of what was built, one-off release steps, repeats o
 - L207: `RevokeMembership`: a BID admin removes HR admin and merchant memberships in its district and its own BID access, never as the last one (`OWN_LAST_DISTRICT_ADMIN`); removing an HR or BID admin revokes their open invites (`revokeAllMadeBy($user, $membership, $by)`). → **MOVED to docs/history/milestones.md line 204**; rule part KEPT in CLAUDE.md line 148
 - L214: Picker: `RememberPlatformDistrict` on the `bid-admin.` group stores `?district=<slug>` for the platform admin only (`CurrentOrganization::PLATFORM_DISTRICT_KEY`, `platformDistrict()`, default demo); `<x-viewing-district>` shows "Viewing: … (demo|real)" + links. → **MOVED to docs/history/milestones.md line 211**
 - L218: `districts:add` (`AddDistrict`, `DistrictBoundaryFile`): boundary `database/districts/<slug>.geojson` with properties description/source_name/source_url/source_edited_on (see the folder's README), dry run unless `--apply`, same-world overlap refused, `--real` was refused in production while `HonestyLabels::FOLLOW_THE_WORLD` was false (flipped in step 8), never in a sandbox, district + BID only. → **MOVED to docs/history/milestones.md line 215**
-- L226: Landing (Finn's wording): "For employers in DC's business improvement districts · demo set in the Golden Triangle", meta "(the demo is set in the Golden Triangle)", BID card "For business improvement districts"; nothing may imply the Golden Triangle BID is a partner. → **MOVED to docs/history/milestones.md line 223**; rule part KEPT in CLAUDE.md line 217
+- L226: Landing (Finn's wording): "For employers in DC's business improvement districts · demo set in the Golden Triangle", meta "(the demo is set in the Golden Triangle)", BID card "For business improvement districts"; nothing may imply the Golden Triangle BID is a partner. → **MOVED to docs/history/milestones.md line 223**; rule part KEPT in CLAUDE.md line 222
 - L242: `memberships:top-up` is out of the predeploy hook (by hand only); `memberships:audit` stays. → **MOVED to docs/history/milestones.md line 239**
 - L245: `Invitations` is the only writer of `invitations`: `Str::random(48)` token, only its SHA-256 stored (cleared on use or revoke), `hash_equals`, link `/invite#<id>.<token>` posted by `form[data-invite-link]`; never log the token or put it in a URL. → **MOVED to docs/history/milestones.md line 242**; rule part KEPT in CLAUDE.md line 157
 - L245: Accept is a conditional UPDATE (single use); every miss = `invite/not-valid` (404, `InvitationNotValid::MESSAGE`). → **MOVED to docs/history/milestones.md line 242**
@@ -568,9 +607,9 @@ I read these as descriptions of what was built, one-off release steps, repeats o
 - L297: `memberships:audit` (read-only, counts) stays; both on `artisan-as-webapp.sh`. → **MOVED to docs/history/milestones.md line 294**
 - L300: Revocation: `RevokeMembership` only (platform admin, and since step 6 an HR admin in their own employer; not your own last platform access, not a shared demo login), from Accounts → `admin.memberships.edit` → `Confirmations::removeMembership`, reason 3–500 (personal data: /privacy, /account/data, purged with the row). → **MOVED to docs/history/milestones.md line 297**; rule part KEPT in CLAUDE.md line 148
 - L316: ADR 0047 step 4: a second demo district in Try it yourself only — code done (2026-12-11), deployed and checked on live. → **MOVED to docs/history/milestones.md line 313**
-- L320: `Database\Seeders\SandboxSecondDistrictSeeder` (Larkspur Row BID, `larkspur-row`; Tallowbrook Partners, 4 employees; Kettlewhistle Café, Mapleknot Paper Goods, Bramblecut Barbers): refuses outside the template build; only `SandboxTemplateBuilder` runs it (`LiveSeedOneDistrictTest`). → **MOVED to docs/history/milestones.md line 317**; rule part KEPT in CLAUDE.md line 252
+- L320: `Database\Seeders\SandboxSecondDistrictSeeder` (Larkspur Row BID, `larkspur-row`; Tallowbrook Partners, 4 employees; Kettlewhistle Café, Mapleknot Paper Goods, Bramblecut Barbers): refuses outside the template build; only `SandboxTemplateBuilder` runs it (`LiveSeedOneDistrictTest`). → **MOVED to docs/history/milestones.md line 317**; rule part KEPT in CLAUDE.md line 263
 - L320: Its merchants may have menus (`mayHaveProducts`). → **MOVED to docs/history/milestones.md line 317**
-- L320: `SandboxTemplateBuilder::CONTENT_VERSION` is in the template file name: bump it when the template's contents change without a migration. → **MOVED to docs/history/milestones.md line 317**; rule part KEPT in CLAUDE.md line 252
+- L320: `SandboxTemplateBuilder::CONTENT_VERSION` is in the template file name: bump it when the template's contents change without a migration. → **MOVED to docs/history/milestones.md line 317**; rule part KEPT in CLAUDE.md line 263
 - L327: `SandboxDistricts` (session `sandbox_district`, `current()`, `email()`), `POST /sandbox/district` (same role, that district's login); the bar's "Sandbox districts" nav only with 2+ demo districts. → **MOVED to docs/history/milestones.md line 324**
 - L327: Sandbox Apply to join stayed in the demo district until step 9; the collusion example only in `demoDistrict()` (`CollusionExample::availableIn`), and so does demo activity. → **MOVED to docs/history/milestones.md line 324**
 - L332: `DistrictDiagram` takes `?District` (streets only for the demo district); `/district` signed in = the login's district. → **MOVED to docs/history/milestones.md line 329**
@@ -589,29 +628,28 @@ I read these as descriptions of what was built, one-off release steps, repeats o
 - L443: ADR 0047 step 0: tenant isolation tests — done (2026-12-10), tests only, nothing to deploy. → **MOVED to docs/history/milestones.md line 440**
 - L443: ADR 0047 stays Proposed (two more answers recorded: "no BID partner" = no `bids` row; a BID admin's per-employer view = today's impact figures). → **MOVED to docs/history/milestones.md line 440**
 - L476: Merchant demo login stays Farragut Grind. → **MOVED to docs/history/milestones.md line 473**
-- L501: `<x-back-to-top>` (once per layout, direct child of `<body>`, `hidden` until `resources/js/back-to-top.js` shows it after 1.5 screens): focuses `<main>`, smooth only under `prefers-reduced-motion: no-preference`, `.print-hide`, hidden while `body` is position-fixed (a menu sheet) and inert via `modal-menu.js`. → **MOVED to docs/history/milestones.md line 498**; rule part KEPT in CLAUDE.md line 43
+- L501: `<x-back-to-top>` (once per layout, direct child of `<body>`, `hidden` until `resources/js/back-to-top.js` shows it after 1.5 screens): focuses `<main>`, smooth only under `prefers-reduced-motion: no-preference`, `.print-hide`, hidden while `body` is position-fixed (a menu sheet) and inert via `modal-menu.js`. → **MOVED to docs/history/milestones.md line 498**; rule part KEPT in CLAUDE.md line 54
 - L512: `<x-skeleton lines height>` (grey bars, `aria-hidden`, only with `.js`, shimmer only under `prefers-reduced-motion: no-preference`, hidden in print) and `resources/js/skeleton.js` (`startLoading`: `aria-busy`, one "Loading…" status line, 15 s timeout). → **MOVED to docs/history/milestones.md line 509**
 - L512: Used only for the embedded Stripe Checkout (`checkout.js`). → **MOVED to docs/history/milestones.md line 509**
-- L512: On the timeout: message + Reload / Try again (+ hosted page in a sandbox), the request is aborted, never a new Checkout by itself. → **MOVED to docs/history/milestones.md line 509**; rule part KEPT in CLAUDE.md line 108
+- L512: On the timeout: message + Reload / Try again (+ hosted page in a sandbox), the request is aborted, never a new Checkout by itself. → **MOVED to docs/history/milestones.md line 509**; rule part KEPT in CLAUDE.md line 105
 - L520: Only Admin Home cards (not the public-judge-link card), applications queue rows, wallet merchant stops and judge tour steps. → **MOVED to docs/history/milestones.md line 517**
 - L527: `app.js` sets `data-overflows` when the table is wider than its box: then the box keeps its sideways scroll with a height limit and the header sticks inside it; otherwise the box only clips (`overflow-x: clip`). → **MOVED to docs/history/milestones.md line 524**
-- L551: `<x-menu :modal="true" title="…">` makes a phone menu a dialog sheet (`resources/js/modal-menu.js`): panel moved to `<body>`, backdrop, everything else `inert` except live regions (`[data-toasts]`, `[data-toast-live]`, `role=status`, `role=alert`, `aria-live`; new ones must match that list), Tab trap, body scroll lock, focus back to the button. → **MOVED to docs/history/milestones.md line 548**; rule part KEPT in CLAUDE.md line 229
+- L551: `<x-menu :modal="true" title="…">` makes a phone menu a dialog sheet (`resources/js/modal-menu.js`): panel moved to `<body>`, backdrop, everything else `inert` except live regions (`[data-toasts]`, `[data-toast-live]`, `role=status`, `role=alert`, `aria-live`; new ones must match that list), Tab trap, body scroll lock, focus back to the button. → **MOVED to docs/history/milestones.md line 548**; rule part KEPT in CLAUDE.md line 234
 - L551: Only Site menu, tab-bar Menu and More use it. → **MOVED to docs/history/milestones.md line 548**
 - L565: Markers: `.print-hide` (off the paper: every `<x-button>`, copy button and every secret) and `.print-only` (`<x-print-header>`, "Showing N of M" when the server capped a list). → **MOVED to docs/history/milestones.md line 562**
 - L573: `app.js` (`beforeprint`/`afterprint`) opens `<details>` and unfolds "Show all" rows for the print only. → **MOVED to docs/history/milestones.md line 570**
-- L581: Finn's decisions: judges anonymized (never deleted) from 2027-01-31; applications rolling 12 months but everything sent in 2026 goes on 2027-01-01 (the date first promised); the scheduler always runs; CloudFront access logging is off; money and audit records "kept for 7 years for accounting and fraud prevention" (no delete code). → **MOVED to docs/history/milestones.md line 578**
-- L589: `config/retention.php` holds every period (contact months stay in `localgoods.contact_retention_months`); `applications.retain_until` and `checker_lookup_days` are gone. → **MOVED to docs/history/milestones.md line 586**
+- L589: `config/retention.php` holds every period (contact months stay in `localgoods.contact_retention_months`); `applications.retain_until` and `checker_lookup_days` are gone. → **MOVED to docs/history/milestones.md line 586**; rule part KEPT in CLAUDE.md line 200
 - L592: IP rate-limit keys), `address-lookups:purge` (both origins, 30 days), `contact:purge`, `feedback:purge` (12 months), `applications:purge` (no `--before` any more). → **MOVED to docs/history/milestones.md line 589**
 - L608: `.ebextensions/laravel.config` sets `SESSION_DRIVER: cookie` and `CACHE_STORE: file`: `sessions:purge` handles database and file, says "not kept on the server" otherwise; `/privacy` and `/account/data` word the session line by `session.driver` (only database stores IP + browser string). → **MOVED to docs/history/milestones.md line 605**
 - L612: `run-scheduler.sh` exits quietly only when it can't read the properties; `demo-activity:tick` and `sandbox:build-template` carry `->when()` on their switches. → **MOVED to docs/history/milestones.md line 609**
 - L626: Live: the signed-in merchant only (judges and other roles 403). → **MOVED to docs/history/milestones.md line 623**
-- L637: `resources/js/toast.js` (all toast wiring; `window.LocalGoods.toast({text})`, never moves focus) and `resources/js/sale-alert.js` (10 s while visible; per-tab cursor `lg-sale-alert-cursor`; own pay-code sale skipped by id `lg-sale-alert-own`; a submit pauses 10 s; sound `lg-order-sound` set on the dashboard). → **MOVED to docs/history/milestones.md line 634**; rule part KEPT in CLAUDE.md line 221
-- L646: Fix (2026-12-10, live bug: after=1962 answered latest 1963, no orders, sale skipped): the endpoint reads `latest` first and caps the list at `id <= latest`, so every sale up to `latest` is listed or counted in `more`; the script moves its cursor only over listed sales (to `latest` only when `more` > 0), never to a bare `latest`. → **MOVED to docs/history/milestones.md line 643**; rule part KEPT in CLAUDE.md line 232
+- L637: `resources/js/toast.js` (all toast wiring; `window.LocalGoods.toast({text})`, never moves focus) and `resources/js/sale-alert.js` (10 s while visible; per-tab cursor `lg-sale-alert-cursor`; own pay-code sale skipped by id `lg-sale-alert-own`; a submit pauses 10 s; sound `lg-order-sound` set on the dashboard). → **MOVED to docs/history/milestones.md line 634**; rule part KEPT in CLAUDE.md line 226
+- L646: Fix (2026-12-10, live bug: after=1962 answered latest 1963, no orders, sale skipped): the endpoint reads `latest` first and caps the list at `id <= latest`, so every sale up to `latest` is listed or counted in `more`; the script moves its cursor only over listed sales (to `latest` only when `more` > 0), never to a bare `latest`. → **MOVED to docs/history/milestones.md line 643**; rule part KEPT in CLAUDE.md line 237
 - L672: "Everyone enrolled" and the demo activity generator leave opted-out employees out (`Employee::receivingCredits()`). → **MOVED to docs/history/milestones.md line 669**
 - L677: `/account/credits` (`employee.credits`, `employee.credits.update`, in `SandboxRoutes::ALLOWED`), Account menu "Receiving Credits"; stopping uses `Confirmations::stopReceivingCredits`. → **MOVED to docs/history/milestones.md line 674**
 - L677: HR: "Opted out" by initials only, option/checkbox disabled. → **MOVED to docs/history/milestones.md line 674**
 - L703: The approve/decline application forms now use named error bags (`approve`, `decline`). → **MOVED to docs/history/milestones.md line 700**
-- L708: `<x-field>` sets `aria-invalid` and `aria-describedby` (`{id}-hint`, `{id}-error`) on its one control through `App\Support\FieldControl`: it writes only those two attributes, escapes with `e()`, and throws outside production (reports in production) for more than one control, an id that is not the field's, or an unreadable tag. → **MOVED to docs/history/milestones.md line 705**; rule part KEPT in CLAUDE.md line 223
+- L708: `<x-field>` sets `aria-invalid` and `aria-describedby` (`{id}-hint`, `{id}-error`) on its one control through `App\Support\FieldControl`: it writes only those two attributes, escapes with `e()`, and throws outside production (reports in production) for more than one control, an id that is not the field's, or an unreadable tag. → **MOVED to docs/history/milestones.md line 705**; rule part KEPT in CLAUDE.md line 228
 - L724: The same object feeds `<x-confirm>` and the controller check: `if ($ask = Confirmations::x(...)->unconfirmed($request)) return $ask;`. → **MOVED to docs/history/milestones.md line 721**
 - L733: Sandbox Start over is asked only when a sandbox exists. → **MOVED to docs/history/milestones.md line 730**
 - L766: Inbox `/admin/contact` (`admin.contact.*`, gate `manage-contact-messages`, platform admin only; People & Access menu), unread count card on admin Home. → **MOVED to docs/history/milestones.md line 763**
@@ -633,16 +671,16 @@ I read these as descriptions of what was built, one-off release steps, repeats o
 - L867: In a sandbox `MerchantFee::showsFiguresTo` is false, as for judges: platform figures only (fees, money in hand, Operating, sweeps, Stripe balances); each role's own money stays visible (`SandboxFiguresVisibleTest`). → **MOVED to docs/history/milestones.md line 864**
 - L880: `scripts/run-scheduler.sh` always runs the scheduler (since the retention milestone); the template build and the demo tick are skipped by the schedule while their switch is off. → **MOVED to docs/history/milestones.md line 877**
 - L901: `districts.member_businesses` / `program_starts_on`: empty until the platform admin sets them (`DistrictProgramSettings`, reason, append-only `district_program_changes`); start date fixed once a year is paid. → **MOVED to docs/history/milestones.md line 898**
-- L904: `BidProgramFees` is the only place a payment changes: district lock, unique `fee_key` (`district:year`), row reused for every Checkout (hosted). → **MOVED to docs/history/milestones.md line 901**; rule part KEPT in CLAUDE.md line 113
+- L904: `BidProgramFees` is the only place a payment changes: district lock, unique `fee_key` (`district:year`), row reused for every Checkout (hosted). → **MOVED to docs/history/milestones.md line 901**; rule part KEPT in CLAUDE.md line 110
 - L917: Revenue model update — projection and wording only (2026-11-13, ADR 0043), not deployed. → **MOVED to docs/history/milestones.md line 914**
 - L921: `config/projections.php`: `bid_initiation_fee` removed; `bid_program_fee_pilot` ($5,000, Large: Golden Triangle), `bid_program_fee_other` ($2,500, Medium: the model has no size for other districts), `bid_program_free_months` (12, pilot district only; others pay from launch), `bid_fee_tiers` (display), `unspent_never_spent_share` (0.08, capped at `1 − utilization`). → **MOVED to docs/history/milestones.md line 918**
-- L926: `BusinessModel`: `bid_fees` a twelfth a month; `unspent_estimate` is display only, never in revenue, EBITDA or break-even (`BusinessModelTest`). → **MOVED to docs/history/milestones.md line 923**; rule part KEPT in CLAUDE.md line 219
+- L926: `BusinessModel`: `bid_fees` a twelfth a month; `unspent_estimate` is display only, never in revenue, EBITDA or break-even (`BusinessModelTest`). → **MOVED to docs/history/milestones.md line 923**; rule part KEPT in CLAUDE.md line 224
 - L929: Box, README Business model, MODEL.md, TRANSPARENCY, JUDGES.md say what the product does with unspent credits (no expiry; employer's not-yet-given credits refunded if asked; employee wallets keep theirs), the state-law line and "Local Goods charges no dormancy fees." Base DC-wide break-even month 54 (was 56). → **MOVED to docs/history/milestones.md line 926**
 - L935: Plain "How Local Goods makes money" summary — wording and docs only (2026-11-12), not deployed. → **MOVED to docs/history/milestones.md line 932**
 - L940: `/business-model` top box (`projections/partials/how-it-makes-money`, `[data-how-it-makes-money]`) and the README "## Business model" opening say the same six things; the fee sentence comes from `EmployerPlatformFee::status()`, figures from `config/projections.php` and the model, always next to "Projection, not results" and `#assumptions`. → **MOVED to docs/history/milestones.md line 937**
 - L950: Finn switches it on in Stripe test mode on live after this deploy (Beanstalk only). → **MOVED to docs/history/milestones.md line 947**
 - L954: On, the employer dashboard's fee lines carry `data-employer-fee-live` and their money mode (`moneyLabel()`, `formLabel()`: "… no real money"); `PublicClaimsTest` skips only those labelled lines, and `PublicClaimsEmployerFeeOnTest` reruns the sweep with the fee on. → **MOVED to docs/history/milestones.md line 951**
-- L975: Participants = `App\Support\ParticipatingEmployees` only (different employees who got credits in the previous calendar month, DC time). → **MOVED to docs/history/milestones.md line 972**; rule part KEPT in CLAUDE.md line 114
+- L975: Participants = `App\Support\ParticipatingEmployees` only (different employees who got credits in the previous calendar month, DC time). → **MOVED to docs/history/milestones.md line 972**; rule part KEPT in CLAUDE.md line 111
 - L979: Ledger type `employer_platform_fee` (platform account) only on payment; `CreditLedgerEntry::PURCHASE_FEE_TYPES` where purchase fees are summed. → **MOVED to docs/history/milestones.md line 976**
 - L985: Off: `[data-planned-fee-preview]` on the employer dashboard, labelled "Projection, not results"; link to `/business-model#assumptions` only for roles that can open it. → **MOVED to docs/history/milestones.md line 982**
 - L985: `PublicClaimsTest` and `BuyCreditsFlowTest` skip only that element. → **MOVED to docs/history/milestones.md line 982**
@@ -665,20 +703,19 @@ I read these as descriptions of what was built, one-off release steps, repeats o
 - L1130: Voting POSTs redirect there after the gate; `/admin/adjudication` is read-only and its POSTs refuse. → **MOVED to docs/history/milestones.md line 1127**
 - L1138: Copy only: no migration, money, fraud prompt, AI input, eval data or lock change. → **MOVED to docs/history/milestones.md line 1135**
 - L1155: All three landing "Request a demo" buttons use `App\Support\DemoRequestLink::url()` (mailto to `config('localgoods.demo_email')`, default butlerf@cua.edu, encoded subject and body). → **MOVED to docs/history/milestones.md line 1152**
-- L1164: The view now takes `['matches']`; `ActivityStatus::today()` stays an array (the demo activity page needs it). → **MOVED to docs/history/milestones.md line 1161**; rule part KEPT in CLAUDE.md line 236
+- L1164: The view now takes `['matches']`; `ActivityStatus::today()` stays an array (the demo activity page needs it). → **MOVED to docs/history/milestones.md line 1161**; rule part KEPT in CLAUDE.md line 241
 - L1172: CI job "Cached boot smoke (general protection)" runs `scripts/ci-cached-boot-smoke.sh` (CI only). → **MOVED to docs/history/milestones.md line 1169**
 - L1179: Not set unless it is exactly `https://uselocalgoods.com/judge-access#<id>.<token>` and that token opens the public account, so it hides itself after `JUDGING_ENDS_AT` (Finn chose to keep that end date for this link too). → **MOVED to docs/history/milestones.md line 1176**
 - L1184: Shown on the platform admin Home and, logged out only, as the landing button `rel="nofollow"`. → **MOVED to docs/history/milestones.md line 1181**
 - L1184: `brand-head` adds noindex on `judge-access.*` and for every read-only user. → **MOVED to docs/history/milestones.md line 1181**
 - L1194: Demo logins' new addresses — code done (2026-11-08, ADR 0040); Finn runs the update on live. → **MOVED to docs/history/milestones.md line 1191**
 - L1198: `demo:update-emails` (dry run; `--apply`) writes `email` only, matched by role and exact previous address; judges and the platform admin are excluded in the query. → **MOVED to docs/history/milestones.md line 1195**
-- L1198: Link check before and after (8-hex check, never the hash); a difference rolls back and exits 1. → **MOVED to docs/history/milestones.md line 1195**; rule part KEPT in CLAUDE.md line 43
+- L1198: Link check before and after (8-hex check, never the hash); a difference rolls back and exits 1. → **MOVED to docs/history/milestones.md line 1195**; rule part KEPT in CLAUDE.md line 54
 - L1206: Live, after deploy: RDS snapshot `before-demo-emails`, then `sudo /var/app/current/scripts/artisan-as-webapp.sh demo:update-emails`, then the same with `--apply`. → **MOVED to docs/history/milestones.md line 1203**
-- L1214: `User::sendPasswordResetNotification` skips them too; `Merchant::stripeContactEmail` never hands one to Stripe (read only when an account is created). → **MOVED to docs/history/milestones.md line 1211**
 - L1221: Live check: `sudo /var/app/current/scripts/artisan-as-webapp.sh demo:check-mail-guard` (the script only allows the commands it lists). → **MOVED to docs/history/milestones.md line 1218**
 - L1245: CloudFront can't tell Laravel the visitor's host, and the session cookie is host-only, so a second address breaks forms: every other host gets a 301 from the CloudFront Function `infra/cloudfront/canonical-host.js` (viewer request; `CanonicalHostFunctionTest` runs it with node). → **MOVED to docs/history/milestones.md line 1242**
 - L1251: `ProductionConfig` refuses a non-https APP_URL. → **MOVED to docs/history/milestones.md line 1248**
-- L1272: Security: 5 Symfony 8.1 packages patched for 10 advisories (patch releases only; table in TRANSPARENCY.md "Symfony security advisories (2026-11-06)"). → **MOVED to docs/history/milestones.md line 1269**; rule part KEPT in CLAUDE.md line 73
+- L1272: Security: 5 Symfony 8.1 packages patched for 10 advisories (patch releases only; table in TRANSPARENCY.md "Symfony security advisories (2026-11-06)"). → **MOVED to docs/history/milestones.md line 1269**; rule part KEPT in CLAUDE.md line 70
 - L1291: Menu says "Fee Settings" on every platform-admin page, so `mentionsFees` in `BuyCreditsFlowTest` reads the page body only. → **MOVED to docs/history/milestones.md line 1288**
 - L1295: Redemption refund lock order and MySQL-only test assumptions — done (2026-11-02). → **MOVED to docs/history/milestones.md line 1292**
 - L1295: One money change: `approveRedemptionRefund` locks the redemption, payout and (simulated only) merchant before `claim()`, as `approveEmployerRefund` does. → **MOVED to docs/history/milestones.md line 1292**
@@ -686,107 +723,101 @@ I read these as descriptions of what was built, one-off release steps, repeats o
 - L1328: Account menu: everyone gets Your account, What we store about you (`/account/data`, `account.data`, GET only, also on the personal-contact allowlist), Help and feedback (`/account#feedback`), public site, Log out; employees add Your receipts (`wallet#history`), merchants Payout history (`#payout-history`). → **MOVED to docs/history/milestones.md line 1325**
 - L1338: Pay-code dialog: `partials/pay-code-not-valid-dialog` has no variables, so it is identical for every refusal; shown only for `PayCodes::NOT_VALID`. → **MOVED to docs/history/milestones.md line 1335**
 - L1338: The rate-limit message stays inline (`role="alert"`). → **MOVED to docs/history/milestones.md line 1335**
-- L1342: Wallet tabs: icon, label, one-line description, check mark on the selected tab (`WalletTabsTest`); keep the attribute line layout that `PayInPersonWalletTest` matches. → **MOVED to docs/history/milestones.md line 1339**; rule part KEPT in CLAUDE.md line 234
-- L1359: Sweeps: `OperatingSweeps` only (`sweep-operating-funds`, platform admin, reason, Review → Confirm against `reviewed_against_cents`). → **MOVED to docs/history/milestones.md line 1356**; rule part KEPT in CLAUDE.md line 112
+- L1342: Wallet tabs: icon, label, one-line description, check mark on the selected tab (`WalletTabsTest`); keep the attribute line layout that `PayInPersonWalletTest` matches. → **MOVED to docs/history/milestones.md line 1339**; rule part KEPT in CLAUDE.md line 239
+- L1359: Sweeps: `OperatingSweeps` only (`sweep-operating-funds`, platform admin, reason, Review → Confirm against `reviewed_against_cents`). → **MOVED to docs/history/milestones.md line 1356**; rule part KEPT in CLAUDE.md line 109
 - L1359: Reserve (row + `operating_sweep` line inside `SolvencyGuard::transaction`), then transfer after commit; refusal → `operating_sweep_returned`; lost answer stays pending (unique `open_key`), "Retry owed transfers" resends. → **MOVED to docs/history/milestones.md line 1356**
-- L1373: Screens: Where the money is (two accounts, real balances via `AccountBalances`, staff only, cached 60s; `EarnedMoney` from ledger and fee audit log, never "ongoing income" with fees off; sweep history; judges words/counts only). → **MOVED to docs/history/milestones.md line 1370**; rule part KEPT in CLAUDE.md line 119
+- L1373: Screens: Where the money is (two accounts, real balances via `AccountBalances`, staff only, cached 60s; `EarnedMoney` from ledger and fee audit log, never "ongoing income" with fees off; sweep history; judges words/counts only). → **MOVED to docs/history/milestones.md line 1370**; rule part KEPT in CLAUDE.md line 116
 - L1381: Live: the only earned money is $0.16 from the three-minute fee test (Oct 28, redemption #1841), kept as earned (decisions table) and swept by Finn after deploy. → **MOVED to docs/history/milestones.md line 1378**
 - L1406: It refuses a shortfall bigger than `SolvencyGuard::known()` (the last stored run). → **MOVED to docs/history/milestones.md line 1403**
 - L1406: `beforeTransfer` in `MerchantPayouts::sendOne`; `afterRecorded` for Stripe-reported money (never refuses). → **MOVED to docs/history/milestones.md line 1403**
-- L1421: Simulated refund of a paid-out sale (supersedes part of ADR 0028): covered by `owedSimulatedCents` first, the rest a simulated pull-back (`refund_reversal` on the latest simulated payout, "simulated, no real money"); never below zero, never from Stripe-owed money. → **MOVED to docs/history/milestones.md line 1418**; rule part KEPT in CLAUDE.md line 98
-- L1441: `App\Services\DemoActivity\ActivityGenerator` (tick every 5 min, weekdays 07:00–19:00 DC): normal services only (`requestPurchase` + `StripeTestPayments`, `allocateMany`, `redeem`, `PayCodes`, `CorrectionRequests` as the Farragut Grind login). → **MOVED to docs/history/milestones.md line 1438**; rule part KEPT in CLAUDE.md line 131
-- L1449: `StripeGateway::createTestPayment` (pm_card_visa, Checkout's metadata + `lg_demo_activity`), only from `StripeTestPayments`; the webhook marks the purchase paid. → **MOVED to docs/history/milestones.md line 1446**; rule part KEPT in CLAUDE.md line 131
+- L1421: Simulated refund of a paid-out sale (supersedes part of ADR 0028): covered by `owedSimulatedCents` first, the rest a simulated pull-back (`refund_reversal` on the latest simulated payout, "simulated, no real money"); never below zero, never from Stripe-owed money. → **MOVED to docs/history/milestones.md line 1418**; rule part KEPT in CLAUDE.md line 95
+- L1441: `App\Services\DemoActivity\ActivityGenerator` (tick every 5 min, weekdays 07:00–19:00 DC): normal services only (`requestPurchase` + `StripeTestPayments`, `allocateMany`, `redeem`, `PayCodes`, `CorrectionRequests` as the Farragut Grind login). → **MOVED to docs/history/milestones.md line 1438**; rule part KEPT in CLAUDE.md line 129
+- L1449: `StripeGateway::createTestPayment` (pm_card_visa, Checkout's metadata + `lg_demo_activity`), only from `StripeTestPayments`; the webhook marks the purchase paid. → **MOVED to docs/history/milestones.md line 1446**; rule part KEPT in CLAUDE.md line 129
 - L1452: Safety: `DEMO_ACTIVITY_ENABLED` (default false; never set it in a deploy file or seeder, a test checks), `DEMO_ACTIVITY_ENDS_ON` (2026-11-30), test mode only, caps in `config/demo_activity.php`, queue caps (>5 held / >3 open refunds), day stops after 3 failures or two reconciliation mismatches (a mismatch that is only webhooks on their way, `only_awaiting_webhooks_since` in the report, isn't counted for `webhook_grace_minutes`; re-checked after a tick sends transfers), unique (day, slot) claims, tick always exits 0. → **MOVED to docs/history/milestones.md line 1449**; rule part KEPT in CLAUDE.md line 173
 - L1464: Status: `/bid-admin/demo-activity` (read-only, judges via View as), `demo-activity:status`, `demo-activity:tick --dry-run`. → **MOVED to docs/history/milestones.md line 1461**
 - L1466: Scheduling: `.platform/hooks/predeploy/02_scheduler.sh` (+ confighook) writes `/etc/cron.d/local-goods-scheduler` → `scripts/run-scheduler.sh` (reads Beanstalk properties each minute, no PHP unless the switch is true, `schedule:run` as webapp; the user switcher only by full path, runuser → su → sudo, exit 1 + "FAILED" line if none: cron's PATH has no /usr/sbin). → **MOVED to docs/history/milestones.md line 1463**
 - L1492: `App\Services\Districts\DistrictRules` is the one place for the rules: approve only inside (`approveMerchant` + `Merchant` saving hook); `ensureRedeemable` is the one line at the top of `RedemptionService::redeem` (refuses before scoring; employers with no district are unrestricted); `PayCodes` checks before issue and before the claim; wallet lists `Merchant::redeemableFor`. → **MOVED to docs/history/milestones.md line 1489**; rule part KEPT in CLAUDE.md line 144
-- L1500: Partnerships: `PartnershipSettings` only (BID or platform admin, reason, reviewed change id, status forward only), append-only `partnership_changes`; unique `exclusive_active_key` (set by the model) = one active exclusive per district. → **MOVED to docs/history/milestones.md line 1497**; rule part KEPT in CLAUDE.md line 116
+- L1500: Partnerships: `PartnershipSettings` only (BID or platform admin, reason, reviewed change id, status forward only), append-only `partnership_changes`; unique `exclusive_active_key` (set by the model) = one active exclusive per district. → **MOVED to docs/history/milestones.md line 1497**; rule part KEPT in CLAUDE.md line 113
 - L1500: `PartnershipRevenueShare` reads platform ledger lines, display only. → **MOVED to docs/history/milestones.md line 1497**
 - L1506: Addresses: `DcMarGeocoder` (MAR address points layer on DC GIS, keyless; citizenatlas is retired, MAR 2 needs a key) → `AddressLookup` (`address_lookups`; checker rows keep no typed text) → `DistrictCheck` (same `isInside` as approval). → **MOVED to docs/history/milestones.md line 1503**
 - L1511: `MerchantApplications` is the only status changer (applied → eligibility_checked → bid_approved | declined → stripe_onboarding → live; conditional UPDATE + append-only event). → **MOVED to docs/history/milestones.md line 1508**; rule part KEPT in CLAUDE.md line 158
 - L1511: Status link `/apply/status#<id>.<token>` (hash only; JS `form[data-status-link]`). → **MOVED to docs/history/milestones.md line 1508**
 - L1525: Pages: `/district` (SVG from the stored polygon, `<x-district-map>`, group with linked pins, text alternative, checker), `/who-does-what` (8 steps, `[data-tabs]`), `/bid-admin/impact.csv` (aggregates only). → **MOVED to docs/history/milestones.md line 1522**
 - L1540: Only `demand`/`revenue` groups vary by case. → **MOVED to docs/history/milestones.md line 1537**
-- L1546: `App\Support\Projections\BusinessModel` (pure, 72 months, P&L 48; never reads MerchantFee/PlatformFee/ledger/Stripe, nothing in `app/Services` calls it), `Projection`, `WhatItTakes` (scenario A, one BID at full ramp, searched), `Figures`, `ProjectionDocs`. → **MOVED to docs/history/milestones.md line 1543**; rule part KEPT in CLAUDE.md line 219
-- L1551: Pages: `/projection` public, district numbers only; `/business-model` and `/business-model.csv` for judge, BID admin, platform admin (personal contacts refused by their middleware). → **MOVED to docs/history/milestones.md line 1548**
+- L1546: `App\Support\Projections\BusinessModel` (pure, 72 months, P&L 48; never reads MerchantFee/PlatformFee/ledger/Stripe, nothing in `app/Services` calls it), `Projection`, `WhatItTakes` (scenario A, one BID at full ramp, searched), `Figures`, `ProjectionDocs`. → **MOVED to docs/history/milestones.md line 1543**; rule part KEPT in CLAUDE.md line 224
 - L1572: The newest `merchant_fee_changes` row is the fee, no row = none (append-only audit log, not a demo table). → **MOVED to docs/history/milestones.md line 1569**
 - L1592: README/TRANSPARENCY words only. → **MOVED to docs/history/milestones.md line 1589**
 - L1610: Requests: `CorrectionRequests` (employee/merchant on a cleared redemption, merchant on a Stripe payout, HR on unspent credits); own items only (404), `throttle:5,1,<name>`, one open per item via the unique `corrections.open_key`. → **MOVED to docs/history/milestones.md line 1607**
 - L1615: Statuses requested → approved → processing → completed/failed, rejected, closed (Close releases employer holds; refused while a step is unknown). → **MOVED to docs/history/milestones.md line 1612**
-- L1620: Approval: claim (requested only) + lock the item + re-check every counted correction (`CorrectionLimits`: amounts, item quantities, cumulative snapshot tax, each payment's `refundableCents`). → **MOVED to docs/history/milestones.md line 1617**; rule part KEPT in CLAUDE.md line 115
+- L1620: Approval: claim (requested only) + lock the item + re-check every counted correction (`CorrectionLimits`: amounts, item quantities, cumulative snapshot tax, each payment's `refundableCents`). → **MOVED to docs/history/milestones.md line 1617**; rule part KEPT in CLAUDE.md line 112
 - L1624: Redemption refund: sent transfer → `reverseTransfer`, ledger on `transfer.reversed` (`refund`, `merchant_refunded`, `refund_reversal`); simulated → at once, netted from the merchant; not-yet-sent or dashboard-reversed payout → refused (`NOT_SENT_YET`, `REVERSED_IN_DASHBOARD`). → **MOVED to docs/history/milestones.md line 1621**
-- L1624: Employer refund: hold at approval, newest payment first, credits only, `createRefund`, `refund.created/updated/failed`. → **MOVED to docs/history/milestones.md line 1621**; rule part KEPT in CLAUDE.md line 115
+- L1624: Employer refund: hold at approval, newest payment first, credits only, `createRefund`, `refund.created/updated/failed`. → **MOVED to docs/history/milestones.md line 1621**; rule part KEPT in CLAUDE.md line 112
 - L1632: Webhook: `transfer.reversed` records our reversals first; the old "owed again" path only for unexplained reversed money. → **MOVED to docs/history/milestones.md line 1629**
-- L1668: Tax is added on menu items only; a typed-in amount or Other amount is the shop's total, "Amount includes any tax charged by the shop." `RedemptionBasket::build` returns `tax`; `redeem(..., ?TaxBreakdown $tax)` (default included) checks items + tax = amount and writes the columns. → **MOVED to docs/history/milestones.md line 1665**; rule part KEPT in CLAUDE.md line 117
+- L1668: Tax is added on menu items only; a typed-in amount or Other amount is the shop's total, "Amount includes any tax charged by the shop." `RedemptionBasket::build` returns `tax`; `redeem(..., ?TaxBreakdown $tax)` (default included) checks items + tax = amount and writes the columns. → **MOVED to docs/history/milestones.md line 1665**; rule part KEPT in CLAUDE.md line 114
 - L1679: Demo: `DEMO_MENUS` optional 4th value overrides the default category; seeded typed-in rows are `included`; `DemoHistorySeeder::TAXED_ORDERS` adds three taxed Farragut Grind orders (never Jordan). → **MOVED to docs/history/milestones.md line 1676**
-- L1700: Phones: every `x-button` size and select is 44px; standalone links use `tap-target`; summaries and checkbox/radio rows are 44px (rules in `app.css`). → **MOVED to docs/history/milestones.md line 1697**
 - L1700: Page titles use `text-title` (clamp). → **MOVED to docs/history/milestones.md line 1697**
 - L1704: Safe areas: the app-shell footer (demo notice, now shown on phones too) carries `pb-[calc(10rem+env(safe-area-inset-bottom))]`; tab bar, toast and Feedback button use the insets. → **MOVED to docs/history/milestones.md line 1701**
 - L1720: `App\Services\PayCodes` is the only place codes change: 6 chars from `PayCodes::ALPHABET`, 10 min, one live per employee, single use (atomic claim), HMAC `code_hash` + encrypted `code`; `NOT_VALID` for every miss, 5 misses/min per merchant (`failureKey`). → **MOVED to docs/history/milestones.md line 1717**; rule part KEPT in CLAUDE.md line 187
-- L1726: The channel is display only (`channelLabel()`); never pass it to signals or the AI (`FraudInputByChannelTest`). → **MOVED to docs/history/milestones.md line 1723**; rule part KEPT in CLAUDE.md line 129
+- L1726: The channel is display only (`channelLabel()`); never pass it to signals or the AI (`FraudInputByChannelTest`). → **MOVED to docs/history/milestones.md line 1723**; rule part KEPT in CLAUDE.md line 127
 - L1729: Merchant: "Take a payment" on `/merchant`; the session keeps only the looked-up id (`Merchant\PayCodeController::SESSION_KEY`). → **MOVED to docs/history/milestones.md line 1726**
 - L1729: Initials only. → **MOVED to docs/history/milestones.md line 1726**
-- L1732: Cancel this payment: held in-person only, by its own merchant login or a BID/platform admin, never the employee (`RedemptionDecision::mayCancel`; the employee only cancels an unused pay code), via `RedemptionReviewService::cancel` (same `decide()` path, `review_rejected` back to the employee, decision `cancel`). → **MOVED to docs/history/milestones.md line 1729**; rule part KEPT in CLAUDE.md line 118
+- L1732: Cancel this payment: held in-person only, by its own merchant login or a BID/platform admin, never the employee (`RedemptionDecision::mayCancel`; the employee only cancels an unused pay code), via `RedemptionReviewService::cancel` (same `decide()` path, `review_rejected` back to the employee, decision `cancel`). → **MOVED to docs/history/milestones.md line 1729**; rule part KEPT in CLAUDE.md line 115
 - L1738: Seed: one in-person $10.00 at Farragut Grind (`DemoHistorySeeder::IN_PERSON_*`, never Jordan). → **MOVED to docs/history/milestones.md line 1735**
 - L1756: `<x-brand-head>` (icons, manifest, theme script) in all three layouts; `<x-theme-toggle>`; `<x-logo>` (`on-dark`, `mark-only`). → **MOVED to docs/history/milestones.md line 1753**
 - L1787: `Merchant::mayHaveProducts()` (demo names, never a candidate) is enforced on save. → **MOVED to docs/history/milestones.md line 1784**
 - L1787: Reset demo restores them (both tables in DEMO_TABLES; `redemption_items` in EMPTY_AFTER_SEED); `demo:seed-if-empty` adds only the menus to a demo seeded before them. → **MOVED to docs/history/milestones.md line 1784**
-- L1792: Items plus their tax (ADR 0027) always add up to the amount; a bare amount has no items. → **MOVED to docs/history/milestones.md line 1789**; rule part KEPT in CLAUDE.md line 117
+- L1792: Items plus their tax (ADR 0027) always add up to the amount; a bare amount has no items. → **MOVED to docs/history/milestones.md line 1789**; rule part KEPT in CLAUDE.md line 114
 - L1802: `/merchant/menu` (`Merchant\MenuController`): edit name, price, description, on/off, add (max 12); own products only, throttled, judges read-only. → **MOVED to docs/history/milestones.md line 1799**
 - L1810: `/admin/reconciliation` → "Connect demo merchants to Stripe (test mode)" (`admin.stripe.demo-merchants`, `DemoMerchantStripeSetup`): v2 accounts with no Stripe dashboard (Stripe refuses ToS on behalf for Express: `tos_acceptance_on_behalf_not_allowed`), Stripe test identity values plus `btok_us_verified`. → **MOVED to docs/history/milestones.md line 1807**
 - L1845: Fixed on the purchase; own `platform_fee` line on the platform account (4th account kind); Stripe must receive credits + fee; reconciliation counts fees and checks the fee lines. → **MOVED to docs/history/milestones.md line 1842**
 - L1854: Merchant data: public business information only — done (2026-10-21). → **MOVED to docs/history/milestones.md line 1851**
-- L1854: Professor Yoest's rule: "public business information only, with no owner names or personal details." No migration, no prompt, label or lock change; summary in TRANSPARENCY.md "Merchant data: public business information only" (keep it true). → **MOVED to docs/history/milestones.md line 1851**; rule part KEPT in CLAUDE.md line 134
+- L1854: Professor Yoest's rule: "public business information only, with no owner names or personal details." No migration, no prompt, label or lock change; summary in TRANSPARENCY.md "Merchant data: public business information only" (keep it true). → **MOVED to docs/history/milestones.md line 1851**; rule part KEPT in CLAUDE.md line 132
 - L1871: Never rewrite it again without Finn's explicit say-so (both locks name commits). → **MOVED to docs/history/milestones.md line 1868**
 - L1876: Display only; no migration, money, ledger, prompt or eval change. → **MOVED to docs/history/milestones.md line 1873**
 - L1911: `KeepPersonalContactsToAdjudication::ALLOWED_ROUTES`: voting, feedback, account, logout, magic link only; `/judge` and `/` redirect to `/adjudicate`, everything else 403 (`PersonalContactAccessTest`). → **MOVED to docs/history/milestones.md line 1908**
-- L1911: A new page needs no change; it's refused for them automatically. → **MOVED to docs/history/milestones.md line 1908**
 - L1915: `AdjudicationResults::for()`: `all`/`unseen` = headline only; `personal` is separate, numbered on its own. → **MOVED to docs/history/milestones.md line 1912**
 - L1915: `AdjudicationSet::submittedCount()` is headline only. → **MOVED to docs/history/milestones.md line 1912**
 - L1922: Summary in TRANSPARENCY.md "Security"; keep it true. → **MOVED to docs/history/milestones.md line 1919**
 - L1938: `MoneyGuardsTest` covers the money refusals. → **MOVED to docs/history/milestones.md line 1935**
-- L1951: Patterns (all on `/styleguide` → States): `<x-flash />` for every status/error message (focus moves to `[data-flash]` after reload; first `aria-invalid` field wins); every POST form has `data-busy="…"` (a test checks; logout and magic link exempt); wide tables in `.scroll-region` with `role="region" tabindex="0" aria-label`; fields with a hint/error point at `{id}-hint`/`{id}-error`; animations only `motion-safe:`; `x-badge :wrap="true"` for long text. → **MOVED to docs/history/milestones.md line 1948**; rule part KEPT in CLAUDE.md line 224
-- L1958: Error pages in `resources/views/errors` show detail only for our own 403 reasons. → **MOVED to docs/history/milestones.md line 1955**
+- L1951: Patterns (all on `/styleguide` → States): `<x-flash />` for every status/error message (focus moves to `[data-flash]` after reload; first `aria-invalid` field wins); every POST form has `data-busy="…"` (a test checks; logout and magic link exempt); wide tables in `.scroll-region` with `role="region" tabindex="0" aria-label`; fields with a hint/error point at `{id}-hint`/`{id}-error`; animations only `motion-safe:`; `x-badge :wrap="true"` for long text. → **MOVED to docs/history/milestones.md line 1948**; rule part KEPT in CLAUDE.md line 229
 - L1964: Merchants reached, employees participating (count only), employers participating; this month and since launch; 8 Monday weeks. → **MOVED to docs/history/milestones.md line 1961**
 - L1971: Empty state when nothing has cleared (Reset demo reseeds history, so it shows only with an empty ledger). → **MOVED to docs/history/milestones.md line 1968**
 - L1982: Fraud review label "Round amount (a multiple of $10, and at least $20)" is built from `fraud.round_number_*` config (`SignalPresenter`); display only. → **MOVED to docs/history/milestones.md line 1979**
 - L1986: Built only around the AI: the fraud prompt (`8d5e1e70`), signals, model and eval data are unchanged. → **MOVED to docs/history/milestones.md line 1983**
-- L1995: Append-only `redemption_decisions`, one per redemption (unique index), reason required, keeps the AI's original answer. → **MOVED to docs/history/milestones.md line 1992**
 - L1995: Stored status stays `rejected`; the UI says "Denied". → **MOVED to docs/history/milestones.md line 1992**
-- L2004: Idempotency: `MerchantPayouts::idempotencyKey` (instance, redemption, row created, `attempts`); attempts only go up after a definite refusal. → **MOVED to docs/history/milestones.md line 2001**; rule part KEPT in CLAUDE.md line 103
-- L2008: "Run a collusion example" (`bid-admin.collusion-example`, `run-collusion-example` gate, throttled): one real AI call, a seeded synthetic employee (never Jordan) at Farragut Grind. → **MOVED to docs/history/milestones.md line 2005**; rule part KEPT in CLAUDE.md line 207
-- L2026: `StripeFunding::claim` (inside the clearing transaction) makes a Stripe payout row only for a cleared redemption in Stripe mode covered by a Stripe-paid purchase (oldest first); everything else, including all seeded history, stays simulated and is never sent to Stripe. → **MOVED to docs/history/milestones.md line 2023**; rule part KEPT in CLAUDE.md line 105
-- L2036: Onboarding: Express dashboard on Accounts v2 (Stripe refuses new v1 Express accounts here; v2 needs `contact_email`), demo merchants only; GET return/refresh pages never create anything; Reset demo keeps `stripe_account_id`. → **MOVED to docs/history/milestones.md line 2033**; rule part KEPT in CLAUDE.md line 109
-- L2036: Transfers stay on v1. → **MOVED to docs/history/milestones.md line 2033**; rule part KEPT in CLAUDE.md line 43
+- L2004: Idempotency: `MerchantPayouts::idempotencyKey` (instance, redemption, row created, `attempts`); attempts only go up after a definite refusal. → **MOVED to docs/history/milestones.md line 2001**; rule part KEPT in CLAUDE.md line 100
+- L2008: "Run a collusion example" (`bid-admin.collusion-example`, `run-collusion-example` gate, throttled): one real AI call, a seeded synthetic employee (never Jordan) at Farragut Grind. → **MOVED to docs/history/milestones.md line 2005**; rule part KEPT in CLAUDE.md line 211
+- L2026: `StripeFunding::claim` (inside the clearing transaction) makes a Stripe payout row only for a cleared redemption in Stripe mode covered by a Stripe-paid purchase (oldest first); everything else, including all seeded history, stays simulated and is never sent to Stripe. → **MOVED to docs/history/milestones.md line 2023**; rule part KEPT in CLAUDE.md line 102
+- L2036: Onboarding: Express dashboard on Accounts v2 (Stripe refuses new v1 Express accounts here; v2 needs `contact_email`), demo merchants only; GET return/refresh pages never create anything; Reset demo keeps `stripe_account_id`. → **MOVED to docs/history/milestones.md line 2033**; rule part KEPT in CLAUDE.md line 106
+- L2036: Transfers stay on v1. → **MOVED to docs/history/milestones.md line 2033**; rule part KEPT in CLAUDE.md line 54
 - L2066: Metrics: `App\Services\EmployerMetrics`, cleared redemptions only, calendar month in DC time, 8 Monday weeks. → **MOVED to docs/history/milestones.md line 2063**
-- L2094: Writes `docs/evals/merchant-*` and `data/merchant_assessments.json` (AI output only, read by the queue; production never calls the API for it). → **MOVED to docs/history/milestones.md line 2091**; rule part KEPT in CLAUDE.md line 126
+- L2094: Writes `docs/evals/merchant-*` and `data/merchant_assessments.json` (AI output only, read by the queue; production never calls the API for it). → **MOVED to docs/history/milestones.md line 2091**; rule part KEPT in CLAUDE.md line 124
 - L2100: Queue: `/bid-admin/merchants`, append-only `merchant_review_decisions` (not in DEMO_TABLES). → **MOVED to docs/history/milestones.md line 2097**
 - L2106: Done: Prompts 0, S, R, DB, E, 1, 2 and 3, magic links (ADR 0010), blind adjudication (ADR 0011), the three-account ledger (ADR 0012), Merchant Eligibility Matching (ADR 0013), the money loop screens (ADR 0014), Stripe Connect test mode (ADR 0015), the fraud gate on transfers (ADR 0016, Prompt 8), the BID impact dashboard (ADR 0017, Prompt 9A), the accessibility and UX pass (Prompt 9B), the security audit (ADR 0018, Prompt 9C) and personal contacts in adjudication (ADR 0019), one-step Buy credits with the platform fee ready but off (ADR 0021) and platform-set-up Stripe test accounts for the demo merchants (ADR 0022), display-only product menus (ADR 0023), mission-first messaging (ADR 0024), the Transit lines brand with button states and menus (ADR 0025), paying in person with pay codes (ADR 0026), the phone-first pass, DC sales tax at redemption (ADR 0027), refunds and corrections (ADR 0028), the merchant fee, ready but at 0 (ADR 0029), the business model with impact projections (ADR 0030), districts, partnerships and merchant joining (ADR 0031), live demo activity in Stripe test mode (ADR 0032), customer funds with the solvency rule (ADR 0033), two separate Stripe balances with recorded sweeps (ADR 0034) and names removed from the git history (ADR 0039). → **MOVED to docs/history/milestones.md line 2103**
 - L2139: Real merchant candidates: `data/merchant_candidates.csv` from `php artisan eligibility:build-candidates` (DC Open Data licenses + DC GIS boundary; kept only if the spatial query, the license's BID field and our point-in-polygon check agree). → **MOVED to docs/history/milestones.md line 2136**
 - L2155: Only judges with reviewer type BID, contest judge or personal contact (ADR 0019, reported separately) vote (`adjudicate` gate, `User::canAdjudicate`) at `/adjudicate`; `adjudication.start/vote/submit` are on the judge write allowlist. → **MOVED to docs/history/milestones.md line 2152**
-- L2155: Results (`AdjudicationResults`) on the admin page and `/eval#adjudication`; they never change labels or the headline. → **MOVED to docs/history/milestones.md line 2152**
 - L2155: Judges who can't vote get an "Independent check of the AI" card on `/judge`; the voting end date it shows is `reviewers.adjudication_ends_at` (display only: voting ends when the admin presses Close voting). → **MOVED to docs/history/milestones.md line 2152**
-- L2166: Only its hash is stored, compared with `hash_equals`; valid until `JUDGING_ENDS_AT` (`config/reviewers.php`, default 2026-11-30 23:59 America/New_York). → **MOVED to docs/history/milestones.md line 2163**; rule part KEPT in CLAUDE.md line 202
-- L2180: 3 (reviewers and feedback): judges are read-only: `BlockJudgeWrites` (allowlist: judge-access.store, logout, feedback.store, feedback.update) plus gates and policies; `JudgeReadOnlyTest` sweeps every write route, so any new write route must pass it. → **MOVED to docs/history/milestones.md line 2177**; rule part KEPT in CLAUDE.md line 201
+- L2166: Only its hash is stored, compared with `hash_equals`; valid until `JUDGING_ENDS_AT` (`config/reviewers.php`, default 2026-11-30 23:59 America/New_York). → **MOVED to docs/history/milestones.md line 2163**; rule part KEPT in CLAUDE.md line 206
+- L2180: 3 (reviewers and feedback): judges are read-only: `BlockJudgeWrites` (allowlist: judge-access.store, logout, feedback.store, feedback.update) plus gates and policies; `JudgeReadOnlyTest` sweeps every write route, so any new write route must pass it. → **MOVED to docs/history/milestones.md line 2177**; rule part KEPT in CLAUDE.md line 205
 - L2189: In production `UseAppUrl` pins URLs and the request itself to APP_URL (magic links use it too); `TrustCloudFront` believes X-Forwarded-For only with the `X-Origin-Verify` secret (`CLOUDFRONT_ORIGIN_SECRET`); session cookie is Secure. → **MOVED to docs/history/milestones.md line 2186**; rule part KEPT in CLAUDE.md line 189
-- L2196: Six roles in `users.role` (`App\Enums\Role`), each with its own dashboard and menu; `role:` middleware and `RedemptionPolicy` (only bid_admin and platform_admin approve or reject). → **MOVED to docs/history/milestones.md line 2193**; rule part KEPT in CLAUDE.md line 205
+- L2196: Six roles in `users.role` (`App\Enums\Role`), each with its own dashboard and menu; `role:` middleware and `RedemptionPolicy` (only bid_admin and platform_admin approve or reject). → **MOVED to docs/history/milestones.md line 2193**; rule part KEPT in CLAUDE.md line 209
 - L2196: Wallet at `/employee`, BID admin at `/bid-admin`, both behind login; `/eval` stays public; old `/demo` URLs redirect to `/login`. → **MOVED to docs/history/milestones.md line 2193**
 - L2206: S (October working slice): employee wallet and BID admin view, Claude API fraud check that fails closed (any AI failure holds the redemption), append-only credit ledger, deployed to Elastic Beanstalk. → **MOVED to docs/history/milestones.md line 2203**
 - L2217: Brand redesign: theme tokens, self-hosted fonts, employer-first landing page, app shell, local-only `/styleguide`. → **MOVED to docs/history/milestones.md line 2214**
 - L2235: The /sandbox "For judges" box shows its live-demo button only while `PublicJudgeLink::url()` is set. → **MOVED to docs/history/milestones.md line 2232**
-- L2240: laravel/framework is on 13.46.0 (2026-12-10, 6 advisories incl. three X-Forwarded-Prefix URL injections; only the framework moved). → **MOVED to docs/history/milestones.md line 2237**; rule part KEPT in CLAUDE.md line 45
+- L2240: laravel/framework is on 13.46.0 (2026-12-10, 6 advisories incl. three X-Forwarded-Prefix URL injections; only the framework moved). → **MOVED to docs/history/milestones.md line 2237**; rule part KEPT in CLAUDE.md line 70
 - L2240: Packagist wrote both ranges with `|` instead of `,`, so they match every release and even block `composer update`. → **MOVED to docs/history/milestones.md line 2237**
-- L2240: Update laravel/tinker (3.0.2 → 3.1.0, PR #2) after the contest: it pulls about 30 other packages (Symfony 8.1.x, Guzzle). → **MOVED to docs/history/milestones.md line 2237**; rule part KEPT in CLAUDE.md line 270
+- L2240: Update laravel/tinker (3.0.2 → 3.1.0, PR #2) after the contest: it pulls about 30 other packages (Symfony 8.1.x, Guzzle). → **MOVED to docs/history/milestones.md line 2237**; rule part KEPT in CLAUDE.md line 281
 - L2260: A new stored category reaches Redemption Fraud Detection as `merchant_category` with no typical range ("unknown"), and the frozen prompt lists only cafe/restaurant/retail/salon/fitness, so it waits. → **MOVED to docs/history/milestones.md line 2257**
 - L2270: OTR's taxable-services and FAQ pages don't list these services; add the citation to `config/tax.php`. → **MOVED to docs/history/milestones.md line 2267**
-- L2275: Needs: a `category_ticket_ranges` entry and the prompt's category list (new prompt version, fresh holdout, Finn's say-so), `MerchantGroups::OF_CATEGORY`, an idempotent `demo:add-merchants` command (`--dry-run`, transaction, on the `artisan-as-webapp.sh` allowlist) because `demo:seed-if-empty` never adds merchants to live, left out of `DemoHistorySeeder` picks (adding it would shift every seeded random pick), tests that count 8 merchants changed to count the seeded list, and Finn pressing "Connect demo merchants to Stripe (test mode)" on `/admin/reconciliation` afterwards. → **MOVED to docs/history/milestones.md line 2272**; rule part KEPT in CLAUDE.md line 271
+- L2275: Needs: a `category_ticket_ranges` entry and the prompt's category list (new prompt version, fresh holdout, Finn's say-so), `MerchantGroups::OF_CATEGORY`, an idempotent `demo:add-merchants` command (`--dry-run`, transaction, on the `artisan-as-webapp.sh` allowlist) because `demo:seed-if-empty` never adds merchants to live, left out of `DemoHistorySeeder` picks (adding it would shift every seeded random pick), tests that count 8 merchants changed to count the seeded list, and Finn pressing "Connect demo merchants to Stripe (test mode)" on `/admin/reconciliation` afterwards. → **MOVED to docs/history/milestones.md line 2272**; rule part KEPT in CLAUDE.md line 282
 - L2283: Balance-safety gaps left open after `EmployeeBalanceSafetyTest` (tests only, no app change was made): → **MOVED to docs/history/milestones.md line 2280**
 - L2285: The existing `MysqlRedemptionLockTest` only shows a redemption waits for a held employee lock; the two-codes race in the new test is simulated. → **MOVED to docs/history/milestones.md line 2282**
 - L2289: Today the check is in application code only (inside the locked transaction); the database would accept an entry that overdraws. → **MOVED to docs/history/milestones.md line 2286**
 - L2292: `CreditLedger::refundRedemption` only requires a positive amount; the "no more than was spent" cap is in `CorrectionLimits`, called by `CorrectionDecisions`. → **MOVED to docs/history/milestones.md line 2289**
 - L2301: Issuing switches on in test mode, but funding cards needs a business account behind an identity check (test SSN refused); we chose not to fill it with invented details. → **MOVED to docs/history/milestones.md line 2298**
 
-## C. Found by the wider search, moved (321)
+## C. Found by the wider search, moved (320)
 
 Sentences with words like "no", "only" or "every" that I read as descriptions. Skim them: a plain statement of fact can still be one you treat as a rule. Sentences with none of those words are not listed; they are all in the history file.
 
@@ -840,7 +871,7 @@ Sentences with words like "no", "only" or "every" that I read as descriptions. S
 - L290: `ResolveMembership::ENFORCED_ROLES` = every role but judge. → **MOVED to docs/history/milestones.md line 287**
 - L290: Role page: none → `auth/not-linked`; several, none chosen → `/choose` (intended URL kept); another membership's page → `auth/switch-needed`; stale/forged choice dropped; Login clears it. → **MOVED to docs/history/milestones.md line 287**
 - L290: A merchant login with no shop = not linked. → **MOVED to docs/history/milestones.md line 287**
-- L307: Tests: the factory gives platform/BID/HR admin logins the step-1 membership (`withoutMembership()` to skip); `actingAs()` gives any login with no membership row its role's one (`actingAsWithoutMembership()` to skip). → **MOVED to docs/history/milestones.md line 304**; rule part KEPT in CLAUDE.md line 243
+- L307: Tests: the factory gives platform/BID/HR admin logins the step-1 membership (`withoutMembership()` to skip); `actingAs()` gives any login with no membership row its role's one (`actingAsWithoutMembership()` to skip). → **MOVED to docs/history/milestones.md line 304**; rule part KEPT in CLAUDE.md line 254
 - L316: No migration, fraud prompt, AI input, eval data, lock, money rule, fee or Stripe change. → **MOVED to docs/history/milestones.md line 313**
 - L316: One visible change on live: the BID admin's Where the Money Is is the district view. → **MOVED to docs/history/milestones.md line 313**
 - L320: One simulated purchase + $50 each, no sales. → **MOVED to docs/history/milestones.md line 317**
@@ -857,16 +888,16 @@ Sentences with words like "no", "only" or "every" that I read as descriptions. S
 - L389: `BidImpactMetrics::for/totals/refundedCents` and `CompletedRefunds::rows` take an optional district (none = every district: the landing page). → **MOVED to docs/history/milestones.md line 386**
 - L389: `EmployerMetrics` participating = approved + live in the employer's district. → **MOVED to docs/history/milestones.md line 386**
 - L389: `Merchant::redeemableFor`: no district = no merchants. → **MOVED to docs/history/milestones.md line 386**
-- L396: `TenantIsolationTest::KNOWN_DISTRICT_GAPS` (each checked for real, fails once closed): platform admin district picker (step 7); Where the Money Is and the "Golden Triangle" wording were closed in step 4; the no-district `ensureRedeemable` gap and the collusion example write leak were closed in step 3. → **MOVED to docs/history/milestones.md line 393**; rule part KEPT in CLAUDE.md line 45
+- L396: `TenantIsolationTest::KNOWN_DISTRICT_GAPS` (each checked for real, fails once closed): platform admin district picker (step 7); Where the Money Is and the "Golden Triangle" wording were closed in step 4; the no-district `ensureRedeemable` gap and the collusion example write leak were closed in step 3. → **MOVED to docs/history/milestones.md line 393**; rule part KEPT in CLAUDE.md line 70
 - L401: (Since step 5 the factory gives admin logins a membership; `withoutMembership()` for the not-linked page.) → **MOVED to docs/history/milestones.md line 398**
 - L406: One additive migration (`2026_12_11_000001_create_organization_memberships`, snapshot `before-memberships`). → **MOVED to docs/history/milestones.md line 403**
 - L406: No money, Stripe, fraud prompt, AI input, eval data or lock change; `users.role`, `employees.user_id` and `merchants.user_id` unchanged. → **MOVED to docs/history/milestones.md line 403**
-- L411: The migration backfills from today's links and throws before creating anything if an HR admin exists and the employer count isn't 1. → **MOVED to docs/history/milestones.md line 408**; rule part KEPT in CLAUDE.md line 43
+- L411: The migration backfills from today's links and throws before creating anything if an HR admin exists and the employer count isn't 1. → **MOVED to docs/history/milestones.md line 408**; rule part KEPT in CLAUDE.md line 54
 - L421: Step 2 adds BID admin, step 5 every role. → **MOVED to docs/history/milestones.md line 418**
 - L426: Who makes memberships: the backfill, `DemoAccountSeeder` (`linkDemoStaff`, `linkDemoEmployee`, `linkDemoMerchant`, every deploy), `SandboxTemplateBuilder` (all five sandbox logins), `SandboxMerchant::linkTo` (moves it), `MerchantApplications::startOnboarding`. → **MOVED to docs/history/milestones.md line 423**
 - L437: Step-0 lists lost every step-1 entry. → **MOVED to docs/history/milestones.md line 434**
 - L443: No app code, migration, money, Stripe, fraud prompt, AI input, eval data or lock change. → **MOVED to docs/history/milestones.md line 440**
-- L448: `Tests\Concerns\TwoTenants` (`buildTwoTenants()` after the seed; not `setUpTwoTenants`, Laravel would call that before seeding): tenant A = the seeded world plus `ZZTENANTA` rows, tenant B = a second district/BID/employer/merchant with `ZZTENANTB` everywhere, amounts $43.21 (A) and $37.19 (B). → **MOVED to docs/history/milestones.md line 445**; rule part KEPT in CLAUDE.md line 248
+- L448: `Tests\Concerns\TwoTenants` (`buildTwoTenants()` after the seed; not `setUpTwoTenants`, Laravel would call that before seeding): tenant A = the seeded world plus `ZZTENANTA` rows, tenant B = a second district/BID/employer/merchant with `ZZTENANTB` everywhere, amounts $43.21 (A) and $37.19 (B). → **MOVED to docs/history/milestones.md line 445**; rule part KEPT in CLAUDE.md line 259
 - L448: HR and BID admins of B are plain role users (no link exists yet). → **MOVED to docs/history/milestones.md line 445**
 - L453: `TenantIsolationTest` (every parameterless GET + CSV/JSON + other-tenant ids, both directions; platform admin and judges excluded), `TenantWriteIsolationTest` (every write route with a bound model, plus first-employer/default-district writes; leak = the other tenant's rows change or a 2xx), `SingleTenantShortcutsTest` (source scan for `Employer::…first`, `Bid::first`, `District::default()`, judge fallbacks). → **MOVED to docs/history/milestones.md line 450**
 - L462: Merchant groups, shops and services first — code done (2026-12-10), not deployed. → **MOVED to docs/history/milestones.md line 459**
@@ -882,7 +913,7 @@ Sentences with words like "no", "only" or "every" that I read as descriptions. S
 - L508: Views, CSS, JS and tests only: no migration, money, Stripe, auth, fraud prompt, AI input, eval data or lock change; no new package. → **MOVED to docs/history/milestones.md line 505**
 - L512: No page measured over 60 ms locally. → **MOVED to docs/history/milestones.md line 509**
 - L520: `AccessibilityAudit` fails a `.card-link` with any second control, and a `.stretched-link` outside one. → **MOVED to docs/history/milestones.md line 517**
-- L527: `<x-rtable sticky>` on 17 long tables: from 40rem up the header sticks below the top bar (`--app-header-h`, 4.125rem = `min-h-16` + 2px rule; also the anchor `scroll-padding-top`). → **MOVED to docs/history/milestones.md line 524**; rule part KEPT in CLAUDE.md line 73
+- L527: `<x-rtable sticky>` on 17 long tables: from 40rem up the header sticks below the top bar (`--app-header-h`, 4.125rem = `min-h-16` + 2px rule; also the anchor `scroll-padding-top`). → **MOVED to docs/history/milestones.md line 524**; rule part KEPT in CLAUDE.md line 70
 - L527: The contact and feedback inboxes are card lists, and there is no "tax collected" table, so nothing to make sticky there. → **MOVED to docs/history/milestones.md line 524**
 - L534: Tests: `SkeletonComponentTest`, `ClickableCardsTest`, `StickyTableHeadersTest`, and the local browser spec `tests/e2e/loading-hover-sticky.spec.mjs` (the Checkout cases use a route-intercepted fixture page that mirrors the employer markup with Stripe.js stubbed: change the markup in both places). → **MOVED to docs/history/milestones.md line 531**
 - L539: Theme choice and phone menu dialogs — code done (2026-12-10), not deployed. → **MOVED to docs/history/milestones.md line 536**
@@ -907,7 +938,7 @@ Sentences with words like "no", "only" or "every" that I read as descriptions. S
 - L626: Same query as Redemptions received: `App\Support\MerchantSales::received` (every status, both kinds of sale). → **MOVED to docs/history/milestones.md line 623**
 - L637: `x-app-shell` renders `<x-flash host>` on every page (toast area + `<template data-toast-template>` + polite `[data-toast-live]`) and, for a merchant (`SaleAlert::forPage`), `[data-sale-alert]`. → **MOVED to docs/history/milestones.md line 634**
 - L646: Still open: two sales at one merchant committing out of id order (a lower id committing after a higher one was shown) can still be skipped. → **MOVED to docs/history/milestones.md line 643**
-- L656: Tests: `MerchantNewOrdersTest`, `SandboxMerchantSwitchTest`, `SaleAlertScriptTest` (node, `tests/js/sale-alert-harness.mjs`), and the browser test `tests/e2e/merchant-sale-toast.spec.mjs` (`npm run test:e2e`, Playwright 1.56.1, local only: scratch SQLite + sandbox folder in the OS temp dir, every key and DB setting set explicitly, random demo passwords; never .env's database). → **MOVED to docs/history/milestones.md line 653**; rule part KEPT in CLAUDE.md line 43
+- L656: Tests: `MerchantNewOrdersTest`, `SandboxMerchantSwitchTest`, `SaleAlertScriptTest` (node, `tests/js/sale-alert-harness.mjs`), and the browser test `tests/e2e/merchant-sale-toast.spec.mjs` (`npm run test:e2e`, Playwright 1.56.1, local only: scratch SQLite + sandbox folder in the OS temp dir, every key and DB setting set explicitly, random demo passwords; never .env's database). → **MOVED to docs/history/milestones.md line 653**; rule part KEPT in CLAUDE.md line 54
 - L662: Employees can stop receiving credits — code done (2026-12-08, ADR 0046), not deployed. → **MOVED to docs/history/milestones.md line 659**
 - L662: One additive migration (`2026_12_09_000001_add_credit_opt_out_to_employees`, snapshot `before-credit-opt-out`). → **MOVED to docs/history/milestones.md line 659**
 - L662: No money rule, Stripe, fraud prompt, AI input, eval data or fee rule change. → **MOVED to docs/history/milestones.md line 659**
@@ -916,7 +947,6 @@ Sentences with words like "no", "only" or "every" that I read as descriptions. S
 - L689: Views, JS, CSS and tests only: no migration, money, Stripe, fraud prompt, AI input, eval data or lock change. → **MOVED to docs/history/milestones.md line 686**
 - L703: Form errors announced and linked — code done (2026-12-07), not deployed. → **MOVED to docs/history/milestones.md line 700**
 - L703: Views, one helper and tests only: no migration, money, Stripe, fraud prompt, AI input, eval data or lock change. → **MOVED to docs/history/milestones.md line 700**
-- L714: `<x-error-summary :fields="[key => label | [label, control id]]" bag prefix :others>` is the first child of every form that can show errors (`role="alert"`, `data-error-summary`, `data-flash`). → **MOVED to docs/history/milestones.md line 711**
 - L714: `AccessibilityAudit` fails a form with an `-error` message and no summary. → **MOVED to docs/history/milestones.md line 711**
 - L720: "Are you sure?" before actions that can't be undone — code done (2026-12-07), not deployed. → **MOVED to docs/history/milestones.md line 717**
 - L720: No migration, money, Stripe, fraud prompt, AI input, eval data or lock change. → **MOVED to docs/history/milestones.md line 717**
@@ -950,7 +980,7 @@ Sentences with words like "no", "only" or "every" that I read as descriptions. S
 - L954: `/security` names no fee either way (`SecurityPageTest` checks both). → **MOVED to docs/history/milestones.md line 951**
 - L965: Employer platform fee per participating employee — code done (2026-11-12, ADR 0042), merged to main, not deployed; switched off. → **MOVED to docs/history/milestones.md line 962**
 - L965: One additive migration (`2026_11_14_000001_add_employer_platform_fee_to_credit_purchases`, snapshot `before-employer-fee`). → **MOVED to docs/history/milestones.md line 962**
-- L975: Price = base `projections.assumptions.employer_platform_fee` ($6.00), copied onto the purchase. → **MOVED to docs/history/milestones.md line 972**; rule part KEPT in CLAUDE.md line 288
+- L975: Price = base `projections.assumptions.employer_platform_fee` ($6.00), copied onto the purchase. → **MOVED to docs/history/milestones.md line 972**; rule part KEPT in CLAUDE.md line 299
 - L993: "Show all (N)" on long lists — code done (2026-11-12), not deployed. → **MOVED to docs/history/milestones.md line 990**
 - L993: Views, one component and presentation JS only: no migration, money, route, fraud prompt, AI input, eval data or lock change. → **MOVED to docs/history/milestones.md line 990**
 - L997: `<x-show-more>` + `[data-show-more]` in `app.js`: every row is in the page, rows past the limit carry `data-more`; without JS nothing is hidden. → **MOVED to docs/history/milestones.md line 994**
@@ -966,7 +996,7 @@ Sentences with words like "no", "only" or "every" that I read as descriptions. S
 - L1058: Four PNGs in `docs/screenshots/` (landing map, phone wallet, Fraud Review with a held payment, Where the Money Is), taken from a fresh clone in the scratchpad with a scratch SQLite and no keys. → **MOVED to docs/history/milestones.md line 1055**
 - L1058: README "Run it yourself" was run from that clone; the full suite needs `php -d memory_limit=2G vendor/bin/phpunit` (about 7 minutes) and the default `APP_URL`. → **MOVED to docs/history/milestones.md line 1055**
 - L1066: Screen-reader names and an axe pass — done (2026-11-11), not deployed. → **MOVED to docs/history/milestones.md line 1063**
-- L1069: From Finn's VoiceOver notes: the three landing "Request a demo" links say "(opens your email)", the wallet balance heading says the amount, and every `<x-district-map>` pin has its own `aria-label` (shapes `aria-hidden`). axe 4.14 run once locally (20 visits, 0 violations); not in CI. → **MOVED to docs/history/milestones.md line 1066**; rule part KEPT in CLAUDE.md line 73
+- L1069: From Finn's VoiceOver notes: the three landing "Request a demo" links say "(opens your email)", the wallet balance heading says the amount, and every `<x-district-map>` pin has its own `aria-label` (shapes `aria-hidden`). axe 4.14 run once locally (20 visits, 0 violations); not in CI. → **MOVED to docs/history/milestones.md line 1066**; rule part KEPT in CLAUDE.md line 70
 - L1069: Finn re-tested all three fixes in VoiceOver on the live site (2026-11-11). → **MOVED to docs/history/milestones.md line 1066**
 - L1077: No code logic, migration, money or Stripe change. → **MOVED to docs/history/milestones.md line 1074**
 - L1088: "Coming next" concept page — code done (2026-11-11), not deployed. → **MOVED to docs/history/milestones.md line 1085**
@@ -974,7 +1004,7 @@ Sentences with words like "no", "only" or "every" that I read as descriptions. S
 - L1102: Security headers, reporting and a Security & Trust page — code done (2026-11-10), not deployed. → **MOVED to docs/history/milestones.md line 1099**
 - L1102: No migration, money, sign-in, fraud prompt, AI input, eval data or lock change. → **MOVED to docs/history/milestones.md line 1099**
 - L1106: HSTS has no preload. → **MOVED to docs/history/milestones.md line 1103**
-- L1112: `/security` (`SecurityController::GROUPS`): every claim cites a file, `SecurityPageTest` checks the files exist; the SPF/DMARC line rests on DNS (Finn checked: SPF `-all`, DMARC `p=reject`). → **MOVED to docs/history/milestones.md line 1109**
+- L1112: `/security` (`SecurityController::GROUPS`): every claim cites a file, `SecurityPageTest` checks the files exist; the SPF/DMARC line rests on DNS (Finn checked: SPF `-all`, DMARC `p=reject`). → **MOVED to docs/history/milestones.md line 1109**; rule part KEPT in CLAUDE.md line 243
 - L1116: Dependabot PRs are not merged before the Nov 16 freeze. → **MOVED to docs/history/milestones.md line 1113**
 - L1122: Blind adjudication retired — code done (2026-11-09, ADR 0041), not deployed. → **MOVED to docs/history/milestones.md line 1119**
 - L1122: No migration, money, fraud prompt, AI input, eval data, sign-in or lock change; no adjudication row is written. → **MOVED to docs/history/milestones.md line 1119**
@@ -1001,14 +1031,14 @@ Sentences with words like "no", "only" or "every" that I read as descriptions. S
 - L1241: No migration, money, fraud prompt, AI input, eval data or lock change. → **MOVED to docs/history/milestones.md line 1238**
 - L1255: Stripe webhook destinations: edit the URL in place (keeps the secret). → **MOVED to docs/history/milestones.md line 1252**
 - L1258: No migration, money, fraud prompt, AI input, eval data, holdout or lock change. → **MOVED to docs/history/milestones.md line 1255**
-- L1261: PHP: `^8.4.1` with `config.platform.php` 8.4.1 (20 locked Symfony 8.1 packages need it); CI job "Composer (declared PHP minimum)" runs `validate --strict`, `why-not --locked php <min>` and `check-platform-reqs --lock`. → **MOVED to docs/history/milestones.md line 1258**; rule part KEPT in CLAUDE.md line 73
+- L1261: PHP: `^8.4.1` with `config.platform.php` 8.4.1 (20 locked Symfony 8.1 packages need it); CI job "Composer (declared PHP minimum)" runs `validate --strict`, `why-not --locked php <min>` and `check-platform-reqs --lock`. → **MOVED to docs/history/milestones.md line 1258**; rule part KEPT in CLAUDE.md line 70
 - L1261: Live Beanstalk platform not pinned in the repo: confirm in the console. → **MOVED to docs/history/milestones.md line 1258**
 - L1266: "Local Goods in one minute": `partials/one-minute-summary` on `/judge`, same text as the README's first section (`OneMinuteSummaryTest`). → **MOVED to docs/history/milestones.md line 1263**
 - L1278: Front end and routes only; no migration, money, fraud prompt, AI input, eval data or lock change. → **MOVED to docs/history/milestones.md line 1275**
 - L1287: Homes: `/admin` (platform) and `/bid-admin/home` (`bid-admin.home`, role `bid_admin`; landing for BID admin and judges viewing as one). → **MOVED to docs/history/milestones.md line 1284**
 - L1293: Not yet tried in a real browser or with a screen reader. → **MOVED to docs/history/milestones.md line 1290**
 - L1295: No migration; fraud prompt, AI input, eval data, holdouts and locks unchanged. → **MOVED to docs/history/milestones.md line 1292**
-- L1303: `StripeFunding::claim` had the same shape and could claim one purchase twice; fixed 2026-11-04. → **MOVED to docs/history/milestones.md line 1300**; rule part KEPT in CLAUDE.md line 73
+- L1303: `StripeFunding::claim` had the same shape and could claim one purchase twice; fixed 2026-11-04. → **MOVED to docs/history/milestones.md line 1300**; rule part KEPT in CLAUDE.md line 70
 - L1324: Front end and copy only; no migration, money, fraud prompt, AI input, eval data or lock change. → **MOVED to docs/history/milestones.md line 1321**
 - L1328: Judges see the same menu. → **MOVED to docs/history/milestones.md line 1325**
 - L1328: Rejected (decisions table): sign out of other devices (needs `AuthenticateSession` in the web group, which changes every session including judges' magic links, for a fictional-account demo), two-factor sign-in (later built as optional two-step sign-in, 2026-11-12), change name/email, device list or login history, download/delete my data, notification preferences. → **MOVED to docs/history/milestones.md line 1325**
@@ -1021,10 +1051,10 @@ Sentences with words like "no", "only" or "every" that I read as descriptions. S
 - L1389: One additive migration (`2026_11_01_000001_add_solvency_checks`, snapshot `before-solvency`). → **MOVED to docs/history/milestones.md line 1386**
 - L1395: Tranches: `App\Services\Solvency\LedgerTranches` (a line's tranche is its account; platform = operating, everything else = customer funds). → **MOVED to docs/history/milestones.md line 1392**
 - L1399: `SolvencyCheck::now()` (cheap), `history()` (replays by `created_at, id`, one moment per timestamp), `recordsAgree()`. → **MOVED to docs/history/milestones.md line 1396**
-- L1406: Guard: `SolvencyGuard::transaction($what, fn)` around every money operation we decide (CreditLedger purchase/payPurchase/allocate(Many)/ payout, `RedemptionService::redeem`, `RedemptionReviewService::decide`, `CorrectionDecisions` refunds and close). → **MOVED to docs/history/milestones.md line 1403**; rule part KEPT in CLAUDE.md line 97
+- L1406: Guard: `SolvencyGuard::transaction($what, fn)` around every money operation we decide (CreditLedger purchase/payPurchase/allocate(Many)/ payout, `RedemptionService::redeem`, `RedemptionReviewService::decide`, `CorrectionDecisions` refunds and close). → **MOVED to docs/history/milestones.md line 1403**; rule part KEPT in CLAUDE.md line 94
 - L1406: Kill switch `SOLVENCY_GUARD_ENABLED`; `config/solvency.php` `tick_check` (history every tick, default, or current plus daily history). → **MOVED to docs/history/milestones.md line 1403**
 - L1417: `ledger:check-solvency [--trigger=deploy] [--no-record]` stores on `solvency_checks` (in `DEMO_TABLES`/`EMPTY_AFTER_SEED`), exits 1 on failure; the deploy hook runs it with `|| true`. → **MOVED to docs/history/milestones.md line 1414**
-- L1427: Page `/where-the-money-is` (`money`; judges, BID admin, platform admin; judges see no operating or money-in-hand figures), POST `admin.solvency.run` (`run-solvency-check`, platform admin). → **MOVED to docs/history/milestones.md line 1424**; rule part KEPT in CLAUDE.md line 208
+- L1427: Page `/where-the-money-is` (`money`; judges, BID admin, platform admin; judges see no operating or money-in-hand figures), POST `admin.solvency.run` (`run-solvency-check`, platform admin). → **MOVED to docs/history/milestones.md line 1424**; rule part KEPT in CLAUDE.md line 212
 - L1435: One additive migration (`2026_10_31_000001_add_demo_activity`, snapshot `before-demo-activity`). → **MOVED to docs/history/milestones.md line 1432**
 - L1435: Fraud prompt, signals, AI input, eval data, locks and adjudication unchanged; money logic unchanged apart from one gateway method. → **MOVED to docs/history/milestones.md line 1432**
 - L1460: Marked: `isGeneratedDemoActivity()` on `Redemption`/`CreditPurchase` (eager-load `demoActivity`), `<x-demo-activity-badge>`; allowances aren't marked. → **MOVED to docs/history/milestones.md line 1457**
@@ -1041,7 +1071,7 @@ Sentences with words like "no", "only" or "every" that I read as descriptions. S
 - L1584: Stripe row = total − fee (`fee_cents`), no row when that is 0; `unclaimedCents` counts amount + fee. → **MOVED to docs/history/milestones.md line 1581**
 - L1584: Refunds: `CorrectionLimits::feeShare` (cumulative, stored on the correction), `merchant_fee_returned` / `platform_merchant_fee_returned`, reversal = refund − share, `fee_only` action when that is 0. → **MOVED to docs/history/milestones.md line 1581**
 - L1590: Reconciliation: transfer + fee = redemption total; platform fee lines = cleared fees − completed refund shares; "includes $X fees kept". → **MOVED to docs/history/milestones.md line 1587**
-- L1592: Judges count as the public: no fee figures for them (`MerchantFee::showsFiguresTo`, `PublicClaimsTest` sweeps judge pages). → **MOVED to docs/history/milestones.md line 1589**; rule part KEPT in CLAUDE.md line 201
+- L1592: Judges count as the public: no fee figures for them (`MerchantFee::showsFiguresTo`, `PublicClaimsTest` sweeps judge pages). → **MOVED to docs/history/milestones.md line 1589**; rule part KEPT in CLAUDE.md line 205
 - L1604: One migration (additive: `corrections`, `correction_items`, `correction_actions`, nullable `credit_ledger_entries.correction_id`). → **MOVED to docs/history/milestones.md line 1601**
 - L1610: Shared `partials/correction-request` (judges get disabled fields, no form). → **MOVED to docs/history/milestones.md line 1607**
 - L1610: Asking moves no money. → **MOVED to docs/history/milestones.md line 1607**
@@ -1095,19 +1125,19 @@ Sentences with words like "no", "only" or "every" that I read as descriptions. S
 - L1964: `BidImpactMetricsTest` checks totals = ledger and BID = sum of HR. → **MOVED to docs/history/milestones.md line 1961**
 - L1971: Every number has "How we count this". → **MOVED to docs/history/milestones.md line 1968**
 - L1980: Landing strip: `BidImpactMetrics::totals()`, labelled "Demo data: all people and transactions are fictional.", no names. → **MOVED to docs/history/milestones.md line 1977**
-- L2047: Every Stripe call is wrapped in `NoticeSafeStripeGateway`: stripe-php raises Stripe-Notice headers as PHP warnings (a 500 otherwise), and it ignores `STRIPE_SUPPRESS_NOTICES` when an AI agent env var (CLAUDECODE) is set. → **MOVED to docs/history/milestones.md line 2044**; rule part KEPT in CLAUDE.md line 106
+- L2047: Every Stripe call is wrapped in `NoticeSafeStripeGateway`: stripe-php raises Stripe-Notice headers as PHP warnings (a 500 otherwise), and it ignores `STRIPE_SUPPRESS_NOTICES` when an AI agent env var (CLAUDECODE) is set. → **MOVED to docs/history/milestones.md line 2044**; rule part KEPT in CLAUDE.md line 103
 - L2062: Allocation from the dashboard: `CreditLedger::allocateMany` (all or nothing, checks paid balance and `EmployerProgram::remainingBudgetCents`). → **MOVED to docs/history/milestones.md line 2059**
 - L2062: Occasions: `App\Enums\Occasion` (monthly plus optional welcome, birthday, recognition; amounts on `employers`, empty = off). → **MOVED to docs/history/milestones.md line 2059**
 - L2069: `EmployeeNamePrivacyTest` sweeps every page as every role. → **MOVED to docs/history/milestones.md line 2066**
-- L2078: Prompt frozen at `458e8c2d` (`eligibility.frozen_prompt_version`, CI checks it); the holdout has been run once with it (0 of 17 chains called eligible, 0 of 3 independents found). → **MOVED to docs/history/milestones.md line 2075**; rule part KEPT in CLAUDE.md line 124
+- L2078: Prompt frozen at `458e8c2d` (`eligibility.frozen_prompt_version`, CI checks it); the holdout has been run once with it (0 of 17 chains called eligible, 0 of 3 independents found). → **MOVED to docs/history/milestones.md line 2075**; rule part KEPT in CLAUDE.md line 122
 - L2086: Matcher: `App\Services\Eligibility\MerchantEligibilityMatcher`, prompt `resources/prompts/merchant-eligibility.md` (rule verbatim; version = first 8 hex of its SHA-256). → **MOVED to docs/history/milestones.md line 2083**
 - L2094: Eval: `php artisan merchant:eval [--split=dev|holdout] [--dry-run]`. → **MOVED to docs/history/milestones.md line 2091**
-- L2151: Label lock: `data/merchant_labels_lock.json` (written by `merchant:lock`) holds a SHA-256 of every labeled row and labeling commit 37cc902. → **MOVED to docs/history/milestones.md line 2148**; rule part KEPT in CLAUDE.md line 44
+- L2151: Label lock: `data/merchant_labels_lock.json` (written by `merchant:lock`) holds a SHA-256 of every labeled row and labeling commit 37cc902. → **MOVED to docs/history/milestones.md line 2148**; rule part KEPT in CLAUDE.md line 55
 - L2155: Blind adjudication (ADR 0011): `/admin/adjudication` builds a set from the latest eval run (every disagreement plus as many random agreed cases as blind controls; locked once published, new version to change). → **MOVED to docs/history/milestones.md line 2152**
 - L2166: One shared "Public judge access" reviewer (`ReviewerType::Public`, made by `demo:seed-accounts`, no password) for the README link; tighter feedback limits (`throttle:feedback`). → **MOVED to docs/history/milestones.md line 2163**
 - L2180: Feedback button on every signed-in page (`feedback` table), inbox at `/admin/feedback`, changelog for reviewers at `/admin/changelog`, "What's new" on `/judge`. → **MOVED to docs/history/milestones.md line 2177**
 - L2196: 2 (logins and roles): Laravel Fortify login (no registration, 5 tries a minute, "contact the admin" instead of reset emails while there is no mail service). → **MOVED to docs/history/milestones.md line 2193**
-- L2240: Two audit ignores in `composer.json` `config.policy.advisories.ignore-id`: PKSA-4hy6-m98j-dz9f (GHSA-5wcm-3v2w-8362, really `>=12.45.0,<13.27.0`) and PKSA-8qx3-n5y5-vvnd (GHSA-78fx-h6xr-vch4, really `<11.44.1` and `>=12,<12.1.1`). → **MOVED to docs/history/milestones.md line 2237**; rule part KEPT in CLAUDE.md line 269
-- L2264: Proposal: "Eighteenth Street Cleaners & Tailor", 1100 block of 18th St NW, 38.9044, −77.0415 (checked inside the BID polygon; no candidate name matches). → **MOVED to docs/history/milestones.md line 2261**; rule part KEPT in CLAUDE.md line 85
-- L2267: Menu, all `general` (6%, 7% from 2027-10-01): Shirts laundered and pressed (5) $12.50, Suit dry cleaned $18.00, Dress dry cleaned $16.00, Pants hemmed $15.00, Jacket sleeves shortened $35.00, Button replaced $5.00. → **MOVED to docs/history/milestones.md line 2264**; rule part KEPT in CLAUDE.md line 44
-- L2270: Code § 47-2001(n)(1)(K) ("laundering, dry cleaning, or pressing of any kind of tangible personal property"; the self-service coin-operated exception doesn't apply) and (n)(1)(I) ("repairing, altering, mending, or fitting tangible personal property"), https://code.dccouncil.gov/us/dc/council/code/sections/47-2001. → **MOVED to docs/history/milestones.md line 2267**; rule part KEPT in CLAUDE.md line 43
+- L2240: Two audit ignores in `composer.json` `config.policy.advisories.ignore-id`: PKSA-4hy6-m98j-dz9f (GHSA-5wcm-3v2w-8362, really `>=12.45.0,<13.27.0`) and PKSA-8qx3-n5y5-vvnd (GHSA-78fx-h6xr-vch4, really `<11.44.1` and `>=12,<12.1.1`). → **MOVED to docs/history/milestones.md line 2237**; rule part KEPT in CLAUDE.md line 280
+- L2264: Proposal: "Eighteenth Street Cleaners & Tailor", 1100 block of 18th St NW, 38.9044, −77.0415 (checked inside the BID polygon; no candidate name matches). → **MOVED to docs/history/milestones.md line 2261**; rule part KEPT in CLAUDE.md line 82
+- L2267: Menu, all `general` (6%, 7% from 2027-10-01): Shirts laundered and pressed (5) $12.50, Suit dry cleaned $18.00, Dress dry cleaned $16.00, Pants hemmed $15.00, Jacket sleeves shortened $35.00, Button replaced $5.00. → **MOVED to docs/history/milestones.md line 2264**; rule part KEPT in CLAUDE.md line 55
+- L2270: Code § 47-2001(n)(1)(K) ("laundering, dry cleaning, or pressing of any kind of tangible personal property"; the self-service coin-operated exception doesn't apply) and (n)(1)(I) ("repairing, altering, mending, or fitting tangible personal property"), https://code.dccouncil.gov/us/dc/council/code/sections/47-2001. → **MOVED to docs/history/milestones.md line 2267**; rule part KEPT in CLAUDE.md line 54
