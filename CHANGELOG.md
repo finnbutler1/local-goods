@@ -3,6 +3,20 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-19: A deploy needs green tests
+
+Built. No migration, and no change to the app itself. Second fix from the internal audit.
+
+- **The zip is the commit:** `deploy.zip` now holds exactly the committed code (less tests), never
+  whatever is in the working folder.
+- **Refused unless:** nothing is uncommitted, the commit is pushed, all four CI jobs passed, and the
+  committed front-end files match a clean build.
+- **Emergency:** `--skip-ci-check "reason"` skips only the CI check, and writes the reason down.
+- **Record:** `mark-deployed.sh` records the commit inside the zip, and has a `--rollback` mode for
+  versions that were live before.
+- The committed front-end files were rebuilt cleanly: they carried unused styles picked up from
+  temporary files on one computer.
+
 ## 2026-12-18: Money is never sent to Stripe twice (ADR 0048)
 
 Built, not deployed. No migration. First fix from the internal audit of 2026-12-18.

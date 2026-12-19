@@ -31,6 +31,7 @@ Thumbs.db
 /.last-deploy-commit
 /.deploy-zip-commit
 /.deploy-zip-time
+/.deploy-log
 # Impeccable (keep config/design/critique files, ignore the rest)
 .impeccable/*
 !.impeccable/config.json

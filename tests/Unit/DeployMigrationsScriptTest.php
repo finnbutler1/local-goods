@@ -24,6 +24,7 @@ class DeployMigrationsScriptTest extends TestCase
         }
 
         $this->git('init -q');
+        $this->write('.gitignore', "/deploy.zip\n/.deploy-zip-commit\n/.deploy-log\n/.last-deploy-commit\n");
         $this->write('database/migrations/2026_01_01_000001_first.php');
         $this->write('README.md');
         $this->commit('first');
@@ -60,8 +61,20 @@ class DeployMigrationsScriptTest extends TestCase
         return [$code, $out];
     }
 
+    /** What a build leaves behind: the marker, on disk and inside deploy.zip. */
+    private function built(string $commit): void
+    {
+        file_put_contents($this->repo.'/.deploy-zip-commit', $commit."\n");
+        @unlink($this->repo.'/deploy.zip');
+        exec('cd '.escapeshellarg($this->repo).' && zip -q deploy.zip .deploy-zip-commit');
+    }
+
     private function markDeployed(?string $commit = null): void
     {
+        if ($commit !== null) {
+            $this->built($commit);
+        }
+
         exec(escapeshellarg($this->repo.'/scripts/mark-deployed.sh').($commit ? ' '.escapeshellarg($commit) : '').' 2>&1', $out, $code);
         $this->assertSame(0, $code, implode("\n", $out));
     }
@@ -99,7 +112,7 @@ class DeployMigrationsScriptTest extends TestCase
     public function test_mark_deployed_records_the_commit_the_zip_was_built_from(): void
     {
         $built = $this->git('rev-parse HEAD');
-        file_put_contents($this->repo.'/.deploy-zip-commit', $built."\n");
+        $this->built($built);
 
         // A commit made after building isn't what went live.
         $this->write('database/migrations/2026_02_01_000001_second.php');

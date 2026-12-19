@@ -1,38 +1,142 @@
 #!/usr/bin/env bash
 # Builds deploy.zip for uploading to AWS Elastic Beanstalk.
-# Usage: scripts/build-deploy-zip.sh   (run from anywhere inside the repo)
+# Usage: scripts/build-deploy-zip.sh                              (run from anywhere inside the repo)
+#        scripts/build-deploy-zip.sh --skip-ci-check "reason"     (emergency only)
+#
+# The zip holds exactly the committed HEAD (git archive), less tests/, plus the
+# two /version markers. Nothing else from the working folder can get in.
+#
+# Nothing is built unless: the working tree is clean, HEAD is on origin/main,
+# every required CI check for HEAD passed, and the committed public/build is
+# what a clean build of HEAD produces. --skip-ci-check skips only the CI check.
 set -euo pipefail
 
 # Work from the repo root so paths in the zip start at the app root.
 cd "$(dirname "$0")/.."
+root="$(pwd -P)"
+
+# The job names in .github/workflows/ci.yml (DeployGateScriptTest checks).
+required_checks=(
+    "Composer (declared PHP minimum)"
+    "Cached boot smoke (general protection)"
+    "Tests (SQLite)"
+    "Tests (MySQL)"
+)
+
+work=""
+trap '[ -z "$work" ] || rm -rf "$work"' EXIT
 
 fail() {
     echo "" >&2
     echo "ERROR: $*" >&2
     echo "deploy.zip was NOT built. Fix the problem above and run this script again." >&2
-    rm -f deploy.zip
+    rm -f "$root/deploy.zip"
     exit 1
 }
 
-# public/hot is written by the Vite dev server (npm run dev / composer dev).
-# If it ships, Laravel points every page's CSS and JS at http://127.0.0.1:5173,
-# which doesn't exist for visitors, so the live site loads with no styles.
-if [ -e public/hot ]; then
-    fail "public/hot exists, which means the Vite dev server is running (or crashed without cleaning up).
-       Stop 'composer dev' / 'npm run dev', then delete the file:  rm public/hot"
+# An old zip must never be left looking like the result of this run.
+rm -f deploy.zip
+
+skip_reason=""
+if [ "$#" -gt 0 ]; then
+    [ "$1" = "--skip-ci-check" ] || fail "Unknown option: $1
+       The only option is: --skip-ci-check \"reason\""
+    skip_reason="$(printf '%s' "${2:-}" | tr '\t\r\n' '   ' | sed 's/^ *//; s/ *$//')"
+    [ "$#" -eq 2 ] && [ -n "$skip_reason" ] || fail "--skip-ci-check needs one reason, in quotes:
+       scripts/build-deploy-zip.sh --skip-ci-check \"why CI can't be waited for\""
 fi
 
-echo "Building front-end assets from scratch..."
-rm -rf public/build
-npm run build
+# One commit for the whole run, so a commit made meanwhile changes nothing.
+commit="$(git rev-parse --verify HEAD)" || fail "This repository has no commit to build."
 
-# Check the build: the manifest, both entry points, the font files, and that
-# every file the manifest lists really exists.
-echo "Checking the build..."
-[ -f public/build/manifest.json ] || fail "public/build/manifest.json is missing after 'npm run build'."
+dirty="$(git status --porcelain --untracked-files=all)" || fail "git status failed."
+[ -z "$dirty" ] || fail "The working tree is not clean. Commit (or remove) these first:
+$dirty"
+
+remote="$(git ls-remote origin refs/heads/main | cut -f1)" || fail "Couldn't read origin/main. Check your internet connection and GitHub sign-in."
+[ -n "$remote" ] || fail "origin has no main branch."
+git cat-file -e "${remote}^{commit}" 2>/dev/null || fail "origin/main has commits this copy doesn't have yet. Run: git fetch origin"
+git merge-base --is-ancestor "$commit" "$remote" || fail "HEAD ($commit) is not pushed to origin/main.
+       Push it, wait for CI to finish, then run this script again."
+
+if [ -z "$skip_reason" ]; then
+    command -v gh >/dev/null 2>&1 || fail "The GitHub command line tool (gh) is not installed, so CI can't be checked.
+       Install it:  brew install gh     then sign in:  gh auth login"
+    gh auth status >/dev/null 2>&1 || fail "gh is not signed in, so CI can't be checked. Run: gh auth login"
+    runs="$(gh api --paginate "repos/{owner}/{repo}/commits/$commit/check-runs?per_page=100" \
+        --jq '.check_runs[] | [.name, .status, (.conclusion // ""), .app.slug] | @tsv')" \
+        || fail "Couldn't read the CI results from GitHub (see the message above).
+       Check your connection and run: gh auth status"
+
+    failed=""; pending=""; missing=""
+    for check in "${required_checks[@]}"; do
+        state="$(awk -F'\t' -v name="$check" '
+            $1 == name && $4 == "github-actions" {
+                seen = 1
+                if ($2 != "completed") pending = 1
+                else if ($3 != "success") bad = $3
+            }
+            END {
+                if (bad != "") print "failed " bad
+                else if (pending) print "pending"
+                else if (seen) print "passed"
+                else print "missing"
+            }' <<< "$runs")"
+        case "$state" in
+            passed) ;;
+            pending) pending="$pending
+         - $check" ;;
+            missing) missing="$missing
+         - $check" ;;
+            *) failed="$failed
+         - $check (${state#failed })" ;;
+        esac
+    done
+    [ -z "$failed" ] || fail "CI did not pass for $commit:$failed"
+    [ -z "$pending" ] || fail "CI still running for $commit. Wait for:$pending"
+    [ -z "$missing" ] || fail "CI has no result for $commit (it may not have started yet):$missing"
+    echo "CI passed for $commit."
+fi
+
+# --- The stale-build check -------------------------------------------------
+# public/build is committed and ships as committed. Build a clean copy of HEAD
+# in a temporary folder and compare. The working folder is never rebuilt.
+[ -d node_modules ] || fail "node_modules is missing. Run: npm ci"
+[ -d vendor ] || fail "vendor is missing (the CSS build reads it). Run: composer install"
 php -r '
-    $manifest = json_decode(file_get_contents("public/build/manifest.json"), true);
-    if (! is_array($manifest)) { fwrite(STDERR, "manifest.json is not valid JSON\n"); exit(1); }
+    $lock = json_decode((string) @file_get_contents("package-lock.json"), true)["packages"] ?? null;
+    $have = json_decode((string) @file_get_contents("node_modules/.package-lock.json"), true)["packages"] ?? null;
+    if ($lock === null || $have === null) { exit(1); }
+    foreach ($lock as $path => $package) {
+        if ($path === "") { continue; }
+        if (! isset($have[$path])) {
+            if (empty($package["optional"]) && empty($package["devOptional"]) && empty($package["peer"])) { exit(1); }
+        } elseif (($have[$path]["version"] ?? null) !== ($package["version"] ?? null)) {
+            exit(1);
+        }
+    }
+    foreach ($have as $path => $package) {
+        if ($path !== "" && ! isset($lock[$path])) { exit(1); }
+    }
+' || fail "node_modules doesn't match package-lock.json. Run: npm ci"
+
+echo "Building a clean copy of HEAD to check the committed front-end files..."
+work="$(mktemp -d "${TMPDIR:-/tmp}/lg-deploy.XXXXXX")"
+work="$(cd "$work" && pwd -P)"
+mkdir "$work/src" "$work/committed"
+git archive "$commit" | tar -x -C "$work/src"
+[ -d "$work/src/public/build" ] || fail "public/build is not committed."
+mv "$work/src/public/build" "$work/committed/build"
+# A real copy: through a link, Vite writes this computer's paths into the manifest.
+cp -R node_modules "$work/src/node_modules"
+ln -s "$root/vendor" "$work/src/vendor"
+(cd "$work/src" && npm run build) || fail "The front-end build failed (see the message above)."
+
+# The manifest, both entry points, the font files, and that every file the
+# manifest lists really exists.
+(cd "$work/src" && php -r '
+    $manifest = json_decode((string) @file_get_contents("public/build/manifest.json"), true);
+    if (! is_array($manifest)) { fwrite(STDERR, "public/build/manifest.json is missing or not valid JSON\n"); exit(1); }
     $files = [];
     foreach (["resources/css/app.css", "resources/js/app.js"] as $entry) {
         if (empty($manifest[$entry]["file"])) { fwrite(STDERR, "manifest has no entry for $entry\n"); exit(1); }
@@ -49,69 +153,52 @@ php -r '
     foreach (array_unique($files) as $file) {
         if (! is_file("public/build/$file")) { fwrite(STDERR, "manifest lists public/build/$file but it does not exist\n"); exit(1); }
     }
-' || fail "The front-end build is incomplete (see the message above)."
+') || fail "The front-end build is incomplete (see the message above)."
 
-# Markers for /version (and mark-deployed.sh). They go INTO the zip, so write
-# them before zipping. The time is when this zip was built, not when it was
-# uploaded.
-git rev-parse HEAD > .deploy-zip-commit 2>/dev/null || rm -f .deploy-zip-commit
+differences="$(diff -rq "$work/committed/build" "$work/src/public/build" 2>&1)" || fail "The committed public/build is out of date: a clean build of HEAD differs.
+${differences//$work\//}
+
+       Run these, then commit public/build, push and wait for CI:
+         php artisan view:clear     (compiled views on this computer change the CSS)
+         rm -rf public/build        (so does the previous build)
+         npm ci
+         npm run build"
+
+# --- The zip ----------------------------------------------------------------
+# Markers for /version and mark-deployed.sh. The time is when this zip was
+# built, not when it was uploaded.
+echo "$commit" > .deploy-zip-commit
 date -u +%Y-%m-%dT%H:%M:%SZ > .deploy-zip-time
 
-echo "Creating deploy.zip..."
-rm -f deploy.zip
-zip -r -q deploy.zip . \
-    -x ".env" \
-    -x ".env.*" \
-    -x ".git/*" \
-    -x "node_modules/*" \
-    -x "vendor/*" \
-    -x "tests/*" \
-    -x "deploy.zip" \
-    -x ".last-deploy-commit" \
-    -x "public/hot" \
-    -x "database/*.sqlite*" \
-    -x "storage/*.sqlite*" \
-    -x "*.pem" \
-    -x "*.key" \
-    -x ".claude/*" \
-    -x "*.DS_Store" \
-    -x ".phpunit.result.cache" \
-    -x "storage/logs/*.log" \
-    -x "storage/framework/views/*.php" \
-    -x "storage/framework/sessions/*" \
-    -x "storage/framework/cache/data/*" \
-    -x "storage/app/fraud-eval-cache/*" \
-    -x "bootstrap/cache/*.php"
+echo "Creating deploy.zip from $commit..."
+git archive --format=zip -o deploy.zip "$commit" -- . ':(exclude)tests' || fail "git archive failed."
+zip -q deploy.zip .deploy-zip-commit .deploy-zip-time || fail "Couldn't add the version markers."
 
-# Add back files that are safe and needed:
-# - .env.example is useful documentation.
-# - The .gitignore placeholders keep the empty storage folders in the zip.
-#   Without them the folders vanish, and Laravel fails with a 500 error when
-#   it tries to save a session file into a folder that doesn't exist.
-zip -q deploy.zip .env.example \
-    storage/framework/sessions/.gitignore \
-    storage/framework/cache/data/.gitignore
-
-# Check the zip itself, not just the folder it was made from.
+# Check the zip itself: exactly the commit's files (less tests/) and the markers.
 echo "Checking deploy.zip..."
-contents="$(unzip -Z1 deploy.zip)"
-if grep -qx "public/hot" <<< "$contents"; then
-    fail "deploy.zip contains public/hot."
+contents="$(unzip -Z1 deploy.zip | grep -v '/$' | LC_ALL=C sort)"
+expected="$( { git -c core.quotePath=false ls-tree -r --name-only "$commit" | grep -v '^tests/'; printf '%s\n' .deploy-zip-commit .deploy-zip-time; } | LC_ALL=C sort)"
+[ "$contents" = "$expected" ] || fail "deploy.zip does not hold exactly the committed files (< commit, > zip):
+$(diff <(echo "$expected") <(echo "$contents") || true)"
+
+forbidden="$(grep -E '^(public/hot|\.env|storage/app/fraud-eval-cache/.+)$|^\.env\..*|\.(pem|key)$|\.sqlite[^/]*$' <<< "$contents" | grep -vx '.env.example' || true)"
+[ -z "$forbidden" ] || fail "The commit holds files that must never ship:
+$forbidden"
+
+if [ -n "$skip_reason" ]; then
+    printf '%s\tskip-ci\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$commit" "$skip_reason" >> .deploy-log
+    echo ""
+    echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+    echo "!! WARNING: CI WAS NOT CHECKED. This code may be broken."
+    echo "!! Commit: $commit"
+    echo "!! Reason: $skip_reason"
+    echo "!! Recorded in .deploy-log."
+    echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
 fi
-if grep -qEx '\.env|.*\.pem|.*\.key|storage/app/fraud-eval-cache/.+' <<< "$contents"; then
-    fail "deploy.zip contains a secret or the eval cache:
-$(grep -Ex '\.env|.*\.pem|.*\.key|storage/app/fraud-eval-cache/.+' <<< "$contents")"
-fi
-for marker in .deploy-zip-time .deploy-zip-commit; do
-    [ -f "$marker" ] && ! grep -qxF "$marker" <<< "$contents" && fail "deploy.zip is missing $marker."
-done
-for file in public/build/manifest.json $(cd public/build && find assets -type f | sed 's|^|public/build/|'); do
-    grep -qxF "$file" <<< "$contents" || fail "deploy.zip is missing $file."
-done
 
 echo ""
 echo "Front-end files in deploy.zip:"
-grep '^public/build/.' <<< "$contents" | grep -v '/$' | sort | sed 's/^/  /'
+grep '^public/build/.' <<< "$contents" | sed 's/^/  /'
 echo ""
 echo "Done: $(du -h deploy.zip | cut -f1) deploy.zip"
 echo "Upload it in the Elastic Beanstalk console (Upload and deploy)."

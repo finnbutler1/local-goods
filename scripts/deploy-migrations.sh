@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Lists migration files added, changed or removed since the last deployed
 # commit (recorded in .last-deploy-commit by scripts/mark-deployed.sh), one
-# per line, including uncommitted ones, since deploy.zip is built from the
-# working folder. Prints nothing when there are none.
+# per line, including uncommitted ones. (deploy.zip itself is built from the
+# commit, and only from a clean tree.) Prints nothing when there are none.
 # Usage: scripts/deploy-migrations.sh [commit]   (defaults to .last-deploy-commit)
 # Exit codes: 0 = checked (list may be empty), 3 = no deployed commit known.
 set -uo pipefail

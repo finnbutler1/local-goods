@@ -11,7 +11,7 @@ Local Goods is a solo project: one builder (Finn Butler) working with Claude Cod
 
 ## Deploying and rolling back
 
-There is no auto-deploy. Finn builds `deploy.zip` with `scripts/build-deploy-zip.sh` and uploads it in the Elastic Beanstalk console, after the checklist in [CLAUDE.md](CLAUDE.md#deploy-checklist): CI green on both databases, an RDS snapshot first if the deploy has a migration, the CloudFront origin secret set, then a check of the live site. The deploy hook never wipes data. **Rollback:** redeploy the previous version label in Beanstalk; if a migration went with the bad deploy, the RDS snapshot taken before it is the restore point.
+There is no auto-deploy. Finn builds `deploy.zip` with `scripts/build-deploy-zip.sh` and uploads it in the Elastic Beanstalk console, after the checklist in [CLAUDE.md](CLAUDE.md#deploy-checklist). The script builds the zip from the committed code only, and refuses unless the tree is clean, the commit is pushed, all four CI jobs passed and the committed front-end files are current. Also: an RDS snapshot first if the deploy has a migration, the CloudFront origin secret set, then a check of the live site. The deploy hook never wipes data. **Rollback:** redeploy the previous version label in Beanstalk; if a migration went with the bad deploy, the RDS snapshot taken before it is the restore point; record it with `scripts/mark-deployed.sh --rollback <commit> "reason"`.
 
 ## Freeze and Dependabot
 

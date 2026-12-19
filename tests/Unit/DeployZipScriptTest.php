@@ -16,24 +16,23 @@ class DeployZipScriptTest extends TestCase
         return file_get_contents(__DIR__.'/../../scripts/build-deploy-zip.sh');
     }
 
-    public function test_script_refuses_to_build_while_public_hot_exists_and_never_zips_it(): void
+    public function test_script_zips_the_commit_and_never_the_working_folder(): void
     {
         $script = $this->script();
 
-        $this->assertStringContainsString('if [ -e public/hot ]; then', $script);
-        $this->assertStringContainsString('-x "public/hot"', $script);
-        $this->assertStringContainsString('grep -qx "public/hot"', $script, 'The finished zip is checked for public/hot too.');
+        $this->assertStringContainsString('git archive --format=zip -o deploy.zip "$commit"', $script);
+        $this->assertDoesNotMatchRegularExpression('/zip -r\b/', $script);
+        $this->assertStringContainsString('public/hot', $script, 'The finished zip is checked for public/hot too.');
     }
 
-    public function test_script_builds_fresh_and_checks_manifest_and_fonts(): void
+    public function test_script_checks_a_clean_build_manifest_and_fonts(): void
     {
         $script = $this->script();
 
-        $this->assertMatchesRegularExpression('/rm -rf public\/build\s+npm run build/', $script);
+        $this->assertStringContainsString('(cd "$work/src" && npm run build)', $script);
         $this->assertStringContainsString('public/build/manifest.json is missing', $script);
         $this->assertStringContainsString('self-hosted font $font.woff2 is not in the build', $script);
-        $this->assertStringContainsString('deploy.zip is missing', $script);
-        $this->assertStringNotContainsString('-x "public/build', $script, 'public/build must ship.');
+        $this->assertDoesNotMatchRegularExpression('/^\s*rm -rf public\/build\s*$/m', $script, 'The working folder is never rebuilt.');
     }
 
     public function test_script_requires_the_latin_file_of_every_font_the_site_imports(): void
@@ -49,16 +48,5 @@ class DeployZipScriptTest extends TestCase
         foreach (['fraunces', 'atkinson-hyperlegible-next', '"overpass-latin-wght-normal"'] as $retired) {
             $this->assertStringNotContainsString($retired, $script, "{$retired} was replaced in ADR 0038.");
         }
-    }
-
-    public function test_script_writes_the_version_markers_before_zipping_and_ships_them(): void
-    {
-        $script = $this->script();
-
-        $this->assertStringNotContainsString('-x ".deploy-zip-commit"', $script, 'The commit marker feeds /version, so it must ship.');
-        $this->assertStringNotContainsString('-x ".deploy-zip-time"', $script);
-        $this->assertLessThan(strpos($script, 'zip -r -q deploy.zip'), strpos($script, '> .deploy-zip-commit'));
-        $this->assertLessThan(strpos($script, 'zip -r -q deploy.zip'), strpos($script, '> .deploy-zip-time'));
-        $this->assertStringContainsString('deploy.zip is missing $marker', $script);
     }
 }
