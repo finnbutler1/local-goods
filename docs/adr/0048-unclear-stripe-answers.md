@@ -1,6 +1,6 @@
 # 0048. An unclear answer from Stripe is never a refusal
 
-**Status:** Accepted, implemented (2026-12-18). Not deployed.
+**Status:** Accepted, implemented (2026-12-18). Deployed in `d151090`, checked on live 2026-12-19.
 
 Replaces the retry rules in [0016](0016-fraud-detection-gates-stripe-transfers.md),
 [0028](0028-refunds-and-corrections.md) and [0034](0034-two-separate-stripe-balances.md)

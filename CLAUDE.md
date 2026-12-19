@@ -6,7 +6,7 @@ building, for whom, and the rules for working in this repo.
 ## Current state (2026-12-18)
 
 - ADR 0047: deployed, through step 11 part B (Finn, 2026-12-18: live and checked).
-- ADR 0048 (audit fix step 1, money never sent to Stripe twice): code done, not deployed, no migration.
+- ADR 0048 (audit fix step 1, money never sent to Stripe twice): deployed in `d151090` and checked on live (2026-12-19: reconciliation and Where the Money Is clean). No migration.
 - Audit HIGH "restore never tried": done (drill 2026-12-19, `docs/runbooks/database-restore.md`). Next drill due 2027-06-19.
 
 History, newest first: `docs/history/milestones.md`; search it before changing an area or deploying. Also `docs/adr/`, `CHANGELOG.md`, `TRANSPARENCY.md`.

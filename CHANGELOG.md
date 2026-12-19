@@ -28,7 +28,8 @@ Built. No migration, and no change to the app itself. Second fix from the intern
 
 ## 2026-12-18: Money is never sent to Stripe twice (ADR 0048)
 
-Built, not deployed. No migration. First fix from the internal audit of 2026-12-18.
+Deployed in `d151090` and checked on live (reconciliation and Where the Money Is are clean). No
+migration. First fix from the internal audit of 2026-12-18.
 
 - **An unclear answer from Stripe is no longer read as "refused".** Merchant payouts, sweeps to
   Local Goods Operating, card refunds and refund reversals now keep the same key and stay pending.

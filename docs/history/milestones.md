@@ -7,8 +7,9 @@ Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes a
 TLS, row counts matched live exactly, copy deleted. Switching the app over was not part of the drill.
 Runbook: `docs/runbooks/database-restore.md`. Next drill due 2027-06-19.
 
-**ADR 0048: money is never sent to Stripe twice (audit fix step 1) — code done (2026-12-18), not
-deployed.** No migration. No fraud prompt or input, eligibility prompt or input, eval data, holdout,
+**ADR 0048: money is never sent to Stripe twice (audit fix step 1) — code done (2026-12-18),
+deployed in `d151090` and checked on live (2026-12-19: reconciliation and Where the Money Is
+clean).** No migration. No fraud prompt or input, eligibility prompt or input, eval data, holdout,
 lock, fee or email change.
 
 - One rule for payouts, sweeps, card refunds and reversals (`StripeSendKey`): only a clear refusal is

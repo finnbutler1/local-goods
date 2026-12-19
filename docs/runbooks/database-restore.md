@@ -6,6 +6,19 @@ The live database is the Amazon RDS MySQL instance `local-goods-db` (database
 No endpoint, username or password belongs in this file. Read them in the AWS
 console when you need them.
 
+## The database's settings
+
+Checked in the RDS console on 2026-12-18/19.
+
+- Not publicly accessible.
+- Deletion protection: enabled.
+- Automated backups: kept **7 days** (raised from 1 after the AWS account moved to the paid plan).
+- Point-in-time restore: available.
+- Multi-AZ: off.
+
+So point in time reaches back 7 days at most. A new instance should match the
+first three; check them when you restore.
+
 ## Before you start
 
 - **A restore never overwrites.** RDS builds a new instance next to the old one.
@@ -28,8 +41,7 @@ want a named moment, such as `before-<feature>` taken before a deploy.
 
 **Point in time:** RDS → Databases → `local-goods-db` → Actions → **Restore to
 point in time**. Pick a custom time just before the problem (or the latest
-restorable time). This needs automated backups and only reaches back as far as
-their retention period.
+restorable time). It reaches back as far as the backups are kept (7 days).
 
 **From a snapshot:** RDS → Snapshots → choose the snapshot → Actions →
 **Restore snapshot**.
