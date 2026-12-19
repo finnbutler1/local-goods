@@ -1,4 +1,8 @@
-@import 'tailwindcss';
+/* Class names are read from these three folders only, so docs, tests, compiled
+   views and earlier builds can't change the CSS (the deploy script compares
+   the committed build with a clean one). A new folder that holds class names
+   needs its own @source line below. */
+@import 'tailwindcss' source(none);
 
 /* Self-hosted fonts: Vite copies the .woff2 files from these npm packages into
    public/build, so browsers never contact Google or any other font server.
@@ -12,8 +16,9 @@
    also disabled, but keeps its own look and a spinner instead. */
 @custom-variant unavailable (&:is(:disabled, [aria-disabled='true']):not([aria-busy='true']));
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
+@source '../views';
+@source '../js';
+@source '../../app';
 
 @theme {
     --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',

@@ -14,8 +14,8 @@ Built. No migration, and no change to the app itself. Second fix from the intern
 - **Emergency:** `--skip-ci-check "reason"` skips only the CI check, and writes the reason down.
 - **Record:** `mark-deployed.sh` records the commit inside the zip, and has a `--rollback` mode for
   versions that were live before.
-- The committed front-end files were rebuilt cleanly: they carried unused styles picked up from
-  temporary files on one computer.
+- The stylesheet is now built only from the page templates, scripts and app code, so documents and
+  temporary files can't change it. Unused styles they had added are gone.
 
 ## 2026-12-18: Money is never sent to Stripe twice (ADR 0048)
 

@@ -102,7 +102,6 @@ fi
 # public/build is committed and ships as committed. Build a clean copy of HEAD
 # in a temporary folder and compare. The working folder is never rebuilt.
 [ -d node_modules ] || fail "node_modules is missing. Run: npm ci"
-[ -d vendor ] || fail "vendor is missing (the CSS build reads it). Run: composer install"
 php -r '
     $lock = json_decode((string) @file_get_contents("package-lock.json"), true)["packages"] ?? null;
     $have = json_decode((string) @file_get_contents("node_modules/.package-lock.json"), true)["packages"] ?? null;
@@ -129,7 +128,6 @@ git archive "$commit" | tar -x -C "$work/src"
 mv "$work/src/public/build" "$work/committed/build"
 # A real copy: through a link, Vite writes this computer's paths into the manifest.
 cp -R node_modules "$work/src/node_modules"
-ln -s "$root/vendor" "$work/src/vendor"
 (cd "$work/src" && npm run build) || fail "The front-end build failed (see the message above)."
 
 # The manifest, both entry points, the font files, and that every file the
@@ -159,8 +157,6 @@ differences="$(diff -rq "$work/committed/build" "$work/src/public/build" 2>&1)" 
 ${differences//$work\//}
 
        Run these, then commit public/build, push and wait for CI:
-         php artisan view:clear     (compiled views on this computer change the CSS)
-         rm -rf public/build        (so does the previous build)
          npm ci
          npm run build"
 

@@ -266,7 +266,7 @@ Use these exact names in code, UI, and docs.
 - Scratch trials against real Stripe use their own `APP_KEY`/`APP_ENV` (a different `lg_instance` from Finn's local app) and delete throwaway accounts afterwards. Local trial: `stripe listen` needs `--events`.
 - A stale `php -S` on port 8765 (left by a killed Playwright run) makes every e2e login fail: `pkill -f "php -S 127.0.0.1:8765"`. Live-like e2e: `E2E_MYSQL_DATABASE=e2e_<name> E2E_MYSQL_PORT=… npm run test:e2e` (empty local MySQL database, cookie sessions; drop it before a MySQL phpunit run on the same server, or the `*MigrationSafetyTest`s see its tables and fail).
 - Local trial runs: `php artisan serve` doesn't pass `DB_DATABASE` to its worker, so it uses `.env`'s database. Use `php -S` from `public/` with a scratchpad SQLite instead.
-- Run `npm run build` after CSS changes (`test:e2e` rebuilds only for JS).
+- Run `npm run build` after CSS changes (`test:e2e` rebuilds only for JS). Tailwind reads only `resources/views`, `resources/js` and `app/` (`app.css` `source(none)`): class names anywhere else need their own `@source`.
 
 ### Release notes
 
@@ -292,7 +292,7 @@ Follow these in order for every deploy. **Whenever you build a deploy zip
 for Finn, repeat this checklist in your final message**, and call out the
 snapshot step by name when the build says the deploy includes migrations.
 
-1. Commit and push. `scripts/build-deploy-zip.sh` zips exactly the committed HEAD (less `tests/`) and refuses on a dirty tree, an unpushed commit, or a committed `public/build` that a clean build doesn't reproduce (fix: `php artisan view:clear`, `rm -rf public/build`, `npm ci`, `npm run build`, commit).
+1. Commit and push. `scripts/build-deploy-zip.sh` zips exactly the committed HEAD (less `tests/`) and refuses on a dirty tree, an unpushed commit, or a committed `public/build` that a clean build doesn't reproduce (fix: `npm ci`, `npm run build`, commit).
 2. All four CI jobs must be green for that commit; the script checks with `gh`. Emergency only, with Finn's say-so: `--skip-ci-check "reason"` (recorded in `.deploy-log`).
 3. If this deploy includes any new migration: take a manual RDS snapshot first (RDS → local-goods-db → Actions → Take snapshot, named `before-<short-feature-name>`) and wait until it shows Available. The build ends by listing the migrations since the last deployed commit, or saying "No migrations in this deploy." (`scripts/deploy-migrations.sh`; a reminder only, it never blocks the build).
 4. Origin lock (ADR 0018): Beanstalk must have `CLOUDFRONT_ORIGIN_SECRET`, and the CloudFront origin must send the same value as its custom header `X-Origin-Verify`. The deploy stops ("CLOUDFRONT_ORIGIN_SECRET is empty") if the secret is missing while `ORIGIN_VERIFY_ENFORCE` is on (default), and also if `APP_DEBUG` is true, `APP_ENV` isn't production or `SESSION_SECURE_COOKIE` isn't true (`app:check-production-config`). **Kill switch:** if the live site returns a bare "Forbidden" through CloudFront, set the Beanstalk environment property `ORIGIN_VERIFY_ENFORCE` to `false` (a configuration change, no redeploy), fix the header, then set it back to `true`.
