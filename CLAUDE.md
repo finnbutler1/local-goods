@@ -15,6 +15,7 @@ Update this section whenever the milestone changes. Add the milestone's notes at
 ## Hard rules
 
 - **Never commit secrets:** `.env`, API keys, `.pem`/`.key` files, or `deploy.zip`. Check `git status` before committing.
+- **Run the secret-scan test before every commit, and stop if it fails** (`php -d memory_limit=2G vendor/bin/phpunit --filter SecretScanScriptTest`). It reads committed history only, so run it again right after committing, before anything else.
 - **All demo people and transactions are synthetic.** Never use real employee names, real card data, or real customer records.
 - **Small commits** with descriptive messages after every working change.
 - **Write or update tests for business logic** (ledger, eligibility, fraud rules, payouts). Run `php artisan test` before committing.
