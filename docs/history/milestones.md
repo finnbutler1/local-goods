@@ -2,6 +2,21 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**ADR 0049 (readiness step 4, audit HIGH): logout and password changes end old logins — code done
+(2026-12-20), not deployed.** No migration, no snapshot needed. Signs everyone out once (except "Keep me
+signed in"). No fraud prompt or input, eligibility prompt or input, eval data, holdout, lock, money,
+Stripe, fee or email change.
+
+- `.ebextensions`: `SESSION_DRIVER: database`, `SESSION_ENCRYPT: "true"`; `ProductionConfig` refuses
+  anything else (a value in the Beanstalk console would win, so it must not be set there).
+- `SessionRecords` (the driver: no IP address or browser string, no user id on sandbox rows) and
+  `UserSessions` (`endOthers`, `endAll`), called from listeners in `AppServiceProvider`,
+  `OtherDevicesController`, `auth:disable-two-step` and `DemoAccountSeeder` (changed password only).
+- Not `Auth::login()` to renew the session: its Login listener counts a visit and forgets the chosen
+  membership.
+- Tests: `EndedSessionsTest` with `Tests\Concerns\RealSessions` and `Tests\Support\TestBrowser`
+  (separate browsers with real cookies); `tests/e2e/ended-sessions.spec.mjs`.
+
 **Audit HIGH "restore never tried": done (2026-12-19).** Docs only. Point-in-time restore of
 `local-goods-db` to a new instance: available in about 7 minutes, connected from the app server over
 TLS, row counts matched live exactly, copy deleted. Switching the app over was not part of the drill.

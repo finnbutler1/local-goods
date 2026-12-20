@@ -88,6 +88,17 @@ The drill's results, for reference (they change as the site is used):
 | `organization_memberships` | 5 |
 | latest ledger entry | 2026-12-11 23:27:13 |
 
+**Empty the old sign-in sessions on the copy**, before switching. They come back
+with the data, so a login that was ended since (a logout, a changed password)
+could work again (ADR 0049). On the **new** instance only:
+
+```sql
+DELETE FROM sessions;
+```
+
+Everyone signs in again. "Keep me signed in" also goes back to how it was at the
+restore time: if an account was at risk, change its password again.
+
 ## 3. Point the app at the restored instance
 
 1. In the new instance's page, copy its endpoint.

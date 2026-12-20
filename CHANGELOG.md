@@ -3,6 +3,20 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-20: Logging out really ends a login (ADR 0049)
+
+Built, not deployed. No migration. Closes the internal audit's HIGH finding on old logins. Everyone is
+signed out once when it goes live, except people who ticked "Keep me signed in".
+
+- **Sessions are kept on our server**, encrypted, so a login cookie copied before logging out stops
+  working.
+- **Changing or resetting a password, or turning two-step sign-in on or off, ends the account's other
+  logins.** So does a deploy that replaces a login's password.
+- **New on Your account: "Log out of all other devices".** It asks for the password. Not on the shared
+  demo logins or judge links.
+- **No IP address or browser string is stored.** The Privacy Policy and What We Store About You say
+  what is.
+
 ## 2026-12-19: Database restore tried and written down
 
 No app change. Closes the internal audit's HIGH finding "restore never tried".

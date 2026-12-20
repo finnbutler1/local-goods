@@ -821,6 +821,13 @@ browser, with a screen reader or on a phone yet.**
   underlined label and a heavy bar, not only a colour change.
 
 
+### Log out of all other devices (2026-12-20)
+
+Checks that ran: automated tests (the page sweeps in `AccessibilityTest`) and headless Chrome
+(`ended-sessions.spec.mjs`: the form, its error and its answer). **Not tried with a screen reader or on
+a real phone.** The password field has a visible label and the usual Show/Hide button, a wrong password
+is linked to the field, and the answer is a toast that takes focus.
+
 ### Two-step sign-in (2026-11-12)
 
 Checks that ran: automated tests (`TwoStepSignInTest`, plus the page sweeps in

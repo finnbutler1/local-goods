@@ -129,7 +129,8 @@ is not contacted."
   storage (not planned).
 - On a local machine with database sessions, the sandbox's session rows go in
   the local database's `sessions` table, as the plan asked; in production
-  sessions are cookies.
+  sessions are cookies. (Since ADR 0049 production uses the same table, with no
+  user id on sandbox rows.)
 - Proved by `SandboxWalkthroughTest` (the whole checklist with a listener that
   fails on any write to the live connection, and a control write; no Stripe
   call), `SandboxIsolationTest`, `SandboxLimitsTest`, `SandboxTemplateTest`,

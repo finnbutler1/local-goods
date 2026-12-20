@@ -1067,8 +1067,11 @@ checked or built, and how.
 - **Plain-English page:** `/security`, each claim tied to a file
   (`SecurityPageTest` checks the files exist).
 - **Cookies and sessions, as set:** HTTPS-only (production), HttpOnly,
-  SameSite Lax, host-only, 120-minute lifetime, cookie sessions in
-  production (Laravel encrypts the cookie value). Unchanged.
+  SameSite Lax, host-only, 120-minute lifetime. Since 2026-12-20 (ADR 0049)
+  the session is an encrypted record in our database and the cookie holds
+  only its id, also encrypted: logging out, or changing how an account signs
+  in, ends old logins on the server. The record holds no IP address or
+  browser string.
 
 **Not done:** no penetration test or outside security review; the JavaScript
 packages (npm) were not audited; the history scan only finds
