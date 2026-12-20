@@ -205,7 +205,7 @@
         <h2 id="data-session-heading" class="text-2xl font-semibold text-primary">Your visits and your browser</h2>
         <ul class="mt-3 list-disc space-y-1.5 pl-5">
             @if (config('session.driver') === 'database')
-                <li>The IP address and the browser string (your browser's identifying text) of each signed-in visit, kept in your session record, with when it was last active. Used to keep you signed in and to stop abuse. Expired records are deleted every day.</li>
+                <li>Your sign-in session: a record on our server of which account is signed in, when it was last active and the page's working state{{ config('session.encrypt') ? ' (stored encrypted)' : '' }}. Your browser's cookie holds only its reference number. It holds no IP address or browser string. It stops working after {{ config('session.lifetime') }} minutes without a visit, and at once when you log out. Expired records are deleted every day.</li>
             @else
                 <li>Your sign-in session is kept {{ config('session.driver') === 'file' ? 'as a file on our server' : 'in an encrypted cookie in your browser, not on our server' }}. It holds no IP address or browser string.</li>
             @endif

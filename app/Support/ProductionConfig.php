@@ -34,6 +34,13 @@ class ProductionConfig
         if (config('session.secure') !== true) {
             $problems[] = 'SESSION_SECURE_COOKIE must be "true", so the login cookie is only sent over HTTPS.';
         }
+        // Logout and password changes end sessions by deleting their records (ADR 0049); the records hold one-time links, so encrypted.
+        if (config('session.driver') !== 'database') {
+            $problems[] = 'SESSION_DRIVER must be "database", so logging out really ends a login. If it is set in the Beanstalk console, remove it there.';
+        }
+        if (config('session.encrypt') !== true) {
+            $problems[] = 'SESSION_ENCRYPT must be "true", so session records can\'t be read from the database or its backups. If it is set in the Beanstalk console, remove it there.';
+        }
         if (config('services.cloudfront.enforce') && (string) config('services.cloudfront.origin_secret') === '') {
             $problems[] = 'CLOUDFRONT_ORIGIN_SECRET is empty, so every visitor would be refused. Set it to the X-Origin-Verify value CloudFront sends, or set ORIGIN_VERIFY_ENFORCE to "false".';
         }

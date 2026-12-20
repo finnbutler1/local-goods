@@ -29,6 +29,8 @@ class ProductionConfigTest extends TestCase
             'app.debug' => false,
             'app.url' => 'https://uselocalgoods.com',
             'session.secure' => true,
+            'session.driver' => 'database',
+            'session.encrypt' => true,
             'services.cloudfront.enforce' => true,
             'services.cloudfront.origin_secret' => self::SECRET,
         ]);
@@ -50,6 +52,8 @@ class ProductionConfigTest extends TestCase
             'APP_URL unset' => [['app.url' => 'http://localhost'], 'APP_URL must start with "https://"'],
             'cookie not secure' => [['session.secure' => null], 'SESSION_SECURE_COOKIE must be "true"'],
             'cookie secure false' => [['session.secure' => false], 'SESSION_SECURE_COOKIE must be "true"'],
+            'cookie sessions' => [['session.driver' => 'cookie'], 'SESSION_DRIVER must be "database"'],
+            'readable sessions' => [['session.encrypt' => false], 'SESSION_ENCRYPT must be "true"'],
             'no CloudFront secret while enforcing' => [['services.cloudfront.origin_secret' => ''], 'CLOUDFRONT_ORIGIN_SECRET is empty'],
         ];
     }
@@ -140,6 +144,8 @@ class ProductionConfigTest extends TestCase
         $this->assertMatchesRegularExpression('/^\s+APP_ENV: production$/m', $config);
         $this->assertMatchesRegularExpression('/^\s+APP_DEBUG: "false"$/m', $config);
         $this->assertMatchesRegularExpression('/^\s+SESSION_SECURE_COOKIE: "true"$/m', $config);
+        $this->assertMatchesRegularExpression('/^\s+SESSION_DRIVER: database$/m', $config);
+        $this->assertMatchesRegularExpression('/^\s+SESSION_ENCRYPT: "true"$/m', $config);
         $this->assertStringNotContainsString('ORIGIN_VERIFY_ENFORCE: "false"', $config);
     }
 

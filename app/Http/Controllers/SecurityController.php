@@ -40,6 +40,7 @@ class SecurityController extends Controller
                 ['Judges are read-only. They can view the role screens, but a write is refused unless it is feedback or signing out.', 'Judge write block', 'app/Http/Middleware/BlockJudgeWrites.php'],
                 ['Each role (employee, employer, merchant, BID admin, platform admin) only opens its own pages (judges can view them, read-only).', 'Role check', 'app/Http/Middleware/EnsureUserHasRole.php'],
                 ['Sign-in allows 5 tries a minute, and payments, feedback and other write actions have their own limits. Tests send one request too many.', 'Rate-limit tests', 'tests/Feature/RateLimitsTest.php'],
+                ['Logging out ends that login on our server, so a copied login cookie stops working. Changing or resetting a password, or turning two-step sign-in on or off, ends the account\'s other logins too.', 'Session tests', ['app/Services/Auth/UserSessions.php', 'tests/Feature/EndedSessionsTest.php']],
                 ['Judge sign-in links are stored only as a hash, so a database copy doesn\'t reveal a working link.', 'Reviewer links', 'app/Services/ReviewerLinks.php'],
                 ['Optional two-step sign-in for staff accounts: after the password, a code from an authenticator app or a one-time recovery code. The key and recovery codes are stored encrypted, and wrong codes are rate limited. The shared demo logins can\'t turn it on, and judge links don\'t use it.', 'Two-step sign-in', ['app/Http/Middleware/GuardTwoStepSignIn.php', 'tests/Feature/TwoStepSignInTest.php']],
             ],

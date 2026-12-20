@@ -60,6 +60,7 @@ use App\Http\Controllers\Merchant\RedemptionsExportController;
 use App\Http\Controllers\Merchant\StripeOnboardingController;
 use App\Http\Controllers\MerchantEvalController;
 use App\Http\Controllers\Money\WhereTheMoneyIsController;
+use App\Http\Controllers\OtherDevicesController;
 use App\Http\Controllers\Projections\BusinessModelController;
 use App\Http\Controllers\Projections\ProjectionController;
 use App\Http\Controllers\SandboxApplyController;
@@ -186,6 +187,9 @@ Route::middleware('auth')->group(function () {
         // Everyone on the public judge link shares one account, so its past feedback stays private.
         'feedback' => $request->user()->isPublicReviewer() ? collect() : $request->user()->feedback()->latest()->latest('id')->get(),
     ]))->name('account');
+
+    // Log out of all other devices (ADR 0049): asks for the password; refused on shared logins.
+    Route::post('/account/log-out-other-devices', OtherDevicesController::class)->middleware('throttle:5,1,account.other-devices')->name('account.other-devices');
 
     // Optional two-step sign-in: set up, new recovery codes, turn off. Asks for
     // the password first (password.confirm). Real password accounts only: never

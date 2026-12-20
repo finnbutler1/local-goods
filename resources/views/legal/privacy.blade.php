@@ -20,12 +20,12 @@
     $day = fn ($date) => \Illuminate\Support\Carbon::parse($date, $tz)->format('F j, Y');
     $years = config('retention.financial_record_years');
     $daily = 'Deleted automatically every day.';
-    // Where sign-in sessions live follows the session driver: only the
-    // database driver stores an IP address and browser string (the live site
-    // uses the cookie driver, .ebextensions/laravel.config).
+    // Where sign-in sessions live follows the session driver. The live site
+    // uses the database driver (.ebextensions/laravel.config), which stores no
+    // IP address or browser string (App\Services\Auth\SessionRecords, ADR 0049).
     $sessionDriver = config('session.driver');
     $sessionRow = match ($sessionDriver) {
-        'database' => ['Session records (IP address, browser string)', 'Expired records: '.lcfirst($daily)],
+        'database' => ['Sign-in session records on our server', 'Deleted at once when you log out. Expired records: '.lcfirst($daily).' Automatic database backups keep a copy for 7 days.'],
         'file' => ['Sign-in session files on the server', 'Expired files: '.lcfirst($daily)],
         default => ['Sign-in sessions (an encrypted cookie in your browser)', 'Nothing is kept on our server; the cookie stops working after that.'],
     };
@@ -60,7 +60,7 @@
                     <li><strong>Email:</strong> {{ \App\Support\EmailDelivery::active() ? 'We send email through Amazon SES.' : 'Email is not switched on yet, so nothing is emailed today. Once it is, we send it through Amazon SES.' }} Essential emails, which you can't turn off: invite links, a link to confirm a new account's email address, password reset links, and replies to messages you sent us. Optional emails, which you can turn off on Your account or with the link in each one: decisions on an application to join, and changes to the employer terms. We keep a short send log (which kind of email, to which sign-in or a scrambled form of the address, when, and whether it went; never the address itself or the text), a list of the optional emails you turned off (by a scrambled form of your address), whether a new account has confirmed its email address, and replies to contact messages with who sent them. Emails have no tracking pixels, no tracked links and no images, and no link we send contains your email address. Never to demo or sandbox addresses. Why: so you get your invite and reset links, and so we can show that an email went.</li>
                     <li><strong>Employee records:</strong> employees' names (fictional in the demo), staff numbers and employer, and whether one chose to stop receiving credits. Other people see only initials and a staff number.</li>
                     @if ($sessionDriver === 'database')
-                        <li><strong>Session IP address and browser string:</strong> each time you visit, the server's session record holds the IP address and the browser's identifying text (the "user agent") of that visit, and a note of when you last visited. Why: to keep you signed in and to stop abuse. We do not use them for advertising or profiling.</li>
+                        <li><strong>Your sign-in session:</strong> a record on our server, deleted when you log out. It holds who you are signed in as, when you were last active and the page's working state{{ config('session.encrypt') ? ' (stored encrypted)' : '' }}, not your IP address or browser string. Your browser's cookie holds only the record's reference number. Signed-out visits and sandboxes get a record too, without an account. Why: to keep you signed in, and so logging out or changing your password really ends old logins.</li>
                     @else
                         <li><strong>Your sign-in session:</strong> {{ $sessionDriver === 'file' ? 'kept as a file on our server' : 'kept in an encrypted cookie in your browser, not on our server' }}. It holds who you are signed in as and the page's working state, not your IP address or browser string. Why: to keep you signed in.</li>
                     @endif

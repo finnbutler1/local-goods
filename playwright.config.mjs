@@ -2,7 +2,7 @@
 // tests/e2e/global-setup.mjs builds a scratch SQLite database and sandbox
 // folder in the OS temp directory and serves the app from it with `php -S`:
 // never storage/database.sqlite, never .env's database or keys.
-// Live-like (MySQL, cookie sessions): E2E_MYSQL_DATABASE=e2e_<name> (an empty
+// Live-like (MySQL): E2E_MYSQL_DATABASE=e2e_<name> (an empty
 // database on a local server; E2E_MYSQL_PORT, E2E_MYSQL_USER, E2E_MYSQL_PASSWORD).
 import { defineConfig } from '@playwright/test';
 

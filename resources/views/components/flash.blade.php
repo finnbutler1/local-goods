@@ -24,7 +24,7 @@
 @php
     // Fortify flashes a key, not a sentence, after a password change.
     if ($status === 'password-updated') {
-        $status = 'Your password was changed.';
+        $status = 'Your password was changed. Other devices were logged out.';
     }
     // The same for two-step sign-in (Laravel\Fortify\Fortify constants).
     $status = ! is_string($status) ? $status : [

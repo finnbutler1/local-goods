@@ -25,7 +25,7 @@ class PasswordToggleTest extends TestCase
             'login' => ['/login', [['password', 'current-password']]],
             'confirm password' => ['/user/confirm-password', [['password', 'current-password']]],
             'reset password' => ['/reset-password/not-a-real-token?email=a@example.test', [['password', 'new-password'], ['password_confirmation', 'new-password']]],
-            'account' => ['/account', [['current_password', 'current-password'], ['password', 'new-password'], ['password_confirmation', 'new-password']]],
+            'account' => ['/account', [['current_password', 'current-password'], ['password', 'new-password'], ['password_confirmation', 'new-password'], ['other_devices_password', 'current-password']]],
         ];
     }
 

@@ -36,7 +36,7 @@ class MysqlSaleAlertRaceTest extends TestCase
         }
 
         // As live (.ebextensions/laravel.config, config/app.php, config/database.php).
-        config(['session.driver' => 'cookie', 'app.timezone' => 'UTC']);
+        config(['session.driver' => 'database', 'app.timezone' => 'UTC']);
         $this->assertSame('+00:00', config('database.connections.mysql.timezone'));
 
         $this->seedOnAFixedDate();

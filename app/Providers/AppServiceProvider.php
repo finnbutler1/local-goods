@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Enums\Role;
 use App\Models\User;
+use App\Services\Auth\SessionRecords;
+use App\Services\Auth\UserSessions;
 use App\Services\Geo\DcMarGeocoder;
 use App\Services\Geo\Geocoder;
 use App\Services\Payments\NoticeSafeStripeGateway;
@@ -18,15 +20,21 @@ use App\Support\CurrentOrganization;
 use App\Support\DemoMailGuard;
 use App\Support\ProductionConfig;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Session;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Fortify\Events\PasswordUpdatedViaController;
+use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
+use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -78,6 +86,21 @@ class AppServiceProvider extends ServiceProvider
 
         // The sandbox guard's users (ADR 0045): only sandbox logins, only inside a sandbox.
         Auth::provider('sandbox', fn ($app, array $config) => new SandboxUserProvider($app['hash'], $config['model']));
+
+        // The database session driver, without IP address or browser string, and with no user id for sandbox logins (ADR 0049).
+        Session::extend('database', fn ($app) => new SessionRecords(
+            DB::connection(config('session.connection')), config('session.table'), config('session.lifetime'), $app));
+
+        // A changed password, or two-step sign-in going on or off, ends that login's other sessions;
+        // a password reset ends them all (ADR 0049). Cancelling an unfinished setup changes no sign-in.
+        Event::listen(fn (PasswordUpdatedViaController $event) => app(UserSessions::class)->endOthers($event->user, request()));
+        Event::listen(fn (PasswordReset $event) => app(UserSessions::class)->endAll($event->user));
+        Event::listen(fn (TwoFactorAuthenticationConfirmed $event) => app(UserSessions::class)->endOthers($event->user, request()));
+        Event::listen(function (TwoFactorAuthenticationDisabled $event) {
+            if ($event->user->wasChanged('two_factor_confirmed_at')) {
+                app(UserSessions::class)->endOthers($event->user, request());
+            }
+        });
 
         // Who may change what. Judges pass none of these; BlockJudgeWrites
         // also stops them at the door, so both layers must agree.

@@ -58,13 +58,13 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
-    /** The shipped date: users.role dropped (ADR 0047 step 11 part B) changed Privacy's account details; deploy day 2026-12-18. The FAQ last changed with email (step 10). */
+    /** The shipped date: sign-in sessions moved to our server (ADR 0049); deploy day 2026-12-20. The FAQ last changed with email (step 10). */
     public function test_the_shipped_date_is_the_last_deploy_that_changed_them(): void
     {
-        $this->assertSame('2026-12-18', config('localgoods.policies_updated'));
+        $this->assertSame('2026-12-20', config('localgoods.policies_updated'));
         $this->assertSame('2026-12-17', config('localgoods.pages_updated.faq'));
         foreach (['/privacy', '/terms'] as $uri) {
-            $this->get($uri)->assertOk()->assertSee('December 18, 2026');
+            $this->get($uri)->assertOk()->assertSee('December 20, 2026');
         }
         $this->get('/faq')->assertOk()->assertSee('December 17, 2026');
     }
@@ -139,13 +139,13 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
-    public function test_with_database_sessions_the_page_names_the_ip_record_and_its_daily_deletion(): void
+    public function test_with_database_sessions_the_page_says_what_the_record_holds_and_when_it_goes(): void
     {
-        config(['session.driver' => 'database']);
+        config(['session.driver' => 'database', 'session.encrypt' => true]);   // as live
         $text = $this->text('/privacy');
 
-        $this->assertStringContainsString('the server\'s session record holds the IP address', $text);
-        $this->assertStringContainsString('Session records (IP address, browser string) Until the sign-in expires: '.config('session.lifetime').' minutes without a visit Expired records: deleted automatically every day.', $text);
+        $this->assertStringContainsString('a record on our server, deleted when you log out. It holds who you are signed in as, when you were last active and the page\'s working state (stored encrypted), not your IP address or browser string', $text);
+        $this->assertStringContainsString('Sign-in session records on our server Until the sign-in expires: '.config('session.lifetime').' minutes without a visit Deleted at once when you log out. Expired records: deleted automatically every day. Automatic database backups keep a copy for 7 days.', $text);
     }
 
     public function test_the_privacy_page_covers_the_audit_list(): void

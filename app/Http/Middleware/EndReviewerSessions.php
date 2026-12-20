@@ -12,8 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Ends a reviewer's session on their next request once it should no longer
  * work: they were revoked, judging ended, or the admin made a new link (the
- * session's fingerprint no longer matches). Works with any session driver,
- * including the cookie sessions used in production.
+ * session's fingerprint no longer matches). Works with any session driver.
  */
 class EndReviewerSessions
 {

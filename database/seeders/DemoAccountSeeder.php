@@ -10,6 +10,7 @@ use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\User;
+use App\Services\Auth\UserSessions;
 use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
 use App\Support\RetiredDemoAccounts;
@@ -65,7 +66,8 @@ class DemoAccountSeeder extends Seeder
             $user = User::firstOrNew(['email' => $account['email']]);
             $user->forceFill(['name' => $account['name']]);
 
-            if (! $user->exists || ! Hash::check($account['password'], $user->password)) {
+            $passwordChanged = $user->exists && ! Hash::check($account['password'], $user->password);
+            if (! $user->exists || $passwordChanged) {
                 $user->password = $account['password']; // hashed by the model cast
             }
 
@@ -77,6 +79,10 @@ class DemoAccountSeeder extends Seeder
             }
 
             $user->save();
+            // A password replaced from the environment ends that login's sessions, like any password change (ADR 0049).
+            if ($passwordChanged) {
+                app(UserSessions::class)->endAll($user);
+            }
             $saved[] = $role;
         }
 

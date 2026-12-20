@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Services\Auth\UserSessions;
 use App\Support\DemoLogins;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -13,8 +14,9 @@ use Illuminate\Support\Str;
  * owner lost both their phone and their recovery codes. A dry run unless
  * --apply is given (the explicit confirmation, run after reading the dry
  * run). Clears only the three two-factor columns on that one row: the
- * password and everything else stay as they are, and the person signs in with
- * their password again. Refuses unknown emails, the shared demo logins and
+ * password stays as it is, every open session of that account ends (the lost
+ * phone may still be signed in, ADR 0049), and the person signs in with their
+ * password again. Refuses unknown emails, the shared demo logins and
  * judges. Logs that it happened (user id and role, never the key, codes or
  * email). On the live instance: scripts/artisan-as-webapp.sh.
  */
@@ -63,11 +65,12 @@ class DisableTwoStepSignIn extends Command
         }
 
         $user->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null])->save();
+        app(UserSessions::class)->endAll($user);
 
         Log::warning(self::LOG_MESSAGE, ['user_id' => $user->id, 'account_type' => $user->accountType()?->value]);
 
         $this->info("Turned off two-step sign-in for {$who}.");
-        $this->line('They can log in with their password now, and set it up again from Your account.');
+        $this->line('Every open session of that account has ended. They can log in with their password now, and set it up again from Your account.');
 
         return self::SUCCESS;
     }

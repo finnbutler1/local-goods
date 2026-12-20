@@ -9,10 +9,10 @@ use Illuminate\Support\Facades\File;
 /**
  * Deletes expired sessions kept on the server: those idle for longer than
  * config('session.lifetime') minutes, which can no longer sign anyone in.
- * Database sessions hold an IP address and browser string; file sessions are
- * deleted by their last write. With the cookie driver (the live site's
- * .ebextensions setting) the session is an encrypted cookie in the browser
- * and nothing is kept on the server. Laravel also removes some at random
+ * The live site keeps them in the database (ADR 0049), with no IP address or
+ * browser string; file sessions are deleted by their last write. With the
+ * cookie driver the session is an encrypted cookie in the browser and nothing
+ * is kept on the server. Laravel also removes some at random
  * during requests; this makes it certain. Runs daily from the scheduler;
  * prints a count only.
  */

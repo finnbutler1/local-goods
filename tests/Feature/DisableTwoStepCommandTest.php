@@ -74,8 +74,9 @@ class DisableTwoStepCommandTest extends TestCase
         $this->assertNull($after['two_factor_secret']);
         $this->assertNull($after['two_factor_recovery_codes']);
         $this->assertNull($after['two_factor_confirmed_at']);
-        $unchanged = fn (array $row) => array_diff_key($row, array_flip(['two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at', 'updated_at']));
-        $this->assertSame($unchanged($before), $unchanged($after), 'Only the two-step columns change.');
+        $unchanged = fn (array $row) => array_diff_key($row, array_flip(['two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at', 'remember_token', 'updated_at']));
+        $this->assertSame($unchanged($before), $unchanged($after), 'Only the two-step columns and the "Keep me signed in" token change.');
+        $this->assertNotSame($before['remember_token'], $after['remember_token'], 'Old "Keep me signed in" cookies stop working (ADR 0049).');
         $this->assertSame($otherBefore, $this->row($other));
 
         Log::shouldHaveReceived('warning')->once()->withArgs(function (string $message, array $context) use ($user, $before) {

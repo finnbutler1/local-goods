@@ -15,14 +15,14 @@ return [
 
     // The "Last updated" date shown on /privacy and /terms. Change it
     // whenever either page changes in substance.
-    'policies_updated' => '2026-12-18',
+    'policies_updated' => '2026-12-20',
 
     // The "Last updated" date of every other page that shows one
     // (<x-last-updated page="...">), as YYYY-MM-DD.
     // Update the date when you change the meaning of the page, not for typo fixes.
     // The Guide page gets an entry here when it exists.
     'pages_updated' => [
-        'security' => '2026-12-06',
+        'security' => '2026-12-20',
         'coming-next' => '2026-12-06',
         'who-does-what' => '2026-11-13',
         'district' => '2026-12-07',

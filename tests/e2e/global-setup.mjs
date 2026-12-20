@@ -56,6 +56,7 @@ export default async function globalSetup() {
         DB_DATABASE: database,
         DB_HOST: '', DB_PORT: '', DB_USERNAME: '', DB_PASSWORD: '',
         SESSION_DRIVER: 'database',
+        SESSION_ENCRYPT: 'true',
         SESSION_SECURE_COOKIE: 'false',
         SESSION_DOMAIN: '',
         CACHE_STORE: 'database',
@@ -87,7 +88,7 @@ export default async function globalSetup() {
         ORIGIN_VERIFY_ENFORCE: 'false',
     };
 
-    // Live-like run (opt-in): MySQL and cookie sessions, as on Beanstalk (.ebextensions/laravel.config;
+    // Live-like run (opt-in): MySQL, as on Beanstalk (.ebextensions/laravel.config;
     // the app and MySQL are on UTC in config). Only a local server and an empty database whose name
     // starts with e2e_ are accepted. The cache stays in the scratch database: the file store would
     // write into this checkout's storage/ folder.
@@ -102,7 +103,6 @@ export default async function globalSetup() {
             DB_USERNAME: process.env.E2E_MYSQL_USER || 'root',
             DB_PASSWORD: process.env.E2E_MYSQL_PASSWORD || '',
             DB_SOCKET: '',
-            SESSION_DRIVER: 'cookie',
             CACHE_STORE: 'database',
         });
     }

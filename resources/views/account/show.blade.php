@@ -66,6 +66,23 @@
     </x-card>
     @endif
 
+    {{-- Log out of all other devices (ADR 0049): never on a login several people share. --}}
+    @if (\App\Http\Controllers\OtherDevicesController::mayUse(auth()->user()))
+    <x-card as="section" id="other-devices" aria-labelledby="other-devices-heading" class="max-w-xl scroll-mt-24">
+        <h2 id="other-devices-heading" class="text-2xl font-semibold text-primary">Log out of all other devices</h2>
+        <p class="mt-2 text-muted">Left yourself logged in somewhere else, or think someone has your login? This ends every other login to your account. You stay logged in here.</p>
+        <form method="POST" action="{{ route('account.other-devices') }}" data-busy="Logging out…" class="mt-4 space-y-5">
+            @csrf
+            <x-error-summary bag="otherDevices" :fields="['other_devices_password' => 'Your current password']" />
+            <x-field name="other_devices_password" label="Your current password" :error="$errors->otherDevices->first('other_devices_password') ?: null">
+                <x-password-input id="other_devices_password" autocomplete="current-password" required
+                       class="{{ $input }} {{ $errors->otherDevices->has('other_devices_password') ? 'border-hold' : 'border-muted' }}" />
+            </x-field>
+            <x-button type="submit" variant="secondary">Log out of all other devices</x-button>
+        </form>
+    </x-card>
+    @endif
+
     {{-- Optional emails (ADR 0047 step 10): only while email is on, never for demo logins or judges. --}}
     @if (\App\Support\EmailDelivery::active() && ! auth()->user()->isReadOnly() && ! \App\Support\DemoLogins::isSharedLogin(auth()->user()))
     @php $optedOut = \App\Services\Email\EmailOptOuts::optedOutFor(auth()->user()->email); @endphp
