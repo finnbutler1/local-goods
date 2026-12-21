@@ -177,8 +177,8 @@ expected="$( { git -c core.quotePath=false ls-tree -r --name-only "$commit" | gr
 [ "$contents" = "$expected" ] || fail "deploy.zip does not hold exactly the committed files (< commit, > zip):
 $(diff <(echo "$expected") <(echo "$contents") || true)"
 
-forbidden="$(grep -E '^(public/hot|\.env|storage/app/fraud-eval-cache/.+)$|^\.env\..*|\.(pem|key)$|\.sqlite[^/]*$' <<< "$contents" | grep -vx '.env.example' || true)"
-[ -z "$forbidden" ] || fail "The commit holds files that must never ship:
+forbidden="$(grep -E '^(public/hot|storage/app/fraud-eval-cache/.+)$|(^|/)\.env(\..*)?$|\.(pem|key)$|\.sqlite[^/]*$|\.(sql|dump|bak)$|(^|/)(deploy\.zip|auth\.json)$' <<< "$contents" | grep -vx '.env.example' || true)"
+[ -z "$forbidden" ] || fail "The commit holds files that must never ship (secrets, keys, databases, backups):
 $forbidden"
 
 if [ -n "$skip_reason" ]; then
