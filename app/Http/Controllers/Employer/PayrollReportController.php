@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Employer;
 
 use App\Enums\Occasion;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Merchant\RedemptionsExportController;
 use App\Models\CreditAllocation;
 use App\Models\Employer;
 use App\Support\CurrentOrganization;
 use App\Support\Money;
+use App\Support\SpreadsheetCell;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -67,7 +67,7 @@ class PayrollReportController extends Controller
             fputcsv($out, self::HEADERS, escape: '');
 
             foreach ($rows as $row) {
-                fputcsv($out, array_map(RedemptionsExportController::cell(...), $row), escape: '');
+                fputcsv($out, array_map(SpreadsheetCell::safe(...), $row), escape: '');
             }
 
             fclose($out);

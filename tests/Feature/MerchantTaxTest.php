@@ -15,6 +15,7 @@ use App\Services\MerchantTaxSummary;
 use App\Services\PayCodes;
 use App\Services\RedemptionBasket;
 use App\Services\RedemptionService;
+use App\Support\SpreadsheetCell;
 use App\Support\TaxBreakdown;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -166,10 +167,10 @@ class MerchantTaxTest extends TestCase
 
     public function test_csv_cells_cannot_run_as_spreadsheet_formulas(): void
     {
-        $this->assertSame("'=HYPERLINK(\"x\")", RedemptionsExportController::cell('=HYPERLINK("x")'));
-        $this->assertSame("'+1", RedemptionsExportController::cell('+1'));
-        $this->assertSame("'@SUM(A1)", RedemptionsExportController::cell('@SUM(A1)'));
-        $this->assertSame('1× Latte', RedemptionsExportController::cell('1× Latte'));
+        $this->assertSame("'=HYPERLINK(\"x\")", SpreadsheetCell::safe('=HYPERLINK("x")'));
+        $this->assertSame("'+1", SpreadsheetCell::safe('+1'));
+        $this->assertSame("'@SUM(A1)", SpreadsheetCell::safe('@SUM(A1)'));
+        $this->assertSame('1× Latte', SpreadsheetCell::safe('1× Latte'));
     }
 
     public function test_a_judge_can_download_the_demo_merchants_csv_and_nothing_is_written(): void

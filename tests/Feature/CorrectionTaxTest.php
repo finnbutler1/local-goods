@@ -3,11 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
-use App\Http\Controllers\Merchant\RedemptionsExportController;
 use App\Models\MerchantPayout;
 use App\Services\Corrections\CorrectionDecisions;
 use App\Services\MerchantTaxSummary;
 use App\Support\Money;
+use App\Support\SpreadsheetCell;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\MakesCorrections;
@@ -107,8 +107,8 @@ class CorrectionTaxTest extends TestCase
 
     public function test_negative_amounts_stay_numbers_but_formulas_are_still_stopped(): void
     {
-        $this->assertSame('-4.13', RedemptionsExportController::cell('-4.13'));
-        $this->assertSame("'-A1+1", RedemptionsExportController::cell('-A1+1'));
-        $this->assertSame("'-1+1", RedemptionsExportController::cell('-1+1'));
+        $this->assertSame('-4.13', SpreadsheetCell::safe('-4.13'));
+        $this->assertSame("'-A1+1", SpreadsheetCell::safe('-A1+1'));
+        $this->assertSame("'-1+1", SpreadsheetCell::safe('-1+1'));
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\BidImpactMetrics;
 use App\Support\CurrentOrganization;
 use App\Support\Money;
+use App\Support\SpreadsheetCell;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -39,7 +40,7 @@ class ImpactExportController extends Controller
             $out = fopen('php://output', 'w');
             fputcsv($out, self::HEADERS, escape: '');
             foreach ($rows as $row) {
-                fputcsv($out, array_map('strval', $row), escape: '');
+                fputcsv($out, array_map(SpreadsheetCell::safe(...), $row), escape: '');
             }
             fclose($out);
         }, $district->slug.'-impact-'.now()->setTimezone($tz)->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

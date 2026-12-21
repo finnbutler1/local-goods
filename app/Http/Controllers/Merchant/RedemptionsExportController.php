@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Correction;
 use App\Models\Redemption;
 use App\Support\Money;
+use App\Support\SpreadsheetCell;
 use App\Support\TaxBreakdown;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -41,7 +42,7 @@ class RedemptionsExportController extends Controller
             fputcsv($out, self::HEADERS, escape: '');
 
             foreach ($rows as $row) {
-                fputcsv($out, array_map(self::cell(...), $row), escape: '');
+                fputcsv($out, array_map(SpreadsheetCell::safe(...), $row), escape: '');
             }
 
             fclose($out);
@@ -101,15 +102,5 @@ class RedemptionsExportController extends Controller
                 ? 'Refunded tax: '.implode('; ', array_map(fn ($line) => TaxBreakdown::lineLabel($line['label'], $line['rate_bps']).' '.Money::format($line['tax_cents']), $tax->lines))
                 : 'Amount includes any tax charged by the shop',
         ];
-    }
-
-    /**
-     * A spreadsheet would run a cell starting with = + - @ (or a tab or
-     * return) as a formula; a leading ' stops it. A plain negative amount
-     * ("-4.13", a refund row) is a number, not a formula, so it stays one.
-     */
-    public static function cell(string $value): string
-    {
-        return preg_match('/^[=+\-@\t\r]/', $value) && ! preg_match('/^-\d+(\.\d+)?$/', $value) ? "'".$value : $value;
     }
 }

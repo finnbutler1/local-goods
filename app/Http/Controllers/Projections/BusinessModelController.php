@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Projections;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Merchant\RedemptionsExportController;
 use App\Support\Projections\Assumptions;
 use App\Support\Projections\BusinessModel;
+use App\Support\SpreadsheetCell;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -62,7 +62,7 @@ class BusinessModelController extends Controller
 
         return response()->streamDownload(function () use ($model) {
             $out = fopen('php://output', 'w');
-            $put = fn (array $row) => fputcsv($out, array_map(fn ($v) => RedemptionsExportController::cell((string) $v), $row), escape: '');
+            $put = fn (array $row) => fputcsv($out, array_map(SpreadsheetCell::safe(...), $row), escape: '');
 
             $put([config('projections.label').'. Every figure comes from the assumptions in docs/finance/MODEL.md. Customer funds are never revenue. Unspent credits are an estimate, never counted in revenue, EBITDA or the break-even month.']);
             $put(self::CSV_HEADERS);
