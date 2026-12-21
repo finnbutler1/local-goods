@@ -1142,6 +1142,25 @@ Severity: we did not record a rating for these; each was judged by whether our
 code reaches the affected part, not by its score. After the update
 `composer audit --locked` reports no advisories and the full test suite passes.
 
+#### Laravel Fortify security advisories (2026-12-21)
+
+`composer audit --locked` began failing on 2026-12-21 on two advisories in
+laravel/fortify, the package behind our sign-in pages. Both touch code we
+run. **We patched both**: fortify 1.41.0 → 1.45.0, plus laravel/passkeys
+0.2.1 → 0.3.1, which Fortify 1.45 requires (passkeys stay switched off). No
+other package changed; still PHP 8.4.1 and `composer.json` unchanged.
+Updating alone did not close the second one for us, because we use our own
+sign-in limit instead of Fortify's, so we changed that limit too.
+
+| Advisory | Does our code use the affected part? |
+|---|---|
+| [PKSA-xnd2-hds3-4npr](https://packagist.org/security-advisories/PKSA-xnd2-hds3-4npr) (fixed in 1.44.0): how long a failed sign-in takes could show whether an email has an account | Yes, every password sign-in. Fortify 1.44 makes each failed try take the same minimum time, and that covers our own sign-in check too. |
+| [PKSA-z1cq-bhzt-f8td](https://packagist.org/security-advisories/PKSA-z1cq-bhzt-f8td) (fixed in 1.45.0): the sign-in limit counted the email as typed, so an email written another way (characters the database ignores when it compares) still found the account but got a fresh count | Yes. Our own limit counted the typed email and IP address, so the update didn't fix it. It now counts tries per account, whichever way the email is written, and separately per IP address, and both apply: 5 a minute per account, 10 a minute per IP address. An account is held up for a minute at most, so a stranger can't lock someone out for long ([`FortifyServiceProvider`](app/Providers/FortifyServiceProvider.php), `LoginThrottleTest`: other case, spaces, a zero-width character, and characters the MySQL collation ignores, run on MySQL in CI). |
+
+Fortify 1.45 also limits the "confirm your password" form to 6 tries a minute,
+on top of our 10. After the update `composer audit --locked` reports no
+advisories and the full test suite passes on SQLite and MySQL.
+
 ## Email (ADR 0047 step 10)
 
 Email goes out through Amazon SES only when `MAIL_MAILER` is `ses` in Beanstalk; otherwise nothing
