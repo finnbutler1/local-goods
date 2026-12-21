@@ -33,7 +33,10 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Off: nothing hands out signed file links, so the framework's
+            // /storage/{path} download and upload routes stay unregistered
+            // (ADR 0050, SensitivePathsTest).
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

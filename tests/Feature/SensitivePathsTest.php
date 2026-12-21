@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
@@ -87,6 +88,14 @@ class SensitivePathsTest extends TestCase
 
             $this->assertContains($status, [403, 404], "{$path} answered {$status}.");
         }
+    }
+
+    public function test_the_framework_file_routes_are_not_registered(): void
+    {
+        $uris = array_map(fn ($r) => $r->uri(), Route::getRoutes()->getRoutes());
+
+        $this->assertNotContains('storage/{path}', $uris, 'Private files are never served or received over the web.');
+        $this->put('/storage/example.txt', ['file' => 'fake'])->assertNotFound();
     }
 
     public function test_the_web_root_is_the_public_folder(): void
