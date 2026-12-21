@@ -282,7 +282,7 @@ Use these exact names in code, UI, and docs.
 
 ## Notes for later
 
-- Turn on Dependabot security updates (GitHub settings) after the freeze.
+- Dependabot alerts and security updates are on (GitHub settings, Finn, 2026-12-21).
 - Handle `charge.dispute.*` and returned or failed payments, and show a clear pending or failed state for employers, before enabling any bank debit or other delayed payment method. Stripe payment methods are limited to cards, Apple Pay and Google Pay on purpose (a Dashboard setting, not code; the webhook credits only on `payment_intent.succeeded`).
 - `TrustCloudFront` trusts X-Forwarded-For only (`$headers`; `BehindCloudFrontTest` checks Prefix/Host/Proto/Port are ignored): never widen it. Two audit ignores in `composer.json` `config.policy.advisories.ignore-id` Check monthly whether Packagist has fixed the ranges (`composer audit --locked` with the entries removed); remove the entries once it has. Never add another ignore without Finn's say-so.
 - Update laravel/tinker (3.0.2 → 3.1.0, PR #2) after the contest: Re-run the full suite and the cached boot smoke after the tinker update.

@@ -63,8 +63,8 @@ as they are, so a page, form, export or file added later is covered without edit
    the database; a user as JSON never carries a password or two-step secret; JSON answers are built
    field by field. Row-level security is a Postgres/Supabase feature for browsers that query the
    database directly. Here the browser never does: every query runs in Laravel, behind middleware,
-   policies and `CurrentOrganization`. Not testable from the code: that the RDS instance's "Publicly
-   accessible" setting is No (worth one look in the console).
+   policies and `CurrentOrganization`. Not testable from the code: the RDS instance's "Publicly
+   accessible" setting is No (Finn checked it in the RDS console on 2026-12-18).
 10. **Prompt injection: SAFE.** `PromptInjectionTest`. Merchant Eligibility Matching gets an
     application's business name and address (free text) and category (fixed list) as values in a JSON
     object. An application telling the AI to approve it, with an AI that obeys, is still only a
