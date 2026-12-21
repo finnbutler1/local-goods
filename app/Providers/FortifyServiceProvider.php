@@ -25,6 +25,12 @@ class FortifyServiceProvider extends ServiceProvider
 {
     public const AUTH_FORMS_PER_MINUTE = 10;
 
+    /** Sign-in tries a minute for one account, from anywhere (the lockout lasts a minute at most). */
+    public const LOGIN_TRIES_PER_ACCOUNT_PER_MINUTE = 5;
+
+    /** Sign-in tries a minute from one IP address, whatever email is typed. */
+    public const LOGIN_TRIES_PER_IP_PER_MINUTE = 10;
+
     public const TWO_STEP_CODES_PER_MINUTE = 5;
 
     public function register(): void
@@ -54,11 +60,24 @@ class FortifyServiceProvider extends ServiceProvider
             return $user && ! $user->isReadOnly() && ! $user->isRevoked() && Hash::check($request->input('password'), $user->password) ? $user : null;
         });
 
-        // Five tries a minute for each email + IP address pair.
+        // Sign-in tries, two counts that both apply (Fortify advisory PKSA-z1cq-bhzt-f8td):
+        // - per account: every way of typing an email that finds the same
+        //   account (other case, spaces, characters the database collation
+        //   ignores) shares one count, as Fortify 1.45 counts. With no account,
+        //   the typed email, normalized. A minute at most, so a stranger can
+        //   only hold a real account up briefly.
+        // - per IP address, whatever email is typed.
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+            $typed = $request->input(Fortify::username());
+            $typed = is_string($typed) ? $typed : '';
+            // The same lookup as authenticateUsing above, so the database decides what "the same account" is.
+            $account = $typed === '' ? null : User::where('email', Str::lower($typed))->value('id');
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return [
+                Limit::perMinute(self::LOGIN_TRIES_PER_ACCOUNT_PER_MINUTE)
+                    ->by($account !== null ? 'login|account:'.$account : 'login|email:'.Str::transliterate(Str::lower($typed))),
+                Limit::perMinute(self::LOGIN_TRIES_PER_IP_PER_MINUTE)->by('login|ip:'.$request->ip()),
+            ];
         });
 
         // The two-step sign-in code: five tries a minute for each pending sign-in

@@ -195,8 +195,10 @@ class BehindCloudFrontTest extends TestCase
         // Writing a different IP in front doesn't help: CloudFront's entry is the one used.
         $this->viaCloudFront('POST', '/login', data: $wrong, forwardedFor: '198.51.100.1, 203.0.113.7')->assertStatus(429);
 
-        // Someone else coming through the same CloudFront edge isn't locked out.
-        $this->viaCloudFront('POST', '/login', '198.51.100.20', $wrong)->assertStatus(302);
+        // Someone else coming through the same CloudFront edge isn't locked out
+        // (their own account: this one is held for everyone for up to a minute, LoginThrottleTest).
+        $other = User::factory()->create(['password' => 'correct-horse-battery']);
+        $this->viaCloudFront('POST', '/login', '198.51.100.20', ['email' => $other->email, 'password' => 'wrong'])->assertStatus(302);
     }
 
     public function test_calling_beanstalk_directly_cannot_dodge_the_login_limit(): void

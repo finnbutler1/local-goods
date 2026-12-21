@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\File;
 
 /**
  * Deletes expired entries from the default cache store. The cache holds
- * rate-limit counters keyed to an IP address, an account, or (sign-in) the
- * typed email and IP address, and an expired entry otherwise stays until the
+ * rate-limit counters keyed to an IP address, an account, or (sign-in, with
+ * no matching account) the typed email, and an expired entry otherwise stays until the
  * same key is used again. Live entries are never touched.
  *
  * Database store: expired rows in the cache and lock tables. File store (the
