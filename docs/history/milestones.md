@@ -3,12 +3,14 @@
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
 **ADR 0049 (readiness step 4, audit HIGH): logout and password changes end old logins — code done
-(2026-12-20), not deployed.** No migration, no snapshot needed. Signs everyone out once (except "Keep me
+(2026-12-20), deployed in `1dc19af` (2026-12-21).** No migration, no snapshot needed. Signs everyone out once (except "Keep me
 signed in"). No fraud prompt or input, eligibility prompt or input, eval data, holdout, lock, money,
 Stripe, fee or email change.
 
 - `.ebextensions`: `SESSION_DRIVER: database`, `SESSION_ENCRYPT: "true"`; `ProductionConfig` refuses
-  anything else (a value in the Beanstalk console would win, so it must not be set there).
+  anything else. The Beanstalk console sets both too (it had `SESSION_DRIVER=file`, and the deploy
+  check refused the old values until both were set there first); a console value wins over
+  `.ebextensions`.
 - `SessionRecords` (the driver: no IP address or browser string, no user id on sandbox rows) and
   `UserSessions` (`endOthers`, `endAll`), called from listeners in `AppServiceProvider`,
   `OtherDevicesController`, `auth:disable-two-step` and `DemoAccountSeeder` (changed password only).

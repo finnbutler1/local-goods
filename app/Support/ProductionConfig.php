@@ -36,10 +36,10 @@ class ProductionConfig
         }
         // Logout and password changes end sessions by deleting their records (ADR 0049); the records hold one-time links, so encrypted.
         if (config('session.driver') !== 'database') {
-            $problems[] = 'SESSION_DRIVER must be "database", so logging out really ends a login. If it is set in the Beanstalk console, remove it there.';
+            $problems[] = 'SESSION_DRIVER must be "database", so logging out really ends a login. Set it to database in the Beanstalk console, or remove it there after the new version is live.';
         }
         if (config('session.encrypt') !== true) {
-            $problems[] = 'SESSION_ENCRYPT must be "true", so session records can\'t be read from the database or its backups. If it is set in the Beanstalk console, remove it there.';
+            $problems[] = 'SESSION_ENCRYPT must be "true", so session records can\'t be read from the database or its backups. Set it to true in the Beanstalk console, or remove it there after the new version is live.';
         }
         if (config('services.cloudfront.enforce') && (string) config('services.cloudfront.origin_secret') === '') {
             $problems[] = 'CLOUDFRONT_ORIGIN_SECRET is empty, so every visitor would be refused. Set it to the X-Origin-Verify value CloudFront sends, or set ORIGIN_VERIFY_ENFORCE to "false".';

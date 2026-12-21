@@ -1,6 +1,6 @@
 # 0049. Sessions are records on the server, so old logins can be ended
 
-**Status:** Accepted, implemented (2026-12-20), not deployed. No migration.
+**Status:** Accepted, implemented (2026-12-20). Deployed in `1dc19af` (2026-12-21). No migration.
 
 Replaces "in production sessions are cookies" in [0045](0045-try-it-yourself-sandboxes.md), and the
 earlier rejection of "sign out of other devices" (2026-11-02).
@@ -14,6 +14,10 @@ copied cookie kept working after logout and after a password change (internal au
 
 `SESSION_DRIVER=database` and `SESSION_ENCRYPT=true` on the live site. The `sessions` table was
 already there. The deploy check refuses anything else.
+
+Both are also set in the Beanstalk console (since 2026-12-21), which wins over `.ebextensions`. The
+first deploy needed that: the console had `SESSION_DRIVER=file`, and the deploy check ran against
+the old values, so it refused them before the new `.ebextensions` could apply.
 
 - **Logout** deletes that one session's record. Other people on a shared demo login stay signed in.
 - **Password change, two-step sign-in turned on or off, "Log out of all other devices"**

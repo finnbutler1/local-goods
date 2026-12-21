@@ -5,7 +5,7 @@ commit history.
 
 ## 2026-12-20: Logging out really ends a login (ADR 0049)
 
-Built, not deployed. No migration. Closes the internal audit's HIGH finding on old logins. Everyone is
+Deployed in `1dc19af` (2026-12-21). No migration. Closes the internal audit's HIGH finding on old logins. Everyone is
 signed out once when it goes live, except people who ticked "Keep me signed in".
 
 - **Sessions are kept on our server**, encrypted, so a login cookie copied before logging out stops

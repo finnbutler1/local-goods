@@ -52,8 +52,8 @@ class ProductionConfigTest extends TestCase
             'APP_URL unset' => [['app.url' => 'http://localhost'], 'APP_URL must start with "https://"'],
             'cookie not secure' => [['session.secure' => null], 'SESSION_SECURE_COOKIE must be "true"'],
             'cookie secure false' => [['session.secure' => false], 'SESSION_SECURE_COOKIE must be "true"'],
-            'cookie sessions' => [['session.driver' => 'cookie'], 'SESSION_DRIVER must be "database"'],
-            'readable sessions' => [['session.encrypt' => false], 'SESSION_ENCRYPT must be "true"'],
+            'cookie sessions' => [['session.driver' => 'cookie'], 'SESSION_DRIVER must be "database", so logging out really ends a login. Set it to database in the Beanstalk console, or remove it there after the new version is live.'],
+            'readable sessions' => [['session.encrypt' => false], 'SESSION_ENCRYPT must be "true", so session records can\'t be read from the database or its backups. Set it to true in the Beanstalk console, or remove it there after the new version is live.'],
             'no CloudFront secret while enforcing' => [['services.cloudfront.origin_secret' => ''], 'CLOUDFRONT_ORIGIN_SECRET is empty'],
         ];
     }
