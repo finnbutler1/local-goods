@@ -5,7 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-21)
 
-- ADR 0049 (audit HIGH 4, old logins): deployed in `1dc19af` (2026-12-21). `SESSION_DRIVER=database` and `SESSION_ENCRYPT=true` are set in the Beanstalk console too.
+- ADR 0049 (audit HIGH 4, old logins): deployed in `1dc19af` and checked on live (Finn, 2026-12-21: demo logins sign in and out, Try it yourself works, the email test arrived, and an old session cookie replayed after logout lands on the sign-in page). `policies_updated` and the Security page date are 2026-12-21 in code, not yet deployed (live still says December 20). `SESSION_DRIVER=database` and `SESSION_ENCRYPT=true` are set in the Beanstalk console too.
 - ADR 0047: deployed, through step 11 part B (Finn, 2026-12-18: live and checked).
 - ADR 0048 (audit fix step 1, money never sent to Stripe twice): deployed in `d151090` and checked on live (2026-12-19: reconciliation and Where the Money Is clean). No migration.
 - Audit HIGH "restore never tried": done (drill 2026-12-19, `docs/runbooks/database-restore.md`). Next drill due 2027-06-19.
@@ -274,7 +274,7 @@ Use these exact names in code, UI, and docs.
 
 ### Release notes
 
-- `policies_updated` and `pages_updated.faq` are 2026-12-17 (the deploy day; change both, and `PrivacyAndTermsPagesTest`, if it moves). `policies_updated` and `pages_updated.faq` must be set to the deploy day (ask Finn) before building the zip.
+- `policies_updated` and `pages_updated.security` are 2026-12-21 (ADR 0049 went live), `pages_updated.faq` is 2026-12-17; change `PrivacyAndTermsPagesTest` with them. `policies_updated` and `pages_updated.faq` must be set to the deploy day (ask Finn) before building the zip.
 - The CI Composer job runs `composer audit --locked`, so a new advisory fails the build: patch/minor within PHP 8.4.1, ask Finn before a major.
 - Platform admin's real inbox: `admin:change-email <from> <to> [--apply]`. Then set `PLATFORM_ADMIN_EMAIL` to the same address at once, or the next deploy seeds a second platform admin at the old one.
 

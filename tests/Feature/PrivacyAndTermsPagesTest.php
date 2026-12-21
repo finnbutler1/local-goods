@@ -58,13 +58,13 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
-    /** The shipped date: sign-in sessions moved to our server (ADR 0049); deploy day 2026-12-20. The FAQ last changed with email (step 10). */
+    /** The shipped date: sign-in sessions moved to our server (ADR 0049); dated 2026-12-21, the day it went live (ships with the next deploy). The FAQ last changed with email (step 10). */
     public function test_the_shipped_date_is_the_last_deploy_that_changed_them(): void
     {
-        $this->assertSame('2026-12-20', config('localgoods.policies_updated'));
+        $this->assertSame('2026-12-21', config('localgoods.policies_updated'));
         $this->assertSame('2026-12-17', config('localgoods.pages_updated.faq'));
         foreach (['/privacy', '/terms'] as $uri) {
-            $this->get($uri)->assertOk()->assertSee('December 20, 2026');
+            $this->get($uri)->assertOk()->assertSee('December 21, 2026');
         }
         $this->get('/faq')->assertOk()->assertSee('December 17, 2026');
     }

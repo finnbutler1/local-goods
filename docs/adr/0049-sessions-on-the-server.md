@@ -1,6 +1,6 @@
 # 0049. Sessions are records on the server, so old logins can be ended
 
-**Status:** Accepted, implemented (2026-12-20). Deployed in `1dc19af` (2026-12-21). No migration.
+**Status:** Accepted, implemented (2026-12-20). Deployed in `1dc19af` (2026-12-21) and checked on live (Finn, 2026-12-21: demo logins sign in and out, Try it yourself works, the email test arrived, and an old session cookie replayed after logout lands on the sign-in page). No migration.
 
 Replaces "in production sessions are cookies" in [0045](0045-try-it-yourself-sandboxes.md), and the
 earlier rejection of "sign out of other devices" (2026-11-02).
