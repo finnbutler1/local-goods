@@ -5,6 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-21)
 
+- ADR 0050 (security check of 11 common attacks): code and tests done 2026-12-21, not deployed, no migration. All 11 were already blocked; hardening: one CSV cell rule (`SpreadsheetCell`), the framework's unused `/storage/{path}` routes off, a wider deploy-zip check. CSP enforcement is proposed in the ADR as the next step; AWS WAF is on the pilot checklist.
 - ADR 0049 (audit HIGH 4, old logins): deployed in `1dc19af` and checked on live (Finn, 2026-12-21: demo logins sign in and out, Try it yourself works, the email test arrived, and an old session cookie replayed after logout lands on the sign-in page). `policies_updated` and the Security page date are 2026-12-21 in code, not yet deployed (live still says December 20). `SESSION_DRIVER=database` and `SESSION_ENCRYPT=true` are set in the Beanstalk console too.
 - ADR 0047: deployed, through step 11 part B (Finn, 2026-12-18: live and checked).
 - ADR 0048 (audit fix step 1, money never sent to Stripe twice): deployed in `d151090` and checked on live (2026-12-19: reconciliation and Where the Money Is clean). No migration.
@@ -183,6 +184,7 @@ Use these exact names in code, UI, and docs.
 ### Security, email and data
 
 - `RateLimitsTest` fails a write route that can reach Claude without a throttle.
+- ADR 0050 checks, each live over routes, views or files: a new file in `public/` goes in `SensitivePathsTest::PUBLIC_FILES`; a new `{!! !!}` goes in `XssNamesTest::RAW_OUTPUT` with why no one's text reaches it; every CSV row goes through `SpreadsheetCell::safe`; a public write route needs `throttle:N,M,<route name>` (`PublicWriteRateLimitsTest`); an area route needs `auth` and the area's `role:` (`RoleRouteCoverageTest`). Keep `config/filesystems.php` local `serve` off.
 - `App\Services\Email\Outbox` is the only sender. Never inside a DB transaction (throws outside production), never to `DemoMailGuard` domains (now also `sandbox.invalid`, `retired.invalid`; a sandbox refuses all mail), shared demo logins, judges or removed logins. A new email = a `LocalGoodsMail` subclass + `EmailType` case (+ `EmailCategory` if optional) + HTML and `-text` views, sent through Outbox after commit.
 - From `no-reply@uselocalgoods.com` (`mail.from`), Reply-To `mail.local_goods_reply_to` (hello@), set by `App\Mail\LocalGoodsMail` (never Laravel's global `reply_to`).
 - `EmailHash::of()` (HMAC with APP_KEY) for addresses in rows and links: no URL we make may contain an address (`NoEmailInUrlsTest`).
@@ -197,7 +199,7 @@ Use these exact names in code, UI, and docs.
 - Every password input goes through `<x-password-input id autocomplete …>` inside `<x-field>` (never a bare `type="password"`; `PasswordToggleTest` scans the views). Its button is named by its visible text ("Show"/"Hide" + sr-only " password"), has `aria-controls`, no `aria-pressed` and no `aria-label` (Finn's decision), and a polite status line `{id}-visibility`. Only `type` changes. Do not pass `@error` blocks inside the component tag: use `{{ }}`.
 - The page never re-posts `Confirmation::NEVER_REPOSTED` or any field containing password, secret or token.
 - Privacy: outside an employee's own wallet show `Employee::initials()` or `publicLabel()` ("H.M. · #014"), never `display_name`. Admin pages name a personal contact with `User::adminLabel()` / `adminEmail()` (initials, no email); never their name anywhere (`EmployeeNamePrivacyTest`).
-- The Content-Security-Policy is report-only and must stay that way before the freeze; enforcing it needs Finn's say-so. A new outside origin (script, frame, API) goes into its policy. Never add "secure", "guarantee" or "bank-grade"; change the list with the protection.
+- The Content-Security-Policy is report-only for now; enforcing it is a separate step (proposal in ADR 0050) and needs Finn's say-so. A new outside origin (script, frame, API) goes into its policy. Never add "secure", "guarantee" or "bank-grade"; change the list with the protection.
 - Rate limits: write routes use `throttle:N,1,<route name>` (plain `throttle:N,1` shares one counter per person).
 - Each has `--dry-run` and prints counts only. A new retention rule = command + entry in `DAILY_PURGES` + test + row on /privacy. `reviewers:retire` (by hand only, dry run unless `--apply`; refuses before judging ends): revokes every judge via `ReviewerLinks::revoke`; `--anonymize` (refused before `retention.reviewers_anonymize_after`) sets name `Reviewer #id`, email `reviewer-id@retired.invalid`; never the Public account's name, never deletes (feedback and adjudication votes cascade). never the Public account's name, never deletes. Ask Finn before running it with `--apply` on live.
 - Never rewrite history again without Finn's say-so. The old working copy holds the old history: never push from it or pull into it. Never print the names; the runbook's script prints counts only.

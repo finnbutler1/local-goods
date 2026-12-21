@@ -3,6 +3,18 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-21: Security check of common attacks (ADR 0050)
+
+Not deployed yet. No migration. Nothing changes for anyone using the site.
+
+- **Eleven common attacks on AI-built apps are each tried by a test**, and all are blocked: reaching
+  someone else's records by changing an id, opening admin pages by URL, secrets in the browser, code
+  in names, formulas in CSV downloads, changed prices, negative or huge amounts, skipping payment,
+  downloading project files, reaching the database, giving the AI orders, and flooding forms.
+- **Small hardening:** one rule makes every CSV download safe to open in a spreadsheet; two unused
+  file routes are switched off; the deploy package refuses backups and database dumps.
+- **Next:** turn on the Content-Security-Policy (it only reports today).
+
 ## 2026-12-20: Logging out really ends a login (ADR 0049)
 
 Deployed in `1dc19af` and checked on live (2026-12-21). No migration. Closes the internal audit's HIGH finding on old logins. Everyone is

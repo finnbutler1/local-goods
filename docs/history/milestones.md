@@ -2,6 +2,18 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**ADR 0050: security check of 11 common attacks on AI-built apps — code and tests done
+(2026-12-21), not deployed.** No migration, no snapshot needed. No fraud prompt or input, eligibility
+prompt or input, eval data, holdout, lock or money-rule change. All 11 already blocked; each has a test
+that tries it (`PersonalRecordIdorTest`, `RoleRouteCoverageTest`, `BrowserSecretsTest`,
+`XssNamesTest`, `SpreadsheetCellTest`, `PriceTamperingTest`, `BadNumbersTest`, `SkipPaymentTest`,
+`SensitivePathsTest`, `DatabaseExposureTest`, `PromptInjectionTest`, `PublicWriteRateLimitsTest`).
+
+- Hardening: `App\Support\SpreadsheetCell` for every CSV export; local disk `serve` off (no
+  `/storage/{path}` routes); the deploy zip also refuses backups, dumps, nested env files, `auth.json`.
+- Next: enforce the CSP (exact policy in the ADR); AWS WAF rate rule on the pilot checklist (about
+  $6–7 a month).
+
 **ADR 0049 (readiness step 4, audit HIGH): logout and password changes end old logins — code done
 (2026-12-20), deployed in `1dc19af` (2026-12-21) and checked on live (Finn, 2026-12-21: demo logins sign in and out, Try it yourself works, the email test arrived, and an old session cookie replayed after logout lands on the sign-in page).** No migration, no snapshot needed. Signs everyone out once (except "Keep me
 signed in"). No fraud prompt or input, eligibility prompt or input, eval data, holdout, lock, money,

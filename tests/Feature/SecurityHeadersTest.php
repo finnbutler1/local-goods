@@ -23,7 +23,7 @@ class SecurityHeadersTest extends TestCase
         $this->assertStringContainsString('geolocation=()', $r->headers->get('Permissions-Policy'));
         $this->assertStringNotContainsString('payment', $r->headers->get('Permissions-Policy'));
         $this->assertNotNull($r->headers->get('Content-Security-Policy-Report-Only'));
-        $this->assertNull($r->headers->get('Content-Security-Policy'), 'CSP must stay report-only before the freeze.');
+        $this->assertNull($r->headers->get('Content-Security-Policy'), 'CSP stays report-only until the enforce step (ADR 0050).');
     }
 
     public function test_public_pages_have_the_headers(): void
