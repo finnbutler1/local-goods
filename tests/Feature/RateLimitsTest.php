@@ -56,8 +56,11 @@ class RateLimitsTest extends TestCase
         $this->signIn(Role::EmployerAdmin);
         $this->assertLimit(FortifyServiceProvider::AUTH_FORMS_PER_MINUTE, fn () => $this->put('/user/password', ['current_password' => 'wrong']), 'password change');
 
+        // Password confirm: Fortify (1.45+) adds its own, stricter limit on top of ours (6 a minute).
         $this->signIn(Role::Merchant);
-        $this->assertLimit(FortifyServiceProvider::AUTH_FORMS_PER_MINUTE, fn () => $this->post('/user/confirm-password', ['password' => 'wrong']), 'password confirm');
+        $confirmLimit = (int) explode(',', (string) config('fortify.limiters.confirm-password', '6,1'))[0];
+        $this->assertLessThan(FortifyServiceProvider::AUTH_FORMS_PER_MINUTE, $confirmLimit);
+        $this->assertLimit($confirmLimit, fn () => $this->post('/user/confirm-password', ['password' => 'wrong']), 'password confirm');
 
         // Pages are never limited.
         for ($i = 0; $i < 20; $i++) {
