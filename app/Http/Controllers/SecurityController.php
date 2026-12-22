@@ -41,6 +41,8 @@ class SecurityController extends Controller
                 ['Each role (employee, employer, merchant, BID admin, platform admin) only opens its own pages (judges can view them, read-only).', 'Role check', 'app/Http/Middleware/EnsureUserHasRole.php'],
                 ['Sign-in allows 5 tries a minute, and payments, feedback and other write actions have their own limits. Tests send one request too many.', 'Rate-limit tests', 'tests/Feature/RateLimitsTest.php'],
                 ['Logging out ends that login on our server, so a copied login cookie stops working. Changing or resetting a password, or turning two-step sign-in on or off, ends the account\'s other logins too.', 'Session tests', ['app/Services/Auth/UserSessions.php', 'tests/Feature/EndedSessionsTest.php']],
+                ['Every page and action in an area (employee, employer, merchant, BID admin, admin) needs a sign-in and that area\'s role, apart from a short list of tested exceptions. A test tries every route signed out and as every other role.', 'Route coverage test', 'tests/Feature/RoleRouteCoverageTest.php'],
+                ['Every form that works without signing in has a rate limit. Tests send one request too many.', 'Public form limits', 'tests/Feature/PublicWriteRateLimitsTest.php'],
                 ['Judge sign-in links are stored only as a hash, so a database copy doesn\'t reveal a working link.', 'Reviewer links', 'app/Services/ReviewerLinks.php'],
                 ['Optional two-step sign-in for staff accounts: after the password, a code from an authenticator app or a one-time recovery code. The key and recovery codes are stored encrypted, and wrong codes are rate limited. The shared demo logins can\'t turn it on, and judge links don\'t use it.', 'Two-step sign-in', ['app/Http/Middleware/GuardTwoStepSignIn.php', 'tests/Feature/TwoStepSignInTest.php']],
             ],
@@ -51,6 +53,9 @@ class SecurityController extends Controller
             'items' => [
                 ['Merchants see an employee\'s initials, never a full name. The BID sees totals only. A test opens every page as every role and looks for names.', 'Name sweep test', 'tests/Feature/EmployeeNamePrivacyTest.php'],
                 ['Merchant records are public business information only: no owner names or personal details.', 'Privacy test', 'tests/Feature/MerchantOutputPrivacyTest.php'],
+                ['Names and other text people type are shown as plain text on every page. The few places that show raw markup are listed with the reason, and a test plants code in every name, address, note and message, then opens every page as every role.', 'Escaping test', 'tests/Feature/XssNamesTest.php'],
+                ['Spreadsheet downloads can\'t carry formulas: a cell that starts like one (=, +, - or @) is shown as plain text.', 'Spreadsheet cells', ['app/Support/SpreadsheetCell.php', 'tests/Feature/SpreadsheetCellTest.php']],
+                ['Settings, logs and the database can\'t be downloaded from the site. A test checks the files the site serves and the paths attackers try first.', 'Sensitive paths test', 'tests/Feature/SensitivePathsTest.php'],
                 ['Every commit in the repository has been searched for keys and passwords, and the search runs on every push.', 'History scan', 'scripts/scan-history-for-secrets.sh'],
                 ['The demo has no email service, and demo addresses are blocked from ever receiving mail.', 'Mail guard', 'app/Support/DemoMailGuard.php'],
             ],
@@ -74,7 +79,7 @@ class SecurityController extends Controller
                 ['The domain has SPF and DMARC records in DNS (DMARC rejects mail that fails the checks), so others can\'t easily send email pretending to be uselocalgoods.com. The only mail the domain receives is forwarded for the security contact address; the app itself sends no email.', 'Evidence: public DNS records for uselocalgoods.com', null],
                 ['A deploy stops if debug mode is on or the HTTPS and origin settings are missing.', 'Deploy check', 'app/Support/ProductionConfig.php'],
                 ['Every push checks the PHP and JavaScript packages for known problems, and a new one fails the build.', 'CI', '.github/workflows/ci.yml'],
-                ['Browser security headers are on every page. The content policy is in report-only mode: it reports and blocks nothing yet.', 'Headers', 'app/Http/Middleware/SecurityHeaders.php'],
+                ['Browser security headers are on every page, and the content policy is enforced: the browser runs only scripts from our own site and Stripe, or a script carrying a one-time code made for that page. A script slipped into a page would not run. Inline styles are still allowed. A test opens every page as every role and checks it.', 'Content policy', ['app/Http/Middleware/SecurityHeaders.php', 'tests/Feature/ContentSecurityPolicyTest.php']],
                 ['There is a way to report a problem: email security@uselocalgoods.com, listed in a security.txt file and a short policy.', 'Policy', 'SECURITY.md'],
                 ['The code repository is private. Our own build scans every commit for secrets and audits the PHP and JavaScript packages. GitHub\'s CodeQL and secret-scanning push protection were on while the repository was public and may stop on a private one without a paid plan. CodeQL never covered PHP; the PHP code is covered by our tests and a package audit.', 'Repository protections', 'SECURITY.md'],
             ],
@@ -85,7 +90,7 @@ class SecurityController extends Controller
     public const NOT_DONE = [
         'No independent security review or penetration test.',
         'This is a prototype in Stripe test mode; the public demo\'s people and businesses are fictional.',
-        'The browser content policy only reports for now; it is not enforced.',
+        'The browser content policy still allows inline styles; removing them is a later step.',
         'Rate limits are counted on one server and start again after each deploy.',
         'Package checks cover production packages only, and only known problems.',
         'Card disputes and returned payments aren\'t handled automatically yet (test mode only).',
@@ -98,7 +103,9 @@ class SecurityController extends Controller
         if (! EmailDelivery::active()) {
             return $groups;
         }
-        $groups['data']['items'][3] = ['Email goes out through Amazon SES only after the change it reports is saved. Demo and sandbox addresses are blocked from ever receiving it, and links in emails never contain an email address.', 'Mail guard', 'app/Services/Email/Outbox.php'];
+        // Found by its evidence label, not its position, so rows added above it don't move it.
+        $mailGuard = array_search('Mail guard', array_column($groups['data']['items'], 1), true);
+        $groups['data']['items'][$mailGuard] = ['Email goes out through Amazon SES only after the change it reports is saved. Demo and sandbox addresses are blocked from ever receiving it, and links in emails never contain an email address.', 'Mail guard', 'app/Services/Email/Outbox.php'];
         $groups['infrastructure']['items'][2][0] = 'The domain has SPF, DKIM and DMARC records in DNS (DMARC rejects mail that fails the checks), so others can\'t easily send email pretending to be uselocalgoods.com. The app sends its own email (invites, confirmations, password resets) through Amazon SES, signed with DKIM.';
 
         return $groups;

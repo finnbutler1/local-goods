@@ -1056,7 +1056,8 @@ checked or built, and how.
   `Content-Security-Policy-Report-Only` header allows Stripe's script, frames
   and API and nothing else outside our own domain. **It is not enforced**: it
   can't block anything, and it is not turned on before the contest in case it
-  breaks the demo. Test: `SecurityHeadersTest`.
+  breaks the demo. Test: `SecurityHeadersTest`. (Enforced since ADR 0050's
+  addendum: see "Content-Security-Policy enforced" below.)
 - **Reporting:** `/.well-known/security.txt` and `SECURITY.md`
   (`SecurityTxtTest` fails when the Expires date passes: renew it by
   2027-11-10).
@@ -1160,6 +1161,20 @@ sign-in limit instead of Fortify's, so we changed that limit too.
 Fortify 1.45 also limits the "confirm your password" form to 6 tries a minute,
 on top of our 10. After the update `composer audit --locked` reports no
 advisories and the full test suite passes on SQLite and MySQL.
+
+#### Content-Security-Policy enforced (ADR 0050 addendum)
+
+The `Content-Security-Policy` header is now **enforced**, no longer report-only. Scripts run only
+from our own domain, Stripe (`js.stripe.com`, `*.js.stripe.com`, `checkout.stripe.com`), or an
+inline `<script>` carrying that response's nonce, a new random value on every response. So a script
+slipped into a page would not run, even if escaping ever failed. Inline event handlers never run;
+the three we had (select a copy-a-link box on focus) moved to `resources/js/app.js`.
+`frame-ancestors 'none'` now applies too. Inline styles are still allowed; a stricter report-only
+copy without them lists what removing them would block. Pages are never cached by CloudFront (checked
+2026-12-21: `Cache-Control: no-cache, private`, every fetch a miss), so a nonce is never reused.
+Switch: `CSP_ENFORCE=false` in Beanstalk sends the same policy report-only, without a redeploy.
+Tests: `ContentSecurityPolicyTest` (every page as every role), `SecurityHeadersTest`, and every
+browser test fails on a blocked item (`tests/e2e/csp-guard.mjs`).
 
 ## Email (ADR 0047 step 10)
 

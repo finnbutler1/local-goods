@@ -2,6 +2,16 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**CSP enforced (ADR 0050 addendum, 2026-12-21) — committed, not deployed.**
+`SecurityHeaders` sends `Content-Security-Policy` (scripts: `'self'`, Stripe, a fresh nonce per response;
+no `'unsafe-inline'` scripts; `upgrade-insecure-requests` over HTTPS) plus a report-only copy with no
+inline styles. Stripe origins from Stripe's security guide (`*.js.stripe.com`, `checkout.stripe.com`
+added). Three `onfocus` handlers moved to `data-select-on-focus` in `app.js`. Live HTML checked
+uncached (`no-cache, private`, CloudFront miss). Kill switch `CSP_ENFORCE=false` (Beanstalk).
+Tests: `ContentSecurityPolicyTest`, `SecurityHeadersTest`, `tests/e2e/csp-guard.mjs` on every browser
+spec plus `csp.spec.mjs` (opt-in sandbox Stripe Checkout with `E2E_SANDBOX_STRIPE_*` test keys).
+/security rows for ADR 0050's checks and the enforced policy. No migration.
+
 **Laravel Fortify advisories (2026-12-21) — deployed in `f34be20` and checked on live (Finn).**
 `composer audit --locked` failed on PKSA-xnd2-hds3-4npr (sign-in timing) and PKSA-z1cq-bhzt-f8td
 (sign-in limit dodged by writing the email another way). laravel/fortify 1.41.0 → 1.45.0, laravel/passkeys
