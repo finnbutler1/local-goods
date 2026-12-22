@@ -2,7 +2,7 @@
 // merchant's login and an employer's HR admin; each link is accepted in this same
 // browser and lands on its dashboard; a revoked invite's link is "not valid".
 // Run with `npm run test:e2e` (scratch SQLite and sandbox folder only).
-import { test, expect } from '@playwright/test';
+import { test, expect } from './csp-guard.mjs';
 
 async function startSandbox(page) {
     await page.goto('/sandbox');

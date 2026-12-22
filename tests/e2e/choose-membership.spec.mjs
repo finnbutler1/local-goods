@@ -3,7 +3,7 @@
 // After sign-in "Choose where to go" appears; it works by keyboard; the
 // Account menu's "Switch to …" moves between the two, on a phone width and
 // in dark mode too. Run with `npm run test:e2e` (scratch SQLite only).
-import { test, expect } from '@playwright/test';
+import { test, expect } from './csp-guard.mjs';
 
 const EMAIL = 'e2e.admin@example.com';   // global-setup's PLATFORM_ADMIN_EMAIL
 

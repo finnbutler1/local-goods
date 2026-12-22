@@ -1,7 +1,7 @@
 // Theme choice in a real browser: pick each option, reload, it sticks; with
 // "Match my device" the page follows the (emulated) device live; blocked
 // storage and old saved values. Local only: `npm run test:e2e`.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './csp-guard.mjs';
 
 const bg = (page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const attr = (page) => page.evaluate(() => document.documentElement.dataset.theme ?? null);

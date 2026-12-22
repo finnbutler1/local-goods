@@ -5,7 +5,7 @@
 //
 // The scratch app has no AI key, so Redemption Fraud Detection fails closed
 // and every sale here is held for review.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './csp-guard.mjs';
 
 const GRIND = 'Farragut Grind';
 const NOODLE = 'Connecticut Noodle Bar';

@@ -4,7 +4,7 @@
 // the scratch folder) for a person to open; nothing is committed.
 // Local only, like the other specs: `npm run test:e2e`. The scratch app has no
 // Stripe keys, so the header says "Simulated payments, no real money".
-import { test, expect } from '@playwright/test';
+import { test, expect } from './csp-guard.mjs';
 import { join } from 'node:path';
 
 const logins = {

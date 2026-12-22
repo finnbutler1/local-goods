@@ -6,7 +6,7 @@
 // The sign-up form checks the office address with DC's address service. Nothing may leave this
 // machine, so the answer for 1700 K St NW is put in the scratch sandbox template's address
 // lookup cache first (the same row a real lookup would store), and the app never calls DC.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './csp-guard.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';

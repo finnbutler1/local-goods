@@ -3,7 +3,7 @@
 // tab bar, the Feedback button or a toast, is gone in print and while a phone
 // menu sheet is open. FAQ questions open with Enter and Space. Local only:
 // `npm run test:e2e` (build first: `npm run build`).
-import { test, expect } from '@playwright/test';
+import { test, expect } from './csp-guard.mjs';
 
 const employee = ['jordan.rivera@meridianpolicygroup.com', () => process.env.E2E_EMPLOYEE_PASSWORD];
 

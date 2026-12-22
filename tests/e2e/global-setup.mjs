@@ -88,6 +88,19 @@ export default async function globalSetup() {
         ORIGIN_VERIFY_ENFORCE: 'false',
     };
 
+    // Stripe test Checkout in a sandbox (opt-in, csp.spec): a sandbox test key pair from the
+    // separate sandbox Stripe test account, given in the shell, never read from .env and never
+    // printed. Test keys only; otherwise Buy credits stays simulated and that case is skipped.
+    const sandboxSecret = process.env.E2E_SANDBOX_STRIPE_SECRET || '';
+    const sandboxPublishable = process.env.E2E_SANDBOX_STRIPE_PUBLISHABLE || '';
+    if (sandboxSecret || sandboxPublishable) {
+        if (!sandboxSecret.startsWith('sk_test_') || !sandboxPublishable.startsWith('pk_test_')) {
+            throw new Error('E2E_SANDBOX_STRIPE_SECRET must be sk_test_… and E2E_SANDBOX_STRIPE_PUBLISHABLE pk_test_…. Stopping.');
+        }
+        Object.assign(env, { SANDBOX_STRIPE_ENABLED: 'true', SANDBOX_STRIPE_SECRET: sandboxSecret, SANDBOX_STRIPE_PUBLISHABLE: sandboxPublishable });
+        process.env.E2E_SANDBOX_STRIPE = '1';
+    }
+
     // Live-like run (opt-in): MySQL, as on Beanstalk (.ebextensions/laravel.config;
     // the app and MySQL are on UTC in config). Only a local server and an empty database whose name
     // starts with e2e_ are accepted. The cache stays in the scratch database: the file store would

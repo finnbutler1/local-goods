@@ -2,7 +2,7 @@
 // changing the password or "Log out of all other devices" no longer work. Changing role in one
 // sandbox tab while another tab's sale pop-up keeps polling doesn't end the sandbox's session.
 // Run with `npm run test:e2e`.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './csp-guard.mjs';
 
 const ADMIN = 'e2e.admin@example.com';
 const HR = 'e2e.hr@example.com';

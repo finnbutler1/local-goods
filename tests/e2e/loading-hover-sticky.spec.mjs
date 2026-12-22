@@ -4,7 +4,7 @@
 // fixture page (route-intercepted, nothing is written) that mirrors the
 // markup in dashboards/employer.blade.php, with Stripe.js stubbed: the scratch
 // app has no Stripe keys, so the real Checkout never shows here.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './csp-guard.mjs';
 import { readFileSync } from 'node:fs';
 
 const logins = {

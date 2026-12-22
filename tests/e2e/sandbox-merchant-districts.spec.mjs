@@ -8,7 +8,7 @@
 // template's address lookup cache first (the same rows a real lookup would store), and the app
 // never calls DC. With no AI key, Merchant Eligibility Matching fails closed to "undetermined":
 // the person still approves.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './csp-guard.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';

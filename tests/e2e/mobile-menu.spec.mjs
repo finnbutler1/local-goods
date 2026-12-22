@@ -4,7 +4,7 @@
 // is inert (but live regions are not), the page can't scroll. Close (Escape,
 // Close, backdrop, a link, or growing to desktop width): everything is put back
 // and focus returns to the button. Local only: `npm run test:e2e`.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './csp-guard.mjs';
 
 const logins = {
     employee: ['jordan.rivera@meridianpolicygroup.com', () => process.env.E2E_EMPLOYEE_PASSWORD],

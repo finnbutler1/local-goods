@@ -5,7 +5,7 @@
 //
 // The scratch app has no AI key, so Redemption Fraud Detection fails closed
 // and the sale is held for review.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './csp-guard.mjs';
 
 const CAFE = 'Kettlewhistle Café';
 const INITIALS = 'A.L.';

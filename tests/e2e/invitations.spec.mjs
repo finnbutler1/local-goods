@@ -2,7 +2,7 @@
 // roster, makes an employee invite and copies the link; a second browser accepts it and
 // lands on the new employee's wallet. A revoked invite's link shows the plain "not valid"
 // page. Run with `npm run test:e2e` (scratch SQLite only).
-import { test, expect } from '@playwright/test';
+import { test, expect } from './csp-guard.mjs';
 
 test.skip(() => !process.env.E2E_HR_PASSWORD, 'Needs the scratch SQLite run (global-setup adds the HR admin).');
 
@@ -22,7 +22,11 @@ async function makeInvite(page, { role, email, rosterLabel }) {
     else await page.locator('#invite-employee').selectOption('');
     await page.getByRole('button', { name: 'Make invite link' }).click();
     await expect(page.locator('[data-invite-send-yourself]')).toContainText('Send this link yourself. It works once, for this email, until');
-    return page.locator('#invite-link-made').inputValue();
+    // Focusing the box selects the whole link (data-select-on-focus in app.js; no inline handler under the CSP).
+    const box = page.locator('#invite-link-made');
+    await box.focus();
+    expect(await box.evaluate((el) => el.selectionStart === 0 && el.selectionEnd === el.value.length && el.value.length > 0)).toBe(true);
+    return box.inputValue();
 }
 
 test('an employee invite is accepted in another browser; a revoked link is not valid', async ({ page, browser, context }) => {
