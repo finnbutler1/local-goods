@@ -144,3 +144,43 @@ and employees use the site.
 - Every CSV row goes through `SpreadsheetCell::safe`.
 - A new public write route needs `throttle:N,M,<route name>`.
 - A new route in an area needs `auth` and the area's `role:` (or a listed, tested exception).
+
+## Addendum (2026-12-21): enforcing the Content-Security-Policy
+
+Inventory before switching, checked in the code (views, `resources/js`, `app/`), not from memory:
+
+- **Inline `<script>`:** one, the theme setup in `components/brand-head.blade.php` (every layout and
+  error page uses it). It gets the response's nonce.
+- **Inline event handlers:** three, which the proposal above missed: `onfocus="this.select()"` on the
+  copy-a-link boxes in `admin/reviewers`, `dashboards/admin-home` and `invitations/partials/new-link`.
+  An enforced policy would block them (the box would stop selecting its text). They move to
+  `app.js` as a `data-select-on-focus` attribute.
+- **None found:** `eval`, `new Function`, string `setTimeout`, `javascript:` links, Alpine, `<style>`
+  blocks, outside fonts (all served from `public/build`), outside images other than Stripe's.
+- **`style=""` attributes and JS that sets `.style`:** 13 attributes outside emails (logo, skeleton,
+  projection bars, impact, employer, styleguide); `theme.js`, `app.js`, `back-to-top.js` set styles.
+  Allowed: `style-src` keeps `'unsafe-inline'`. The report-only header carries `style-src 'self'`
+  so the remaining ones stay visible in the console.
+- **Vite assets:** `@vite` tags get the nonce (`Vite::useCspNonce`); locally the dev server's
+  origins are added as today.
+- **Images:** `data:` and the two-step QR code (inline SVG markup, not an image URL) are allowed.
+- **Same-origin fetches:** the sale pop-up, pay code status, purchase status and Checkout secret
+  calls go to `'self'`.
+- **Stripe** (Stripe's security guide, read 2026-12-21): Stripe.js needs `https://js.stripe.com` and
+  `https://*.js.stripe.com` (script, frame), `https://api.stripe.com` (connect), `https://hooks.stripe.com`
+  (frame, 3-D Secure); Checkout needs `https://checkout.stripe.com` (script, frame, connect) and
+  `https://*.stripe.com` images. Added: `*.js.stripe.com` and `checkout.stripe.com` to script-src,
+  `*.js.stripe.com` to frame-src, `checkout.stripe.com` to connect-src. A sandbox's hosted Checkout
+  is a form post (form-action, already allowed) and a redirect. Google Maps (address autocomplete
+  with our own key) and Link's own origins are not needed: we use neither on our pages.
+- **Error pages:** the same layout, so the same nonce. A page rendered outside the web group (an
+  unmatched route) gets no CSP header; its nonce attribute is harmless.
+- **Emails:** the header doesn't apply to mail, and there is no web view of an email.
+
+Caching (a reused nonce would let an attacker's script reuse it): HTML responses carry
+`Cache-Control: no-cache, private` (Laravel's default). On the live site, three fetches of the home
+page in a row on 2026-12-21 each answered `X-Cache: Miss from cloudfront` with no `Age` header, so
+CloudFront does not cache pages. A test keeps `private` on every swept page.
+
+Switch: `CSP_ENFORCE` (Beanstalk only). Unset or anything but exactly `false` = enforced. `false` =
+the whole policy goes back to report-only at once, with no redeploy (a configuration change).
