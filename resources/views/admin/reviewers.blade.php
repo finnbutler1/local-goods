@@ -38,7 +38,7 @@
                 <div class="mt-3 flex flex-col gap-2 sm:flex-row">
                     <label for="reviewer-link" class="sr-only">Magic link</label>
                     <input id="reviewer-link" type="text" readonly value="{{ session('new_reviewer_link')['url'] }}"
-                           class="{{ $input }} border-muted font-mono text-sm" onfocus="this.select()">
+                           class="{{ $input }} border-muted font-mono text-sm" data-select-on-focus>
                     <x-copy-button target="reviewer-link" what="magic link" class="copy-wrap-field" />
                 </div>
             </x-card>

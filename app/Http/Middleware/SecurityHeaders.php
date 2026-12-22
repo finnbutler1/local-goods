@@ -4,27 +4,36 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Browser security headers on web responses. Added to the "web" group only, so
  * /stripe/webhook (api group) and /up (health check) are untouched.
  *
- * The Content-Security-Policy is REPORT-ONLY on purpose: it logs what it
- * would block in the browser console and blocks nothing, so it can't break
- * the demo. frame-ancestors is ignored in report-only mode; clickjacking is
- * stopped by X-Frame-Options: DENY.
+ * The Content-Security-Policy is enforced (ADR 0050 addendum): scripts run
+ * only from our own origin, Stripe, or an inline <script> carrying this
+ * response's nonce (a fresh random value per request; Vite's tags and the
+ * theme script in components/brand-head use it). Inline event handlers
+ * (onclick="" …) never run. A stricter copy, with no inline styles, is sent
+ * report-only so what it would block shows in the console without breaking
+ * anything. Kill switch: CSP_ENFORCE=false (config security.csp_enforce)
+ * sends the policy report-only instead.
  */
 class SecurityHeaders
 {
-    public const STRIPE_SCRIPT = 'https://js.stripe.com';
+    // Stripe's security guide (read 2026-12-21): Stripe.js and Checkout.
+    public const STRIPE_SCRIPTS = ['https://js.stripe.com', 'https://*.js.stripe.com', 'https://checkout.stripe.com'];
 
-    public const STRIPE_CONNECT = ['https://api.stripe.com', 'https://m.stripe.network', 'https://r.stripe.com'];
+    public const STRIPE_CONNECT = ['https://api.stripe.com', 'https://checkout.stripe.com', 'https://m.stripe.network', 'https://r.stripe.com'];
 
-    public const STRIPE_FRAMES = ['https://js.stripe.com', 'https://hooks.stripe.com', 'https://checkout.stripe.com'];
+    public const STRIPE_FRAMES = ['https://js.stripe.com', 'https://*.js.stripe.com', 'https://hooks.stripe.com', 'https://checkout.stripe.com'];
 
     public function handle(Request $request, Closure $next): Response
     {
+        // A fresh nonce for this response, before any view renders.
+        $nonce = Vite::useCspNonce();
+
         $response = $next($request);
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
@@ -32,7 +41,12 @@ class SecurityHeaders
         $response->headers->set('X-Frame-Options', 'DENY');
         // "payment" is left alone: Stripe's embedded Checkout uses it.
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-        $response->headers->set('Content-Security-Policy-Report-Only', $this->policy());
+        if (config('security.csp_enforce')) {
+            $response->headers->set('Content-Security-Policy', $this->policy($nonce, $request->isSecure()));
+            $response->headers->set('Content-Security-Policy-Report-Only', $this->policy($nonce, false, strictStyles: true));
+        } else {
+            $response->headers->set('Content-Security-Policy-Report-Only', $this->policy($nonce, false));
+        }
 
         if ($request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -41,14 +55,19 @@ class SecurityHeaders
         return $response;
     }
 
-    public function policy(): string
+    /**
+     * $upgrade adds upgrade-insecure-requests (HTTPS only: on a local http
+     * address it would send every request to https). $strictStyles drops
+     * 'unsafe-inline' from style-src, for the report-only copy.
+     */
+    public function policy(string $nonce, bool $upgrade = false, bool $strictStyles = false): string
     {
         $dev = $this->viteDevOrigins();
 
-        return implode('; ', [
+        return implode('; ', array_filter([
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' ".self::STRIPE_SCRIPT.$dev,
-            "style-src 'self' 'unsafe-inline'".$dev,
+            "script-src 'self' 'nonce-{$nonce}' ".implode(' ', self::STRIPE_SCRIPTS).$dev,
+            "style-src 'self'".($strictStyles ? " 'nonce-{$nonce}'" : " 'unsafe-inline'").$dev,
             "img-src 'self' data: https://*.stripe.com",
             "font-src 'self' data:".$dev,
             "connect-src 'self' ".implode(' ', self::STRIPE_CONNECT).$dev,
@@ -58,7 +77,8 @@ class SecurityHeaders
             // A sandbox's Buy credits redirects to Stripe's hosted Checkout (ADR 0045 addendum).
             "form-action 'self' https://checkout.stripe.com",
             "object-src 'none'",
-        ]);
+            $upgrade ? 'upgrade-insecure-requests' : null,
+        ]));
     }
 
     /** Vite's dev server (only while public/hot exists, i.e. locally). */

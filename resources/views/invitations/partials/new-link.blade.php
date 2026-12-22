@@ -13,7 +13,7 @@
             <div class="mt-3 flex flex-col gap-2 sm:flex-row">
                 <label for="invite-link-made" class="sr-only">Invite link</label>
                 <input id="invite-link-made" type="text" readonly value="{{ $made['url'] }}"
-                       class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-3 font-mono text-sm" onfocus="this.select()">
+                       class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-3 font-mono text-sm" data-select-on-focus>
                 <x-copy-button target="invite-link-made" what="invite link" class="copy-wrap-field" />
             </div>
         </x-card>

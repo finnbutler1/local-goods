@@ -15,7 +15,8 @@
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#ede8da" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1621" media="(prefers-color-scheme: dark)">
-<script>
+{{-- The response's nonce (SecurityHeaders): the enforced Content-Security-Policy runs no other inline script. --}}
+<script @if (\Illuminate\Support\Facades\Vite::cspNonce()) nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" @endif>
     document.documentElement.classList.add('js');
     try {
         var savedTheme = localStorage.getItem('lg-theme');

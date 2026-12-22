@@ -7,6 +7,12 @@ import './back-to-top.js';
 
 // Theme choice (Light / Dark / Match my device): resources/js/theme.js.
 
+// Copy-a-link boxes select their whole text on focus. A delegated listener, not
+// an onfocus="" attribute: the enforced Content-Security-Policy blocks inline handlers.
+document.addEventListener('focusin', (event) => {
+    if (event.target instanceof HTMLInputElement && event.target.hasAttribute('data-select-on-focus')) event.target.select();
+});
+
 // Disclosure menus: <x-menu> (data-menu). The button toggles the list;
 // ArrowDown/ArrowUp open it on the first/last item and move between items,
 // Home/End jump, Escape closes it and puts focus back on the button.

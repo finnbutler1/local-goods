@@ -126,7 +126,7 @@ class InvitationAcceptTest extends TestCase
         foreach (['used' => $used['key'], 'revoked' => $revoked['key'], 'expired' => $expired['key'], 'wrong token' => $wrong, 'unknown id' => '999999.'.str_repeat('b', 48), 'junk' => 'not-a-link'] as $what => $key) {
             $response = $this->openInvite($key);
             $response->assertStatus(404)->assertSee(InvitationNotValid::MESSAGE);
-            $bodies[$what] = preg_replace('/name="_token" value="[^"]*"|<meta name="csrf-token" content="[^"]*"/', '', $response->getContent());
+            $bodies[$what] = preg_replace('/name="_token" value="[^"]*"|<meta name="csrf-token" content="[^"]*"| nonce="[^"]*"/', '', $response->getContent());
         }
         $this->assertCount(1, array_unique($bodies), 'Every miss is the same page');
 

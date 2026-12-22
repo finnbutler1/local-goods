@@ -98,7 +98,7 @@
                 <div class="print-hide mt-3 flex flex-col gap-2 sm:flex-row">
                     <label for="public-judge-link" class="sr-only">Public judge link</label>
                     <input id="public-judge-link" type="text" readonly value="{{ $publicJudgeUrl }}"
-                           class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-3 font-mono focus-visible:border-primary" onfocus="this.select()">
+                           class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-3 font-mono focus-visible:border-primary" data-select-on-focus>
                     <x-copy-button target="public-judge-link" what="public judge link" class="copy-wrap-field" />
                 </div>
                 <p class="mt-2 text-sm text-muted">Read-only access for judges and guests. Anyone with this link can look around but can't change anything.</p>

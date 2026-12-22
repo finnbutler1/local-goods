@@ -345,16 +345,18 @@ class SandboxStripeEmbeddedCheckoutTest extends TestCase
     {
         $this->asSandboxEmployer();
         $this->buy('250');
-        $sandbox = $this->payingPage($this->sandboxPurchase())->assertOk()->headers->get('Content-Security-Policy-Report-Only');
+        // The nonce differs on every response (SecurityHeaders): compare the rest.
+        $withoutNonce = fn (?string $csp) => preg_replace("/'nonce-[^']+'/", "'nonce'", (string) $csp);
+        $sandbox = $withoutNonce($this->payingPage($this->sandboxPurchase())->assertOk()->headers->get('Content-Security-Policy'));
         $this->watching = false;
 
         $this->seed(DatabaseSeeder::class);
         $this->signIn(Role::EmployerAdmin);
         $this->post(route('employer.purchases.store'), ['purchase_amount' => '100']);
-        $live = $this->get(route('employer.dashboard', ['pay' => CreditPurchase::orderByDesc('id')->firstOrFail()->reference]))
-            ->assertOk()->headers->get('Content-Security-Policy-Report-Only');
+        $live = $withoutNonce($this->get(route('employer.dashboard', ['pay' => CreditPurchase::orderByDesc('id')->firstOrFail()->reference]))
+            ->assertOk()->headers->get('Content-Security-Policy'));
 
-        $this->assertNotNull($sandbox);
+        $this->assertStringContainsString("script-src 'self' 'nonce'", $sandbox);
         $this->assertSame($live, $sandbox);
         foreach (['script-src' => 'https://js.stripe.com', 'frame-src' => 'https://checkout.stripe.com', 'connect-src' => 'https://api.stripe.com'] as $directive => $origin) {
             $this->assertMatchesRegularExpression('/'.$directive.' [^;]*'.preg_quote($origin, '/').'/', $sandbox);

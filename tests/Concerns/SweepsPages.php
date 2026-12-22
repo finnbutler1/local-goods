@@ -24,7 +24,7 @@ trait SweepsPages
     }
 
     /**
-     * Calls $check(html, where) for every HTML page that opens (200) signed out
+     * Calls $check(html, where, response) for every HTML page that opens (200) signed out
      * and as each role, and returns how many pages were checked.
      *
      * @param  list<Role>|null  $roles
@@ -36,7 +36,7 @@ trait SweepsPages
         foreach ($this->pages() as $uri) {
             $response = $this->get($uri);
             if ($this->isHtmlPage($response)) {
-                $check($response->getContent(), "{$uri} signed out");
+                $check($response->getContent(), "{$uri} signed out", $response);
                 $checked++;
             }
         }
@@ -48,7 +48,7 @@ trait SweepsPages
                 $response = $this->actingAs($user)->get($uri);
 
                 if ($this->isHtmlPage($response)) {
-                    $check($response->getContent(), "{$uri} as {$role->value}");
+                    $check($response->getContent(), "{$uri} as {$role->value}", $response);
                     $checked++;
                 }
             }
