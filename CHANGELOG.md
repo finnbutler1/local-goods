@@ -3,9 +3,16 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-21: Sign-in security update (Laravel Fortify advisories)
+
+Deployed 2026-12-21. No migration.
+
+- **Sign-in tries are counted per account and per IP address**, and both limits apply: 5 wrong tries a minute for one account, from anywhere, and 10 a minute from one IP address. Writing the email another way (capitals, spaces, invisible characters) no longer gives a fresh count. An account is held up for a minute at most.
+- **laravel/fortify 1.41.0 → 1.45.0** (and laravel/passkeys 0.2.1 → 0.3.1, which it needs) for two advisories; a failed sign-in now takes the same time whether or not the email has an account. Details in TRANSPARENCY.md.
+
 ## 2026-12-21: Security check of common attacks (ADR 0050)
 
-Not deployed yet. No migration. Nothing changes for anyone using the site.
+Deployed 2026-12-21. No migration. Nothing changes for anyone using the site.
 
 - **Eleven common attacks on AI-built apps are each tried by a test**, and all are blocked: reaching
   someone else's records by changing an id, opening admin pages by URL, secrets in the browser, code

@@ -2,8 +2,16 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**Laravel Fortify advisories (2026-12-21) — deployed in `f34be20` and checked on live (Finn).**
+`composer audit --locked` failed on PKSA-xnd2-hds3-4npr (sign-in timing) and PKSA-z1cq-bhzt-f8td
+(sign-in limit dodged by writing the email another way). laravel/fortify 1.41.0 → 1.45.0, laravel/passkeys
+0.2.1 → 0.3.1 (required; passkeys stay off); `composer.json` and PHP 8.4.1 unchanged. Our own `login`
+limiter now counts per matched account (5 a minute, clears within a minute) and per IP address (10 a
+minute), both applying (`LoginThrottleTest`; the MySQL collation case runs in the MySQL CI job).
+Fortify also limits password confirmation to 6 a minute. TRANSPARENCY.md has the entry. No migration.
+
 **ADR 0050: security check of 11 common attacks on AI-built apps — code and tests done
-(2026-12-21), not deployed.** No migration, no snapshot needed. No fraud prompt or input, eligibility
+(2026-12-21), deployed in `f34be20` (2026-12-21).** No migration, no snapshot needed. No fraud prompt or input, eligibility
 prompt or input, eval data, holdout, lock or money-rule change. All 11 already blocked; each has a test
 that tries it (`PersonalRecordIdorTest`, `RoleRouteCoverageTest`, `BrowserSecretsTest`,
 `XssNamesTest`, `SpreadsheetCellTest`, `PriceTamperingTest`, `BadNumbersTest`, `SkipPaymentTest`,
