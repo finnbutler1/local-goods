@@ -279,7 +279,7 @@ Use these exact names in code, UI, and docs.
 
 ### Release notes
 
-- `policies_updated` and `pages_updated.security` are 2026-12-21 (ADR 0049 went live), `pages_updated.faq` is 2026-12-17; change `PrivacyAndTermsPagesTest` with them. `policies_updated` and `pages_updated.faq` must be set to the deploy day (ask Finn) before building the zip.
+- `policies_updated` is 2026-12-21 (ADR 0049 went live), `pages_updated.security` is 2026-12-23 (CSP enforced, deploy day), `pages_updated.faq` is 2026-12-17; change `PrivacyAndTermsPagesTest` with them. `policies_updated` and `pages_updated.faq` must be set to the deploy day (ask Finn) before building the zip.
 - The CI Composer job runs `composer audit --locked`, so a new advisory fails the build: patch/minor within PHP 8.4.1, ask Finn before a major.
 - Platform admin's real inbox: `admin:change-email <from> <to> [--apply]`. Then set `PLATFORM_ADMIN_EMAIL` to the same address at once, or the next deploy seeds a second platform admin at the old one.
 

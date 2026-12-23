@@ -22,7 +22,7 @@ return [
     // Update the date when you change the meaning of the page, not for typo fixes.
     // The Guide page gets an entry here when it exists.
     'pages_updated' => [
-        'security' => '2026-12-21',
+        'security' => '2026-12-23',
         'coming-next' => '2026-12-06',
         'who-does-what' => '2026-11-13',
         'district' => '2026-12-07',
