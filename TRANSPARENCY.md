@@ -1170,8 +1170,9 @@ inline `<script>` carrying that response's nonce, a new random value on every re
 slipped into a page would not run, even if escaping ever failed. Inline event handlers never run;
 the three we had (select a copy-a-link box on focus) moved to `resources/js/app.js`.
 `frame-ancestors 'none'` now applies too. Inline styles are still allowed; a stricter report-only
-copy without them lists what removing them would block. Pages are never cached by CloudFront (checked
-2026-12-21: `Cache-Control: no-cache, private`, every fetch a miss), so a nonce is never reused.
+copy without them lists what removing them would block. Pages are never cached by CloudFront (its
+cache policy is CachingDisabled, confirmed 2026-12-23; live pages say `Cache-Control: no-cache,
+private`), so a nonce is never reused.
 Switch: `CSP_ENFORCE=false` in Beanstalk sends the same policy report-only, without a redeploy.
 Tests: `ContentSecurityPolicyTest` (every page as every role), `SecurityHeadersTest`, and every
 browser test fails on a blocked item (`tests/e2e/csp-guard.mjs`).

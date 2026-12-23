@@ -180,7 +180,9 @@ Inventory before switching, checked in the code (views, `resources/js`, `app/`),
 Caching (a reused nonce would let an attacker's script reuse it): HTML responses carry
 `Cache-Control: no-cache, private` (Laravel's default). On the live site, three fetches of the home
 page in a row on 2026-12-21 each answered `X-Cache: Miss from cloudfront` with no `Age` header, so
-CloudFront does not cache pages. A test keeps `private` on every swept page.
+CloudFront does not cache pages. Finn confirmed in the console on 2026-12-23: the default behavior's
+cache policy is CachingDisabled (origin request policy AllViewerExceptHostHeader). A test keeps
+`private` on every swept page.
 
 Switch: `CSP_ENFORCE` (Beanstalk only). Unset or anything but exactly `false` = enforced. `false` =
 the whole policy goes back to report-only at once, with no redeploy (a configuration change).
