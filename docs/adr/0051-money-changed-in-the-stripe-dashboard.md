@@ -286,7 +286,7 @@ change in November doesn't cause a false warning.
 The committed code ran against Stripe's real test mode with its own SQLite database, `APP_KEY` and `lg_env=scratch`: 22 payments of
 $2 to $8, transfers, sweeps, refunds, and four disputes, one of them only a bank question. Collect, Cover, Pay again and Record
 from Stripe were pressed in a real browser. All 14 planned cases passed. Every booked movement was compared with
-Stripe's own amount nine times during the run (failed and pending refunds and disputes together, once they had finished), and all
+Stripe's own amount 11 times during the run (failed and pending refunds and disputes together, once they had finished), and all
 82 messages sent again, also backwards under new event ids, changed nothing.
 
 Two of the run's own expectations were wrong, not the app: credits only handed out still count as unused Stripe credits until they
