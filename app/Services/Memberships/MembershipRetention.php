@@ -37,6 +37,8 @@ class MembershipRetention
         'partnership_changes.changed_by_user_id',
         'redemption_decisions.decided_by_user_id',
         'redemptions.reviewed_by_user_id',
+        'stripe_movements.recorded_by_user_id',
+        'stripe_shortfall_settlements.decided_by_user_id',
     ];
 
     /** The other *_by_user_id columns, decided not to be money (MembershipRetentionTest checks the two lists cover every one). */

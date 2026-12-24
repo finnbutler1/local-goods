@@ -78,7 +78,8 @@ class EmailDeliveryMigrationSafetyTest extends TestCase
         $names = array_map(fn ($t) => is_array($t) ? $t['name'] : $t, Schema::getTables());
         sort($names);
 
-        return array_values(array_diff($names, ['migrations']));
+        // The ADR 0051 tables come from a later migration and roll back with this one, empty.
+        return array_values(array_diff($names, ['migrations', 'money_checks', 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements']));
     }
 
     /** @return array<string, list<string>> */

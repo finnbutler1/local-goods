@@ -41,7 +41,7 @@ class MembershipsMigrationSafetyTest extends TestCase
         $this->seedTheDemoWithLogins();
         $tablesWith = $this->tables();
         // Tables made by later migrations (invitations, ADR 0047 step 6; employer sign-up, step 8; email, step 10) go with the rollback too, empty.
-        $later = ['invitations', 'district_signup_changes', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances', 'contact_replies', 'email_opt_outs', 'email_sends'];
+        $later = ['invitations', 'district_signup_changes', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances', 'contact_replies', 'email_opt_outs', 'email_sends', 'money_checks', 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements'];
         $others = array_values(array_diff($tablesWith, ['organization_memberships', 'migrations', ...$later]));
         $rows = $this->otherRows($others);
 

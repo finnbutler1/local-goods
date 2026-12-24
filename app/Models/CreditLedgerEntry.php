@@ -106,6 +106,7 @@ class CreditLedgerEntry extends Model
         'employee_id', 'employer_id', 'merchant_id', 'amount_cents', 'type', 'redemption_id',
         'credit_purchase_id', 'credit_allocation_id', 'merchant_payout_id', 'description', 'decided_by', 'created_at', 'platform',
         'correction_id', 'operating_sweep_id', 'bid_program_fee_payment_id',
+        'stripe_movement_id', 'stripe_shortfall_settlement_id',
     ];
 
     protected function casts(): array
@@ -153,6 +154,18 @@ class CreditLedgerEntry extends Model
     public function creditPurchase(): BelongsTo
     {
         return $this->belongsTo(CreditPurchase::class);
+    }
+
+    /** The Stripe movement (ADR 0051) this line was written for, if any: at most one line of each type. */
+    public function stripeMovement(): BelongsTo
+    {
+        return $this->belongsTo(StripeMovement::class);
+    }
+
+    /** The shortfall settlement (ADR 0051) this line was written for, if any: at most one line of each type. */
+    public function stripeShortfallSettlement(): BelongsTo
+    {
+        return $this->belongsTo(StripeShortfallSettlement::class);
     }
 
     /** The correction (ADR 0028) this line belongs to, if any. */

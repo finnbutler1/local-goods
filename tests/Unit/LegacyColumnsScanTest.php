@@ -78,7 +78,6 @@ class LegacyColumnsScanTest extends TestCase
         'tests/Feature/MembershipsMigrationSafetyTest.php' => [1, 'The step-1 backfill reads users.role in the schema before memberships.'],
         'tests/Feature/MerchantDistrictsMigrationSafetyTest.php' => [14, 'merchants.bid_id before and after step 9 made it nullable, and its rollback filling a missing one.'],
         'tests/Feature/ReviewerFlagMigrationSafetyTest.php' => [2, 'Judges stored by users.role before users.is_reviewer existed (ADR 0047 step 11 part A).'],
-        'tests/Feature/SandboxOutOfDateTest.php' => [2, 'Makes a sandbox look older than part B: puts the dropped columns back.'],
         'tests/Feature/TwoStepSignInMigrationSafetyTest.php' => [1, 'Ignores users.role, which comes back when part B rolls back.'],
     ];
 
