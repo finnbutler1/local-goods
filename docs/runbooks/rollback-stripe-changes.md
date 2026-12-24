@@ -27,6 +27,16 @@ Keep it short: hours, not weeks.
 - **Employers with an open shortfall are no longer paused.** Don't approve
   their refunds.
 - The daily money check doesn't run.
+- **A Pay again that wasn't sent yet stays owed.** The older code finds no sale on
+  that payout, so it refuses to send it and may show it as "Not sent yet, still
+  owed". The merchant's page may count the amount as owed twice until then; that is
+  only the page. Don't pay it by hand in Stripe: once the new version is back, Retry owed
+  transfers on Reconciliation sends that same payment, once. A payout reversed in
+  Stripe can't be paid again until then.
+- **Sales made while payments were blocked stay unsent.** The older code never sends
+  them, and shows them as "simulated" on the merchant's page. They are still owed.
+- **The older code gives free, simulated credits if a Stripe key is missing.** Check
+  before rolling back that all three Stripe settings are in the Beanstalk console.
 
 ## Steps
 

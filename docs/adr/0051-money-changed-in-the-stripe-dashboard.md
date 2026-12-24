@@ -200,6 +200,23 @@ can't be cancelled while blocked, since Stripe can't be asked to close it.
 
 With test keys on, a sale beyond an employer's Stripe credits is still simulated, as before: the seeded demo depends on it.
 
+## Pay again, as built
+
+A payout reversed in the Dashboard is owed again and never re-sent by itself. `PayAgain` lets a platform admin pay it, with a
+reason, for exactly what the ledger says is still owed on that payout. The new payment is a payout row of its own, with no sale and
+no purchase claimed: the money that came back pays for it. The decision is a `payout_repayments` row. It can't pay twice:
+
+- the reversed payout is locked before anything is read, so two admins queue and the second sees the first's decision;
+- only what came back and isn't already being paid again can be paid, and only if it is still the amount the admin reviewed;
+- the database allows one open decision per payout and one per form, even without the lock;
+- the new payout has its own Stripe key, so the reversed transfer is never taken for it, and Stripe is asked before any retry.
+
+The fraud gate is asked about the original sale, and the solvency check runs, before it is sent. If Stripe's balance is too low, or
+the merchant's account is closed or restricted, or the merchant is no longer live, the money stays owed; one already decided is
+retried as the same payment by Retry owed transfers and by the merchant's next payout. If the second payment is reversed too, that
+payout is owed again and can be paid again the same way. A sale paid again still can't be refunded in the app
+(`REVERSED_IN_DASHBOARD`), as for any reversed payout. The button comes with step 6's screens.
+
 ## App refunds that fail late, as built
 
 Stripe has the money back, so an amount-0 `employer_refund_returned` line says
@@ -217,7 +234,7 @@ arrived. Read-only, no option to fix anything.
 one per time Stripe moved money (`balance_transaction_id` required and unique). `stripe_shortfall_settlements`
 holds each Collect or Cover decision (`request_key` unique). A ledger line can point at a movement or a
 settlement, with at most one line of each type for each. All of it is saved in one transaction, so a
-repeat leaves nothing behind.
+repeat leaves nothing behind. `payout_repayments` has one row per Pay again; the database works out `open_payout_id` itself.
 
 **Deletes.** The database refuses to delete a purchase, payout, sweep, fee payment, change, movement or
 settlement that one of these rows or a ledger line points at. If a login is removed, only the "who" on its
@@ -232,7 +249,7 @@ change in November doesn't cause a false warning.
 
 ## Consequences
 
-- One migration that only adds tables and columns (`2026_12_23_000001_add_stripe_changes`).
+- Two migrations that only add tables and columns (`2026_12_23_000001_add_stripe_changes`, `2026_12_24_000001_create_payout_repayments`), in one deploy with one snapshot.
 - Rolling back means redeploying the older code, short-term, never `migrate:rollback`: `docs/runbooks/rollback-stripe-changes.md`.
 - Five `charge.dispute.*` events must be added to the "Your account" webhook after the deploy.
 - The daily job uses the cron line the deploy hook already installs (ADR 0032) and assumes one instance.
