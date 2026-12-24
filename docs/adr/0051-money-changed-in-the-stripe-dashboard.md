@@ -1,8 +1,6 @@
 # 0051. Money changed in the Stripe Dashboard
 
-**Status:** Accepted (Finn, 2026-12-23), being built. Tables, transfer reversals, Dashboard refunds, disputes, shortfalls
-and app refunds that fail late are done, not deployed. Reconciliation by name, the daily job and the screens to settle a
-shortfall are not built yet; the gap tests for the first two still fail.
+**Status:** Accepted (Finn, 2026-12-23). Built, not deployed. One run against Stripe test mode comes before the deploy.
 
 This replaces "refunds of the BID program fee are never recorded" in
 [0044](0044-bid-program-fee-charged-no-pilot-year.md) and "a reversed sweep is only flagged" in
@@ -104,10 +102,7 @@ ledger, as ADR 0048 intended; reconciliation names a second refund reversal.
 **Old mistakes.** `stripe:check-reversals` puts every transfer and sweep next to Stripe and words the correcting line for each
 difference. It is read-only and has no option to fix anything: Finn approves any correction, and it is a new line.
 
-**Paying a merchant who is owed again** has no path in the app yet, and a transfer made by hand in Stripe isn't recorded, so
-the ledger would still say owed. Proposed, not decided or built: a platform admin's "Pay again", with a reason, that makes a new
-payout for exactly the amount owed again, linked to the first, and sends it through the usual gate and send-once rule. Never
-automatic. It needs a migration, because a redemption can have only one payout today.
+**Paying a merchant who is owed again** is a person's decision: see "Pay again, as built".
 
 ## Refunds and shortfalls, as built
 
@@ -215,7 +210,7 @@ The fraud gate is asked about the original sale, and the solvency check runs, be
 the merchant's account is closed or restricted, or the merchant is no longer live, the money stays owed; one already decided is
 retried as the same payment by Retry owed transfers and by the merchant's next payout. If the second payment is reversed too, that
 payout is owed again and can be paid again the same way. A sale paid again still can't be refunded in the app
-(`REVERSED_IN_DASHBOARD`), as for any reversed payout. The button comes with step 6's screens.
+(`REVERSED_IN_DASHBOARD`), as for any reversed payout. The button is on Stripe Changes.
 
 ## App refunds that fail late, as built
 
@@ -227,6 +222,45 @@ first. The history check counts each time the money went out or came back, never
 
 One from before ADR 0051 is not reopened by itself. `stripe:check-app-refunds` finds it, and any refund whose result never
 arrived. Read-only, no option to fix anything.
+
+## Reconciliation, as built
+
+`StripeReconciliation` also reads Stripe's disputes and its payouts from the platform balance. It names, by Stripe id:
+
+- a refund or dispute of our payments whose amount in the ledger isn't what Stripe has taken and not returned;
+- a reversal of our transfers or sweeps that the ledger doesn't have;
+- one the ledger has and Stripe doesn't show;
+- every payout from the platform balance to a bank. The app never makes one, and the ledger can't record it.
+
+It judges a refund or dispute by the same code that books it. `complete` is true only when Stripe answered every question and no
+list was cut short (2,000 payments, 2,000 transfers, 300 of anything else). Otherwise the page says "Not fully checked" and why,
+and nothing on it says "Matches". The demo activity generator counts that as not matching.
+
+## The daily check, as built
+
+`money:daily-check` runs at 10:00 UTC (5 or 6 AM in DC) from the scheduler, whatever the demo switch says. An hourly
+`--if-needed` line does something only if that day's check was missed, crashed or couldn't read Stripe. It saves a solvency result
+and the reconciliation result, and never writes to the ledger or Stripe. An open shortfall is a problem even when the two agree.
+
+Admin Home shows Pass, Problem or Not fully checked, and warns when no check has finished for 24 hours. The deploy hook runs
+`money:daily-check --expect`, which notes once, on the first deploy, that checks are expected, so the 24 hours start then.
+It can't stop a deploy.
+
+## Stripe Changes, as built
+
+One page, `/stripe-changes`, lists what is still missing, what a merchant is owed again, and what Stripe has that the ledger doesn't.
+
+- **Collect** and **Cover** settle a shortfall, **Pay again** sends one new transfer, and **Record from Stripe** books what already
+  happened. Each is for one exact amount that is never typed, asks "are you sure?", and is refused if the amount changed since.
+  All but Record need a reason.
+- **Record from Stripe** (`RecordFromStripe`) runs the webhook's own booking code, so it writes the same lines, and Stripe's
+  movement id stops it from booking twice, also if the webhook comes later. The movement says which admin recorded it.
+- **Who can press:** the `settle-stripe-changes` gate, on every route: a platform admin, never a judge, a shared demo login or
+  anyone in a sandbox. The services check the role again.
+- **Who sees:** the platform admin sees everything. A BID admin sees its own district and a judge the demo district, with the
+  buttons greyed out and nothing that shows how much Local Goods has earned. Judges see only a count of what isn't recorded yet.
+
+The employer's page says in plain words what happened to a refunded or disputed purchase (`PurchaseStory`), and why giving is paused.
 
 ## Tables
 

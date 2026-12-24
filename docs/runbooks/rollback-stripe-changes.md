@@ -40,7 +40,7 @@ Keep it short: hours, not weeks.
 
 ## Steps
 
-1. Write down the time, and any open shortfall on Admin Home.
+1. Write down the time, and anything listed on Stripe Changes.
 2. In Elastic Beanstalk, deploy the earlier application version.
 3. Run `scripts/mark-deployed.sh --rollback <commit> "reason"`.
 4. Check the site as in the deploy checklist in `CLAUDE.md`, step 6.
@@ -48,7 +48,7 @@ Keep it short: hours, not weeks.
 ## Going forward again
 
 1. Deploy the new version. Its migration has already run, so it won't run again.
-2. On Reconciliation, look for refunds, disputes and reversals made meanwhile.
+2. On Stripe Changes, under "Not in our records yet", look for refunds, disputes and reversals made meanwhile.
 3. Press **Record from Stripe** for each one missed. Each Stripe movement is
    booked once, so pressing it for one already booked changes nothing.
 4. A reversal the older code booked is not booked again. If its amount was

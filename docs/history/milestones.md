@@ -2,6 +2,15 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**Money changed in the Stripe Dashboard (ADR 0051, 2026-12-24) — committed, not deployed.**
+Branch `stripe-dashboard-changes`. Refunds, disputes and reversals not made by the app are booked once each by
+Stripe's own movement id (`CardPaymentChanges`, `TransferReversals`); what can't be taken back is an open shortfall
+(Collect or Cover). Pay again, blocked payments without test keys, `StripeCredits` for employers that also have
+simulated credits. Step 6: reconciliation by name with `complete`, `money:daily-check` with a card and warning on
+Admin Home, `/stripe-changes` with Record from Stripe, `PurchaseStory` for employers. Tests: `StripeDashboardChangesTest`
+(the original gap tests), `StripeChangesPageTest`, `DailyMoneyCheckTest`, `PurchaseStoryTest`, `tests/e2e/stripe-changes.spec.mjs`.
+Migrations `2026_12_23_000001`, `2026_12_24_000001`.
+
 **CSP enforced (ADR 0050 addendum, 2026-12-21) — committed, not deployed.**
 `SecurityHeaders` sends `Content-Security-Policy` (scripts: `'self'`, Stripe, a fresh nonce per response;
 no `'unsafe-inline'` scripts; `upgrade-insecure-requests` over HTTPS) plus a report-only copy with no

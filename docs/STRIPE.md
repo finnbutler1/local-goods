@@ -568,6 +568,13 @@ is its redemption's total, and that the platform account's merchant fee
 lines are the fees on cleared sales less what refunds gave back; the
 balance row says how much of the expected balance is fees kept.
 
+Changes made without the app (ADR 0051): every refund and dispute of our payments, every
+reversal of our transfers, and every payout from the platform balance to a bank is named by its
+Stripe id if the ledger doesn't have it. If Stripe couldn't be read, or a list was cut short, the page
+says "Not fully checked" and nothing on it says "Matches". A platform admin books what is missing with
+**Record from Stripe** on `/stripe-changes`; the webhook's own code does it, once. The same comparison
+runs once a day (`money:daily-check`, 10:00 UTC), with the result on Admin Home.
+
 With two accounts (ADR 0034) the expected platform balance is also net of
 sweeps. Every sweep is matched to Stripe's transfer by id, amount and
 destination, both ways. A sweep reversed in Stripe is a mismatch until its

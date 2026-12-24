@@ -1071,3 +1071,16 @@ Checked with feature tests only (`MerchantGroupsTest`, `EmployeeWalletTest`,
   merchant list.
 
 Not checked: VoiceOver reading the status line after a filter link.
+
+## Stripe Changes, the daily check and paused giving (2026-12-24)
+
+Checked in Chromium by `tests/e2e/stripe-changes.spec.mjs`: at 320 px wide nothing on
+Stripe Changes or the employer page scrolls sideways, and every button on Stripe
+Changes is at least 44 px high; the "are you sure?" dialog starts on "Keep it", and
+Escape closes it and returns to the button; the content policy blocks nothing. By
+`StripeChangesPageTest`, `PurchaseStoryTest` and the page sweeps: labels, headings,
+dialogs and table cells, for the platform admin, the BID admin and a judge. Greyed-out
+buttons point to the line that says why.
+
+Not checked: a screen reader, a real phone, and Pay again and Record from Stripe in a
+browser (they need Stripe; feature tests cover them).
