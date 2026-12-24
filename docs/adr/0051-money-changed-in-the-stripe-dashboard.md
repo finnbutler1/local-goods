@@ -1,9 +1,10 @@
 # 0051. Money changed in the Stripe Dashboard
 
-**Status:** Accepted (Finn, 2026-12-23), being built. Tables and transfer reversals are done, not deployed. Refunds, disputes,
-reconciliation by name and the daily job are not built yet; their gap tests still fail.
+**Status:** Accepted (Finn, 2026-12-23), being built. Tables, transfer reversals, Dashboard refunds and shortfalls are done,
+not deployed. Disputes, app refunds that fail after succeeding, reconciliation by name, the daily job and the screens to
+settle a shortfall are not built yet; the gap tests for the first four still fail.
 
-When built, this replaces "refunds of the BID program fee are never recorded" in
+This replaces "refunds of the BID program fee are never recorded" in
 [0044](0044-bid-program-fee-charged-no-pilot-year.md) and "a reversed sweep is only flagged" in
 [0034](0034-two-separate-stripe-balances.md). It follows the send-once rules in
 [0048](0048-unclear-stripe-answers.md). Stripe test mode and synthetic data only.
@@ -102,6 +103,47 @@ ledger, as ADR 0048 intended; reconciliation names a second refund reversal.
 
 **Old mistakes.** `stripe:check-reversals` puts every transfer and sweep next to Stripe and words the correcting line for each
 difference. It is read-only and has no option to fix anything: Finn approves any correction, and it is a new line.
+
+**Paying a merchant who is owed again** has no path in the app yet, and a transfer made by hand in Stripe isn't recorded, so
+the ledger would still say owed. Proposed, not decided or built: a platform admin's "Pay again", with a reason, that makes a new
+payout for exactly the amount owed again, linked to the first, and sends it through the usual gate and send-once rule. Never
+automatic. It needs a migration, because a redemption can have only one payout today.
+
+## Refunds and shortfalls, as built
+
+`DashboardRefunds` handles `refund.created`, `.updated` and `.failed` for credit purchases and the BID program fee:
+
+- **The app's own refunds come first, unchanged.** Anything with `lg_correction_key`, or that one of our actions made, never
+  reaches the new path.
+- **All of the payment's refunds are read before the transaction,** so one event also books one that was missed. If Stripe can't
+  be read, the webhook answers 503 and nothing is saved.
+- **Then the employer and the purchase are locked before any other read.** When a fee may be involved, no sweep can run at the
+  same time.
+- **What Stripe moved is on `stripe_movements`; what could be taken is on the ledger:** `stripe_credits_taken` (employer) and
+  `stripe_fees_taken` (platform), and `stripe_credits_returned` and `stripe_fees_returned` when it comes back. The difference
+  is the open shortfall, always worked out (`OpenShortfalls`), never stored. There is always at least one line, even of 0, so
+  the replayed history knows when the money moved.
+- **A fee can be taken only while it is unswept.** A BID program fee has no employer, so its shortfall pauses nobody and can
+  only be covered.
+- **A refund before its payment** is saved as waiting and booked in the same transaction as the payment.
+- **A refund of a payment that was never credited** (a cancelled purchase) is ignored: there is nothing to take back.
+- **What doesn't add up is flagged, not booked** (succeeded with no Stripe movement, not in dollars, more than was paid, failed
+  with no money returned). The full solvency check fails until it does.
+
+**Settling** (`ShortfallSettlements`): platform admin only, with a reason and the amount they reviewed. `shortfall_collected`
+comes off the employer's unspent credits, `shortfall_covered` off Stripe-earned unswept fees; all or part, once per form. If the
+money comes back later, `shortfall_cover_repaid` returns what Local Goods covered.
+
+**The pause.** `CreditLedger::allocate` and `allocateMany`, and approving or re-sending a refund to that employer, refuse while
+its shortfall is open. Buying credits, employees spending, merchant refunds and closing a request still work.
+
+**Solvency.** Money in hand is less everything Stripe took. The check fails while a shortfall is open. Once settled, that past
+window is listed as settled instead of failing forever, but only if it was exactly the recorded shortfall and nothing else was
+wrong at any moment of it; the page then says money was short once, never "at every moment". An employer that also has simulated
+credits (demo only) can lose those instead: no shortfall opens, but the check still fails on Stripe money until more comes in.
+
+**Old refunds.** `stripe:check-refunds` puts every Dashboard refund next to the ledger and words what booking each missed one
+would do. Read-only, no option to fix anything.
 
 ## Tables
 

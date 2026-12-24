@@ -90,7 +90,8 @@ before monthly EBITDA turns positive. Projection, not results.
   platform balance, and checks the ledger lines.
 - **Not refundable in the app.** There is no refund path; a platform admin
   can only write a note on a payment. A refund made by hand in the Stripe
-  dashboard is recorded nowhere and flagged by reconciliation.
+  dashboard comes off the fees Local Goods earned (changed by
+  [ADR 0051](0051-money-changed-in-the-stripe-dashboard.md); it was only flagged before).
 - **Who.** A BID admin pays (gate `pay-bid-program-fee`). The shared demo
   BID admin may pay in test mode, capped at
   `demo.bid_program_fee_cap_cents` ($5,000, the Large tier); once a year is

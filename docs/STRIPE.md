@@ -452,7 +452,10 @@ attempts up only after a definite refusal) and metadata `lg_correction_key`,
 `transfer.reversed` records our refund reversals first. Reversals made in
 the Stripe Dashboard are then read from Stripe and booked, each once, for
 their own amount (`TransferReversals`, ADR 0051). If Stripe can't be read,
-the webhook answers 503 and Stripe sends the event again. A refund waits until the merchant's
+the webhook answers 503 and Stripe sends the event again. A payment
+refunded in the Dashboard works the same way (`DashboardRefunds`): it comes
+off the employer's unspent credits, then the fee, and what was already given
+out is an open shortfall until a platform admin settles it. A refund waits until the merchant's
 transfer has been sent. Until Stripe's webhook arrives a Stripe step stays
 *processing*; reconciliation names it ("the webhook has not arrived").
 
@@ -692,7 +695,7 @@ destination.
      reversed in the dashboard owed again; also for sweeps)
    - `refund.created`, `refund.updated`, `refund.failed` (a refund of
      unspent credits to the employer's card went through, or failed;
-     ADR 0028)
+     ADR 0028; or one made in the Dashboard, ADR 0051)
 
    Copy this destination's signing secret into Beanstalk as
    `STRIPE_WEBHOOK_SECRET`.

@@ -301,7 +301,12 @@ A refund still processing at Stripe isn't taken off yet; visits and people
 counts don't change (the visit happened).
 
 **Known limits.** A payout someone reversed
-in the Stripe dashboard is handled by hand, outside Local Goods. The demo
+in the Stripe dashboard is owed to the merchant again, but sending it again is
+handled by hand. A card payment refunded in the Stripe dashboard comes off the
+employer's unspent credits, never an employee's; what was already given out is
+a shortfall that pauses that employer's new credits and refunds until a
+platform admin settles it with a reason
+([ADR 0051](docs/adr/0051-money-changed-in-the-stripe-dashboard.md)). The demo
 has one completed partial refund and one rejected request, both synthetic.
 
 ### The Local Goods fee on merchant sales
