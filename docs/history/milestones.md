@@ -9,7 +9,8 @@ Stripe's own movement id (`CardPaymentChanges`, `TransferReversals`); what can't
 simulated credits. Step 6: reconciliation by name with `complete`, `money:daily-check` with a card and warning on
 Admin Home, `/stripe-changes` with Record from Stripe, `PurchaseStory` for employers. Tests: `StripeDashboardChangesTest`
 (the original gap tests), `StripeChangesPageTest`, `DailyMoneyCheckTest`, `PurchaseStoryTest`, `tests/e2e/stripe-changes.spec.mjs`.
-Migrations `2026_12_23_000001`, `2026_12_24_000001`.
+Migrations `2026_12_23_000001`, `2026_12_24_000001`. Run against Stripe's test mode on 2026-12-24: all 14 cases passed.
+The deploy check also requires `STRIPE_CONNECT_WEBHOOK_SECRET`.
 
 **CSP enforced (ADR 0050 addendum, 2026-12-21) — committed, not deployed.**
 `SecurityHeaders` sends `Content-Security-Policy` (scripts: `'self'`, Stripe, a fresh nonce per response;

@@ -1,6 +1,6 @@
 # 0051. Money changed in the Stripe Dashboard
 
-**Status:** Accepted (Finn, 2026-12-23). Built, not deployed. One run against Stripe test mode comes before the deploy.
+**Status:** Accepted (Finn, 2026-12-23). Built, not deployed. The run against Stripe's test mode passed on 2026-12-24.
 
 This replaces "refunds of the BID program fee are never recorded" in
 [0044](0044-bid-program-fee-charged-no-pilot-year.md) and "a reversed sweep is only flagged" in
@@ -280,6 +280,23 @@ touches these tables, and a membership of someone who recorded or settled is kep
 minutes, counts as not finished and can start again the same day. Only the newest attempt can save a
 result. Admin Home warns when none has finished in 24 hours. It runs at a fixed UTC time, so the clock
 change in November doesn't cause a false warning.
+
+## The run against Stripe's test mode (2026-12-24)
+
+The committed code ran against Stripe's real test mode with its own SQLite database, `APP_KEY` and `lg_env=scratch`: 22 payments of
+$2 to $8, transfers, sweeps, refunds, and four disputes, one of them only a bank question. Collect, Cover, Pay again and Record
+from Stripe were pressed in a real browser. All 14 planned cases passed: after each, every booked movement equalled Stripe's own
+amount, and all 82 messages sent again, also backwards under new event ids, changed nothing.
+
+Two of the run's own expectations were wrong, not the app: credits only handed out still count as unused Stripe credits until they
+are spent through a Stripe payout, and a sale paid with simulated credits has no payout row.
+
+**Why the live site ignored it.** Local Goods puts `lg_env` and `lg_instance` on what it creates, and both must match; send-once
+keys hold the instance too, and purchases use a random token, never a record number. The deployed code (`1f6586d`), given twins of
+its own objects with the same record numbers, and then the 82 real messages, changed no row. A refund made in the Dashboard has no
+label: the live code finds no record with its Stripe id, so it only notes the message in `stripe_events`.
+
+Not tried: a payout from the platform balance to a bank, and one race on MySQL against real Stripe (both have automated tests).
 
 ## Consequences
 

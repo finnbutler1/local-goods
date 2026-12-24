@@ -5,7 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-21)
 
-- ADR 0051 (money changed in the Stripe Dashboard): built on `stripe-dashboard-changes`, not deployed: one run against Stripe test mode comes first (Finn starts it). Two additive migrations. The deploy check now needs all three Stripe test keys and `STRIPE_CONNECT_WEBHOOK_SECRET` (no keys on live = nobody can buy, never free credits).
+- ADR 0051 (money changed in the Stripe Dashboard): built on `stripe-dashboard-changes`, not deployed. The run against Stripe test mode passed (2026-12-24, all 14 cases; ADR 0051). Two additive migrations. The deploy check now needs all three Stripe test keys and `STRIPE_CONNECT_WEBHOOK_SECRET` (no keys on live = nobody can buy, never free credits).
 - CSP enforced (ADR 0050 addendum): committed, not deployed. Kill switch `CSP_ENFORCE=false` in Beanstalk. No migration.
 - Fortify advisories (2026-12-21): fortify 1.45.0 + passkeys 0.3.1, and the `login` limiter now counts per matched account (5/min, clears within a minute) and per IP (10/min), both applying (`LoginThrottleTest`, MySQL collation case in the MySQL CI job). Deployed in `f34be20` and checked on live (Finn).
 - ADR 0050 (security check of 11 common attacks): deployed in `f34be20` (2026-12-21), no migration. All 11 were already blocked; hardening: one CSV cell rule (`SpreadsheetCell`), the framework's unused `/storage/{path}` routes off, a wider deploy-zip check. CSP enforcement is proposed in the ADR as the next step; AWS WAF is on the pilot checklist.

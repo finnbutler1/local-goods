@@ -12,7 +12,8 @@ Not deployed yet. Two migrations that only add tables and columns.
   doesn't. Only a platform admin can settle it.
 - **A daily money check** compares the whole ledger with Stripe. Admin Home warns if none has finished for 24 hours.
 - **Employers read in plain words** what happened to a refunded or disputed purchase, and why giving credits is paused.
-- **No Stripe keys on the live site now means nobody can buy**, never free credits.
+- **No Stripe keys on the live site now means nobody can buy**, never free credits. The deploy check also needs the
+  Connected accounts webhook's own secret.
 
 ## 2026-12-21: Sign-in security update (Laravel Fortify advisories)
 
