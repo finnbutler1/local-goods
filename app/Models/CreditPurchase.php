@@ -148,6 +148,12 @@ class CreditPurchase extends Model
             ->sum('amount_cents');
     }
 
+    /** Refunds made in the Stripe Dashboard and disputes of this payment (ADR 0051), oldest first. */
+    public function stripeChanges(): HasMany
+    {
+        return $this->hasMany(StripeChange::class)->orderBy('id');
+    }
+
     /** An open or lost dispute: Stripe refuses any refund of the payment, so the app doesn't offer one (ADR 0051). A won one, or an inquiry, doesn't count. */
     public function hasDisputeHoldingMoney(): bool
     {

@@ -29,6 +29,7 @@ use App\Support\DemoLogins;
 use App\Support\EmployerPlatformFee;
 use App\Support\Money;
 use App\Support\ParticipatingEmployees;
+use App\Support\PurchaseStory;
 use App\Support\ShowMore;
 use App\Support\StripeMode;
 use Illuminate\Http\JsonResponse;
@@ -98,7 +99,7 @@ class EmployerDashboardController extends Controller
             'pendingCents' => EmployerProgram::pendingCents($employer),
             'allocatedThisMonth' => EmployerProgram::allocatedInMonthCents($employer),
             'remainingBudget' => EmployerProgram::remainingBudgetCents($employer),
-            'purchases' => $employer->creditPurchases()->with('demoActivity')->latest('purchased_at')->latest('id')->when(! $request->boolean('all_purchases'), fn ($q) => $q->take(ShowMore::CAP))->get(),
+            'purchases' => $employer->creditPurchases()->with(['demoActivity', 'stripeChanges.movements'])->latest('purchased_at')->latest('id')->when(! $request->boolean('all_purchases'), fn ($q) => $q->take(ShowMore::CAP))->get(),
             'purchasesCount' => $employer->creditPurchases()->count(),
             'showAllPurchases' => $request->boolean('all_purchases'),
             'returned' => self::returnedCredit($employer, $request->boolean('all_purchases') ? PHP_INT_MAX : ShowMore::CAP),
@@ -110,6 +111,8 @@ class EmployerDashboardController extends Controller
             'noAccess' => self::withoutAccess($employer, $employees),
             'refundCorrection' => $employer->latestCorrection,
             'employerFee' => self::employerFeeState($employer),
+            // Money for a card payment went back and couldn't all be taken from unspent credits (ADR 0051).
+            'givingPaused' => PurchaseStory::paused($employer),
             'termsPending' => EmployerTerms::pending($employer),
             'termsRequired' => EmployerTerms::required($employer),
             'termsLatest' => EmployerTerms::latest($employer),

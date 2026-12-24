@@ -503,7 +503,16 @@
                                                     <x-badge tone="ok">Paid</x-badge>
                                                     <x-money-mode mode="stripe" :id="$purchase->stripe_payment_intent_id" />
                                                 </div>
+                                                @php $story = \App\Support\PurchaseStory::of($purchase); @endphp
+                                                @foreach ($story as $part)
+                                                    <div class="mt-2" data-purchase-story>
+                                                        <x-badge :tone="$part['tone']" wrap>{{ $part['label'] }}</x-badge>
+                                                        <p class="mt-1 text-sm">{{ $part['sentence'] }}</p>
+                                                    </div>
+                                                @endforeach
+                                                @if ($story === [])
                                                 <p class="mt-1 text-sm text-muted" data-held-in="customer-funds">Held in the customer funds account until your staff spend it.</p>
+                                                @endif
                                             @else
                                                 <div class="flex flex-wrap items-center gap-2">
                                                     <x-badge tone="ok">Paid (simulated)</x-badge>
@@ -549,6 +558,13 @@
                 {{-- ADR 0046: no reason is asked for or shown. --}}
                 <p id="opted-out-note" class="mt-1.5 text-muted" data-opted-out-note><strong class="text-ink">Opted out</strong> means the employee has chosen not to receive credits, so you can't give them any. Credits they already have stay theirs.</p>
             @endif
+            @if ($givingPaused)
+                <div id="giving-paused-note" class="mt-4 max-w-3xl border-t-[3px] border-hold bg-hold-bg px-4 py-4 text-hold" data-giving-paused>
+                    <h3 class="text-lg font-bold tracking-tight">Giving credits is paused</h3>
+                    <p class="mt-1">{{ $givingPaused }}</p>
+                    <p class="mt-1"><a href="#purchases-heading" class="tap-target font-semibold underline underline-offset-4">See which payment</a></p>
+                </div>
+            @endif
         </div>
 
         @if ($employees->isEmpty())
@@ -567,7 +583,7 @@
                         @csrf
                         <input type="hidden" name="mode" value="{{ $mode }}">
                         <x-error-summary id="allocate-error" class="mb-4" :fields="old('mode') === $mode ? ['occasion' => ['Occasion', $mode.'-occasion'], 'employee_id' => ['Employee', 'individual-employee'], 'recipients' => ['Who', 'bulk-who'], 'employee_ids' => ['Who', 'bulk-who'], 'amount' => ['Amount each', $mode.'-amount']] : []" />
-                        <fieldset @disabled($readOnly || $termsPending) class="space-y-4">
+                        <fieldset @disabled($readOnly || $termsPending || $givingPaused) class="space-y-4">
                             <legend class="sr-only">Give credits to {{ strtolower($title) }}</legend>
                             <x-field name="occasion" id="{{ $mode }}-occasion" label="Occasion" :error="false">
                                 <select id="{{ $mode }}-occasion" name="occasion" required data-fill-amount="#{{ $mode }}-amount" class="{{ $input }} border-muted" {!! $invalid('occasion') !!}>
@@ -635,7 +651,7 @@
                                        value="{{ old('mode') === $mode ? old('amount') : Money::toDollars($employer->monthly_allowance_cents) }}"
                                        class="{{ $input }} tabular border-muted" {!! $invalid('amount') !!}>
                             </x-field>
-                            <x-button type="submit" class="max-sm:w-full" :aria-describedby="$readOnly ? 'read-only-note' : ($termsPending ? 'terms-note' : null)">{{ $mode === 'individual' ? 'Give credits' : 'Give credits to everyone chosen' }}</x-button>
+                            <x-button type="submit" class="max-sm:w-full" :aria-describedby="$readOnly ? 'read-only-note' : ($termsPending ? 'terms-note' : ($givingPaused ? 'giving-paused-note' : null))">{{ $mode === 'individual' ? 'Give credits' : 'Give credits to everyone chosen' }}</x-button>
                         </fieldset>
                     </form>
                 </x-card>
