@@ -137,6 +137,12 @@ class SolvencyGuard
         }
     }
 
+    /** The demo seed is running: the only thing that may write simulated history where payments are blocked (ADR 0051). */
+    public function isSeeding(): bool
+    {
+        return $this->paused;
+    }
+
     /** The shortfalls a full check found at the end of the history, as the baseline "already known" (SolvencyCheckRun::record). */
     public static function remember(SolvencyPosition $position): void
     {

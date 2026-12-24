@@ -71,6 +71,7 @@ class MerchantDashboardController extends Controller
             'owedStripeCents' => $merchant->owedViaStripeCents(),
             'owedSimulatedCents' => $merchant->owedSimulatedCents(),
             'stripe' => StripeMode::active(),
+            'paymentsBlocked' => StripeMode::blocked(),
             'canOnboard' => StripeMode::active() && ! $request->user()->isReadOnly(),
             'heldCents' => (int) (clone $redemptions)->where('status', Redemption::STATUS_UNDER_REVIEW)->sum('amount_cents'),
             'heldCount' => (clone $redemptions)->where('status', Redemption::STATUS_UNDER_REVIEW)->count(),

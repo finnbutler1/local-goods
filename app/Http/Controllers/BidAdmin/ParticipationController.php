@@ -39,7 +39,7 @@ class ParticipationController extends Controller
             ->withSum(['redemptions as month_cents' => fn ($q) => $q->where('status', Redemption::STATUS_APPROVED)->where('created_at', '>=', $monthStart)], 'amount_cents')
             ->withSum('ledgerEntries as owed_cents', 'amount_cents')
             // The two parts of Merchant::owedViaStripeCents().
-            ->withSum(['payouts as unsent_stripe_cents' => fn ($q) => $q->whereIn('status', MerchantPayout::SENDABLE_STATUSES)], 'amount_cents')
+            ->withSum(['payouts as unsent_stripe_cents' => fn ($q) => $q->whereIn('status', MerchantPayout::UNSENT_STATUSES)], 'amount_cents')
             ->withSum(['ledgerEntries as reversed_stripe_cents' => fn ($q) => $q->where('type', CreditLedgerEntry::TYPE_PAYOUT_REVERSED)], 'amount_cents')
             ->withMax(['payouts as last_payout_at' => fn ($q) => $q->paid()], 'paid_at')
             ->get();
@@ -69,6 +69,7 @@ class ParticipationController extends Controller
             'heldCents' => (int) Redemption::inDistrict($district)->where('status', Redemption::STATUS_UNDER_REVIEW)->sum('amount_cents'),
             'roster' => $roster,
             'stripe' => StripeMode::active(),
+            'paymentsBlocked' => StripeMode::blocked(),
             'month' => now()->setTimezone(config('fraud.timezone')),
         ]);
     }

@@ -137,6 +137,10 @@ class StripeOnboardingTest extends TestCase
     public function test_without_stripe_keys_there_is_nothing_to_onboard(): void
     {
         config(['services.stripe.key' => null]);
+        $this->get('/merchant')->assertOk()->assertDontSee('Start Stripe onboarding');
+        $this->post('/merchant/stripe/onboard')->assertForbidden();
+
+        config(['services.stripe.key' => null, 'services.stripe.secret' => null, 'services.stripe.webhook_secret' => null]);
 
         $this->get('/merchant')->assertOk()->assertSee("Stripe isn't connected on this server", false)->assertDontSee('Start Stripe onboarding');
         $this->post('/merchant/stripe/onboard')->assertForbidden();

@@ -40,10 +40,8 @@ class StripeFallbackTest extends TestCase
     public static function configs(): array
     {
         return [
+            // Incomplete or live keys are blocked, never simulated (ADR 0051): PaymentsBlockedTest.
             'no keys' => [[]],
-            'only the secret key' => [['services.stripe.secret' => 'sk_test_x']],
-            'no webhook secret' => [['services.stripe.key' => 'pk_test_x', 'services.stripe.secret' => 'sk_test_x']],
-            'live keys' => [['services.stripe.key' => 'pk_live_x', 'services.stripe.secret' => 'sk_live_x', 'services.stripe.webhook_secret' => 'whsec_x']],
         ];
     }
 

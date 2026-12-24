@@ -138,7 +138,8 @@
                 <x-money-mode />
                 {{ \App\Support\StripeMode::active()
                     ? 'Merchants are paid through Stripe (test mode) once a redemption clears. Your credits never touch a card.'
-                    : 'Merchant payouts are simulated on this server: no money moves.' }}
+                    : (\App\Support\StripeMode::blocked() ? 'Your credits work as usual. Payments to merchants are paused, so the shop is owed this and paid later.'
+                    : 'Merchant payouts are simulated on this server: no money moves.') }}
             </p>
 
             @if ($suspicious)

@@ -32,6 +32,8 @@
             <a href="{{ route('faq') }}" class="font-semibold text-primary underline underline-offset-4">Questions?</a> Customers from employers in the BID pay with Local Goods credits. You're owed a redemption once it clears.
             @if ($stripe)
                 Redemptions paid for with Stripe-paid credits are sent to your Stripe account (test mode) as they clear; older, simulated history stays simulated.
+            @elseif ($paymentsBlocked)
+                Payouts are paused right now. Everything you sell is recorded as owed to you and paid later.
             @else
                 Stripe isn't connected on this server, so payouts are simulated: recorded in the ledger, no money moves.
             @endif
@@ -313,7 +315,9 @@
                         Real merchants always onboard themselves through Stripe's Express pages.
                     </p>
                 @endif
-                @if (! $stripe)
+                @if ($paymentsBlocked)
+                    <p class="mt-2 text-sm text-muted">Stripe isn't available right now. What you're owed is safe and waits here.</p>
+                @elseif (! $stripe)
                     <p class="mt-2 text-sm text-muted">Stripe isn't connected on this server, so there is nothing to onboard yet.</p>
                 @elseif ($merchant->isStripeOnboarded())
                     <p class="mt-2 text-sm text-muted">Stripe-funded cleared redemptions are transferred to this account as they clear.</p>
@@ -366,7 +370,7 @@
                                         <div class="flex flex-wrap items-center gap-1.5">
                                             @if ($payout->isStripe())
                                                 <x-badge :tone="match ($payout->status) { 'sent' => 'ok', 'failed', 'reversed' => 'hold', default => 'neutral' }">{{ match ($payout->status) {
-                                                    'owed' => 'Owed, waiting for onboarding', 'pending' => 'Sending', 'sent' => 'Transferred',
+                                                    'unfunded' => 'Owed, not paid yet', 'owed' => 'Owed, waiting for onboarding', 'pending' => 'Sending', 'sent' => 'Transferred',
                                                     'failed' => 'Not sent yet, still owed', 'reversed' => 'Reversed, owed again', default => ucfirst($payout->status) } }}</x-badge>
                                                 <x-money-mode mode="stripe" :id="$payout->stripe_transfer_id" />
                                             @else

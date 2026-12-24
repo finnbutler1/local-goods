@@ -70,6 +70,7 @@ class EmployerPlatformFee
         return match (true) {
             ! self::charges() => 'built and tested; switched off during the pilot, so nothing is charged',
             StripeMode::active() => 'switched on in Stripe test mode: no real money',
+            StripeMode::blocked() => 'switched on, but payments are not available right now, so nothing is charged',
             default => 'switched on, with payments simulated: no real money',
         };
     }
@@ -82,7 +83,7 @@ class EmployerPlatformFee
     public static function moneyLabel(CreditPurchase $purchase): string
     {
         $simulated = $purchase->status === CreditPurchase::STATUS_SIMULATED
-            || (! $purchase->isStripe() && ! StripeMode::active());
+            || (! $purchase->isStripe() && StripeMode::simulated());
 
         return $simulated ? 'Simulated: no real money' : 'Stripe test mode: no real money';
     }

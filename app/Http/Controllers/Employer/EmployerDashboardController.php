@@ -15,6 +15,7 @@ use App\Services\CreditLedger;
 use App\Services\EmployerMetrics;
 use App\Services\EmployerProgram;
 use App\Services\Employers\EmployerTerms;
+use App\Services\Payments\PaymentsBlocked;
 use App\Services\Payments\StripeCheckout;
 use App\Services\Payments\StripeGatewayException;
 use App\Services\Sandbox\Sandbox;
@@ -87,6 +88,7 @@ class EmployerDashboardController extends Controller
             'sandboxPlayerId' => $playerId,
             'employer' => $employer,
             'stripe' => StripeMode::active(),
+            'paymentsBlocked' => StripeMode::blocked(),
             // Stripe.js's key for the card form: the live one on the live site, the
             // sandbox account's inside a sandbox (where the live one is blank). Never both.
             'checkoutKey' => StripeMode::active() ? (string) config('services.stripe.key') : SandboxStripe::publishableKey(),
@@ -351,6 +353,11 @@ class EmployerDashboardController extends Controller
             throw ValidationException::withMessages(['purchase_amount' => 'The demo employer can buy up to '.Money::format($cap).' at a time.']);
         }
 
+        // Refused before anything is written, so no purchase is left waiting (ADR 0051).
+        if (StripeMode::blocked()) {
+            return redirect()->to(route('employer.dashboard').'#buy')->withInput()->with('error', PaymentsBlocked::MESSAGE);
+        }
+
         $purchase = $ledger->requestPurchase($employer, $cents, EmployerProgram::nextReference($employer));
 
         if (StripeMode::active()) {
@@ -525,6 +532,11 @@ class EmployerDashboardController extends Controller
 
         if (! $purchase->isPending()) {
             return redirect()->to(route('employer.dashboard').'#credits')->with('error', "Nothing changed: {$purchase->reference} is ".($purchase->isCancelled() ? 'already cancelled' : 'already paid').'.');
+        }
+
+        // Its card form may still be open at Stripe, and Stripe can't be asked to close it now: someone could pay a cancelled purchase.
+        if (StripeMode::blocked() && $purchase->stripe_checkout_session_id !== null) {
+            return redirect()->to(route('employer.dashboard').'#credits')->with('error', "Payments aren't available right now, so {$purchase->reference} can't be cancelled yet. Nothing was charged and nothing changed.");
         }
 
         if ($ask = Confirmations::cancelPurchase($purchase)->unconfirmed($request)) {

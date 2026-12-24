@@ -21,6 +21,7 @@ class PayoutOutcome
 
         return match ($payout?->status) {
             null, MerchantPayout::STATUS_SIMULATED => 'Now owed to the merchant (simulated, no money moved).',
+            MerchantPayout::STATUS_UNFUNDED => 'Now owed to the merchant. No money moved: payments are not available right now, so it is sent later.',
             MerchantPayout::STATUS_SENT => 'Stripe test transfer sent.',
             MerchantPayout::STATUS_PENDING => 'Stripe test transfer started; waiting for Stripe to confirm it.',
             MerchantPayout::STATUS_REVERSED => 'The Stripe test transfer was reversed, so nothing is with the merchant.',

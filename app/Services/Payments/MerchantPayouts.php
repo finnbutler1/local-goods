@@ -27,7 +27,7 @@ use Throwable;
  */
 class MerchantPayouts
 {
-    public function __construct(private StripeGateway $stripe, private CreditLedger $ledger, private TransferGate $gate, private SolvencyGuard $solvency) {}
+    public function __construct(private StripeGateway $stripe, private CreditLedger $ledger, private TransferGate $gate, private SolvencyGuard $solvency, private StripeFunding $funding) {}
 
     /**
      * send(), but never throws: for callers that just cleared a redemption.
@@ -39,6 +39,26 @@ class MerchantPayouts
             $this->send($merchant);
         } catch (Throwable $e) {
             Log::error('Stripe transfer step failed; amounts stay owed', ['merchant' => $merchant->id, 'type' => class_basename($e)]);
+        }
+    }
+
+    /**
+     * New Stripe money came in: sales cleared while payments were blocked
+     * (ADR 0051) are matched to it, then sent like any other. Never throws;
+     * what isn't matched or sent stays owed. Never call it inside a transaction.
+     */
+    public function sendWaitingFor(int $employerId): void
+    {
+        try {
+            $merchants = $this->funding->fundWaiting($employerId);
+        } catch (Throwable $e) {
+            Log::error('Waiting sales could not be matched to Stripe money; they stay owed', ['employer' => $employerId, 'type' => class_basename($e)]);
+
+            return;
+        }
+
+        foreach (Merchant::whereKey($merchants)->orderBy('id')->get() as $merchant) {
+            $this->sendSafely($merchant);
         }
     }
 

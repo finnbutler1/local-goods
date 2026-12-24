@@ -319,6 +319,12 @@
                         </p>
                     </div>
                     @include('partials.customer-funds-note', ['stripe' => true])
+                @elseif ($paymentsBlocked)
+                    {{-- Never simulated on the live site (ADR 0051): no form, so nothing can be bought. --}}
+                    <div class="mt-3 rounded-xl border-2 border-hold bg-hold-bg p-3 text-hold" data-payments-blocked>
+                        <p class="font-semibold">Payments aren't available right now.</p>
+                        <p class="mt-1 text-sm">You can't buy credits until they're back. Nothing is charged. You can still give out the credits you have, and your staff can still spend theirs.</p>
+                    </div>
                 @else
                     @if ($buy['state'] === 'cancelled')
                         <div class="mt-3 rounded-xl border-2 border-accent bg-band p-3 text-sm" data-buy-cancelled>
@@ -468,6 +474,8 @@
                                                     <x-badge tone="hold">Pending</x-badge>
                                                     @if ($readOnly)
                                                         <span class="text-sm text-muted">Read-only: judges can't pay</span>
+                                                    @elseif ($paymentsBlocked)
+                                                        <span class="text-sm text-muted">Payments aren't available right now</span>
                                                     @else
                                                         <form method="POST" action="{{ route('employer.purchases.pay', $purchase) }}" data-busy="{{ $stripe || $sandboxStripe ? 'Opening the payment form…' : 'Paying…' }}">
                                                             @csrf

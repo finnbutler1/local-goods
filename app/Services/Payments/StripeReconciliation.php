@@ -198,7 +198,7 @@ class StripeReconciliation
                 .($sweep->failure_reason ? ' ('.$sweep->failure_reason.')' : '').'. Press Retry owed transfers: Local Goods asks Stripe what it has first, and only sends if nothing is there.';
         }
 
-        $unsent = MerchantPayout::stripe()->where(fn ($q) => $q->whereIn('status', MerchantPayout::SENDABLE_STATUSES)
+        $unsent = MerchantPayout::stripe()->where(fn ($q) => $q->whereIn('status', MerchantPayout::UNSENT_STATUSES)
             ->orWhere('status', MerchantPayout::STATUS_REVERSED)->orWhereNotNull('reversed_at'))->with('merchant')->get();
         foreach ($unsent as $row) {
             $report['notes'][] = Money::format($row->wasReversedInStripe() ? $row->reversedCents() : $row->amount_cents).' owed to '.$row->merchant->name.' through Stripe is not sent yet ('

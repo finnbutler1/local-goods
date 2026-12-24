@@ -56,10 +56,14 @@ final class HonestyLabels
         return Sandbox::active() || $district === null || $district->is_demo;
     }
 
-    /** "Payments run in Stripe test mode" or "Payments are simulated". */
+    /** "Payments run in Stripe test mode", "Payments are simulated", or that they are paused (blocked). */
     public static function moneyMode(): string
     {
-        return StripeMode::active() ? 'Payments run in Stripe test mode' : 'Payments are simulated';
+        return match (StripeMode::current()) {
+            StripeMode::STRIPE => 'Payments run in Stripe test mode',
+            StripeMode::BLOCKED => 'Payments are paused',
+            default => 'Payments are simulated',
+        };
     }
 
     /** The sentence a real-world page shows where a demo page says its data is fictional. */

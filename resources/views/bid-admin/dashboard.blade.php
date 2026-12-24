@@ -16,7 +16,8 @@
             <x-money-mode />
             {{ \App\Support\StripeMode::active()
                 ? 'Held redemptions never reach Stripe. Approving one funded by Stripe-paid credits sends its one Stripe test-mode transfer to the merchant; denying sends nothing, ever.'
-                : 'Stripe isn\'t connected on this server: approving a redemption records what the merchant is owed, and payouts are simulated.' }}
+                : (\App\Support\StripeMode::blocked() ? 'Payments aren\'t available right now: approving a redemption records what the merchant is owed, and it is paid later. Denying sends nothing, ever.'
+                : 'Stripe isn\'t connected on this server: approving a redemption records what the merchant is owed, and payouts are simulated.') }}
         </p>
     </header>
 

@@ -33,6 +33,10 @@ class ProductionConfigTest extends TestCase
             'session.encrypt' => true,
             'services.cloudfront.enforce' => true,
             'services.cloudfront.origin_secret' => self::SECRET,
+            // Fake test keys: live needs all three (ADR 0051, PaymentsBlockedTest).
+            'services.stripe.key' => 'pk_test_fake',
+            'services.stripe.secret' => 'sk_test_fake',
+            'services.stripe.webhook_secret' => 'whsec_fake_not_a_real_secret',
         ]);
     }
 

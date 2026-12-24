@@ -24,6 +24,25 @@
         </p>
     </header>
 
+    @if ($blocked)
+        <section role="alert" aria-labelledby="payments-blocked-heading" class="border-t-[3px] border-hold bg-hold-bg px-4 py-4 text-hold sm:px-5" data-payments-blocked>
+            <h2 id="payments-blocked-heading" class="text-lg font-bold tracking-tight">Payments are blocked</h2>
+            <p class="mt-1">No one can buy credits, and no merchant is paid. Sign-in, giving credits and spending still work, and every sale stays owed.</p>
+            <ul class="mt-2 list-disc space-y-1 pl-5">
+                @foreach ($blocked as $problem)
+                    <li class="wrap-anywhere-safe">{{ $problem }}</li>
+                @endforeach
+            </ul>
+            <p class="mt-2">Set the three Stripe test keys in the Beanstalk console to switch payments back on.</p>
+        </section>
+    @endif
+    @if ($waitingSales?->sales > 0)
+        <p class="border-t-[3px] border-hold bg-hold-bg px-4 py-4 text-hold sm:px-5" data-unfunded-sales="{{ $waitingSales->sales }}">
+            {{ $waitingSales->sales }} {{ Str::plural('sale', (int) $waitingSales->sales) }} ({{ \App\Support\Money::format((int) $waitingSales->cents) }}) from when payments were blocked {{ $waitingSales->sales == 1 ? 'is' : 'are' }} still owed to merchants.
+            They are paid, oldest first, once that employer buys credits through Stripe.
+        </p>
+    @endif
+
     @include('partials.waiting-for-a-person')
 
     <div @class(['grid gap-x-8 gap-y-10 sm:grid-cols-2', 'xl:grid-cols-4' => $platform])>

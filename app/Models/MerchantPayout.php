@@ -34,6 +34,13 @@ class MerchantPayout extends Model
 
     public const STATUS_SIMULATED = 'simulated';
 
+    /**
+     * Stripe channel: cleared while payments were blocked, with no Stripe money to pay it from yet (ADR 0051).
+     * Owed, never simulated. StripeFunding::fundWaiting makes it owed once a Stripe purchase can pay for it.
+     * Its own status, so nothing that sends "owed" rows can send it, older code included.
+     */
+    public const STATUS_UNFUNDED = 'unfunded';
+
     /** Stripe channel: sent, then all of it reversed, some or all in the Stripe Dashboard. Never re-sent automatically. A part reversed there leaves it sent, with reversed_at set (ADR 0051). */
     public const STATUS_REVERSED = 'reversed';
 
@@ -45,6 +52,11 @@ class MerchantPayout extends Model
 
     /** Stripe-channel rows not sent yet: the only ones MerchantPayouts::send may (re)send. */
     public const SENDABLE_STATUSES = [self::STATUS_OWED, self::STATUS_PENDING, self::STATUS_FAILED];
+
+    /** Everything owed through Stripe and not sent, whether or not it may be sent now. */
+    public const UNSENT_STATUSES = [...self::SENDABLE_STATUSES, self::STATUS_UNFUNDED];
+
+    public const NO_MONEY_YET = 'There is no Stripe money to pay this from yet. It is sent once there is.';
 
     protected $fillable = [
         'merchant_id', 'amount_cents', 'status', 'stripe_transfer_id', 'paid_at', 'redemption_id',

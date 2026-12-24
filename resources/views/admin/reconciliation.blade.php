@@ -21,7 +21,7 @@
 
     @if (! $report['active'])
         <x-card class="max-w-3xl">
-            <h2 class="text-xl font-semibold">Stripe test mode is off</h2>
+            <h2 class="text-xl font-semibold">{{ \App\Support\StripeMode::blocked() ? 'Payments are blocked' : 'Stripe test mode is off' }}</h2>
             <p class="mt-2 text-muted">{{ $report['problem'] }}</p>
             <p class="mt-2 text-sm text-muted">Set STRIPE_KEY, STRIPE_SECRET and STRIPE_WEBHOOK_SECRET (test keys) to switch it on. See docs/STRIPE.md.</p>
         </x-card>

@@ -148,9 +148,10 @@ class StripePayoutTest extends TestCase
     {
         // Whatever the seed left owed since its last Friday payout, plus a
         // redemption cleared before Stripe was switched on (simulated mode).
-        config(['services.stripe.secret' => null]);
+        $keys = config('services.stripe');
+        config(['services.stripe.key' => null, 'services.stripe.secret' => null, 'services.stripe.webhook_secret' => null]);
         $this->redeem(2000, 'clear');
-        config(['services.stripe.secret' => 'sk_test_fake']);
+        config(['services.stripe' => $keys]);
         $seededOwed = $this->merchant->payableCents();
         $this->assertGreaterThanOrEqual(2000, $seededOwed);
 
@@ -315,12 +316,19 @@ class StripePayoutTest extends TestCase
     {
         $this->stripePurchase();
         $this->onboard();
-        config(['services.stripe.secret' => null]);
+        $keys = config('services.stripe');
+        config(['services.stripe.key' => null, 'services.stripe.secret' => null, 'services.stripe.webhook_secret' => null]);
 
         $this->redeem(1250, 'clear');
 
         $this->assertSame([], $this->stripe->callsOf('transfer'));
         $this->assertSame(0, MerchantPayout::stripe()->count());
+
+        // One key missing is blocked, not simulated (ADR 0051): owed, and still no call.
+        config(['services.stripe' => ['secret' => null] + $keys]);
+        $this->redeem(1250, 'clear');
+        $this->assertSame([], $this->stripe->callsOf('transfer'));
+        $this->assertSame([MerchantPayout::STATUS_OWED], MerchantPayout::stripe()->pluck('status')->all());
     }
 
     public function test_an_employee_redemption_over_http_still_works_when_stripe_fails(): void

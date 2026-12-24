@@ -96,6 +96,8 @@
                 <x-money-mode />
                 @if ($stripe)
                     Redemptions funded by Stripe-paid credits are transferred through Stripe (test mode) once the merchant finishes onboarding. Seeded history stays simulated.
+                @elseif ($paymentsBlocked)
+                    Payments are paused right now: sales are recorded as owed and paid later.
                 @else
                     Stripe isn't connected on this server: payouts are simulated, recorded in the ledger with no real transfer.
                 @endif

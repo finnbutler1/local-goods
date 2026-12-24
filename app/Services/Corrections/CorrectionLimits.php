@@ -188,6 +188,7 @@ class CorrectionLimits
             $payout->wasReversedInStripe() => ['path' => 'blocked', 'payout' => $payout, 'text' => CorrectionDecisions::REVERSED_IN_DASHBOARD],
             $payout->status === MerchantPayout::STATUS_SENT => ['path' => 'stripe', 'payout' => $payout,
                 'text' => 'Paid through Stripe (transfer '.$payout->stripe_transfer_id.'): that part of the transfer is reversed, and the credits come back when Stripe confirms.'],
+            $payout->status === MerchantPayout::STATUS_UNFUNDED => ['path' => 'blocked', 'payout' => $payout, 'text' => CorrectionDecisions::NOT_FUNDED_YET],
             default => ['path' => 'blocked', 'payout' => $payout, 'text' => CorrectionDecisions::NOT_SENT_YET],
         };
     }

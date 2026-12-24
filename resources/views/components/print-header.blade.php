@@ -6,7 +6,11 @@
      on-screen labels: "Demo: fictional data" only where that is true. --}}
 @php
     $sandbox = \App\Services\Sandbox\Sandbox::active();
-    $money = \App\Support\StripeMode::active() ? 'Stripe test mode, no real money' : 'Simulated payments, no real money';
+    $money = match (\App\Support\StripeMode::current()) {
+        \App\Support\StripeMode::STRIPE => 'Stripe test mode, no real money',
+        \App\Support\StripeMode::BLOCKED => 'Payments paused, no real money',
+        default => 'Simulated payments, no real money',
+    };
     if ($sandbox) {
         $money = \App\Services\Sandbox\SandboxStripe::available() ? 'Sandbox, Stripe test account, no real money' : 'Sandbox, nothing is real';
     }

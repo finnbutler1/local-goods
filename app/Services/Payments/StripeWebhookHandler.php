@@ -128,7 +128,7 @@ class StripeWebhookHandler
         $at = isset($event['created']) ? Carbon::createFromTimestamp($event['created']) : now();
 
         return match ($event['type']) {
-            'payment_intent.succeeded' => $this->paymentSucceeded($object, $at).$this->changesThatWaited($object, $read, $after),
+            'payment_intent.succeeded' => $this->paidThenWhatWaited($object, $at, $read, $after),
             'payment_intent.payment_failed' => $this->paymentFailed($object),
             'checkout.session.expired' => $this->checkoutExpired($object),
             'account.updated' => $this->accountUpdated($object, $after),
@@ -140,6 +140,25 @@ class StripeWebhookHandler
                 ? 'ignored: not a Local Goods payment' : $this->cardPaymentChanges($read, StripeMovement::VIA_WEBHOOK, $after),
             default => 'ignored: not an event Local Goods uses',
         };
+    }
+
+    /** The payment, any refund or dispute that came before it, and after the commit the sales waiting for Stripe money. */
+    private function paidThenWhatWaited(array $pi, Carbon $at, ?array $read, ?callable &$after): string
+    {
+        $check = null;
+        $outcome = $this->paymentSucceeded($pi, $at).$this->changesThatWaited($pi, $read, $check);
+        $employerId = $this->purchaseFor($pi)?->employer_id;
+
+        $after = function () use ($check, $employerId) {
+            if ($check !== null) {
+                $check();
+            }
+            if ($employerId !== null) {
+                $this->payouts->sendWaitingFor($employerId);
+            }
+        };
+
+        return $outcome;
     }
 
     /** Refunds made in the Stripe Dashboard, or disputes (ADR 0051), as Stripe had them just before this transaction. */

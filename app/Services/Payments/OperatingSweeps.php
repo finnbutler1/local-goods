@@ -52,10 +52,10 @@ class OperatingSweeps
 
     public function __construct(private StripeGateway $stripe, private SolvencyGuard $solvency, private SolvencyCheck $check) {}
 
-    /** stripe when Stripe test mode is on (a real transfer), otherwise simulated. */
+    /** Simulated only where payments may be; otherwise stripe (a real transfer). sweep() refuses while payments are blocked. */
     public static function channel(): string
     {
-        return StripeMode::active() ? OperatingSweep::CHANNEL_STRIPE : OperatingSweep::CHANNEL_SIMULATED;
+        return StripeMode::simulated() ? OperatingSweep::CHANNEL_SIMULATED : OperatingSweep::CHANNEL_STRIPE;
     }
 
     /** Runs $work while no sweep can start, for the other things that use up earned fees (ADR 0051). @throws LockTimeoutException */
@@ -86,7 +86,7 @@ class OperatingSweeps
      */
     public function stripeEarnedUnswept(): int
     {
-        $stripeRedemptions = MerchantPayout::where('status', '!=', MerchantPayout::STATUS_SIMULATED)->whereNotNull('redemption_id')->select('redemption_id');
+        $stripeRedemptions = MerchantPayout::whereNotIn('status', [MerchantPayout::STATUS_SIMULATED, MerchantPayout::STATUS_UNFUNDED])->whereNotNull('redemption_id')->select('redemption_id');
 
         $earned = (int) CreditLedgerEntry::where('platform', true)->whereIn('type', CreditLedgerEntry::PURCHASE_FEE_TYPES)
             ->whereIn('credit_purchase_id', CreditPurchase::where('status', CreditPurchase::STATUS_PAID)->select('id'))->sum('amount_cents')
@@ -120,6 +120,7 @@ class OperatingSweeps
             throw new InvalidArgumentException('Write a reason of 5 to 500 characters. It is kept with the sweep.');
         }
 
+        PaymentsBlocked::refuse();
         $channel = self::channel();
         $account = OperatingAccount::current();
         if ($channel === OperatingSweep::CHANNEL_STRIPE && ! $account?->transfers_active) {

@@ -178,6 +178,28 @@ or collected. Four things never go past it:
 An employer with only Stripe credits always has at least its unspent balance plus what its employees hold, so the limit never
 applies; one with only simulated credits never reaches it. `credits:check-mixed` lists employers with both. Read-only.
 
+## Blocked payments, as built
+
+Before this, missing, incomplete or live Stripe keys fell back to simulated payments, so on a real server credits would have been
+free. Now there are three states (`StripeMode`):
+
+- **Stripe test mode:** all three settings are there and are test keys.
+- **Simulated:** no keys at all, and only on a computer, in tests or in a sandbox. If the environment is unknown, or the two places
+  Laravel keeps it disagree, it isn't one of those.
+- **Blocked:** everything else. The ledger refuses to sell credits or sweep, so no page can get around it, and the deploy check
+  refuses to deploy, naming the setting and never its value. Outside a computer, tests and sandboxes the ledger never writes
+  simulated credits, whatever the keys; only the demo seed does.
+
+Sign-in, giving credits, spending and every page still work while blocked. A sale is matched to unused Stripe money if there is
+any; if not, its payout is `unfunded`: owed, never simulated and never sent. When the employer next buys through Stripe, waiting
+sales are matched oldest first (a sale too big for what is left waits without holding up a smaller one), then sent like any other:
+fraud gate, solvency check, one Stripe key per sale. Reconciliation's Retry does the same. Matching has its own transaction after
+the payment's, because the webhook reads before it locks. `unfunded` is a new status rather than `owed`, so older code can't send
+such a row after a rollback; it needs no migration. A refund of a waiting sale waits too. A purchase whose card form was opened
+can't be cancelled while blocked, since Stripe can't be asked to close it.
+
+With test keys on, a sale beyond an employer's Stripe credits is still simulated, as before: the seeded demo depends on it.
+
 ## App refunds that fail late, as built
 
 Stripe has the money back, so an amount-0 `employer_refund_returned` line says

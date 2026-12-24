@@ -56,6 +56,10 @@ class ProductionConfig
         if (($fee = BidProgramFee::problem()) !== null) {
             $problems[] = $fee;
         }
+        // Without all three test keys nobody could buy credits: payments are blocked, never simulated, in production (ADR 0051).
+        foreach (StripeMode::settingProblems() as $stripe) {
+            $problems[] = $stripe.' Set it in the Beanstalk console.';
+        }
         // Sandbox Stripe Checkout (ADR 0045 addendum): its key must be from a separate Stripe account.
         if (($sandbox = SandboxStripe::problem()) !== null) {
             $problems[] = $sandbox;

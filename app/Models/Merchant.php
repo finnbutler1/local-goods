@@ -168,7 +168,7 @@ class Merchant extends Model
      */
     public function owedViaStripeCents(): int
     {
-        return (int) $this->payouts()->whereIn('status', MerchantPayout::SENDABLE_STATUSES)->sum('amount_cents')
+        return (int) $this->payouts()->whereIn('status', MerchantPayout::UNSENT_STATUSES)->sum('amount_cents')
             + (int) $this->ledgerEntries()->where('type', CreditLedgerEntry::TYPE_PAYOUT_REVERSED)->sum('amount_cents');
     }
 

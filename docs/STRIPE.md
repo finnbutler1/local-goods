@@ -467,14 +467,18 @@ account deleted afterwards). Its scrubbed payloads are the fixtures in
 
 ## Simulated fallback
 
-If the keys are missing (CI, tests, a server without them), incomplete, or
-not test keys, `App\Support\StripeMode` turns Stripe off and everything
-works exactly as before: "Buy credits (simulated, no real money)" adds the
+Only with no keys at all, and only on your computer, in tests or in a
+sandbox, `App\Support\StripeMode` turns Stripe off and simulates it: "Buy credits (simulated, no real money)" adds the
 credits at once, simulated
 payouts, nothing sent to Stripe. Every page where money moves shows a
 **Stripe test mode** or **Simulated** badge, and every purchase and payout
 row is labeled by how it was actually paid. A simulated payment is never
 shown as a Stripe one.
+
+Anywhere else, or with a key missing, incomplete or live, payments are
+**blocked** (ADR 0051): nobody can buy credits, sales stay owed and are paid
+later, and the deploy check refuses to deploy. Admin Home names the setting to
+fix, never its value.
 
 ## "Try it yourself" sandboxes: a separate Stripe test account (ADR 0045 addendum)
 
@@ -637,7 +641,8 @@ reference and amount; transfers carry the redemption number and amount.
 | `SANDBOX_STRIPE_ENABLED` | Optional, default off: real Checkout for Buy credits inside sandboxes (ADR 0045 addendum) | Beanstalk only, Finn's say-so |
 | `SANDBOX_STRIPE_SECRET` | Secret key `sk_test_…` of a **separate** Stripe test account (never this site's) | Beanstalk only |
 
-Leave all of them blank for simulated mode.
+On your computer, leave all of them blank for simulated mode. On the live site
+the three Stripe keys are required: without them payments are blocked.
 
 ### Local
 
@@ -756,6 +761,7 @@ Names only; never commit or share the values:
 | `STRIPE_SUPPRESS_NOTICES` | no | leave unset; the code already handles Stripe's notices |
 | `PLATFORM_FEE_PERCENT` | no | leave unset (no fee); a bad value stops the deploy |
 
-Without the first three, production stays in simulated mode and says so.
+Without the first three the deploy stops, and if one is removed later payments
+are blocked (never simulated) and Admin Home says which one is missing.
 Saving environment properties restarts the app; the config hook re-runs
 migrations safely and never caches config.

@@ -239,6 +239,7 @@ class Redemption extends Model
         $steps[] = match ($payout?->status) {
             null => 'owed to the merchant, simulated (no Stripe transfer)',
             MerchantPayout::STATUS_SENT => "transferred {$payout->stripe_transfer_id}".($payout->wasReversedInStripe() ? ', '.Money::format($payout->reversedCents()).' of it reversed in Stripe, owed again' : ''),
+            MerchantPayout::STATUS_UNFUNDED => 'owed to the merchant, no Stripe money to pay it from yet',
             MerchantPayout::STATUS_OWED => 'owed via Stripe, waiting for the merchant\'s onboarding',
             MerchantPayout::STATUS_PENDING => 'Stripe transfer sending',
             MerchantPayout::STATUS_FAILED => 'Stripe transfer not sent yet, still owed',

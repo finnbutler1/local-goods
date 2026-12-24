@@ -17,6 +17,7 @@ use App\Models\Redemption;
 use App\Models\StripeMovement;
 use App\Models\StripeShortfallSettlement;
 use App\Services\Payments\OpenShortfalls;
+use App\Services\Payments\PaymentsBlocked;
 use App\Services\Solvency\SolvencyGuard;
 use App\Support\EmployerPlatformFee;
 use App\Support\MerchantFee;
@@ -41,6 +42,7 @@ class CreditLedger
     public function purchase(Employer $employer, int $amountCents, string $reference, ?Carbon $at = null): CreditPurchase
     {
         $this->ensurePositive($amountCents);
+        $this->refuseSimulated();
         $at ??= now();
 
         return $this->solvency->transaction('buying credits', function () use ($employer, $amountCents, $reference, $at) {
@@ -74,6 +76,7 @@ class CreditLedger
     public function requestPurchase(Employer $employer, int $amountCents, string $reference, ?Carbon $at = null): CreditPurchase
     {
         $this->ensurePositive($amountCents);
+        PaymentsBlocked::refuse();
 
         return DB::transaction(function () use ($employer, $amountCents, $reference, $at) {
             // The employer first (lock order: StripeFunding). A new row's foreign key check needs
@@ -90,6 +93,18 @@ class CreditLedger
                 'status' => CreditPurchase::STATUS_PENDING,
             ] + $this->employerFeeFor($employer, $at));
         });
+    }
+
+    /**
+     * No credits without a payment (ADR 0051): refused here, so no page can
+     * get around it, except where payments may be simulated. Only the demo
+     * seed's history is still written.
+     */
+    private function refuseSimulated(): void
+    {
+        if (! $this->solvency->isSeeding()) {
+            PaymentsBlocked::refuseSimulated();
+        }
     }
 
     /**
@@ -138,6 +153,7 @@ class CreditLedger
      */
     public function payPurchase(CreditPurchase $purchase, ?Carbon $at = null): CreditPurchase
     {
+        $this->refuseSimulated();
         $at ??= now();
 
         return $this->solvency->transaction('paying for credits', function () use ($purchase, $at) {

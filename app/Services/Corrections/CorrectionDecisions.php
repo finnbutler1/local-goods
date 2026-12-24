@@ -39,6 +39,9 @@ class CorrectionDecisions
 
     public const REVERSED_IN_DASHBOARD = 'All or part of this payment was reversed in the Stripe dashboard. Sort it out by hand in Stripe, then record a note.';
 
+    /** Cleared while payments were blocked (ADR 0051). */
+    public const NOT_FUNDED_YET = 'The merchant is owed this, but there is no Stripe money to pay it from yet. It is sent once there is; refund it after that.';
+
     /** A simulated refund the merchant isn't owed enough to cover, with no simulated payout to pull it back from (ADR 0033). */
     public const NOTHING_TO_PULL_BACK = 'The shop isn\'t owed enough to cover this refund and has no simulated payout to take it back from, so it would go below zero. Sort it out by hand.';
 
@@ -103,7 +106,7 @@ class CorrectionDecisions
             }
 
             if ($payout !== null && $payout->status !== MerchantPayout::STATUS_SENT) {
-                throw new InvalidArgumentException(self::NOT_SENT_YET);
+                throw new InvalidArgumentException($payout->status === MerchantPayout::STATUS_UNFUNDED ? self::NOT_FUNDED_YET : self::NOT_SENT_YET);
             }
 
             if ($redemption->items()->exists()) {
@@ -248,6 +251,10 @@ class CorrectionDecisions
 
             if ($payout->wasReversedInStripe()) {
                 throw new InvalidArgumentException(self::REVERSED_IN_DASHBOARD);
+            }
+
+            if ($payout->status === MerchantPayout::STATUS_UNFUNDED) {
+                throw new InvalidArgumentException(self::NOT_FUNDED_YET);
             }
 
             if (! in_array($payout->status, MerchantPayout::SENDABLE_STATUSES, true)) {

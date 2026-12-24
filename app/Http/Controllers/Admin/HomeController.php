@@ -9,11 +9,13 @@ use App\Models\ContactMessage;
 use App\Models\Feedback;
 use App\Models\SolvencyCheckRun;
 use App\Services\DemoActivity\ActivityStatus;
+use App\Services\Payments\StripeFunding;
 use App\Support\CurrentOrganization;
 use App\Support\EmailCard;
 use App\Support\PublicJudgeLink;
 use App\Support\RecentActivity;
 use App\Support\ShowMore;
+use App\Support\StripeMode;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -43,6 +45,9 @@ class HomeController extends Controller
             'unreadFeedback' => $platform ? Feedback::where('status', FeedbackStatus::New)->count() : 0,
             'unreadContact' => $platform ? ContactMessage::unread()->count() : 0,
             'publicJudgeUrl' => $platform ? $publicJudgeLink->url() : null,
+            // Payments blocked (ADR 0051): which setting, never its value, and what is waiting.
+            'blocked' => $platform && StripeMode::blocked() ? StripeMode::settingProblems() : null,
+            'waitingSales' => $platform ? StripeFunding::waiting()->selectRaw('count(*) as sales, coalesce(sum(amount_cents), 0) as cents')->reorder()->toBase()->first() : null,
             'email' => $platform ? EmailCard::summary() : null,
         ]);
     }

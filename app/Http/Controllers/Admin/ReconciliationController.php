@@ -11,6 +11,8 @@ use App\Services\Payments\DemoMerchantStripeSetup;
 use App\Services\Payments\MerchantPayouts;
 use App\Services\Payments\OperatingAccountSetup;
 use App\Services\Payments\OperatingSweeps;
+use App\Services\Payments\PaymentsBlocked;
+use App\Services\Payments\StripeFunding;
 use App\Services\Payments\StripeGatewayException;
 use App\Services\Payments\StripeReconciliation;
 use App\Support\StripeMode;
@@ -92,7 +94,12 @@ class ReconciliationController extends Controller
     public function retry(MerchantPayouts $payouts, OperatingSweeps $sweeps): RedirectResponse
     {
         if (! StripeMode::active()) {
-            return redirect()->route('admin.reconciliation')->with('error', 'Stripe test mode is off on this server, so there is nothing to send.');
+            return redirect()->route('admin.reconciliation')->with('error', StripeMode::blocked() ? PaymentsBlocked::MESSAGE.' What is owed stays owed.' : 'Stripe test mode is off on this server, so there is nothing to send.');
+        }
+
+        // Sales cleared while payments were blocked (ADR 0051): matched to Stripe money first, if there is any for them now.
+        foreach (StripeFunding::employersWaiting() as $employerId) {
+            $payouts->sendWaitingFor($employerId);
         }
 
         $totals = ['sent' => 0, 'failed' => 0, 'waiting' => 0];

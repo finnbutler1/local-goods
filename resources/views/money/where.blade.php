@@ -120,7 +120,7 @@
                             <dt class="font-semibold">In Stripe (Local Goods Operating's own balance)</dt>
                             <dd class="mt-1" data-operating-stripe-balance>
                                 @if ($balances === null || ! $balances['stripe'])
-                                    Stripe test mode is off on this server, so there is no Stripe balance; sweeps are simulated.
+                                    {{ \App\Support\StripeMode::blocked() ? "Payments aren't available right now, so there is no Stripe balance to show and nothing can be swept." : 'Stripe test mode is off on this server, so there is no Stripe balance; sweeps are simulated.' }}
                                 @elseif (! $balances['operating_set_up'])
                                     Not set up in Stripe yet (platform admin: Reconciliation).
                                 @elseif ($balances['operating_cents'] === null)
