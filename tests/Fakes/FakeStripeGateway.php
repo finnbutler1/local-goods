@@ -264,6 +264,12 @@ class FakeStripeGateway implements StripeGateway
     /** @var list<array> Refunds Stripe "has", for reconciliation and webhooks. */
     public array $refunds = [];
 
+    /** @var list<array> Disputes Stripe "has" (ADR 0051). */
+    public array $disputes = [];
+
+    /** @var list<array> Payouts from the platform balance to a bank that Stripe "has" (ADR 0051). */
+    public array $payouts = [];
+
     /** Status the next refunds come back with (Stripe test mode: succeeded). */
     public string $refundStatus = 'succeeded';
 

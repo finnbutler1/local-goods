@@ -283,6 +283,21 @@ class BidProgramFeeChargeTest extends TestCase
         $this->assertSame([], array_filter(app('router')->getRoutes()->getRoutesByName(), fn ($r, $name) => str_contains($name, 'program-fee') && str_contains($name, 'refund'), ARRAY_FILTER_USE_BOTH));
     }
 
+    /** ADR 0051 replaces the test below: the money left, so the ledger says so. */
+    public function test_a_refund_made_in_the_stripe_dashboard_comes_off_the_platform_account(): void
+    {
+        $this->pay();
+        $payment = BidProgramFeePayment::sole();
+        $this->payBidFee($payment);
+        $refund = ['id' => 're_test_dashboard', 'object' => 'refund', 'amount' => 500000, 'currency' => 'usd', 'payment_intent' => $payment->fresh()->stripe_payment_intent_id,
+            'status' => 'succeeded', 'balance_transaction' => 'txn_test_fee_refund', 'metadata' => []];
+        $this->stripe->refunds[] = $refund;
+
+        $this->postWebhook($this->stripeEvent('refund.created', $refund))->assertOk();
+
+        $this->assertSame(0, (int) CreditLedgerEntry::where('platform', true)->sum('amount_cents'));
+    }
+
     public function test_a_refund_made_in_the_stripe_dashboard_is_not_recorded_by_the_app(): void
     {
         $this->pay();
