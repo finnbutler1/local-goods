@@ -42,6 +42,8 @@ trait BlocksPayments
 
     protected function stripeSettings(array $keys): void
     {
+        // The Connected accounts webhook's own secret is right in every case (ProductionConfigTest checks it).
+        config(['services.stripe.connect_webhook_secret' => 'whsec_fake_not_a_real_connect_secret']);
         config(['services.stripe.key' => $keys['key'], 'services.stripe.secret' => $keys['secret'], 'services.stripe.webhook_secret' => $keys['webhook_secret']]);
     }
 

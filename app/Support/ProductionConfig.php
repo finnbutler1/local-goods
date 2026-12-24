@@ -60,6 +60,14 @@ class ProductionConfig
         foreach (StripeMode::settingProblems() as $stripe) {
             $problems[] = $stripe.' Set it in the Beanstalk console.';
         }
+        // The "Connected accounts" webhook signs with its own secret: without it Stripe's news about merchants is refused.
+        // Only checked here, never by StripeMode: `stripe listen` on a computer uses one secret for both.
+        $connect = trim((string) config('services.stripe.connect_webhook_secret'));
+        if ($connect === '') {
+            $problems[] = 'STRIPE_CONNECT_WEBHOOK_SECRET is missing. It is the signing secret of the "Connected accounts" webhook in Stripe. Set it in the Beanstalk console.';
+        } elseif ($connect === trim((string) config('services.stripe.webhook_secret'))) {
+            $problems[] = 'STRIPE_CONNECT_WEBHOOK_SECRET is the same as STRIPE_WEBHOOK_SECRET. Each webhook in Stripe has its own signing secret: "Your account" and "Connected accounts". Fix it in the Beanstalk console.';
+        }
         // Sandbox Stripe Checkout (ADR 0045 addendum): its key must be from a separate Stripe account.
         if (($sandbox = SandboxStripe::problem()) !== null) {
             $problems[] = $sandbox;

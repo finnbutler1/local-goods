@@ -642,7 +642,7 @@ reference and amount; transfers carry the redemption number and amount.
 | `STRIPE_KEY` | Publishable key, `pk_test_…` | local `.env`, Beanstalk environment properties |
 | `STRIPE_SECRET` | Secret key, `sk_test_…` (or a restricted `rk_test_…`) | local `.env`, Beanstalk |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret of the endpoint for your account's events, `whsec_…` | local `.env` (from `stripe listen`), Beanstalk (from the dashboard endpoint) |
-| `STRIPE_CONNECT_WEBHOOK_SECRET` | Signing secret of the destination for connected accounts' events (`account.updated`); recommended in production | Beanstalk only (locally `stripe listen` uses one secret for both) |
+| `STRIPE_CONNECT_WEBHOOK_SECRET` | Signing secret of the destination for connected accounts' events (`account.updated`); the deploy check requires it, and refuses the same value as `STRIPE_WEBHOOK_SECRET` | Beanstalk only (locally `stripe listen` uses one secret for both) |
 | `STRIPE_SUPPRESS_NOTICES` | Optional, default `true`: hide Stripe's informational notices (logged instead) | not needed anywhere; the code guard works without it |
 | `PLATFORM_FEE_PERCENT` | Optional, default none (no fee). See "Platform fee (off)" | leave unset |
 | `SANDBOX_STRIPE_ENABLED` | Optional, default off: real Checkout for Buy credits inside sandboxes (ADR 0045 addendum) | Beanstalk only, Finn's say-so |

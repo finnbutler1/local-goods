@@ -37,6 +37,7 @@ class ProductionConfigTest extends TestCase
             'services.stripe.key' => 'pk_test_fake',
             'services.stripe.secret' => 'sk_test_fake',
             'services.stripe.webhook_secret' => 'whsec_fake_not_a_real_secret',
+            'services.stripe.connect_webhook_secret' => 'whsec_fake_not_a_real_connect_secret',
         ]);
     }
 
@@ -58,6 +59,9 @@ class ProductionConfigTest extends TestCase
             'cookie secure false' => [['session.secure' => false], 'SESSION_SECURE_COOKIE must be "true"'],
             'cookie sessions' => [['session.driver' => 'cookie'], 'SESSION_DRIVER must be "database", so logging out really ends a login. Set it to database in the Beanstalk console, or remove it there after the new version is live.'],
             'readable sessions' => [['session.encrypt' => false], 'SESSION_ENCRYPT must be "true", so session records can\'t be read from the database or its backups. Set it to true in the Beanstalk console, or remove it there after the new version is live.'],
+            'no Connected accounts webhook secret' => [['services.stripe.connect_webhook_secret' => null], 'STRIPE_CONNECT_WEBHOOK_SECRET is missing.'],
+            'only spaces' => [['services.stripe.connect_webhook_secret' => '  '], 'STRIPE_CONNECT_WEBHOOK_SECRET is missing.'],
+            'the same secret for both webhooks' => [['services.stripe.connect_webhook_secret' => 'whsec_fake_not_a_real_secret'], 'STRIPE_CONNECT_WEBHOOK_SECRET is the same as STRIPE_WEBHOOK_SECRET.'],
             'no CloudFront secret while enforcing' => [['services.cloudfront.origin_secret' => ''], 'CLOUDFRONT_ORIGIN_SECRET is empty'],
         ];
     }
@@ -114,7 +118,7 @@ class ProductionConfigTest extends TestCase
         $this->safeProduction();
         config(['app.debug' => true]);
 
-        $this->artisan('app:check-production-config')->doesntExpectOutputToContain(self::SECRET)->assertFailed();
+        $this->artisan('app:check-production-config')->doesntExpectOutputToContain(self::SECRET)->doesntExpectOutputToContain('whsec_')->assertFailed();
     }
 
     public function test_production_turns_debug_off_and_logs_it(): void
