@@ -9,6 +9,7 @@ use App\Models\CreditPurchase;
 use App\Models\Employer;
 use App\Models\StripeChange;
 use App\Models\StripeMovement;
+use App\Models\User;
 use App\Services\Corrections\CorrectionProcessor;
 use App\Services\CreditLedger;
 use App\Support\Money;
@@ -144,6 +145,25 @@ class CardPaymentChanges
             'changes' => $changes->sortBy([['created', 'asc'], ['id', 'asc']])->values()->all()];
     }
 
+    /** Before the transaction: every Dashboard refund of one payment, and these disputes of it, for "Record from Stripe". @param list<string> $disputes @throws StripeGatewayException */
+    public function readPayment(CreditPurchase|BidProgramFeePayment $target, array $disputes): array
+    {
+        return $this->readFor($target instanceof CreditPurchase ? $target : null, $target instanceof BidProgramFeePayment ? $target : null,
+            (string) $target->stripe_payment_intent_id, $disputes, refunds: true);
+    }
+
+    /**
+     * One refund or dispute from Stripe, judged by the same rules that book
+     * it: 'moves' is each time Stripe moved money for it, 'problem' why it
+     * can't be booked.
+     *
+     * @return array<string, mixed>
+     */
+    public static function asStripeHasIt(string $kind, array $object): array
+    {
+        return $kind === StripeChange::KIND_DISPUTE ? self::dispute($object, (string) ($object['payment_intent'] ?? '')) : self::refund($object);
+    }
+
     /** A refund as record() needs it: what it is, each time Stripe moved money for it, and what doesn't add up. */
     private static function refund(array $refund): array
     {
@@ -188,7 +208,7 @@ class CardPaymentChanges
     private static function change(string $kind, array $object, string $status, string $payment, array $moves, ?string $problem, ?string $reason = null): array
     {
         return ['kind' => $kind, 'id' => $object['id'], 'amount' => (int) $object['amount'], 'currency' => strtolower((string) ($object['currency'] ?? '')), 'status' => $status,
-            'created' => $object['created'] ?? null, 'payment' => $payment, 'moves' => $moves, 'problem' => $problem, 'reason' => $reason];
+            'created' => $object['created'] ?? null, 'payment' => $payment, 'is_about' => $object['payment_intent'] ?? null, 'moves' => $moves, 'problem' => $problem, 'reason' => $reason];
     }
 
     /** May this use earned fees? Then it must not run beside a sweep (OperatingSweeps::exclusively). */
@@ -212,9 +232,10 @@ class CardPaymentChanges
      * Books what isn't booked yet of every Dashboard refund in $read, or
      * saves it as waiting when the payment itself isn't recorded yet.
      *
+     * @param  ?User  $by  the platform admin, only when a person records it
      * @return array{outcomes: list<string>, check: bool} check: run the full solvency check after the commit
      */
-    public function record(array $read, string $via = StripeMovement::VIA_WEBHOOK): array
+    public function record(array $read, string $via = StripeMovement::VIA_WEBHOOK, ?User $by = null): array
     {
         $target = ($read['purchase'] ?? $read['fee'])->refresh();
         $paid = $target instanceof CreditPurchase ? $target->isStripe() : $target->isPaid();
@@ -226,14 +247,14 @@ class CardPaymentChanges
 
         $out = ['outcomes' => [], 'check' => false];
         foreach ($read['changes'] as $change) {
-            $this->one($target, $paid, $change, $read['read_at_ms'], $via, $out);
+            $this->one($target, $paid, $change, $read['read_at_ms'], $via, $by, $out);
         }
 
         return $out;
     }
 
     /** @param  array<string, mixed>  $now  from refund() or dispute() */
-    private function one(CreditPurchase|BidProgramFeePayment $target, bool $paid, array $now, int $readAt, string $via, array &$out): void
+    private function one(CreditPurchase|BidProgramFeePayment $target, bool $paid, array $now, int $readAt, string $via, ?User $by, array &$out): void
     {
         ['kind' => $kind, 'id' => $id, 'status' => $status, 'problem' => $problem] = $now;
         $name = ($kind === StripeChange::KIND_DISPUTE ? 'dispute ' : 'refund ').$id;
@@ -291,7 +312,7 @@ class CardPaymentChanges
 
         foreach ($new as $move) {
             $movement = $change->movements()->create(['balance_transaction_id' => $move['id'], 'type' => $move['type'], 'amount_cents' => $move['cents'], 'fee_cents' => $move['fee'],
-                'occurred_at' => $move['at'] === null ? now() : Carbon::createFromTimestamp($move['at']), 'recorded_via' => $via]);
+                'occurred_at' => $move['at'] === null ? now() : Carbon::createFromTimestamp($move['at']), 'recorded_via' => $via, 'recorded_by_user_id' => $by?->id]);
             $movement->setRelation('change', $change);
             $move['cents'] < 0 ? $this->take($target, $movement, $out) : $this->giveBack($movement, $out);
         }

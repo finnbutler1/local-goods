@@ -7,6 +7,7 @@ use App\Models\MerchantPayout;
 use App\Models\OperatingSweep;
 use App\Models\StripeChange;
 use App\Models\StripeMovement;
+use App\Models\User;
 use App\Services\Corrections\CorrectionProcessor;
 use App\Services\CreditLedger;
 use App\Support\Money;
@@ -80,9 +81,16 @@ class TransferReversals
         if ($record === null || $this->onlyOurs($transfer)) {
             return null;
         }
+
+        return $this->readFor($record, $transfer['id']);
+    }
+
+    /** Before the transaction: every reversal Stripe has now on one of our transfers. @throws StripeGatewayException */
+    public function readFor(MerchantPayout|OperatingSweep $record, string $transferId): array
+    {
         $at = now()->getTimestampMs();
 
-        return ['record' => $record, 'read_at_ms' => $at, 'reversals' => $this->stripe->findReversals($transfer['id'])];
+        return ['record' => $record, 'read_at_ms' => $at, 'reversals' => $this->stripe->findReversals($transferId)];
     }
 
     /** First in the transaction, before any plain read, so what is read after it includes whatever a request we waited for has booked. */
@@ -94,9 +102,10 @@ class TransferReversals
     /**
      * Books every Dashboard reversal in $read that isn't booked yet.
      *
+     * @param  ?User  $by  the platform admin, only when a person records it ("Record from Stripe")
      * @return array{outcomes: list<string>, flagged: bool}
      */
-    public function record(MerchantPayout|OperatingSweep $record, array $read, Carbon $at): array
+    public function record(MerchantPayout|OperatingSweep $record, array $read, Carbon $at, ?User $by = null): array
     {
         $outcomes = [];
         $flagged = false;
@@ -136,7 +145,8 @@ class TransferReversals
 
             $movement = $change->movements()->create([
                 'balance_transaction_id' => self::movementId($reversal), 'type' => StripeMovement::TYPE_TRANSFER_REVERSAL,
-                'amount_cents' => (int) $reversal['amount'], 'occurred_at' => self::createdAt($reversal), 'recorded_via' => StripeMovement::VIA_WEBHOOK,
+                'amount_cents' => (int) $reversal['amount'], 'occurred_at' => self::createdAt($reversal), 'recorded_via' => $by === null ? StripeMovement::VIA_WEBHOOK : StripeMovement::VIA_ADMIN,
+                'recorded_by_user_id' => $by?->id,
             ]);
             $amount = Money::format($movement->amount_cents);
             if ($record instanceof MerchantPayout) {

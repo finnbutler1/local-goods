@@ -174,6 +174,16 @@ class StripeSdkGateway implements StripeGateway
         return $this->call('transfers.list', fn () => $this->collect($this->client()->transfers->all(['created' => ['gte' => $since], 'limit' => 100]), $max), list: true);
     }
 
+    public function listDisputes(int $since, int $max = 300): array
+    {
+        return $this->call('disputes.list', fn () => $this->collect($this->client()->disputes->all(['created' => ['gte' => $since], 'limit' => 100]), $max), list: true);
+    }
+
+    public function listPayouts(int $since, int $max = 300): array
+    {
+        return $this->call('payouts.list', fn () => $this->collect($this->client()->payouts->all(['created' => ['gte' => $since], 'limit' => 100]), $max), list: true);
+    }
+
     public function findTransfers(string $transferGroup): array
     {
         return $this->call('transfers.find', fn () => $this->collect($this->client()->transfers->all(['transfer_group' => $transferGroup, 'limit' => 100])), list: true);

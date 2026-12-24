@@ -24,7 +24,10 @@ class SolvencyCheckRun extends Model
     /** A Stripe event recorded money that had already moved, and the check after it failed. */
     public const TRIGGER_STRIPE = 'stripe';
 
-    public const TRIGGERS = [self::TRIGGER_COMMAND, self::TRIGGER_DEMO_ACTIVITY, self::TRIGGER_DEPLOY, self::TRIGGER_ADMIN, self::TRIGGER_STRIPE];
+    /** The daily money check (ADR 0051). */
+    public const TRIGGER_DAILY = 'daily';
+
+    public const TRIGGERS = [self::TRIGGER_COMMAND, self::TRIGGER_DEMO_ACTIVITY, self::TRIGGER_DEPLOY, self::TRIGGER_ADMIN, self::TRIGGER_STRIPE, self::TRIGGER_DAILY];
 
     protected $table = 'solvency_checks';
 
@@ -80,6 +83,7 @@ class SolvencyCheckRun extends Model
             self::TRIGGER_DEPLOY => 'a deploy',
             self::TRIGGER_ADMIN => 'the platform admin',
             self::TRIGGER_STRIPE => 'a Stripe event',
+            self::TRIGGER_DAILY => 'the daily check',
             default => 'the ledger:check-solvency command',
         };
     }

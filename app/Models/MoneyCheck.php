@@ -17,6 +17,9 @@ use InvalidArgumentException;
  */
 class MoneyCheck extends Model
 {
+    /** Nothing has run yet: noted by the first deploy, so the first warning comes 24 hours after it, not at once. */
+    public const STATUS_EXPECTED = 'expected';
+
     public const STATUS_RUNNING = 'running';
 
     public const STATUS_PASSED = 'passed';
@@ -41,6 +44,16 @@ class MoneyCheck extends Model
     protected function casts(): array
     {
         return ['fully_checked' => 'boolean', 'mismatches' => 'array', 'started_at' => 'datetime', 'finished_at' => 'datetime'];
+    }
+
+    /** The first deploy only: from now on a daily check is expected. False when there is already any row. */
+    public static function expectFromNow(): bool
+    {
+        if (self::exists()) {
+            return false;
+        }
+
+        return self::insertOrIgnore(['ran_on' => now('America/New_York')->toDateString(), 'status' => self::STATUS_EXPECTED, 'attempts' => 0, 'created_at' => now(), 'updated_at' => now()]) === 1;
     }
 
     /** Claims today's check, or null when it has finished or is running now. Two servers can't both get it. */
@@ -98,11 +111,26 @@ class MoneyCheck extends Model
         return $this->saveAttempt(['status' => self::STATUS_ERROR, 'error' => $error]);
     }
 
-    /** No check has finished in the last 24 hours, and none is running now. */
+    /** No check has finished in the last 24 hours, none is running now, and the first wasn't only just expected. */
     public static function isOverdue(): bool
     {
         return ! self::whereIn('status', self::FINISHED_STATUSES)->where('finished_at', '>=', now()->subHours(self::OVERDUE_AFTER_HOURS))->exists()
-            && ! self::running()->exists();
+            && ! self::running()->exists()
+            && ! self::startedRecently();
+    }
+
+    /** The very first row (the first deploy's note, or the first check) is less than 24 hours old, so 24 hours without a result can't have passed. */
+    private static function startedRecently(): bool
+    {
+        $first = self::oldest('id')->first();
+
+        return $first !== null && $first->created_at->greaterThanOrEqualTo(now()->subHours(self::OVERDUE_AFTER_HOURS));
+    }
+
+    /** The newest result, whatever it was; null before the first one. */
+    public static function latestFinished(): ?self
+    {
+        return self::whereIn('status', self::FINISHED_STATUSES)->latest('finished_at')->latest('id')->first();
     }
 
     public function scopeRunning(Builder $query): void

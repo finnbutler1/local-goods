@@ -151,8 +151,9 @@ class ActivityGenerator
         }
 
         $report = $this->reconciliation->report();
-        $mismatches = $report['error'] !== null ? [$report['error']] : $report['mismatches'];
-        $since = $report['error'] === null ? ($report['only_awaiting_webhooks_since'] ?? null) : null;
+        // Not fully checked is never a match (ADR 0051).
+        $mismatches = $report['error'] !== null ? [$report['error']] : [...$report['mismatches'], ...$report['unread']];
+        $since = $report['complete'] ? ($report['only_awaiting_webhooks_since'] ?? null) : null;
         $waiting = $mismatches !== [] && $since !== null && $since->gt(now()->subMinutes((int) config('demo_activity.webhook_grace_minutes')));
         $misses = match (true) {
             $mismatches === [] => 0,
@@ -162,12 +163,12 @@ class ActivityGenerator
 
         $day->forceFill([
             'reconciliation_misses' => $misses,
-            'last_reconciliation' => ['at' => now()->toIso8601String(), 'state' => $mismatches === [] ? $state : null, 'matches' => $mismatches === [],
+            'last_reconciliation' => ['at' => now()->toIso8601String(), 'state' => $mismatches === [] ? $state : null, 'matches' => $mismatches === [], 'complete' => $report['complete'],
                 'waiting_for_webhooks' => $waiting, 'mismatches' => array_slice($mismatches, 0, 5)],
         ])->save();
 
         if ($misses >= (int) config('demo_activity.caps.reconciliation_misses')) {
-            $this->halt($day, 'reconciliation did not match twice in a row. Check /admin/reconciliation.');
+            $this->halt($day, 'reconciliation did not match twice in a row, or could not check everything. Check /admin/reconciliation.');
         } elseif ($waiting) {
             $this->log[] = 'Reconciliation is waiting for Stripe\'s webhook (not counted; checking again next tick).';
         } elseif ($mismatches !== []) {

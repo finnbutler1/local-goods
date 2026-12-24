@@ -80,7 +80,7 @@
                 @endif
             @endif
             @if ($rec = $s['today']['reconciliation'])
-                <p class="mt-2 text-sm text-muted">Stripe reconciliation, checked {{ $time(\Illuminate\Support\Carbon::parse($rec['at'])) }}: {{ $rec['matches'] ? 'everything matches.' : 'did not match.' }}</p>
+                <p class="mt-2 text-sm text-muted">Stripe reconciliation, checked {{ $time(\Illuminate\Support\Carbon::parse($rec['at'])) }}: {{ $rec['matches'] ? 'everything matches.' : (($rec['complete'] ?? true) ? 'did not match.' : 'not fully checked.') }}</p>
             @endif
         </x-card>
 

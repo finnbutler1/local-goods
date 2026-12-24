@@ -121,6 +121,16 @@ class NoticeSafeStripeGateway implements StripeGateway
         return StripeNotices::quietly('payment_intents.list', fn () => $this->inner->listPaymentIntents($since, $max));
     }
 
+    public function listDisputes(int $since, int $max = 300): array
+    {
+        return StripeNotices::quietly('disputes.list', fn () => $this->inner->listDisputes($since, $max));
+    }
+
+    public function listPayouts(int $since, int $max = 300): array
+    {
+        return StripeNotices::quietly('payouts.list', fn () => $this->inner->listPayouts($since, $max));
+    }
+
     public function listTransfers(int $since, int $max = 300): array
     {
         return StripeNotices::quietly('transfers.list', fn () => $this->inner->listTransfers($since, $max));

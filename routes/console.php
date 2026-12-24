@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\DailyMoneyCheck;
 use App\Console\Commands\RetentionPreview;
 use App\Models\Bid;
 use App\Models\District;
@@ -128,6 +129,15 @@ Artisan::command('sandbox:prune', function (SandboxFiles $files) {
 Schedule::command('sandbox:prune')->hourly()->withoutOverlapping(30);
 // Every five minutes so a new day's template appears soon after midnight (a no-op once it exists).
 Schedule::command('sandbox:build-template')->when(fn () => Sandbox::enabled())->everyFiveMinutes()->withoutOverlapping(10);
+
+// The daily money check (ADR 0051): the whole ledger, and Stripe next to it.
+// Every day whatever the demo switch says, at a fixed UTC time so the clock
+// change never makes a gap longer than 24 hours. The hourly line does nothing
+// unless today's check was missed, crashed or couldn't finish.
+Schedule::command('money:daily-check')->dailyAt(DailyMoneyCheck::HOUR_UTC.':00')->timezone('UTC')
+    ->withoutOverlapping(30)->appendOutputTo(storage_path('logs/money-check.log'));
+Schedule::command('money:daily-check --if-needed')->hourlyAt(20)->timezone('UTC')
+    ->withoutOverlapping(30)->appendOutputTo(storage_path('logs/money-check.log'));
 
 // Retention (/privacy "How long we keep things"): each purge deletes only
 // rows past their date and prints counts, never personal data. Every day at

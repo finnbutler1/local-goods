@@ -369,8 +369,15 @@ class FakeStripeGateway implements StripeGateway
         }
     }
 
+    /** Stripe can't be read this many times: the account balance, as at the end of a reconciliation. */
+    public int $balanceFailures = 0;
+
     public function retrieveBalance(): array
     {
+        if ($this->balanceFailures > 0) {
+            $this->balanceFailures--;
+            throw new StripeGatewayException('Stripe could not be reached (fake).', definite: false);
+        }
         $this->calls[] = ['balance', []];
 
         return $this->balance;
@@ -416,6 +423,16 @@ class FakeStripeGateway implements StripeGateway
     public function listPaymentIntents(int $since, int $max = 300): array
     {
         return $this->paymentIntents;
+    }
+
+    public function listDisputes(int $since, int $max = 300): array
+    {
+        return $this->disputes;
+    }
+
+    public function listPayouts(int $since, int $max = 300): array
+    {
+        return $this->payouts;
     }
 
     public function listTransfers(int $since, int $max = 300): array

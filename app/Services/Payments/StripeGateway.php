@@ -111,4 +111,10 @@ interface StripeGateway
 
     /** @return list<array<string, mixed>> Transfers created at or after $since (unix time) */
     public function listTransfers(int $since, int $max = 300): array;
+
+    /** @return list<array> disputes and inquiries since a Unix time, newest first (ADR 0051) */
+    public function listDisputes(int $since, int $max = 300): array;
+
+    /** @return list<array> payouts from the platform balance to a bank since a Unix time, newest first (ADR 0051) */
+    public function listPayouts(int $since, int $max = 300): array;
 }

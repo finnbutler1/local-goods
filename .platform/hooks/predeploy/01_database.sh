@@ -80,6 +80,11 @@ php artisan demo:seed-if-empty --no-interaction
 # stops a deploy: a failure is shown on that page, not here.
 php artisan ledger:check-solvency --trigger=deploy --no-interaction || true
 
+# The daily money check (ADR 0051) starts by itself from the scheduler. On the
+# first deploy with it, note that it is expected, so Admin Home warns 24 hours
+# from now if none has finished, not at once. Never stops a deploy.
+php artisan money:daily-check --expect --no-interaction || true
+
 # This script runs as root, but the web server runs as "webapp". Artisan may
 # have created root-owned log/cache files, so hand them back. SQLite also
 # needs write access to the file and its folder (for its journal files).

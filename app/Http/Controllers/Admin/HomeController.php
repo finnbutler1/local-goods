@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\ContactMessage;
 use App\Models\Feedback;
+use App\Models\MoneyCheck;
 use App\Models\SolvencyCheckRun;
 use App\Services\DemoActivity\ActivityStatus;
 use App\Services\Payments\StripeFunding;
@@ -39,6 +40,10 @@ class HomeController extends Controller
         return view('dashboards.admin-home', [
             'platform' => $platform,
             'run' => SolvencyCheckRun::latest(),
+            // The daily money check (ADR 0051), platform admin only. On a computer with no scheduler, "none yet" is no alarm.
+            'moneyCheck' => $platform ? MoneyCheck::latestFinished() : null,
+            'moneyCheckLast' => $platform ? MoneyCheck::latest('ran_on')->first() : null,
+            'moneyCheckOverdue' => $platform && MoneyCheck::isOverdue() && (MoneyCheck::exists() || app()->isProduction()),
             'activity' => $summary,
             'showsDemoActivity' => $current->seesDemoActivity(),
             'recent' => RecentActivity::for($platform, ShowMore::CAP, $district),

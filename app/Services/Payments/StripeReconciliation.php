@@ -14,6 +14,7 @@ use App\Models\OperatingSweep;
 use App\Models\Redemption;
 use App\Models\StripeChange;
 use App\Models\StripeMovement;
+use App\Services\Corrections\CorrectionProcessor;
 use App\Services\Solvency\SolvencyCheck;
 use App\Support\Money;
 use App\Support\StripeEnvironment;
@@ -60,9 +61,24 @@ use Illuminate\Support\Collection;
  * only this environment sends to it and it is never paid out, so it must
  * equal every sweep sent, unless sweeps were cleared by a Reset demo since
  * it was made (then it is a note). With no sweeps every number is as before.
+ *
+ * Changes made without the app (ADR 0051): every refund and dispute of our
+ * payments, every reversal of our transfers and every payout from the
+ * platform balance is named when the ledger doesn't have it for the same
+ * amount, and every one the ledger has must be in Stripe. 'complete' is true
+ * only when everything was read: anything else is "not fully checked", never
+ * "matches", even with no mismatch found.
  */
 class StripeReconciliation
 {
+    /** Payments and transfers grow with every sale; refunds, disputes and payouts are rare. At a limit the report is not complete. */
+    private const READ_AT_MOST = ['payments' => 2000, 'transfers' => 2000, 'refunds' => 300, 'disputes' => 300, 'payouts from the platform balance' => 300];
+
+    private const UNCLEAR = ' It doesn\'t add up, so it can\'t be booked: a person must look at it in Stripe.';
+
+    /** @var list<array{kind: string, id: string, parent: string, cents: int, what: string}> see report()['unrecorded'] */
+    private array $unrecorded = [];
+
     /** @var list<array{kind: string, line: string, since: Carbon}> differences that only wait for Stripe's webhook */
     private array $awaiting = [];
 
@@ -90,6 +106,12 @@ class StripeReconciliation
             ],
             'environment' => StripeEnvironment::label(),
             'error' => null,
+            // True only when Stripe was read, all of it. Never say "matches" without it (ADR 0051).
+            'complete' => false,
+            // Why not, in plain words.
+            'unread' => [],
+            // Refunds, disputes and reversals made in Stripe that "Record from Stripe" can book.
+            'unrecorded' => [],
             'mismatches' => [],
             // Set when every mismatch is only a webhook not here yet (oldest first), for the demo
             // activity generator, which waits a while before counting it (ADR 0032).
@@ -104,11 +126,13 @@ class StripeReconciliation
         $report['ledger'] = $local;
 
         if (! $report['active']) {
+            $report['unread'][] = 'Stripe is off or blocked on this server, so nothing was read from it.';
+
             return $report;
         }
 
         try {
-            $allIntents = collect($this->stripe->listPaymentIntents($since->getTimestamp()));
+            $allIntents = collect($this->read($report, 'payments', $this->stripe->listPaymentIntents(...), $since));
             $intents = $allIntents
                 ->filter(fn ($pi) => isset($pi['metadata']['lg_purchase_token']) && ($pi['status'] ?? null) === 'succeeded')
                 ->keyBy('id');
@@ -116,17 +140,20 @@ class StripeReconciliation
             $bidIntents = $allIntents
                 ->filter(fn ($pi) => isset($pi['metadata']['lg_bid_fee_token']) && ($pi['status'] ?? null) === 'succeeded')
                 ->keyBy('id');
-            $allTransfers = collect($this->stripe->listTransfers($since->getTimestamp()));
+            $allTransfers = collect($this->read($report, 'transfers', $this->stripe->listTransfers(...), $since));
             $transfers = $allTransfers->filter(fn ($tr) => isset($tr['metadata']['lg_payout_key']))->keyBy('id');
             $sweepTransfers = $allTransfers->filter(fn ($tr) => isset($tr['metadata']['lg_sweep_key']))->keyBy('id');
             // Every refund, so one made by hand in the Stripe dashboard on a BID program fee is seen too.
-            $allRefunds = collect($this->stripe->listRefunds($since->getTimestamp()));
+            $allRefunds = collect($this->read($report, 'refunds', $this->stripe->listRefunds(...), $since));
             $refunds = $allRefunds
                 ->filter(fn ($re) => isset($re['metadata']['lg_correction_key']))
                 ->keyBy('id');
+            $disputes = collect($this->read($report, 'disputes', $this->stripe->listDisputes(...), $since));
+            $payouts = collect($this->read($report, 'payouts from the platform balance', $this->stripe->listPayouts(...), $since));
             $balance = $this->stripe->retrieveBalance();
         } catch (StripeGatewayException $e) {
             $report['error'] = $e->getMessage();
+            $report['unread'][] = 'Stripe could not be read: '.$e->getMessage();
 
             return $report;
         }
@@ -153,10 +180,17 @@ class StripeReconciliation
             'available_cents' => self::usd($balance['available'] ?? []),
         ];
 
-        [$this->awaiting, $this->knockOn] = [[], []];
+        [$this->awaiting, $this->knockOn, $this->unrecorded] = [[], [], []];
         $report['mismatches'] = [...$this->comparePurchases($intents), ...$this->compareTransfers($transfers),
             ...$this->compareReversals($transfers), ...$this->compareRefunds($refunds), ...$this->compareMerchantFees(), ...$this->compareSweeps($sweepTransfers),
             ...$this->compareBidProgramFees($bidIntents, $allRefunds, $local)];
+        try {
+            array_push($report['mismatches'], ...$this->compareDashboardPayments($allRefunds, $disputes, $intents, $bidIntents, $since, $report),
+                ...$this->compareDashboardReversals($transfers, $sweepTransfers), ...$this->comparePlatformPayouts($payouts));
+        } catch (StripeGatewayException $e) {
+            $report['unread'][] = 'Stripe could not show every reversal of a transfer: '.$e->getMessage();
+        }
+        $report['unrecorded'] = $this->unrecorded;
 
         if ($local['purchase_cents'] !== $report['stripe']['purchase_cents']) {
             $report['mismatches'][] = $this->knockOn('purchase', 'Purchases: the ledger counts '.Money::format($local['purchase_cents']).' paid through Stripe'.self::feeSplit($local).'; Stripe received '
@@ -180,9 +214,14 @@ class StripeReconciliation
         if ($report['operating']['mismatch'] !== null) {
             $report['mismatches'][] = $report['operating']['mismatch'];
         }
+        if ($report['operating']['error'] !== null) {
+            $report['unread'][] = 'Local Goods Operating\'s balance could not be read.';
+        }
+        $report['complete'] = $report['unread'] === [];
         $report['only_awaiting_webhooks_since'] = $this->onlyAwaitingSince($report['mismatches']);
 
-        $expected = $local['purchase_cents'] + $local['bid_fee_cents'] - $local['transfer_cents'] - $local['refund_cents'] - $local['dashboard_refund_cents'] - $local['sweep_cents'];
+        $expected = $local['purchase_cents'] + $local['bid_fee_cents'] - $local['transfer_cents'] - $local['refund_cents'] - $local['dashboard_refund_cents'] - $local['sweep_cents']
+            - (int) self::leftForBank($payouts)->sum('amount');
         $report['expected_balance_cents'] = $expected;
         if ($report['stripe']['balance_cents'] !== $expected) {
             $report['notes'][] = 'Stripe\'s platform balance, the customer funds account ('.Money::format($report['stripe']['balance_cents']).'), differs from Stripe-paid purchases'
@@ -221,6 +260,158 @@ class StripeReconciliation
         }
 
         return $report;
+    }
+
+    /** One list from Stripe. At its limit there may be more, so the report is not complete. */
+    private function read(array &$report, string $what, callable $list, Carbon $since): array
+    {
+        $most = self::READ_AT_MOST[$what];
+        $found = $list($since->getTimestamp(), $most);
+        if (count($found) >= $most) {
+            $report['unread'][] = 'Stripe has '.number_format($most).' or more '.$what.' since '.$since->copy()->setTimezone('America/New_York')->format('M j, Y').'. Only the newest '.number_format($most).' were read.';
+        }
+
+        return $found;
+    }
+
+    /**
+     * Refunds and disputes nobody made through the app (ADR 0051), both ways:
+     * what each one took from Stripe and has not returned must be what the
+     * ledger has booked for it. An inquiry has moved nothing: a note.
+     *
+     * @return list<string>
+     */
+    private function compareDashboardPayments(Collection $refunds, Collection $disputes, Collection $intents, Collection $bidIntents, Carbon $since, array &$report): array
+    {
+        $out = [];
+        $purchases = CreditPurchase::whereNotNull('stripe_payment_intent_id')->with('employer')->get()->keyBy('stripe_payment_intent_id');
+        $fees = BidProgramFeePayment::whereNotNull('stripe_payment_intent_id')->get()->keyBy('stripe_payment_intent_id');
+        $ours = $purchases->keys()->merge($fees->keys())->merge($intents->keys())->merge($bidIntents->keys())->flip();
+        $changes = StripeChange::whereIn('kind', [StripeChange::KIND_REFUND, StripeChange::KIND_DISPUTE])
+            ->withSum(['movements as booked_cents' => fn ($q) => $q->whereIn('type', StripeMovement::PAYMENT_TYPES)], 'amount_cents')->get()->keyBy('stripe_id');
+        $about = fn (string $payment) => match (true) {
+            $purchases->has($payment) => $purchases[$payment]->reference.' ('.$purchases[$payment]->employer->name.')',
+            $fees->has($payment) || $bidIntents->has($payment) => 'a BID program fee payment',
+            default => 'payment '.$payment,
+        };
+        $seen = [];
+
+        $made = $refunds->reject(fn ($r) => isset($r['metadata']['lg_correction_key']) || CorrectionProcessor::madeRefund($r))->map(fn ($r) => [StripeChange::KIND_REFUND, $r])
+            ->concat($disputes->map(fn ($d) => [StripeChange::KIND_DISPUTE, $d]));
+        foreach ($made as [$kind, $object]) {
+            $payment = $object['payment_intent'] ?? '';
+            if (! $ours->has($payment)) {
+                continue;
+            }
+            $seen[] = $object['id'];
+            $dispute = $kind === StripeChange::KIND_DISPUTE;
+            $what = $about($payment);
+            $now = CardPaymentChanges::asStripeHasIt($kind, $object);
+            $change = $changes->get($object['id']);
+            if ($dispute && $now['moves'] === [] && $now['problem'] === null) {
+                $report['notes'][] = 'A bank asked about '.Money::format($now['amount']).' of '.$what.' ('.$object['id'].'). No money has moved. Answer it in Stripe.';
+
+                continue;
+            }
+            $took = -(int) array_sum(array_column($now['moves'], 'cents'));
+            $booked = -(int) ($change?->booked_cents ?? 0);
+            $unclear = $now['problem'] !== null || $change?->state === StripeChange::STATE_FLAGGED;
+            if ($took === $booked && ! $unclear) {
+                continue;
+            }
+            $paid = $purchases->get($payment)?->isStripe() || $fees->get($payment)?->isPaid();
+            // A refund of the BID program fee that isn't recorded here yet is already named by compareBidProgramFees.
+            if ($dispute || $purchases->has($payment) || $intents->has($payment) || $change?->state === StripeChange::STATE_RECORDED) {
+                $out[] = 'A '.Money::format($now['amount']).($dispute ? ' dispute' : ' refund').' of '.$what.' ('.$object['id'].') was '.($dispute ? 'opened by the cardholder\'s bank' : 'made in the Stripe dashboard')
+                    .'. Stripe has taken '.Money::format($took).' for it; the ledger has '.Money::format($booked).'.'.match (true) {
+                        $unclear => self::UNCLEAR,
+                        ! $paid => ' Its payment isn\'t recorded here yet either, so that comes first.',
+                        default => ' Record it on Stripe Changes.',
+                    };
+            }
+            if (! $unclear && $paid) {
+                $this->unrecorded[] = ['kind' => $kind, 'id' => $object['id'], 'parent' => $payment, 'cents' => $took - $booked, 'what' => $what];
+            }
+        }
+
+        // The other way: booked here, gone from Stripe. Only for lists read to the end.
+        foreach ($changes->reject(fn ($c) => in_array($c->stripe_id, $seen, true))->where('state', StripeChange::STATE_RECORDED) as $change) {
+            $cut = count($change->kind === StripeChange::KIND_DISPUTE ? $disputes : $refunds) >= self::READ_AT_MOST[$change->kind === StripeChange::KIND_DISPUTE ? 'disputes' : 'refunds'];
+            if (! $cut && ($change->stripe_created_at === null || $change->stripe_created_at->gte($since))) {
+                $out[] = 'The ledger has a '.Money::format($change->amount_cents).' '.$change->kind.' ('.$change->stripe_id.'), but Stripe shows no such '.$change->kind.' since the last reset.';
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Reversals made in the Stripe Dashboard on transfers and sweeps recorded
+     * here (ADR 0051), against the ledger's own reversal lines.
+     *
+     * @return list<string>
+     *
+     * @throws StripeGatewayException when Stripe can't list a transfer's reversals
+     */
+    private function compareDashboardReversals(Collection $transfers, Collection $sweepTransfers): array
+    {
+        $out = [];
+        $payouts = MerchantPayout::whereIn('status', [MerchantPayout::STATUS_SENT, MerchantPayout::STATUS_REVERSED])->with('merchant')->get();
+        $records = $payouts->toBase()->concat(OperatingSweep::where('status', OperatingSweep::STATUS_SENT)->get());
+        $byId = $transfers->union($sweepTransfers);
+
+        foreach ($records as $record) {
+            $transfer = $byId->get($record->stripe_transfer_id);
+            if ($transfer === null) {
+                continue; // named by compareTransfers or compareSweeps
+            }
+            $total = (int) ($transfer['amount_reversed'] ?? 0);
+            $made = collect($transfer['reversals']['data'] ?? []);
+            if ((int) $made->sum('amount') !== $total) {
+                $made = collect($this->stripe->findReversals($transfer['id'])); // The transfer lists only its newest few.
+            }
+            $dashboard = $made->reject(fn ($r) => isset($r['metadata']['lg_correction_key']) || CorrectionProcessor::madeReversal($r));
+            $booked = (int) $record->reversalLines()->sum('amount_cents');
+            if ((int) $dashboard->sum('amount') === $booked) {
+                continue;
+            }
+            $what = $record instanceof MerchantPayout ? 'the payment to '.$record->merchant->name : 'sweep #'.$record->id.' to Local Goods Operating';
+            $changes = StripeChange::whereIn('stripe_id', $dashboard->pluck('id'))->pluck('state', 'stripe_id');
+            $new = $dashboard->reject(fn ($r) => ($changes[$r['id']] ?? null) === StripeChange::STATE_RECORDED);
+            // The code before ADR 0051 booked the whole transfer with no Stripe id: nothing can be booked on top of that.
+            $before = $record->reversalLines()->whereNull('stripe_movement_id')->exists();
+            foreach ($new as $reversal) {
+                $flagged = $before || ($changes[$reversal['id']] ?? null) === StripeChange::STATE_FLAGGED;
+                $out[] = Money::format($reversal['amount']).' of '.$what.' ('.$transfer['id'].') was reversed in the Stripe dashboard ('.$reversal['id'].'), and the ledger doesn\'t have it.'
+                    .($flagged ? self::UNCLEAR : ' Record it on Stripe Changes.');
+                if (! $flagged) {
+                    $this->unrecorded[] = ['kind' => StripeChange::KIND_TRANSFER_REVERSAL, 'id' => $reversal['id'], 'parent' => $transfer['id'], 'cents' => (int) $reversal['amount'], 'what' => $what];
+                }
+            }
+            if ($new->isEmpty()) {
+                $out[] = 'The ledger says '.Money::format($booked).' of '.$what.' ('.$transfer['id'].') was reversed in the Stripe dashboard; Stripe shows '.Money::format((int) $dashboard->sum('amount')).'.';
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Money Stripe paid from the platform balance to a bank. The app never
+     * does this, so each one is customer money that left without a record.
+     *
+     * @return list<string>
+     */
+    private function comparePlatformPayouts(Collection $payouts): array
+    {
+        return self::leftForBank($payouts)->map(fn ($p) => 'Stripe paid '.Money::format($p['amount']).' from the platform balance to a bank account ('.$p['id']
+            .'). Local Goods never does this, and the ledger can\'t record it. Check it in Stripe, and set the payout schedule to manual.')->values()->all();
+    }
+
+    private static function leftForBank(Collection $payouts): Collection
+    {
+        // A failed or cancelled payout, or one Stripe took back, returned the money.
+        return $payouts->reject(fn ($p) => in_array($p['status'] ?? null, ['failed', 'canceled'], true) || ($p['reversed_by'] ?? null) !== null || ($p['original_payout'] ?? null) !== null);
     }
 
     /**

@@ -9,6 +9,7 @@
     $today = $activity['today'];
     // The stored check is an array, and the demo activity page needs all of it. Here only its result matters.
     $reconciled = $today['reconciliation'] === null ? null : (bool) ($today['reconciliation']['matches'] ?? false);
+    $reconciledFully = (bool) ($today['reconciliation']['complete'] ?? true);
     $name = Str::before(auth()->user()->name, ' ');
 @endphp
 
@@ -43,9 +44,21 @@
         </p>
     @endif
 
+    @if ($moneyCheckOverdue)
+        <section role="alert" aria-labelledby="money-check-overdue-heading" class="border-t-[3px] border-hold bg-hold-bg px-4 py-4 text-hold sm:px-5" data-money-check-overdue>
+            <h2 id="money-check-overdue-heading" class="text-lg font-bold tracking-tight">No daily money check has finished in the last 24 hours</h2>
+            <p class="mt-1">{{ $moneyCheck ? 'The last one finished '.$dc($moneyCheck->finished_at)->format('M j, Y, g:i A').'.' : 'None has finished yet.' }}
+                Until one does, nobody has compared the ledger with Stripe. It is tried again every hour.</p>
+            @if ($moneyCheckLast?->status === \App\Models\MoneyCheck::STATUS_ERROR)
+                <p class="wrap-anywhere-safe mt-1">The last try stopped: {{ $moneyCheckLast->error }}</p>
+            @endif
+            <p class="mt-2"><a href="{{ route('admin.reconciliation') }}" class="tap-target font-semibold underline underline-offset-4">Check by hand on Reconciliation</a></p>
+        </section>
+    @endif
+
     @include('partials.waiting-for-a-person')
 
-    <div @class(['grid gap-x-8 gap-y-10 sm:grid-cols-2', 'xl:grid-cols-4' => $platform])>
+    <div @class(['grid gap-x-8 gap-y-10 sm:grid-cols-2', 'xl:grid-cols-3' => $platform])>
         <section aria-labelledby="home-solvency-heading" class="rule-top card-link flex flex-col" data-home-card="solvency">
             <h2 id="home-solvency-heading" class="figure-label">Solvency Check</h2>
             @if ($run)
@@ -65,13 +78,36 @@
         </section>
 
         @if ($platform)
+            @php $dailyGood = $moneyCheck === null ? null : ($moneyCheck->status !== \App\Models\MoneyCheck::STATUS_PASSED ? false : ($moneyCheck->fully_checked ? true : null)); @endphp
+            <section aria-labelledby="home-money-check-heading" class="rule-top card-link flex flex-col" data-home-card="money-check">
+                <h2 id="home-money-check-heading" class="figure-label">Daily Check</h2>
+                <p class="mt-2"><span class="{{ $status($dailyGood) }}">{{ $moneyCheck === null ? 'Not run yet' : match ($dailyGood) { true => 'Pass', false => 'Problem', default => 'Not fully checked' } }}</span></p>
+                @if ($moneyCheck)
+                    <p class="mt-2 text-sm text-muted">Finished <span class="tabular">{{ $dc($moneyCheck->finished_at)->format('M j, Y, g:i A') }}</span>.</p>
+                    <p class="mt-2 text-sm">
+                        @if ($dailyGood === false)
+                            @if ($moneyCheck->solvencyCheck && ! $moneyCheck->solvencyCheck->passed) The solvency check failed. @endif
+                            {{ $moneyCheck->mismatch_count }} {{ Str::plural('difference', $moneyCheck->mismatch_count) }} with Stripe.
+                            @if ($moneyCheck->open_shortfall_cents > 0) {{ \App\Support\Money::format($moneyCheck->open_shortfall_cents) }} is still missing after refunds or disputes. @endif
+                            @unless ($moneyCheck->fully_checked) Not everything could be read. @endunless
+                        @elseif ($dailyGood)
+                            The ledger and Stripe agreed, and the money held covered every promise.
+                        @else
+                            No problem was found, but not everything in Stripe could be read.
+                        @endif
+                    </p>
+                @else
+                    <p class="mt-2 text-sm text-muted">It runs by itself once a day and compares the whole ledger with Stripe.</p>
+                @endif
+                <p class="mt-auto pt-3"><a href="{{ route('admin.reconciliation') }}" class="stretched-link {{ $link }}">See the details <span aria-hidden="true">→</span></a></p>
+            </section>
             <section aria-labelledby="home-reconciliation-heading" class="rule-top card-link flex flex-col" data-home-card="reconciliation">
                 <h2 id="home-reconciliation-heading" class="figure-label">Reconciliation</h2>
                 @if ($reconciled === null)
                     <p class="mt-2"><span class="{{ $status(null) }}">Not checked today</span></p>
                     <p class="mt-2 text-sm text-muted">The page reads Stripe only when you open it.</p>
                 @else
-                    <p class="mt-2"><span class="{{ $status($reconciled) }}">{{ $reconciled ? 'Matches' : 'Mismatch' }}</span></p>
+                    <p class="mt-2"><span class="{{ $status($reconciledFully ? $reconciled : null) }}">{{ ! $reconciledFully ? 'Not fully checked' : ($reconciled ? 'Matches' : 'Mismatch') }}</span></p>
                     <p class="mt-2 text-sm text-muted">The latest check by the demo activity generator today.</p>
                 @endif
                 <p class="mt-auto pt-3"><a href="{{ route('admin.reconciliation') }}" class="stretched-link {{ $link }}">Reconciliation <span aria-hidden="true">→</span></a></p>
