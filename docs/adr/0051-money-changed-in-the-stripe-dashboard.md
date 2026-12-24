@@ -1,6 +1,6 @@
 # 0051. Money changed in the Stripe Dashboard
 
-**Status:** Accepted (Finn, 2026-12-23), not implemented yet. The tests that prove each gap are written and fail.
+**Status:** Accepted (Finn, 2026-12-23), not implemented yet. The tests that prove each gap are written and fail; the Stripe trial is done.
 
 When built, this replaces "refunds of the BID program fee are never recorded" in
 [0044](0044-bid-program-fee-charged-no-pilot-year.md) and "a reversed sweep is only flagged" in
@@ -29,6 +29,21 @@ app, and a cardholder can dispute a payment. The app only knew about changes it 
 - **Nothing checks daily.** Solvency runs on deploys, after some Stripe events, and on weekdays only
   while the demo activity generator is on.
 
+## What Stripe actually does (trial of 2026-12-23)
+
+`scripts/stripe-trial-dashboard-changes.php` asked Stripe's test mode. Its scrubbed payloads are in
+`tests/Fixtures/stripe/dashboard/`, and `StripeDashboardTrialTest` holds these facts:
+
+- **A pending refund has already taken the money.** Its movement exists before it succeeds.
+- **A refund can succeed and fail later** (126 seconds here). The money comes back as a second
+  movement with its own id. Stripe then refused another refund to the same card.
+- **Disputes and inquiries carry none of our metadata,** only the payment they are about.
+- **A dispute takes the amount when it opens,** with the $15 fee on the same movement but listed apart.
+  Winning returns the amount, not the fee. Losing takes nothing more. An inquiry moves nothing.
+- **Stripe refuses a refund while a dispute is open or lost.** After a win, or during an inquiry, it
+  allows one; refunding the inquiry closed it.
+- **Each transfer reversal has its own movement,** and the event lists them all.
+
 ## Decision
 
 **An event is a prompt to look.** Before the database transaction, the current refund, dispute or
@@ -40,6 +55,14 @@ events change nothing. A change whose purchase or transfer isn't recorded yet wa
 credits first, then any fee on that purchase. **Refund failed, or dispute won:** the money came back.
 It clears any shortfall first, then repays Local Goods if it covered some, then returns as credits.
 **Dispute lost:** nothing more is taken. **Inquiry:** flagged only, since no money moves.
+
+**A pending refund** is booked at once. **A dispute** is matched through its payment, and only the disputed
+amount is booked.
+
+**An app refund that fails after succeeding** puts its correction back to failed with the credits still
+held, so a platform admin can retry it, or close it and return the credits. Stripe may refuse the retry,
+so closing must always work. The history check counts what each refund really moved, never its ledger
+line twice. An app refund skips payments with an open or lost dispute.
 
 **Transfer reversal:** the merchant is owed exactly what was reversed, one entry per reversal. It is
 never re-sent automatically. A reversed sweep goes back to the fees not yet swept.
