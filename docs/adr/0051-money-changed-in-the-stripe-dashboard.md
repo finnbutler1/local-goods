@@ -79,9 +79,29 @@ and reconciliation, whatever the demo switch says. It reports and never writes t
 
 **Stripe's dispute fee** is shown, not booked, like its card fees.
 
+## Tables
+
+`stripe_changes` has one row per refund, dispute or reversal (`stripe_id` unique). `stripe_movements` has
+one per time Stripe moved money (`balance_transaction_id` required and unique). `stripe_shortfall_settlements`
+holds each Collect or Cover decision (`request_key` unique). A ledger line can point at a movement or a
+settlement, with at most one line of each type for each. All of it is saved in one transaction, so a
+repeat leaves nothing behind.
+
+**Deletes.** The database refuses to delete a purchase, payout, sweep, fee payment, change, movement or
+settlement that one of these rows or a ledger line points at. If a login is removed, only the "who" on its
+rows becomes empty. If a solvency result is removed, the daily check stays without its link. No purge
+touches these tables, and a membership of someone who recorded or settled is kept 7 years.
+`StripeChangesDeletionTest` runs every deletion path the app has.
+
+**The daily check** (`money_checks`) has one row per day in DC. One that errors, or says "running" for 30
+minutes, counts as not finished and can start again the same day. Only the newest attempt can save a
+result. Admin Home warns when none has finished in 24 hours. It runs at a fixed UTC time, so the clock
+change in November doesn't cause a false warning.
+
 ## Consequences
 
-- One migration that only adds tables and columns; its design is reviewed before it is written.
+- One migration that only adds tables and columns (`2026_12_23_000001_add_stripe_changes`).
+- Rolling back means redeploying the older code, short-term, never `migrate:rollback`: `docs/runbooks/rollback-stripe-changes.md`.
 - Five `charge.dispute.*` events must be added to the "Your account" webhook after the deploy.
 - The daily job uses the cron line the deploy hook already installs (ADR 0032) and assumes one instance.
 - Old Dashboard changes on live are reported first. Nothing is corrected without Finn's decision.

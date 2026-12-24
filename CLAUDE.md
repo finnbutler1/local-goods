@@ -5,6 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-21)
 
+- ADR 0051 (money changed in the Stripe Dashboard): being built on `stripe-dashboard-changes`, not deployed. Tables and models are in (one additive migration); no money code yet, and 23 gap tests fail on purpose until it lands.
 - CSP enforced (ADR 0050 addendum): committed, not deployed. Kill switch `CSP_ENFORCE=false` in Beanstalk. No migration.
 - Fortify advisories (2026-12-21): fortify 1.45.0 + passkeys 0.3.1, and the `login` limiter now counts per matched account (5/min, clears within a minute) and per IP (10/min), both applying (`LoginThrottleTest`, MySQL collation case in the MySQL CI job). Deployed in `f34be20` and checked on live (Finn).
 - ADR 0050 (security check of 11 common attacks): deployed in `f34be20` (2026-12-21), no migration. All 11 were already blocked; hardening: one CSV cell rule (`SpreadsheetCell`), the framework's unused `/storage/{path}` routes off, a wider deploy-zip check. CSP enforcement is proposed in the ADR as the next step; AWS WAF is on the pilot checklist.
@@ -312,6 +313,7 @@ snapshot step by name when the build says the deploy includes migrations.
 
 ## Database restore
 
+- Never run `migrate:rollback` on live. Rolling back is redeploying the older version: `docs/runbooks/rollback-stripe-changes.md`.
 - How to restore: `docs/runbooks/database-restore.md`. Repeat the restore drill every 6 months and record it there. No endpoint or credentials in it.
 
 ## Contest
