@@ -139,8 +139,7 @@ its shortfall is open. Buying credits, employees spending, merchant refunds and 
 
 **Solvency.** Money in hand is less everything Stripe took. The check fails while a shortfall is open. Once settled, that past
 window is listed as settled instead of failing forever, but only if it was exactly the recorded shortfall and nothing else was
-wrong at any moment of it; the page then says money was short once, never "at every moment". An employer that also has simulated
-credits (demo only) can lose those instead: no shortfall opens, but the check still fails on Stripe money until more comes in. A fix is proposed, not built.
+wrong at any moment of it; the page then says money was short once, never "at every moment".
 
 **Old refunds.** `stripe:check-refunds` puts every Dashboard refund next to the ledger and words what booking each missed one
 would do. Read-only, no option to fix anything.
@@ -164,6 +163,21 @@ of its movements is booked once.
 - **What doesn't add up is flagged, not booked:** no movement on a real dispute, not in dollars, more than was paid, or more
   returned than taken.
 
+## Employers that also have simulated credits, as built
+
+Seeded purchases, and any bought while Stripe was off, have no money behind them. `StripeCredits::leftCents` is how many of an
+employer's credits were bought through Stripe and are still unused: bought, less spent through a Stripe payout, refunded, taken
+or collected. Four things never go past it:
+
+- **Taking credits** for a Dashboard refund or a dispute. The rest is an open shortfall, even if simulated credits are left.
+- **Collect.** Simulated credits can't settle it: Cover, or wait until the employer buys more through Stripe.
+- **A payout.** A sale beyond it is cleared as usual, but its payout is simulated: no Stripe transfer. Otherwise a later sale
+  would be paid from Local Goods' own fees, with the solvency check still passing.
+- **An app refund to a card.** The rest goes back to simulated purchases.
+
+An employer with only Stripe credits always has at least its unspent balance plus what its employees hold, so the limit never
+applies; one with only simulated credits never reaches it. `credits:check-mixed` lists employers with both. Read-only.
+
 ## App refunds that fail late, as built
 
 Stripe has the money back, so an amount-0 `employer_refund_returned` line says
@@ -171,6 +185,9 @@ so and the correction is "failed" again with its credits still held: a platform 
 go back. If the employer has asked for another refund since, both can be open. If the correction was already closed, the credits
 go straight back. Stripe can deliver old news late, so once a refund has failed, any later news of it is checked with Stripe
 first. The history check counts each time the money went out or came back, never the same refund twice.
+
+One from before ADR 0051 is not reopened by itself. `stripe:check-app-refunds` finds it, and any refund whose result never
+arrived. Read-only, no option to fix anything.
 
 ## Tables
 

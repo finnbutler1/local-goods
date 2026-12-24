@@ -44,7 +44,8 @@ Keep it short: hours, not weeks.
 4. A reversal the older code booked is not booked again. If its amount was
    wrong, it is flagged. Run `stripe:check-reversals` (read-only) to see each
    difference and the correcting line it proposes. `stripe:check-refunds` does
-   the same for refunds the older code ignored. Decide what to do; never
+   the same for refunds the older code ignored, and
+   `stripe:check-app-refunds` for the app's own refunds that failed late. Decide what to do; never
    edit the ledger.
 5. Run the solvency check on Where the Money Is, and check Admin Home the next
    day for a finished daily check.
