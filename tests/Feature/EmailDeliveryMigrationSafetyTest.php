@@ -79,7 +79,7 @@ class EmailDeliveryMigrationSafetyTest extends TestCase
         sort($names);
 
         // The ADR 0051 tables come from a later migration and roll back with this one, empty.
-        return array_values(array_diff($names, ['migrations', 'money_checks', 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements']));
+        return array_values(array_diff($names, ['migrations', 'money_checks', 'payout_repayments', 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements']));
     }
 
     /** @return array<string, list<string>> */

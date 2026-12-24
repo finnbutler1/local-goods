@@ -41,6 +41,7 @@ class DemoResetter
         'correction_items',
         'corrections',
         'redemption_decisions',
+        'payout_repayments',
         'merchant_payouts',
         'redemption_items',
         'credit_allocations',
@@ -67,7 +68,7 @@ class DemoResetter
      * employer applications and terms acceptances (step 8) only once an
      * employer signs up.
      */
-    public const EMPTY_AFTER_SEED = ['redemption_decisions', 'redemption_items', 'pay_codes', 'corrections', 'correction_items', 'correction_actions', 'demo_activity_days', 'demo_activity_actions', 'solvency_checks', 'money_checks', 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements', 'operating_sweeps', 'bid_program_fee_payments', 'credit_opt_out_changes', 'invitations', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances'];
+    public const EMPTY_AFTER_SEED = ['redemption_decisions', 'redemption_items', 'pay_codes', 'corrections', 'correction_items', 'correction_actions', 'demo_activity_days', 'demo_activity_actions', 'solvency_checks', 'money_checks', 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements', 'payout_repayments', 'operating_sweeps', 'bid_program_fee_payments', 'credit_opt_out_changes', 'invitations', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances'];
 
     /**
      * Added after the live demo was first seeded (ADR 0023): if only this
