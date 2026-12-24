@@ -247,6 +247,17 @@ class Redemption extends Model
             default => $payout->status,
         };
 
+        // Paid again after a reversal (ADR 0051), and again if that one was reversed too.
+        for ($again = $payout?->wasReversedInStripe() ? $payout->paidAgain->all() : []; $again !== []; $again = $next) {
+            $next = [];
+            foreach ($again as $one) {
+                $paid = $one->payout;
+                $steps[] = Money::format($paid->amount_cents).(in_array($paid->status, MerchantPayout::WENT_OUT_STATUSES, true) ? " paid again {$paid->stripe_transfer_id}" : ' being paid again')
+                    .($paid->wasReversedInStripe() ? ', '.Money::format($paid->reversedCents()).' of it reversed in Stripe, owed again' : '');
+                array_push($next, ...$paid->paidAgain->all());
+            }
+        }
+
         // Refunds a platform admin approved (ADR 0028), oldest first. Requests not approved aren't money steps.
         foreach ($this->corrections()->with('decidedBy')->whereIn('status', Correction::COUNTED_STATUSES)->orderBy('id')->get() as $refund) {
             $by = $refund->decidedBy ? User::initialsOf($refund->decidedBy->name) : 'Local Goods';

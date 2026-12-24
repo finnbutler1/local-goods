@@ -38,7 +38,8 @@ class ParticipationController extends Controller
             ->withCount(['redemptions as month_visits' => fn ($q) => $q->where('status', Redemption::STATUS_APPROVED)->where('created_at', '>=', $monthStart)])
             ->withSum(['redemptions as month_cents' => fn ($q) => $q->where('status', Redemption::STATUS_APPROVED)->where('created_at', '>=', $monthStart)], 'amount_cents')
             ->withSum('ledgerEntries as owed_cents', 'amount_cents')
-            // The two parts of Merchant::owedViaStripeCents().
+            // The three parts of Merchant::owedViaStripeCents().
+            ->withSum(['payouts as paid_again_cents' => fn ($q) => $q->whereHas('repayment')], 'amount_cents')
             ->withSum(['payouts as unsent_stripe_cents' => fn ($q) => $q->whereIn('status', MerchantPayout::UNSENT_STATUSES)], 'amount_cents')
             ->withSum(['ledgerEntries as reversed_stripe_cents' => fn ($q) => $q->where('type', CreditLedgerEntry::TYPE_PAYOUT_REVERSED)], 'amount_cents')
             ->withMax(['payouts as last_payout_at' => fn ($q) => $q->paid()], 'paid_at')
@@ -47,7 +48,7 @@ class ParticipationController extends Controller
         $refunds = CompletedRefunds::rows($monthStart, districtId: $district->id);
         $byMerchant = $refunds->groupBy('merchant_id')->map(fn ($rows) => (int) $rows->sum('cents'));
         $roster->each(function (Merchant $merchant) use ($byMerchant) {
-            $merchant->owed_stripe_cents = (int) $merchant->unsent_stripe_cents + (int) $merchant->reversed_stripe_cents;
+            $merchant->owed_stripe_cents = (int) $merchant->unsent_stripe_cents + (int) $merchant->reversed_stripe_cents - (int) $merchant->paid_again_cents;
             $merchant->month_refunded_cents = $byMerchant->get($merchant->id, 0);
             $merchant->month_cents = (int) $merchant->month_cents - $merchant->month_refunded_cents;
         });

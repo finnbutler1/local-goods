@@ -4,6 +4,7 @@ namespace App\Services\Payments;
 
 use App\Models\Merchant;
 use App\Models\MerchantPayout;
+use App\Models\PayoutRepayment;
 use App\Services\CreditLedger;
 use App\Services\Solvency\SolvencyGuard;
 use App\Services\Solvency\SolvencyRefused;
@@ -95,11 +96,28 @@ class MerchantPayouts
      * it has before any retry (StripeSendKey, ADR 0048). The
      * server id and the row's time keep keys apart when local and production
      * share a Stripe sandbox, or after a Reset demo reuses redemption ids.
+     * A "Pay again" (ADR 0051) has no redemption of its own: its key is the
+     * row's, so the reversed transfer is never taken for it.
      */
     public static function idempotencyKey(MerchantPayout $row): string
     {
-        return 'lg-transfer-'.StripeEnvironment::instance().'-r'.$row->redemption_id
+        return 'lg-transfer-'.StripeEnvironment::instance().'-'.($row->redemption_id !== null ? 'r'.$row->redemption_id : 'p'.$row->id)
             .'-'.$row->created_at->getTimestamp().'-'.$row->attempts;
+    }
+
+    /** One "Pay again", right after it was decided. Never throws: anything unexpected leaves it owed, for Retry owed transfers. */
+    public function sendRepayment(PayoutRepayment $repayment): void
+    {
+        $merchant = $repayment->payout->merchant;
+        if (! StripeMode::active() || ! $merchant->isStripeOnboarded()) {
+            return;
+        }
+
+        try {
+            $this->sendOne($merchant, $repayment->payout);
+        } catch (Throwable $e) {
+            Log::error('Paying a merchant again failed; the amount stays owed', ['merchant' => $merchant->id, 'payout' => $repayment->payout_id, 'type' => class_basename($e)]);
+        }
     }
 
     /** @return 'sent'|'failed'|'waiting' */
@@ -135,7 +153,15 @@ class MerchantPayouts
             }
         }
 
-        if ($row->redemption === null || ! $this->gate->allows($row->redemption)) {
+        $sale = $row->sale();
+        // "Pay again" is only for a merchant still in the program; it stays owed.
+        if ($row->repayment !== null && ! $merchant->isApprovedAndLive()) {
+            $this->settle($row, ['status' => $was['status'], 'idempotency_key' => $was['key'], 'failure_reason' => PayAgain::NOT_LIVE]);
+
+            return 'waiting';
+        }
+
+        if ($sale === null || ! $this->gate->allows($sale)) {
             $this->settle($row, ['status' => $was['status'] === MerchantPayout::STATUS_PENDING ? MerchantPayout::STATUS_PENDING : MerchantPayout::STATUS_FAILED,
                 'failure_reason' => 'The transfer gate no longer allows this redemption.']);
 
@@ -161,8 +187,8 @@ class MerchantPayouts
                 'destination' => $merchant->stripe_account_id,
                 'transfer_group' => $row->transfer_group,
                 'source_transaction' => $row->source_charge_id,
-                'description' => 'Local Goods: cleared redemption #'.$row->redemption_id.' (test mode)',
-                'metadata' => ['lg_payout_key' => $key, 'lg_redemption_id' => (string) $row->redemption_id]
+                'description' => 'Local Goods: '.($row->repayment !== null ? 'paid again after a reversal, ' : '').'cleared redemption #'.$sale->id.' (test mode)',
+                'metadata' => ['lg_payout_key' => $key, 'lg_redemption_id' => (string) $sale->id]
                     // The Local Goods merchant fee held back from this transfer (ADR 0029), only when there is one.
                     + ($row->fee_cents > 0 ? ['lg_merchant_fee_cents' => (string) $row->fee_cents] : [])
                     + StripeEnvironment::tag(),

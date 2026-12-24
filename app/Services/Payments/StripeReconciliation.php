@@ -201,7 +201,11 @@ class StripeReconciliation
         $unsent = MerchantPayout::stripe()->where(fn ($q) => $q->whereIn('status', MerchantPayout::UNSENT_STATUSES)
             ->orWhere('status', MerchantPayout::STATUS_REVERSED)->orWhereNotNull('reversed_at'))->with('merchant')->get();
         foreach ($unsent as $row) {
-            $report['notes'][] = Money::format($row->wasReversedInStripe() ? $row->reversedCents() : $row->amount_cents).' owed to '.$row->merchant->name.' through Stripe is not sent yet ('
+            $owed = $row->wasReversedInStripe() ? PayAgain::owedCents($row) : $row->amount_cents;
+            if ($owed === 0) {
+                continue;
+            }
+            $report['notes'][] = Money::format($owed).' owed to '.$row->merchant->name.' through Stripe is not sent yet ('
                 .match (true) {
                     $row->status === MerchantPayout::STATUS_OWED => 'waiting for the merchant to finish Stripe onboarding',
                     $row->wasReversedInStripe() => 'reversed in Stripe; a person decides what happens next',

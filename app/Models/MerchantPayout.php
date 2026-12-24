@@ -92,6 +92,29 @@ class MerchantPayout extends Model
         return $this->wasReversedInStripe() ? (int) $this->reversalLines()->sum('amount_cents') : 0;
     }
 
+    /** The "Pay again" decision this row pays (ADR 0051), or null for a sale's own payout. */
+    public function repayment(): HasOne
+    {
+        return $this->hasOne(PayoutRepayment::class, 'payout_id');
+    }
+
+    /** The "Pay again" decisions made about this payout after a reversal, oldest first. */
+    public function paidAgain(): HasMany
+    {
+        return $this->hasMany(PayoutRepayment::class, 'reversed_payout_id')->orderBy('id');
+    }
+
+    /** The sale this money is for: its own, or for a "Pay again" the sale behind the payout it pays again. */
+    public function sale(): ?Redemption
+    {
+        $payout = $this;
+        while ($payout !== null && $payout->redemption_id === null) {
+            $payout = $payout->repayment?->reversedPayout;
+        }
+
+        return $payout?->redemption;
+    }
+
     /** @param  Builder<self>  $query */
     public function scopeStripe(Builder $query): void
     {

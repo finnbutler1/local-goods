@@ -13,6 +13,7 @@ use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\MerchantPayout;
 use App\Models\OperatingSweep;
+use App\Models\PayoutRepayment;
 use App\Models\Redemption;
 use App\Models\StripeMovement;
 use App\Models\StripeShortfallSettlement;
@@ -451,6 +452,7 @@ class CreditLedger
             if ($changed === 0) {
                 return false;
             }
+            PayoutRepayment::markSent($payout);
 
             CreditLedgerEntry::create([
                 'merchant_id' => $payout->merchant_id,

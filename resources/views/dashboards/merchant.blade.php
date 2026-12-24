@@ -389,13 +389,16 @@
                                         @if ($figures && $payout->redemption)
                                             @include('partials.merchant-fee', ['sale' => $payout->amount_cents + $payout->fee_cents, 'fee' => $payout->fee_cents])
                                         @endif
+                                        @if ($payout->repayment)
+                                            <p class="mt-1 text-muted" data-paid-again>Paid again after a reversal in Stripe, for redemption #{{ $payout->sale()?->id }}.</p>
+                                        @endif
                                         @if ($payout->redemption)
                                             <p class="mt-1 text-muted" data-audit-trail>
                                                 Redemption #{{ $payout->redemption->id }} ({{ $payout->redemption->employee->initials() }}): {{ implode(' → ', $payout->redemption->auditTrail()) }}
                                             </p>
                                         @endif
                                         @if ($payout->status === 'sent' && $payout->wasReversedInStripe())
-                                            <p class="mt-1 text-hold" data-part-reversed>{{ Money::format($payout->reversedCents()) }} of this was reversed in Stripe, so you are owed it again. A person decides what happens next.</p>
+                                            <p class="mt-1 text-hold" data-part-reversed>{{ Money::format($payout->reversedCents()) }} of this was reversed in Stripe{{ \App\Services\Payments\PayAgain::owedCents($payout) > 0 ? ', so you are owed it again. A person decides what happens next.' : '. It is paid again as its own payout.' }}</p>
                                         @endif
                                         @if ($payout->failure_reason && $payout->status !== 'sent')
                                             <p class="mt-1 text-hold">{{ $payout->failure_reason }}</p>
