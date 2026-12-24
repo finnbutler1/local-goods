@@ -172,6 +172,47 @@ class AppRefundFailsLateTest extends TestCase
         $this->assertBooksMatch(refunded: 0, reconciles: false);
     }
 
+    // stripe:check-app-refunds
+
+    public function test_it_finds_refunds_that_failed_after_they_completed_and_writes_nothing(): void
+    {
+        $correction = $this->approved(4000);
+        $rows = fn () => [CorrectionAction::orderBy('id')->get()->toArray(), Correction::orderBy('id')->get()->toArray(), CreditLedgerEntry::count(), StripeEvent::count()];
+        $check = function (int $exit, string ...$says) use ($rows) {
+            [$before, $refunds] = [$rows(), $this->stripe->refunds];
+            $run = $this->artisan('stripe:check-app-refunds')->expectsOutputToContain('Checked 1 card refunds the app sent.')->expectsOutputToContain('Read-only: nothing was changed.');
+            foreach ($says as $line) {
+                $run->expectsOutputToContain($line);
+            }
+            $run->assertExitCode($exit)->run();
+            $this->assertSame([$before, $refunds], [$rows(), $this->stripe->refunds]);
+        };
+
+        $check(1, 'Stripe refunded it, and we still show it as not finished.');
+        $this->news('refund.created', 0);
+        $check(0, 'None is stuck.');
+
+        // Stripe says it failed, and nobody told us.
+        $this->stripe->refunds[0]['status'] = 'failed';
+        $check(1, 'It failed in Stripe, and we still show it as refunded.');
+
+        // What the code before ADR 0051 left when it was told: the step failed, the request completed, no line.
+        CorrectionAction::where('correction_id', $correction->id)->update(['status' => CorrectionAction::STATUS_FAILED]);
+        $this->assertSame(Correction::STATUS_COMPLETED, $correction->fresh()->status);
+        $check(1, 'Request #'.$correction->id.', '.$this->purchase->reference, 'It failed in Stripe after it had gone through, and the request still says completed.', '1 stuck.');
+
+        $this->stripe->lookupFailures = 1;
+        $this->artisan('stripe:check-app-refunds')->expectsOutputToContain('so this was not checked')->assertExitCode(2);
+    }
+
+    /** One that failed late since then is open for a person already, so it isn't stuck. */
+    public function test_a_late_failure_recorded_properly_is_not_stuck(): void
+    {
+        $this->refundedThenFailed(4000);
+
+        $this->artisan('stripe:check-app-refunds')->expectsOutputToContain('None is stuck.')->assertExitCode(0);
+    }
+
     /** $100.00 of credits, with its payment in the fake Stripe, so reconciliation can compare them. */
     private function paidInStripe(string $charge): CreditPurchase
     {
