@@ -285,15 +285,17 @@ change in November doesn't cause a false warning.
 
 The committed code ran against Stripe's real test mode with its own SQLite database, `APP_KEY` and `lg_env=scratch`: 22 payments of
 $2 to $8, transfers, sweeps, refunds, and four disputes, one of them only a bank question. Collect, Cover, Pay again and Record
-from Stripe were pressed in a real browser. All 14 planned cases passed: after each, every booked movement equalled Stripe's own
-amount, and all 82 messages sent again, also backwards under new event ids, changed nothing.
+from Stripe were pressed in a real browser. All 14 planned cases passed. Every booked movement was compared with
+Stripe's own amount nine times during the run (failed and pending refunds and disputes together, once they had finished), and all
+82 messages sent again, also backwards under new event ids, changed nothing.
 
 Two of the run's own expectations were wrong, not the app: credits only handed out still count as unused Stripe credits until they
 are spent through a Stripe payout, and a sale paid with simulated credits has no payout row.
 
 **Why the live site ignored it.** Local Goods puts `lg_env` and `lg_instance` on what it creates, and both must match; send-once
 keys hold the instance too, and purchases use a random token, never a record number. The deployed code (`1f6586d`), given twins of
-its own objects with the same record numbers, and then the 82 real messages, changed no row. A refund made in the Dashboard has no
+its own objects with the same record numbers, and then all 215 messages Stripe made
+about the run, cleanup included, changed no row but `stripe_events`. `account.updated` was tried with a twin only. A refund made in the Dashboard has no
 label: the live code finds no record with its Stripe id, so it only notes the message in `stripe_events`.
 
 Not tried: a payout from the platform balance to a bank, and one race on MySQL against real Stripe (both have automated tests).
