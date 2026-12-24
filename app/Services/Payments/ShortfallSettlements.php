@@ -27,6 +27,37 @@ class ShortfallSettlements
     public function __construct(private CreditLedger $ledger, private OperatingSweeps $sweeps, private SolvencyGuard $solvency) {}
 
     /**
+     * How much of this shortfall can be collected, or covered, right now.
+     * For a page to show; settle() asks again with everything locked.
+     */
+    public function most(StripeChange $change, string $method): int
+    {
+        $open = OpenShortfalls::of($change->id)['open'];
+        if ($method === StripeShortfallSettlement::COVER) {
+            return max(0, min($open, $this->sweeps->stripeEarnedAvailable()));
+        }
+        $purchase = $change->creditPurchase;
+
+        // Never more from the employer than it paid, even when a refund and a dispute took more than that from Stripe,
+        // and never simulated credits, which can't pay back real money (StripeCredits).
+        return $purchase === null ? 0 : max(0, min($open, Employer::findOrFail($purchase->employer_id)->balanceCents(), StripeCredits::leftCents($purchase->employer_id), CardPaymentChanges::stillTakeable($purchase)));
+    }
+
+    /** Why nothing can be settled this way right now. */
+    public function whyNone(StripeChange $change, string $method): string
+    {
+        $purchase = $change->creditPurchase;
+
+        return match (true) {
+            $method === StripeShortfallSettlement::COVER => 'Local Goods has no fees earned through Stripe left to cover it with.',
+            $purchase === null => 'This was not a credit purchase, so there is no employer to collect from. It can only be covered.',
+            Employer::findOrFail($purchase->employer_id)->balanceCents() <= 0 => 'This employer has no unspent credits to collect from yet.',
+            StripeCredits::leftCents($purchase->employer_id) <= 0 => 'This employer\'s unspent credits are simulated: no real money was paid for them, so they can\'t settle this. Cover it, or wait until it buys more through Stripe.',
+            default => 'This employer has already given back all it paid for this purchase, so the rest can only be covered.',
+        };
+    }
+
+    /**
      * @param  int  $reviewedAgainst  the open shortfall the admin saw; refused if it changed since
      * @param  string  $requestKey  one per form shown, so a double click settles once
      */
@@ -48,7 +79,9 @@ class ShortfallSettlements
 
         $settle = fn () => $this->solvency->transaction('settling a shortfall', function () use ($employerId, $change, $method, $cents, $reason, $by, $reviewedAgainst, $requestKey) {
             // The change is locked too: a BID program fee has no employer to lock.
-            $employer = $employerId === null ? null : Employer::whereKey($employerId)->lockForUpdate()->firstOrFail();
+            if ($employerId !== null) {
+                Employer::whereKey($employerId)->lockForUpdate()->firstOrFail();
+            }
             StripeChange::whereKey($change->id)->lockForUpdate()->first();
 
             if (($done = StripeShortfallSettlement::where('request_key', $requestKey)->first()) !== null) {
@@ -59,19 +92,10 @@ class ShortfallSettlements
             if ($open !== $reviewedAgainst) {
                 throw new InvalidArgumentException('The shortfall has changed since you reviewed it (now '.Money::format($open).'). Review it again; nothing was settled.');
             }
-            // Simulated credits can't pay back real money (StripeCredits).
-            $stripeCredits = $method === StripeShortfallSettlement::COLLECT ? max(0, StripeCredits::leftCents($employer->id)) : 0;
-            $most = min($open, $method === StripeShortfallSettlement::COLLECT
-                // Never more from the employer than it paid, even when a refund and a dispute took more than that from Stripe.
-                ? min(max(0, $employer->balanceCents()), $stripeCredits, CardPaymentChanges::stillTakeable($change->creditPurchase)) : $this->sweeps->stripeEarnedAvailable());
+            $most = $this->most($change, $method);
             if ($cents < 1 || $cents > $most) {
                 throw new InvalidArgumentException($most === 0 && $open > 0
-                    ? match (true) {
-                        $method === StripeShortfallSettlement::COVER => 'Local Goods has no fees earned through Stripe left to cover it with.',
-                        $employer->balanceCents() <= 0 => 'This employer has no unspent credits to collect from yet.',
-                        $stripeCredits === 0 => 'This employer\'s unspent credits are simulated: no real money was paid for them, so they can\'t settle this. Cover it, or wait until it buys more through Stripe.',
-                        default => 'This employer has already given back all it paid for this purchase, so the rest can only be covered.',
-                    }.' Nothing was settled.'
+                    ? $this->whyNone($change, $method).' Nothing was settled.'
                     : 'You can settle between $0.01 and '.Money::format($most).' this way. Nothing was settled.');
             }
 

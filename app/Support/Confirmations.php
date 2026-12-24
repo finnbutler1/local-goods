@@ -12,8 +12,11 @@ use App\Models\Employee;
 use App\Models\EmployerApplication;
 use App\Models\Invitation;
 use App\Models\MerchantApplication;
+use App\Models\MerchantPayout;
 use App\Models\OrganizationMembership;
 use App\Models\Redemption;
+use App\Models\StripeChange;
+use App\Models\StripeShortfallSettlement;
 use App\Models\User;
 
 /**
@@ -58,6 +61,14 @@ final class Confirmations
     public const STOP_RECEIVING_CREDITS = 'stop-receiving-credits';
 
     public const REMOVE_MEMBERSHIP = 'remove-membership';
+
+    public const COLLECT_SHORTFALL = 'collect-shortfall';
+
+    public const COVER_SHORTFALL = 'cover-shortfall';
+
+    public const PAY_AGAIN = 'pay-again';
+
+    public const RECORD_FROM_STRIPE = 'record-from-stripe';
 
     public const REVOKE_INVITATION = 'revoke-invitation';
 
@@ -377,6 +388,41 @@ final class Confirmations
             'Exit and delete this sandbox? Everything you did in it is deleted. You can start a new one from the Try it yourself page.',
             'Exit and delete',
         );
+    }
+
+    /** Collect or Cover on Stripe Changes (ADR 0051). */
+    public static function settleShortfall(StripeChange $change, string $method, int $cents): Confirmation
+    {
+        $amount = Money::format($cents);
+        $what = $change->creditPurchase?->reference ?? 'the BID program fee';
+        $from = $change->creditPurchase?->employer->name ?? 'the payer';
+
+        return $method === StripeShortfallSettlement::COLLECT
+            ? new Confirmation(self::COLLECT_SHORTFALL, "Collect {$amount}?",
+                "Collect {$amount} from {$from}? It comes off their unspent credits for {$what}. Credits their team already has are not touched, and no money moves in Stripe. ".self::CANT_UNDO,
+                "Collect {$amount}", $change->id)
+            : new Confirmation(self::COVER_SHORTFALL, "Cover {$amount}?",
+                "Cover {$amount} for {$what}? Local Goods pays it from fees it has earned, and {$from} owes nothing for it. No money moves in Stripe. ".self::CANT_UNDO,
+                "Cover {$amount}", $change->id);
+    }
+
+    public static function payAgain(MerchantPayout $payout, int $cents): Confirmation
+    {
+        $amount = Money::format($cents);
+
+        return new Confirmation(self::PAY_AGAIN, "Pay {$amount} again?",
+            "Pay {$payout->merchant->name} {$amount} again? A new transfer goes to them in Stripe (test mode). The one that was reversed stays as it is. ".self::CANT_UNDO,
+            "Pay {$amount}", $payout->id);
+    }
+
+    /** @param  string  $shown  each Stripe id and amount the page showed (RecordFromStripe::groups) */
+    public static function recordFromStripe(string $stripeId, string $shown): Confirmation
+    {
+        $amounts = collect(explode(',', $shown))->map(fn ($part) => Money::format(abs((int) str($part)->after('=')->toString())))->implode(' and ');
+
+        return new Confirmation(self::RECORD_FROM_STRIPE, "Record {$amounts} from Stripe?",
+            "Record {$amounts} for {$stripeId}? This has already happened in Stripe: the ledger is only brought up to date, and nothing is sent. ".self::CANT_UNDO,
+            "Record {$amounts}", $stripeId);
     }
 
     /** Undone by "Start receiving credits again", so it doesn't say it can't be undone (ADR 0046). */

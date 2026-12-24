@@ -17,6 +17,7 @@ use App\Services\Sandbox\SandboxUserProvider;
 use App\Services\Solvency\SolvencyGuard;
 use App\Support\AppUrl;
 use App\Support\CurrentOrganization;
+use App\Support\DemoLogins;
 use App\Support\DemoMailGuard;
 use App\Support\ProductionConfig;
 use Illuminate\Auth\Events\Login;
@@ -130,6 +131,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('run-solvency-check', fn (User $user) => $user->hasRole(Role::PlatformAdmin) && ! Sandbox::active());
         // Moving earned money to Local Goods Operating (ADR 0034): platform admin only.
         Gate::define('sweep-operating-funds', fn (User $user) => $user->hasRole(Role::PlatformAdmin) && ! Sandbox::active());
+        // Collect, Cover, Pay again and Record from Stripe (ADR 0051): a real platform admin only, never a judge, a shared demo login or a sandbox.
+        Gate::define('settle-stripe-changes', fn (User $user) => $user->hasRole(Role::PlatformAdmin) && ! $user->isReadOnly()
+            && ! DemoLogins::isSharedLogin($user) && ! Sandbox::active());
         // The BID partnership (ADR 0031): the BID admin or the platform operator changes it; judges read it.
         // The BID annual program fee (ADR 0044): the BID pays it (Stripe test mode); the platform operator sets
         // the district's size and start date and writes notes. Judges never pay, set or note.

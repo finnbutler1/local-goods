@@ -70,7 +70,7 @@ final class OpenShortfalls
     public static function refuseGifts(Employer $employer): void
     {
         if (($open = self::forEmployer($employer->id)) > 0) {
-            throw new InvalidArgumentException('Giving out credits is paused. A card payment was refunded or disputed in Stripe, and '.Money::format($open)
+            throw new InvalidArgumentException('Giving out credits is paused. A card payment was refunded or disputed, and '.Money::format($open)
                 .' of it could not be taken back from your unspent credits. Local Goods has to settle that with you first. Credits your team already has still work.');
         }
     }

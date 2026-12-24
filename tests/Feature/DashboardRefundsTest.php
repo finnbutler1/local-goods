@@ -273,7 +273,7 @@ class DashboardRefundsTest extends TestCase
     {
         $refund = $this->exampleB();
         $this->assertNotSame('', $refund);
-        $this->expectExceptionMessage('Giving out credits is paused. A card payment was refunded or disputed in Stripe, and $70.00 of it could not be taken back from your unspent credits. Local Goods has to settle that with you first. Credits your team already has still work.');
+        $this->expectExceptionMessage('Giving out credits is paused. A card payment was refunded or disputed, and $70.00 of it could not be taken back from your unspent credits. Local Goods has to settle that with you first. Credits your team already has still work.');
         $this->give(100);
     }
 

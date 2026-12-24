@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\CreditLedgerEntry;
 use App\Models\StripeMovement;
+use App\Services\Payments\RecordFromStripe;
 use App\Services\Solvency\SolvencyCheck;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
@@ -81,6 +82,19 @@ class MysqlDashboardRefundRaceTest extends TestCase
         $this->assertTrue($this->ran, 'The other request never ran');
         $this->assertSame([0, 7000, 7000], [$this->acme->balanceCents(), $employee->balanceCents(), $this->openCents()]);
         $this->assertSame([], app(SolvencyCheck::class)->now()->negativeAccounts);
+    }
+
+    /** "Record from Stripe" pressed at the moment the webhook arrives after all. */
+    public function test_record_from_stripe_books_nothing_when_the_webhook_did_just_before_our_lock(): void
+    {
+        $purchase = $this->buy(10000);
+        $refund = $this->dashboardRefund($purchase, 4000);
+        $this->beforeOurLock(fn ($other) => $this->bookedElsewhere($other, $purchase->id, $refund, 4000, 4000));
+
+        $this->assertRefused(fn () => app(RecordFromStripe::class)->record($purchase->stripe_payment_intent_id, $refund.'=4000', $this->admin()), 'This is already in the ledger.');
+
+        $this->assertTrue($this->ran, 'The other request never ran');
+        $this->assertSame([1, 6000], [StripeMovement::count(), $this->acme->balanceCents()]);
     }
 
     /** The other request took a refund of the whole payment, so a dispute of it has nothing left to take from this employer. */

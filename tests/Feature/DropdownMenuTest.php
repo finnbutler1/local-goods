@@ -80,7 +80,7 @@ class DropdownMenuTest extends TestCase
         $this->signIn(Role::BidAdmin);
         $sidebar = str($this->get(route('bid-admin.home'))->assertOk()->getContent())->after('<aside')->before('</aside>')->toString();
 
-        $this->assertGroupsInOrder($sidebar, 'side', ['reviews' => 'Reviews &amp; Decisions', 'program' => 'Program']);
+        $this->assertGroupsInOrder($sidebar, 'side', ['reviews' => 'Reviews &amp; Decisions', 'money' => 'Money', 'program' => 'Program']);
         $this->assertSingleItemsAreUngrouped($sidebar, 'side');
         $this->assertStringNotContainsString('nav-side-people', $sidebar);
         foreach (['admin.reconciliation', 'admin.adjudication.index', 'admin.reviewers.index', 'admin.feedback.index'] as $route) {
@@ -122,22 +122,16 @@ class DropdownMenuTest extends TestCase
         $sidebar = str($this->get(route('bid-admin.home'))->assertOk()->getContent())->after('<aside')->before('</aside>')->toString();
 
         $this->assertMatchesRegularExpression('#Judge Home\s*</a>#', $sidebar);
-        $this->assertGroupsInOrder($sidebar, 'side', ['reviews' => 'Reviews &amp; Decisions', 'program' => 'Program']);
+        $this->assertGroupsInOrder($sidebar, 'side', ['reviews' => 'Reviews &amp; Decisions', 'money' => 'Money', 'program' => 'Program']);
         $this->assertSingleItemsAreUngrouped($sidebar, 'side');
     }
 
-    /** The BID admin's Money and AI & Evaluation hold one page each, so they have no header: just the link. */
+    /** The BID admin's AI & Evaluation holds one page, so it has no header: just the link. */
     private function assertSingleItemsAreUngrouped(string $html, string $variant): void
     {
-        foreach (['money', 'ai'] as $id) {
-            $this->assertStringNotContainsString('id="nav-'.$variant.'-'.$id.'-button"', $html, "{$id} has no group header");
-        }
-        foreach (['Money', 'AI &amp; Evaluation'] as $heading) {
-            $this->assertStringNotContainsString('>'.$heading.'<', $html, "{$heading} heading is gone");
-        }
-        foreach (['money', 'bid-admin.eval'] as $route) {
-            $this->assertStringContainsString('href="'.route($route).'"', $html, $route);
-        }
+        $this->assertStringNotContainsString('id="nav-'.$variant.'-ai-button"', $html, 'ai has no group header');
+        $this->assertStringNotContainsString('>AI &amp; Evaluation<', $html, 'The heading is gone');
+        $this->assertStringContainsString('href="'.route('bid-admin.eval').'"', $html);
     }
 
     /** @param array<string, string> $groups id => heading */

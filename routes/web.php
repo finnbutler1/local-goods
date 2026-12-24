@@ -59,6 +59,7 @@ use App\Http\Controllers\Merchant\PayCodeController as MerchantPayCodeController
 use App\Http\Controllers\Merchant\RedemptionsExportController;
 use App\Http\Controllers\Merchant\StripeOnboardingController;
 use App\Http\Controllers\MerchantEvalController;
+use App\Http\Controllers\Money\StripeChangesController;
 use App\Http\Controllers\Money\WhereTheMoneyIsController;
 use App\Http\Controllers\OtherDevicesController;
 use App\Http\Controllers\Projections\BusinessModelController;
@@ -385,6 +386,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/business-model.csv', [BusinessModelController::class, 'csv'])->middleware('throttle:30,1,business-model.csv')->name('business-model.csv');
         // Customer funds, operating funds and the solvency check (ADR 0033). Read-only for judges and the BID admin.
         Route::get('/where-the-money-is', [WhereTheMoneyIsController::class, 'show'])->name('money');
+        // Money Stripe moved without the app (ADR 0051). Read-only for judges and the BID admin.
+        Route::get('/stripe-changes', [StripeChangesController::class, 'show'])->name('stripe-changes');
     });
     Route::middleware('role:platform_admin')->group(function () {
         Route::get('/admin', AdminHomeController::class)->name('admin.dashboard');
@@ -413,6 +416,11 @@ Route::middleware('auth')->group(function () {
         // A sweep to Local Goods Operating (ADR 0034): review writes nothing, then confirm.
         Route::post('/admin/sweep/review', [WhereTheMoneyIsController::class, 'reviewSweep'])->middleware(['can:sweep-operating-funds', 'throttle:20,1,admin.operating.sweep.review'])->name('admin.operating.sweep.review');
         Route::post('/admin/sweep', [WhereTheMoneyIsController::class, 'sweep'])->middleware(['can:sweep-operating-funds', 'throttle:6,1,admin.operating.sweep'])->name('admin.operating.sweep');
+        // Stripe Changes (ADR 0051): one exact amount, "are you sure?", refused if it changed.
+        Route::post('/admin/stripe-changes/record', [StripeChangesController::class, 'record'])->middleware(['can:settle-stripe-changes', 'throttle:20,1,admin.stripe-changes.record'])->name('admin.stripe-changes.record');
+        Route::post('/admin/stripe-changes/{stripeChange}/collect', [StripeChangesController::class, 'collect'])->whereNumber('stripeChange')->middleware(['can:settle-stripe-changes', 'throttle:20,1,admin.stripe-changes.collect'])->name('admin.stripe-changes.collect');
+        Route::post('/admin/stripe-changes/{stripeChange}/cover', [StripeChangesController::class, 'cover'])->whereNumber('stripeChange')->middleware(['can:settle-stripe-changes', 'throttle:20,1,admin.stripe-changes.cover'])->name('admin.stripe-changes.cover');
+        Route::post('/admin/stripe-changes/payouts/{merchantPayout}/pay-again', [StripeChangesController::class, 'payAgain'])->whereNumber('merchantPayout')->middleware(['can:settle-stripe-changes', 'throttle:20,1,admin.stripe-changes.pay-again'])->name('admin.stripe-changes.pay-again');
         Route::post('/admin/stripe/demo-merchants', [ReconciliationController::class, 'connectDemoMerchants'])->middleware('throttle:30,1,admin.stripe.demo-merchants')->name('admin.stripe.demo-merchants');
         // Local Goods Operating, the account for Local Goods' own money (ADR 0034).
         Route::post('/admin/stripe/operating-account', [ReconciliationController::class, 'createOperatingAccount'])->middleware('throttle:6,1,admin.stripe.operating-account')->name('admin.stripe.operating-account');

@@ -26,13 +26,28 @@
             <p class="mt-2 text-sm text-muted">Set STRIPE_KEY, STRIPE_SECRET and STRIPE_WEBHOOK_SECRET (test keys) to switch it on. See docs/STRIPE.md.</p>
         </x-card>
     @elseif ($report['error'])
-        <p role="alert" class="rounded-2xl border-2 border-hold bg-hold-bg p-4 font-semibold text-hold">Couldn't read from Stripe: {{ $report['error'] }}</p>
+        <section role="alert" aria-labelledby="not-checked-heading" class="rounded-2xl border-2 border-hold bg-hold-bg p-5 text-hold" data-reconciled="unknown">
+            <h2 id="not-checked-heading" class="text-xl font-semibold"><span aria-hidden="true">⚑</span> Not checked</h2>
+            <p class="mt-2">Couldn't read from Stripe: {{ $report['error'] }} Open this page again to try once more.</p>
+        </section>
     @else
-        @if ($report['mismatches'] === [])
+        @unless ($report['complete'])
+            {{-- Never green, and never "Matches" below, while something wasn't read (ADR 0051). --}}
+            <section role="alert" aria-labelledby="not-fully-checked-heading" class="rounded-2xl border-2 border-hold bg-hold-bg p-5 text-hold" data-reconciled="unknown">
+                <h2 id="not-fully-checked-heading" class="text-xl font-semibold"><span aria-hidden="true">⚑</span> Not fully checked</h2>
+                <p class="mt-2">Something could be wrong that this page can't see:</p>
+                <ul class="mt-2 list-disc space-y-2 pl-5">
+                    @foreach ($report['unread'] as $line)
+                        <li>{{ $line }}</li>
+                    @endforeach
+                </ul>
+            </section>
+        @endunless
+        @if ($report['mismatches'] === [] && $report['complete'])
             <p class="rounded-2xl border-2 border-ok bg-ok-bg p-4 font-semibold text-ok" data-reconciled="yes">
                 <span aria-hidden="true">✓</span> Everything matches: every Stripe-paid purchase and every Stripe transfer in the ledger is in Stripe, for the same amount, and nothing extra.
             </p>
-        @else
+        @elseif ($report['mismatches'] !== [])
             <section role="alert" aria-labelledby="mismatch-heading" class="rounded-2xl border-2 border-hold bg-hold-bg p-5" data-reconciled="no">
                 <h2 id="mismatch-heading" class="text-xl font-semibold text-hold"><span aria-hidden="true">⚑</span> {{ count($report['mismatches']) }} {{ Str::plural('thing', count($report['mismatches'])) }} don't match</h2>
                 <ul class="mt-3 list-disc space-y-2 pl-5 text-hold">
@@ -40,6 +55,9 @@
                         <li>{{ $line }}</li>
                     @endforeach
                 </ul>
+                @if ($report['unrecorded'] !== [])
+                    <p class="mt-3"><a href="{{ route('stripe-changes') }}#not-recorded" class="tap-target font-semibold underline underline-offset-4">Record what is missing on Stripe Changes</a></p>
+                @endif
             </section>
         @endif
 
@@ -76,7 +94,9 @@
                             </td>
                             <td data-label="Stripe" class="px-5 py-3 text-right">{{ Money::format($theirs) }} <span class="text-sm text-muted">({{ $theirCount }})</span></td>
                             <td data-label="Match?" class="px-5 py-3">
-                                @if ($ours === $theirs && $ourCount === $theirCount)
+                                @if ($ours === $theirs && $ourCount === $theirCount && ! $report['complete'])
+                                    <x-badge tone="neutral">Not fully checked</x-badge>
+                                @elseif ($ours === $theirs && $ourCount === $theirCount)
                                     <x-badge tone="ok">Matches</x-badge>
                                 @else
                                     <x-badge tone="hold">Doesn't match</x-badge>
@@ -157,12 +177,14 @@
             @endif
         </p>
         @if (($operating = $report['operating'] ?? null) && $operating['set_up'])
-            <dl class="mt-4 grid gap-3 sm:grid-cols-3" data-operating-check="{{ $operating['matches'] === null ? 'unknown' : ($operating['matches'] ? 'yes' : 'no') }}">
+            <dl class="mt-4 grid gap-3 sm:grid-cols-3" data-operating-check="{{ $operating['matches'] === null || ($operating['matches'] && ! $report['complete']) ? 'unknown' : ($operating['matches'] ? 'yes' : 'no') }}">
                 <div><dt class="text-sm text-muted">Sweeps sent to it (ledger)</dt><dd class="tabular font-semibold">{{ Money::format($operating['expected_cents']) }}</dd></div>
                 <div><dt class="text-sm text-muted">Its balance in Stripe</dt><dd class="tabular font-semibold">{{ $operating['balance_cents'] === null ? 'Couldn\'t read it' : Money::format($operating['balance_cents']) }}</dd></div>
                 <div><dt class="text-sm text-muted">Match?</dt><dd>
                     @if ($operating['matches'] === null)
                         <x-badge tone="neutral">Not checked</x-badge>
+                    @elseif ($operating['matches'] && ! $report['complete'])
+                        <x-badge tone="neutral">Not fully checked</x-badge>
                     @elseif ($operating['matches'])
                         <x-badge tone="ok">Matches</x-badge>
                     @else

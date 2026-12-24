@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\Concerns\DuringJudging;
+use Tests\Concerns\MakesStripeChanges;
 use Tests\TestCase;
 
 /**
@@ -40,7 +41,7 @@ use Tests\TestCase;
  */
 class RoleRouteCoverageTest extends TestCase
 {
-    use DuringJudging, RefreshDatabase;
+    use DuringJudging, MakesStripeChanges, RefreshDatabase;
 
     /** Area => the roles its routes may allow. */
     private const AREAS = [
@@ -231,6 +232,8 @@ class RoleRouteCoverageTest extends TestCase
         ContactMessage::create(['name' => 'Sam Example', 'email' => 'sam@inbox.test', 'sender_type' => 'employer', 'message' => 'Fake message for the route sweep.']);
         $admin->feedback()->create(['page_url' => url('/admin'), 'category' => 'functionality', 'rating' => 3, 'severity' => 'should_fix', 'comment' => 'Synthetic.']);
         app(Invitations::class)->create($admin, $employer, Role::EmployerAdmin, 'invited.hr@inbox.test');
+        // A refund in Stripe with money still missing, so Collect and Cover have one to settle (ADR 0051).
+        $this->stripeMovement($this->stripeChange());
         $this->app['auth']->forgetGuards();
     }
 

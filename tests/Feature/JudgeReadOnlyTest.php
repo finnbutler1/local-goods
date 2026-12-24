@@ -36,6 +36,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\Concerns\DuringJudging;
+use Tests\Concerns\MakesStripeChanges;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\TestCase;
 
@@ -46,7 +47,7 @@ use Tests\TestCase;
  */
 class JudgeReadOnlyTest extends TestCase
 {
-    use DuringJudging, RefreshDatabase;
+    use DuringJudging, MakesStripeChanges, RefreshDatabase;
 
     /** Tables that change on any request (sessions, cache) and so aren't data. */
     private const IGNORED_TABLES = ['sessions', 'cache', 'cache_locks', 'migrations'];
@@ -108,6 +109,9 @@ class JudgeReadOnlyTest extends TestCase
 
         // A pending invite (ADR 0047 step 6), so revoke and new link have one to change.
         app(Invitations::class)->create($admin, Employer::firstOrFail(), Role::EmployerAdmin, 'invited.hr@example.com');
+
+        // A refund in Stripe with money still missing, so Collect and Cover have one to settle (ADR 0051).
+        $this->stripeMovement($this->stripeChange());
 
         $this->judge = $this->signIn(Role::Judge);
     }

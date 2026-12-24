@@ -78,6 +78,7 @@ enum Role: string
             ]],
             'money' => ['label' => 'Money', 'items' => array_filter([
                 'money' => $item('Where the Money Is', 'Money', 'money', $i['ledger']),
+                'stripe-changes' => $item('Stripe Changes', 'Changes', 'stripe-changes', $i['trend']),
                 'reconciliation' => $platform ? $item('Reconciliation', 'Stripe', 'admin.reconciliation', $i['scales']) : null,
                 // Platform admin only in the menu. The BID admin still opens these pages
                 // by role (Demo Activity from the Home card, Fee Settings by address).
