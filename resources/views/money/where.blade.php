@@ -155,10 +155,10 @@
                                 <span data-earned-bid-fee>{{ $earned['bid_fee_years'] }} program {{ Str::plural('year', $earned['bid_fee_years']) }} of the BID annual program fee {{ $earned['bid_fee_years'] === 1 ? 'was' : 'were' }} paid in Stripe test mode{{ $showsFigures ? ' ('.Money::format($earned['bid_fee_cents']).' in all)' : '' }}.</span>
                             @endif
                             @if ($earned['given_back_cents'] > 0)
-                                Some of that was given back for refunds made in Stripe{{ $showsFigures ? ' ('.Money::format($earned['given_back_cents']).')' : '' }}.
+                                Some of that was given back for refunds or disputes in Stripe{{ $showsFigures ? ' ('.Money::format($earned['given_back_cents']).')' : '' }}.
                             @endif
                             @if ($earned['covered_cents'] > 0)
-                                Some of it was used to cover a shortfall a refund left{{ $showsFigures ? ' ('.Money::format($earned['covered_cents']).')' : '' }}.
+                                Some of it was used to cover a shortfall a refund or dispute left{{ $showsFigures ? ' ('.Money::format($earned['covered_cents']).')' : '' }}.
                             @endif
                         </p>
                     @endif
@@ -196,7 +196,7 @@
                             <tr><th scope="row" data-primary class="font-normal">Pulled back from merchants for refunds and reversals</th><td data-label="Amount" class="tabular">{{ Money::format($now->pulledBackCents) }}</td></tr>
                             <tr><th scope="row" data-primary class="font-normal">Refunded to employers</th><td data-label="Amount" class="tabular">−{{ Money::format($now->refundedCents) }}</td></tr>
                             @if ($now->takenInStripeCents !== 0)
-                                <tr><th scope="row" data-primary class="font-normal">Refunded by hand in Stripe</th><td data-label="Amount" class="tabular" data-taken-in-stripe>−{{ Money::format($now->takenInStripeCents) }}</td></tr>
+                                <tr><th scope="row" data-primary class="font-normal">Taken back in Stripe (refunds made there, and disputes)</th><td data-label="Amount" class="tabular" data-taken-in-stripe>−{{ Money::format($now->takenInStripeCents) }}</td></tr>
                             @endif
                             <tr><th scope="row" data-primary class="font-normal">Swept to Local Goods Operating</th><td data-label="Amount" class="tabular" data-swept>−{{ Money::format($now->sweptCents) }}</td></tr>
                             <tr class="statement-total"><th scope="row" data-primary>Money in hand</th><td data-label="Amount" class="tabular" data-in-hand>{{ Money::format($now->inHandCents()) }}</td></tr>
@@ -205,6 +205,9 @@
                     </table>
                 </x-rtable>
                 <p class="mt-4 text-sm text-muted">Of that, Stripe test mode: <span class="ledger-num">{{ Money::format($now->stripeInCents) }}</span> paid in, <span class="ledger-num">{{ Money::format($now->stripeOutCents) }}</span> paid out.</p>
+                @if ($disputeFeeCents > 0)
+                    <p class="mt-2 text-sm text-muted" data-dispute-fees>Not counted above: Stripe also charged <span class="ledger-num">{{ Money::format($disputeFeeCents) }}</span> in dispute fees. Like its card fees, they come out of the Stripe balance and are not in this ledger.</p>
+                @endif
             </section>
         @endif
     </section>

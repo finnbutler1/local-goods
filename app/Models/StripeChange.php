@@ -76,6 +76,15 @@ class StripeChange extends Model
         static::deleting(fn () => throw new LogicException('Stripe changes are a record and never deleted.'));
     }
 
+    /** Dispute statuses where the bank only asks, or the dispute was headed off: Stripe has taken nothing. */
+    public static function isInquiry(string $status): bool
+    {
+        return str_starts_with($status, 'warning_') || $status === 'prevented';
+    }
+
+    /** While it is one of these, Stripe holds the disputed money and refuses a refund of that payment (trial of 2026-12-23). */
+    public const DISPUTE_HOLDS_MONEY = ['needs_response', 'under_review', 'lost'];
+
     public function movements(): HasMany
     {
         return $this->hasMany(StripeMovement::class);

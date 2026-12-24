@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
- * What Stripe took out for refunds made in its Dashboard and the ledger
+ * What Stripe took out for refunds made in its Dashboard, or disputes, and the ledger
  * could not take back (ADR 0051): credits already given out, or fees already
  * swept. Worked out from the movements and their ledger lines every time,
  * never stored, so it can't drift from them. Read-only.
@@ -70,8 +70,8 @@ final class OpenShortfalls
     public static function refuseGifts(Employer $employer): void
     {
         if (($open = self::forEmployer($employer->id)) > 0) {
-            throw new InvalidArgumentException('Giving out credits is paused. A card payment was refunded in Stripe after '.Money::format($open)
-                .' of its credits had already been given out. Local Goods has to settle that with you first. Credits your team already has still work.');
+            throw new InvalidArgumentException('Giving out credits is paused. A card payment was refunded or disputed in Stripe, and '.Money::format($open)
+                .' of it could not be taken back from your unspent credits. Local Goods has to settle that with you first. Credits your team already has still work.');
         }
     }
 
@@ -79,7 +79,7 @@ final class OpenShortfalls
     public static function refuseRefund(int $employerId): void
     {
         if (($open = self::forEmployer($employerId)) > 0) {
-            throw new InvalidArgumentException('This employer has an open shortfall of '.Money::format($open).' from a refund made in Stripe. Settle it first: until then none of its refunds can go out.');
+            throw new InvalidArgumentException('This employer has an open shortfall of '.Money::format($open).' from a refund or dispute in Stripe. Settle it first: until then none of its refunds can go out.');
         }
     }
 

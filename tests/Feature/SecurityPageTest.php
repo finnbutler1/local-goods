@@ -54,7 +54,7 @@ class SecurityPageTest extends TestCase
         $r->assertSee('payment_intent.succeeded');
         $r->assertSee('app/Services/Payments/StripeCheckout.php');
         $r->assertSee('app/Services/Payments/StripeWebhookHandler.php');
-        $r->assertSee("Card disputes and returned payments aren't handled automatically yet (test mode only).");
+        $r->assertSee("A card dispute is recorded automatically, but a person answers it in Stripe. Returned bank payments aren't handled (test mode only).");
     }
 
     public function test_every_cited_file_exists(): void

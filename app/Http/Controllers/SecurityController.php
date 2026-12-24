@@ -93,7 +93,7 @@ class SecurityController extends Controller
         'The browser content policy still allows inline styles; removing them is a later step.',
         'Rate limits are counted on one server and start again after each deploy.',
         'Package checks cover production packages only, and only known problems.',
-        'Card disputes and returned payments aren\'t handled automatically yet (test mode only).',
+        'A card dispute is recorded automatically, but a person answers it in Stripe. Returned bank payments aren\'t handled (test mode only).',
     ];
 
     /** With email on (ADR 0047 step 10) the two email claims say what is sent and how; off, GROUPS as written. */

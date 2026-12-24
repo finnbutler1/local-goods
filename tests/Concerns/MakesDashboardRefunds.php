@@ -2,6 +2,9 @@
 
 namespace Tests\Concerns;
 
+use App\Enums\Role;
+use App\Models\BidProgramFeePayment;
+use App\Models\Correction;
 use App\Models\CreditLedgerEntry;
 use App\Models\CreditPurchase;
 use App\Models\District;
@@ -12,6 +15,7 @@ use App\Models\Redemption;
 use App\Models\StripeChange;
 use App\Models\StripeShortfallSettlement;
 use App\Services\Ai\ClaudeClient;
+use App\Services\Corrections\CorrectionDecisions;
 use App\Services\CreditLedger;
 use App\Services\Payments\OpenShortfalls;
 use App\Services\Payments\ShortfallSettlements;
@@ -22,11 +26,13 @@ use App\Services\Solvency\SolvencyHistory;
 use App\Support\StripeEnvironment;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
+use LogicException;
 use Tests\Fakes\FakeClaudeClient;
 
 /**
  * A new synthetic employer with two employees and no history, so every ledger
- * line in a test is one the test made (ADR 0051 step 5). Use with
+ * line in a test is one the test made (ADR 0051): refunds and disputes. Use with
  * MakesCorrections and UsesFakeStripe, after the seed and fakeStripe(). The
  * clock moves a minute before each step, so the replayed history sees each one.
  */
@@ -125,6 +131,60 @@ trait MakesDashboardRefunds
         return $this->tell($id, 'refund.failed');
     }
 
+    /**
+     * The cardholder disputes $cents: Stripe's shape from the trial, with its
+     * $15.00 fee on the same movement but listed apart. An inquiry moves nothing.
+     */
+    protected function dispute(CreditPurchase|string $payment, int $cents, string $status = 'needs_response'): string
+    {
+        $id = 'dp_test_'.(count($this->stripe->disputes) + 1);
+        $this->stripe->disputes[] = ['id' => $id, 'object' => 'dispute', 'amount' => $cents, 'currency' => 'usd', 'status' => $status, 'reason' => 'fraudulent',
+            'payment_intent' => is_string($payment) ? $payment : 'pi_test_ex'.$payment->id, 'charge' => null, 'metadata' => [], 'created' => time() + count($this->stripe->disputes),
+            'balance_transactions' => str_starts_with($status, 'warning_') ? [] : [$this->disputeMove($id, -$cents, 1500)]];
+
+        return $id;
+    }
+
+    protected function disputeMove(string $id, int $cents, int $fee): array
+    {
+        return ['id' => 'txn_'.($cents < 0 ? 'out_' : 'back_').$id, 'object' => 'balance_transaction', 'amount' => $cents, 'fee' => $fee, 'net' => $cents - $fee, 'currency' => 'usd', 'created' => time()];
+    }
+
+    protected function changeDispute(string $id, array $with): void
+    {
+        $this->stripe->disputes = array_map(fn ($d) => $d['id'] === $id ? $with + $d : $d, $this->stripe->disputes);
+    }
+
+    protected function stripeDispute(string $id): array
+    {
+        return collect($this->stripe->disputes)->firstWhere('id', $id);
+    }
+
+    /** Sends a dispute event and gives back the outcome. */
+    protected function tellDispute(string $id, string $type = 'charge.dispute.created'): string
+    {
+        $this->travel(1)->minutes();
+
+        return $this->postWebhook($this->stripeEvent($type, $this->stripeDispute($id)))->assertOk()->json('outcome');
+    }
+
+    protected function won(string $id): string
+    {
+        $dispute = $this->stripeDispute($id);
+        $this->changeDispute($id, ['status' => 'won', 'balance_transactions' => [...$dispute['balance_transactions'], $this->disputeMove($id, $dispute['amount'], 0)]]);
+        $outcome = $this->tellDispute($id, 'charge.dispute.funds_reinstated');
+        $this->tellDispute($id, 'charge.dispute.closed');
+
+        return $outcome;
+    }
+
+    protected function lost(string $id): string
+    {
+        $this->changeDispute($id, ['status' => 'lost']);
+
+        return $this->tellDispute($id, 'charge.dispute.closed');
+    }
+
     protected function settle(string $refundId, string $method, int $cents, ?string $key = null, ?int $reviewed = null): StripeShortfallSettlement
     {
         $this->travel(1)->minutes();
@@ -187,5 +247,43 @@ trait MakesDashboardRefunds
     protected function sentPayouts(): int
     {
         return (int) MerchantPayout::where('status', MerchantPayout::STATUS_SENT)->sum('amount_cents');
+    }
+
+    /** $5,000.00 of fees earned through Stripe: a BID program fee, paid. */
+    protected function feesEarned(): BidProgramFeePayment
+    {
+        config(['payments.bid_program_fee.enabled' => true]);
+        $payment = BidProgramFeePayment::create(['district_id' => $this->acme->district_id, 'program_year' => 1, 'period_starts_on' => '2026-10-01', 'period_ends_on' => '2027-09-30',
+            'tier' => 'Medium', 'member_businesses' => 10, 'amount_cents' => 500000, 'currency' => 'usd', 'status' => 'pending', 'fee_key' => 'fake-key', 'payment_token' => 'fake-fee-token']);
+        $intent = $this->stripe->paymentIntents[] = ['id' => 'pi_test_fee', 'object' => 'payment_intent', 'status' => 'succeeded', 'amount' => 500000, 'amount_received' => 500000,
+            'currency' => 'usd', 'latest_charge' => 'ch_test_fee', 'metadata' => ['lg_bid_fee_token' => 'fake-fee-token', 'lg_bid_fee_id' => (string) $payment->id,
+                'lg_district_id' => (string) $payment->district_id, 'lg_program_year' => '1'] + StripeEnvironment::tag()];
+        $this->postWebhook($this->stripeEvent('payment_intent.succeeded', $intent))->assertOk()->assertJsonPath('outcome', 'paid: BID program fee #'.$payment->id);
+
+        return $payment->fresh();
+    }
+
+    protected function askForRefund(Employer $employer): Correction
+    {
+        return Correction::create(['type' => Correction::TYPE_EMPLOYER_REFUND, 'status' => Correction::STATUS_REQUESTED, 'open_key' => 'employer:'.$employer->id,
+            'requested_by_role' => Role::EmployerAdmin->value, 'reason_category' => 'other', 'employer_id' => $employer->id]);
+    }
+
+    protected function approve(Correction $request, int $cents): Correction
+    {
+        return app(CorrectionDecisions::class)->approveEmployerRefund($request, $this->admin(), 'Refund.', $cents);
+    }
+
+    protected function assertRefused(callable $do, string $why, string $class = InvalidArgumentException::class): void
+    {
+        try {
+            $do();
+        } catch (LogicException $e) {
+            $this->assertInstanceOf($class, $e);
+            $this->assertStringContainsString($why, $e->getMessage());
+
+            return;
+        }
+        $this->fail('Not refused: '.$why);
     }
 }

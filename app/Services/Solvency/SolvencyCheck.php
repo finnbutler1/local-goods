@@ -183,7 +183,7 @@ class SolvencyCheck
                 return;
             }
             $failedMoments++;
-            // Exactly what refunds made in Stripe left, and nothing else wrong: recorded when it happened, and over once it is settled.
+            // Exactly what refunds and disputes in Stripe left, and nothing else wrong: recorded when it happened, and over once it is settled.
             $known = $now->shortfallCents() === $recordedShort && $now->surplusCents() === 0 && $now->stripeOutCents - $now->takenInStripeCents <= $now->stripeInCents;
             $worst = $now->shortfallCents() + $now->stripeShortfallCents() + $now->surplusCents();
             if ($open === null) {
@@ -283,7 +283,7 @@ class SolvencyCheck
             $windows[] = $open + ['to' => null];
         }
 
-        // A shortfall a Dashboard refund left that was settled since is history, not a failure. One still open is a failure.
+        // A shortfall a Dashboard refund or a dispute left that was settled since is history, not a failure. One still open is a failure.
         $settled = array_values(array_filter($windows, fn ($w) => $w['known'] && $w['to'] !== null));
         $strip = fn (array $list) => array_map(fn ($w) => array_diff_key($w, ['known' => true, 'moments' => true]), $list);
 
@@ -464,8 +464,11 @@ class SolvencyCheck
             ->groupBy('s.id', 's.amount_cents')->havingRaw('COALESCE(SUM(e.amount_cents), 0) + s.amount_cents <> 0')->orderBy('s.id')->get(['s.id', 's.amount_cents']) as $row) {
             $out[] = 'Shortfall settlement #'.$row->id.' is '.$money((int) $row->amount_cents).', but its ledger line says something else.';
         }
-        foreach (DB::table('stripe_changes')->where('kind', StripeChange::KIND_REFUND)->where('state', StripeChange::STATE_FLAGGED)->orderBy('id')->get() as $change) {
-            $out[] = 'Stripe has a '.$money((int) $change->amount_cents).' refund ('.$change->stripe_id.') of '.$change->stripe_parent_id.' that could not be booked as Stripe shows it. A person must check.';
+        foreach (DB::table('stripe_changes')->whereIn('kind', [StripeChange::KIND_REFUND, StripeChange::KIND_DISPUTE])->where('state', StripeChange::STATE_FLAGGED)->orderBy('id')->get() as $change) {
+            if ($change->kind === StripeChange::KIND_DISPUTE && StripeChange::isInquiry($change->status)) {
+                continue; // Only a question from the bank: no money moved.
+            }
+            $out[] = 'Stripe has a '.$money((int) $change->amount_cents).' '.$change->kind.' ('.$change->stripe_id.') of '.$change->stripe_parent_id.' that could not be booked as Stripe shows it. A person must check.';
         }
 
         return $out;

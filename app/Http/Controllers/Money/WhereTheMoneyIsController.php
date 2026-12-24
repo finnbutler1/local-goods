@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\OperatingSweep;
 use App\Models\SolvencyCheckRun;
+use App\Models\StripeMovement;
 use App\Services\Payments\AccountBalances;
 use App\Services\Payments\EarnedMoney;
 use App\Services\Payments\OperatingSweeps;
@@ -126,6 +127,8 @@ class WhereTheMoneyIsController extends Controller
             'sweepReview' => $review,
             'sweeps' => OperatingSweep::with('decidedBy')->withSum('reversalLines as reversed_cents', 'amount_cents')->latest('id')->get(),
             'earned' => app(EarnedMoney::class)->summary(),
+            // Shown, never in the ledger (ADR 0051).
+            'disputeFeeCents' => (int) StripeMovement::sum('fee_cents'),
             // Real Stripe balances are money figures: staff only, never read for judges.
             'balances' => MerchantFee::showsFiguresTo($request->user()) ? app(AccountBalances::class)->read() : null,
         ]);

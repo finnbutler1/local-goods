@@ -83,6 +83,21 @@ class MysqlDashboardRefundRaceTest extends TestCase
         $this->assertSame([], app(SolvencyCheck::class)->now()->negativeAccounts);
     }
 
+    /** The other request took a refund of the whole payment, so a dispute of it has nothing left to take from this employer. */
+    public function test_a_dispute_sees_a_refund_booked_just_before_its_lock(): void
+    {
+        $purchase = $this->buy(10000);
+        $this->buy(5000);
+        $dispute = $this->dispute($purchase, 10000);
+        $this->beforeOurLock(fn ($other) => $this->bookedElsewhere($other, $purchase->id, 're_test_other', 10000, 10000));
+
+        $outcome = $this->tellDispute($dispute);
+
+        $this->assertTrue($this->ran, 'The other request never ran');
+        $this->assertSame('dispute recorded: '.$dispute.' $100.00, $100.00 of it an open shortfall', $outcome);
+        $this->assertSame([5000, 10000], [$this->acme->balanceCents(), $this->openCents()], 'Its other purchase is untouched');
+    }
+
     public function test_a_gift_sees_a_shortfall_recorded_just_before_its_lock(): void
     {
         $purchase = $this->buy(10000);
@@ -96,7 +111,7 @@ class MysqlDashboardRefundRaceTest extends TestCase
             $this->fail('The gift went out while the employer had an open shortfall.');
         } catch (InvalidArgumentException $e) {
             $this->assertTrue($this->ran, 'The other request never ran');
-            $this->assertStringContainsString('after $60.00 of its credits', $e->getMessage());
+            $this->assertStringContainsString('$60.00 of it could not', $e->getMessage());
         }
         $this->assertSame($lines + 1, CreditLedgerEntry::count(), 'Only the other request\'s line');
     }

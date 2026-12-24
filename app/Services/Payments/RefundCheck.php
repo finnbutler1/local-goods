@@ -57,7 +57,7 @@ class RefundCheck
             $out['refunds']++;
 
             $over = in_array($refund['status'] ?? null, ['failed', 'canceled'], true);
-            $left = DashboardRefunds::movementId($refund['balance_transaction'] ?? null) !== null || ($refund['status'] ?? null) === 'succeeded';
+            $left = CardPaymentChanges::movementId($refund['balance_transaction'] ?? null) !== null || ($refund['status'] ?? null) === 'succeeded';
             $stripe = $left && ! $over ? (int) $refund['amount'] : 0;
             $ledger = -(int) StripeMovement::whereHas('change', fn ($q) => $q->where('stripe_id', $refund['id']))->whereHas('ledgerEntries')->sum('amount_cents');
             if ($stripe === $ledger) {

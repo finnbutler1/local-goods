@@ -148,7 +148,13 @@ class CreditPurchase extends Model
             ->sum('amount_cents');
     }
 
-    /** What Stripe took of this payment for refunds made in its Dashboard, less what came back (ADR 0051): credits and fees together. */
+    /** An open or lost dispute: Stripe refuses any refund of the payment, so the app doesn't offer one (ADR 0051). A won one, or an inquiry, doesn't count. */
+    public function hasDisputeHoldingMoney(): bool
+    {
+        return StripeChange::where('credit_purchase_id', $this->id)->where('kind', StripeChange::KIND_DISPUTE)->whereIn('status', StripeChange::DISPUTE_HOLDS_MONEY)->exists();
+    }
+
+    /** What Stripe took of this payment for refunds made in its Dashboard and disputes, less what came back (ADR 0051): credits and fees together. */
     public function takenInStripeCents(): int
     {
         return -(int) StripeMovement::whereIn('type', StripeMovement::PAYMENT_TYPES)
@@ -162,6 +168,10 @@ class CreditPurchase extends Model
      */
     public function refundableCents(): int
     {
+        if ($this->hasDisputeHoldingMoney()) {
+            return 0;
+        }
+
         return $this->isStripe() ? max(0, $this->unclaimedCents()) : max(0, $this->amount_cents - $this->refundedCents());
     }
 }

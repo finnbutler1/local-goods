@@ -406,6 +406,13 @@ class FakeStripeGateway implements StripeGateway
         return collect($this->paymentIntents)->firstWhere('id', $paymentIntentId) ?? ['id' => $paymentIntentId, 'object' => 'payment_intent', 'metadata' => []];
     }
 
+    public function retrieveDispute(string $disputeId): array
+    {
+        $this->lookup('dispute', $disputeId);
+
+        return collect($this->disputes)->firstWhere('id', $disputeId) ?? throw new StripeGatewayException('No such dispute: '.$disputeId, definite: true);
+    }
+
     public function listPaymentIntents(int $since, int $max = 300): array
     {
         return $this->paymentIntents;

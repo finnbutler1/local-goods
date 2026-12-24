@@ -103,6 +103,9 @@ interface StripeGateway
     /** Read only: one PaymentIntent. @return array<string, mixed> */
     public function retrievePaymentIntent(string $paymentIntentId): array;
 
+    /** Read only: one dispute, with every time it moved money. @return array<string, mixed> */
+    public function retrieveDispute(string $disputeId): array;
+
     /** @return list<array<string, mixed>> PaymentIntents created at or after $since (unix time) */
     public function listPaymentIntents(int $since, int $max = 300): array;
 

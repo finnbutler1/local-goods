@@ -43,7 +43,7 @@ final readonly class SolvencyHistory
     /** Said wherever a pass is shown, so "pass" never claims the money was always there when it wasn't. */
     public static function settledSentence(int $times): string
     {
-        return ($times === 1 ? 'Once, money was' : $times.' times, money was').' short because of a refund made in Stripe. '.($times === 1 ? 'It is' : 'Each is').' settled now.';
+        return ($times === 1 ? 'Once, money was' : $times.' times, money was').' short because of a refund or dispute in Stripe. '.($times === 1 ? 'It is' : 'Each is').' settled now.';
     }
 
     /** One plain sentence: what was checked and what was found. */

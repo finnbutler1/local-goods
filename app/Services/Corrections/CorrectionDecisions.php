@@ -195,7 +195,8 @@ class CorrectionDecisions
             ['plan' => $plan, 'short_cents' => $short] = CorrectionLimits::employerPlan($purchases, $amountCents);
 
             if ($short > 0) {
-                throw new InvalidArgumentException('Only '.Money::format($amountCents - $short).' can go back to the payments that bought these credits.');
+                throw new InvalidArgumentException('Only '.Money::format($amountCents - $short).' can go back to the payments that bought these credits.'
+                    .($purchases->contains(fn (CreditPurchase $p) => $p->hasDisputeHoldingMoney()) ? ' Stripe refuses refunds of a payment with an open or lost dispute.' : ''));
             }
 
             $correction->update(['amount_cents' => $amountCents]);

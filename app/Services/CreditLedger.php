@@ -668,12 +668,12 @@ class CreditLedger
     }
 
     /**
-     * Stripe moved money of a card payment for a refund made in its Dashboard
-     * (ADR 0051). Money taken: $credits come off the employer and $fees off
+     * Stripe moved money of a card payment for a refund made in its Dashboard,
+     * or a dispute (ADR 0051). Money taken: $credits come off the employer and $fees off
      * what Local Goods earned, both already limited to what is there. Money
      * back: the same in reverse, and $repaid returns what Local Goods covered.
      * There is always at least one line, even of 0: it says when Stripe moved
-     * the money. Called only by DashboardRefunds, in the transaction that
+     * the money. Called only by CardPaymentChanges, in the transaction that
      * saves the movement.
      */
     public function recordStripePaymentMovement(StripeMovement $movement, int $credits, int $fees, int $repaid = 0): void
@@ -684,7 +684,7 @@ class CreditLedger
         $change = $movement->change;
         $purchase = $change->creditPurchase;
         $back = $movement->amount_cents > 0;
-        $what = 'refund '.$change->stripe_id.' of '.Money::format(abs($movement->amount_cents)).' on '.($purchase?->reference ?? 'the BID program fee');
+        $what = $change->kind.' '.$change->stripe_id.' of '.Money::format(abs($movement->amount_cents)).' on '.($purchase?->reference ?? 'the BID program fee');
         $base = ['stripe_movement_id' => $movement->id, 'credit_purchase_id' => $purchase?->id, 'bid_program_fee_payment_id' => $change->bid_program_fee_payment_id];
 
         if ($purchase !== null) {
@@ -692,7 +692,7 @@ class CreditLedger
                 'employer_id' => $purchase->employer_id,
                 'amount_cents' => $back ? $credits : -$credits,
                 'type' => $back ? CreditLedgerEntry::TYPE_STRIPE_CREDITS_RETURNED : CreditLedgerEntry::TYPE_STRIPE_CREDITS_TAKEN,
-                'description' => $back ? 'Stripe returned the money of '.$what.', so these credits are back' : 'Credits taken back for '.$what.', made in Stripe',
+                'description' => $back ? 'Stripe returned the money of '.$what.', so these credits are back' : 'Credits taken back for '.$what.' in Stripe',
                 'created_at' => $this->afterLastLine('employer_id', $purchase->employer_id),
             ]);
         }
@@ -701,7 +701,7 @@ class CreditLedger
                 'platform' => true,
                 'amount_cents' => $back ? $fees : -$fees,
                 'type' => $back ? CreditLedgerEntry::TYPE_STRIPE_FEES_RETURNED : CreditLedgerEntry::TYPE_STRIPE_FEES_TAKEN,
-                'description' => $back ? 'Stripe returned the money of '.$what.', so this fee is back' : 'Fee given back for '.$what.', made in Stripe',
+                'description' => $back ? 'Stripe returned the money of '.$what.', so this fee is back' : 'Fee given back for '.$what.' in Stripe',
                 'created_at' => $this->afterLastLine('platform', true),
             ]);
         }
@@ -729,7 +729,7 @@ class CreditLedger
             'bid_program_fee_payment_id' => $settlement->change->bid_program_fee_payment_id,
             'stripe_shortfall_settlement_id' => $settlement->id,
             'decided_by' => $settlement->decided_by_user_id,
-            'description' => ($collect ? 'Collected from unspent credits' : 'Covered from fees Local Goods earned').' for refund '.$settlement->change->stripe_id.', made in Stripe',
+            'description' => ($collect ? 'Collected from unspent credits' : 'Covered from fees Local Goods earned').' for '.$settlement->change->kind.' '.$settlement->change->stripe_id.' in Stripe',
             'created_at' => $collect ? $this->afterLastLine('employer_id', $purchase->employer_id) : $this->afterLastLine('platform', true),
         ]);
     }

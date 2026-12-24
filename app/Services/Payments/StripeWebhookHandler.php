@@ -29,7 +29,7 @@ use InvalidArgumentException;
  * transfer reversed), so even a new event about old news writes nothing.
  * Transfers are sent after the transaction, never inside it.
  *
- * A transfer reversed or a payment refunded in the Stripe Dashboard (ADR 0051) is read from Stripe
+ * A transfer reversed or a payment refunded in the Stripe Dashboard, or a dispute (ADR 0051), is read from Stripe
  * first, before the transaction. If Stripe can't be read, handle() throws
  * StripeGatewayException with nothing saved, and Stripe is asked to send the
  * event again.
@@ -43,6 +43,8 @@ class StripeWebhookHandler
 {
     private const REFUND_EVENTS = ['refund.created', 'refund.updated', 'refund.failed'];
 
+    private const DISPUTE_EVENTS = ['charge.dispute.created', 'charge.dispute.updated', 'charge.dispute.funds_withdrawn', 'charge.dispute.funds_reinstated', 'charge.dispute.closed'];
+
     public function __construct(
         private CreditLedger $ledger,
         private StripeOnboarding $onboarding,
@@ -52,7 +54,7 @@ class StripeWebhookHandler
         private OperatingSweeps $sweeps,
         private SolvencyGuard $solvency,
         private TransferReversals $reversals,
-        private DashboardRefunds $refunds,
+        private CardPaymentChanges $payments,
     ) {}
 
     /** @return string a short outcome, for the log and stripe_events */
@@ -74,7 +76,7 @@ class StripeWebhookHandler
         $write = function () use ($event, $read, &$after) {
             return DB::transaction(function () use ($event, $read, &$after) {
                 if ($read !== null) {
-                    isset($read['refunds']) ? $this->refunds->lock($read) : $this->reversals->lock($read);
+                    isset($read['changes']) ? $this->payments->lock($read) : $this->reversals->lock($read);
                 }
                 StripeEvent::create(['stripe_event_id' => $event['id'], 'type' => $event['type'], 'processed_at' => now()]);
 
@@ -87,7 +89,7 @@ class StripeWebhookHandler
 
         try {
             // A refund that gives back a fee must not run beside a sweep of the same money.
-            $outcome = isset($read['refunds']) && DashboardRefunds::touchesFees($read) ? OperatingSweeps::exclusively($write) : $write();
+            $outcome = isset($read['changes']) && CardPaymentChanges::touchesFees($read) ? OperatingSweeps::exclusively($write) : $write();
         } catch (UniqueConstraintViolationException) {
             return 'duplicate: already handled, nothing changed';
         } catch (LockTimeoutException $e) {
@@ -107,15 +109,16 @@ class StripeWebhookHandler
     private function readFirst(array $event): ?array
     {
         $object = $event['data']['object'] ?? [];
-        if (! in_array($event['type'], ['transfer.reversed', 'payment_intent.succeeded', ...self::REFUND_EVENTS], true)
+        if (! in_array($event['type'], ['transfer.reversed', 'payment_intent.succeeded', ...self::REFUND_EVENTS, ...self::DISPUTE_EVENTS], true)
             || StripeEvent::where('stripe_event_id', $event['id'])->exists()) {
             return null;
         }
 
-        return match ($event['type']) {
-            'transfer.reversed' => $this->isKnownDouble($object) ? null : $this->reversals->read($object),
-            'payment_intent.succeeded' => $this->refunds->readWaiting($object),
-            default => $this->refunds->read($object),
+        return match (true) {
+            in_array($event['type'], self::DISPUTE_EVENTS, true) => $this->payments->readDispute($object),
+            $event['type'] === 'transfer.reversed' => $this->isKnownDouble($object) ? null : $this->reversals->read($object),
+            $event['type'] === 'payment_intent.succeeded' => $this->payments->readWaiting($object),
+            default => $this->payments->read($object),
         };
     }
 
@@ -125,41 +128,48 @@ class StripeWebhookHandler
         $at = isset($event['created']) ? Carbon::createFromTimestamp($event['created']) : now();
 
         return match ($event['type']) {
-            'payment_intent.succeeded' => $this->paymentSucceeded($object, $at).$this->refundsThatWaited($object, $read, $after),
+            'payment_intent.succeeded' => $this->paymentSucceeded($object, $at).$this->changesThatWaited($object, $read, $after),
             'payment_intent.payment_failed' => $this->paymentFailed($object),
             'checkout.session.expired' => $this->checkoutExpired($object),
             'account.updated' => $this->accountUpdated($object, $after),
             'transfer.created' => $this->transferCreated($object, $at, $after),
             'transfer.reversed' => $this->transferReversed($object, $at, $read, $after),
             'refund.created', 'refund.updated', 'refund.failed' => $this->corrections->confirmRefund($object, $at)
-                ?? ($read === null ? 'ignored: not a Local Goods refund' : $this->dashboardRefunds($read, StripeMovement::VIA_WEBHOOK, $after)),
+                ?? ($read === null ? 'ignored: not a Local Goods refund' : $this->cardPaymentChanges($read, StripeMovement::VIA_WEBHOOK, $after)),
+            'charge.dispute.created', 'charge.dispute.updated', 'charge.dispute.funds_withdrawn', 'charge.dispute.funds_reinstated', 'charge.dispute.closed' => $read === null
+                ? 'ignored: not a Local Goods payment' : $this->cardPaymentChanges($read, StripeMovement::VIA_WEBHOOK, $after),
             default => 'ignored: not an event Local Goods uses',
         };
     }
 
-    /** Refunds made in the Stripe Dashboard (ADR 0051), as Stripe had them just before this transaction. */
-    private function dashboardRefunds(array $read, string $via, ?callable &$after): string
+    /** Refunds made in the Stripe Dashboard, or disputes (ADR 0051), as Stripe had them just before this transaction. */
+    private function cardPaymentChanges(array $read, string $via, ?callable &$after): string
     {
-        $done = $this->refunds->record($read, $via);
+        $done = $this->payments->record($read, $via);
         if ($done['check']) {
-            $after = fn () => $this->solvency->recordFullCheck('a refund of '.$read['payment'].' made in Stripe');
+            $after = fn () => $this->solvency->recordFullCheck('a refund or dispute of '.$read['payment'].' in Stripe');
         }
 
         return implode('; ', $done['outcomes']) ?: 'ignored: Stripe has no dashboard refund of '.$read['payment'];
     }
 
-    /** A refund whose event came before its payment's: booked with the payment, in the same transaction. */
-    private function refundsThatWaited(array $pi, ?array $read, ?callable &$after): string
+    /** A refund or dispute whose event came before its payment's: booked with the payment, in the same transaction. */
+    private function changesThatWaited(array $pi, ?array $read, ?callable &$after): string
     {
-        if (DashboardRefunds::waiting((string) ($pi['id'] ?? ''))->doesntExist()) {
+        if (CardPaymentChanges::waiting((string) ($pi['id'] ?? ''))->doesntExist()) {
             return '';
         }
         if ($read === null) {
             // It was saved after we looked and before our lock. Nothing here is kept; Stripe sends the event again and we read it then.
-            throw new StripeGatewayException('A refund of this payment arrived at the same moment.', definite: false);
+            throw new StripeGatewayException('A refund or dispute of this payment arrived at the same moment.', definite: false);
+        }
+        $outcome = $this->cardPaymentChanges($read, StripeMovement::VIA_PAYMENT, $after);
+        if (CardPaymentChanges::waiting($pi['id'])->exists()) {
+            // Another one was saved after we looked: the same.
+            throw new StripeGatewayException('A refund or dispute of this payment arrived at the same moment.', definite: false);
         }
 
-        return '; '.$this->dashboardRefunds($read, StripeMovement::VIA_PAYMENT, $after);
+        return '; '.$outcome;
     }
 
     private function purchaseFor(array $paymentIntent): ?CreditPurchase

@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Enums\Occasion;
 use App\Enums\Role;
-use App\Models\BidProgramFeePayment;
 use App\Models\Correction;
 use App\Models\CorrectionAction;
 use App\Models\CreditLedgerEntry;
@@ -20,16 +19,14 @@ use App\Models\StripeMovement;
 use App\Models\StripeShortfallSettlement;
 use App\Services\Corrections\CorrectionDecisions;
 use App\Services\CreditLedger;
-use App\Services\Payments\DashboardRefunds;
+use App\Services\Payments\CardPaymentChanges;
 use App\Services\Payments\OperatingAccountSetup;
 use App\Services\Payments\OperatingSweeps;
 use App\Services\Payments\ShortfallSettlements;
 use App\Services\Payments\StripeReconciliation;
 use App\Services\Solvency\SolvencyCheck;
-use App\Support\StripeEnvironment;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use InvalidArgumentException;
 use LogicException;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\MakesDashboardRefunds;
@@ -232,7 +229,7 @@ class DashboardRefundsTest extends TestCase
 
         // Settled in part is still open.
         $this->settle($refund, 'collect', 6900);
-        $this->assertRefused(fn () => $this->give(100), 'after $1.00 of its credits');
+        $this->assertRefused(fn () => $this->give(100), '$1.00 of it could not');
 
         $this->settle($refund, 'collect', 100);
         $this->give(100);
@@ -276,7 +273,7 @@ class DashboardRefundsTest extends TestCase
     {
         $refund = $this->exampleB();
         $this->assertNotSame('', $refund);
-        $this->expectExceptionMessage('Giving out credits is paused. A card payment was refunded in Stripe after $70.00 of its credits had already been given out. Local Goods has to settle that with you first. Credits your team already has still work.');
+        $this->expectExceptionMessage('Giving out credits is paused. A card payment was refunded or disputed in Stripe, and $70.00 of it could not be taken back from your unspent credits. Local Goods has to settle that with you first. Credits your team already has still work.');
         $this->give(100);
     }
 
@@ -522,8 +519,8 @@ class DashboardRefundsTest extends TestCase
         $real = $this->stripeRefund($refund);
         $lines = $this->allLines();
 
-        foreach ([DashboardRefunds::NO_MOVEMENT => ['balance_transaction' => null], DashboardRefunds::NOT_USD => ['currency' => 'cad'],
-            DashboardRefunds::MORE_THAN_PAID => ['amount' => 10001], DashboardRefunds::NOT_RETURNED => ['status' => 'failed']] as $why => $odd) {
+        foreach ([CardPaymentChanges::NO_MOVEMENT => ['balance_transaction' => null], CardPaymentChanges::NOT_USD => ['currency' => 'cad'],
+            CardPaymentChanges::MORE_THAN_PAID => ['amount' => 10001], CardPaymentChanges::NOT_RETURNED => ['status' => 'failed']] as $why => $odd) {
             $this->stripe->refunds = [$odd + $real];
             $this->assertSame('flagged, not recorded: refund '.$refund.' ('.$why.')', $this->tell($refund));
             $this->assertSame(['flagged', $why], [StripeChange::sole()->state, StripeChange::sole()->reason]);
@@ -623,14 +620,14 @@ class DashboardRefundsTest extends TestCase
     {
         $refund = $this->exampleB();
         $this->signIn(Role::PlatformAdmin);
-        $this->get(route('money'))->assertOk()->assertSeeInOrder(['Refunded by hand in Stripe', '−$100.00'])->assertSee('short by $70.00');
+        $this->get(route('money'))->assertOk()->assertSeeInOrder(['Taken back in Stripe', '−$100.00'])->assertSee('short by $70.00');
         $this->signIn(Role::Judge);
-        $this->get(route('money'))->assertOk()->assertDontSee('Refunded by hand in Stripe');
+        $this->get(route('money'))->assertOk()->assertDontSee('Taken back in Stripe');
 
         $this->buy(10000);
         $this->settle($refund, 'collect', 7000);
         $this->signIn(Role::PlatformAdmin);
-        $this->get(route('money'))->assertOk()->assertSee('Once, money was short because of a refund made in Stripe. It is settled now.')
+        $this->get(route('money'))->assertOk()->assertSee('Once, money was short because of a refund or dispute in Stripe. It is settled now.')
             ->assertDontSee('at every moment in the ledger\'s history, the money held covered every promise');
         $this->post(route('admin.solvency.run'))->assertRedirect()->assertSessionHas('status', fn ($s) => str_contains($s, 'It is settled now.') && ! str_contains($s, 'every moment'));
     }
@@ -649,49 +646,11 @@ class DashboardRefundsTest extends TestCase
         return $refund;
     }
 
-    /** $5,000.00 of fees earned through Stripe: a BID program fee, paid. */
-    private function feesEarned(): BidProgramFeePayment
-    {
-        config(['payments.bid_program_fee.enabled' => true]);
-        $payment = BidProgramFeePayment::create(['district_id' => $this->acme->district_id, 'program_year' => 1, 'period_starts_on' => '2026-10-01', 'period_ends_on' => '2027-09-30',
-            'tier' => 'Medium', 'member_businesses' => 10, 'amount_cents' => 500000, 'currency' => 'usd', 'status' => 'pending', 'fee_key' => 'fake-key', 'payment_token' => 'fake-fee-token']);
-        $intent = $this->stripe->paymentIntents[] = ['id' => 'pi_test_fee', 'object' => 'payment_intent', 'status' => 'succeeded', 'amount' => 500000, 'amount_received' => 500000,
-            'currency' => 'usd', 'latest_charge' => 'ch_test_fee', 'metadata' => ['lg_bid_fee_token' => 'fake-fee-token', 'lg_bid_fee_id' => (string) $payment->id,
-                'lg_district_id' => (string) $payment->district_id, 'lg_program_year' => '1'] + StripeEnvironment::tag()];
-        $this->postWebhook($this->stripeEvent('payment_intent.succeeded', $intent))->assertOk()->assertJsonPath('outcome', 'paid: BID program fee #'.$payment->id);
-
-        return $payment->fresh();
-    }
-
-    private function askForRefund(Employer $employer): Correction
-    {
-        return Correction::create(['type' => Correction::TYPE_EMPLOYER_REFUND, 'status' => Correction::STATUS_REQUESTED, 'open_key' => 'employer:'.$employer->id,
-            'requested_by_role' => Role::EmployerAdmin->value, 'reason_category' => 'other', 'employer_id' => $employer->id]);
-    }
-
-    private function approve(Correction $request, int $cents): Correction
-    {
-        return app(CorrectionDecisions::class)->approveEmployerRefund($request, $this->admin(), 'Refund.', $cents);
-    }
-
-    private function assertRefused(callable $do, string $why, string $class = InvalidArgumentException::class): void
-    {
-        try {
-            $do();
-        } catch (LogicException $e) {
-            $this->assertInstanceOf($class, $e);
-            $this->assertStringContainsString($why, $e->getMessage());
-
-            return;
-        }
-        $this->fail('Not refused: '.$why);
-    }
-
     /** Settled: everything passes, but no pass claims the money was always there. */
     private function assertSettledIsSaid(): void
     {
         $history = $this->assertEverythingMatches(settledTimes: 1);
-        $this->assertStringContainsString('Once, money was short because of a refund made in Stripe. It is settled now.', $history->summary());
+        $this->assertStringContainsString('Once, money was short because of a refund or dispute in Stripe. It is settled now.', $history->summary());
         $this->assertStringNotContainsString('every moment', $history->summary());
         $this->assertSame([true, 1], [SolvencyCheckRun::latest()->passed, SolvencyCheckRun::latest()->failures['settled_count']]);
     }
