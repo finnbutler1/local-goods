@@ -38,6 +38,7 @@ class ArtisanAsWebappScriptTest extends TestCase
         return [['demo:check-mail-guard'], ['demo:update-emails'], ['demo:update-emails --apply'],
             ['employer-terms:notify'], ['employer-terms:notify --apply'],
             ['memberships:audit'],
+            ['stripe:check-reversals'],
             ['retention:preview'], ['reviewers:retire'], ['reviewers:retire --apply'], ['reviewers:retire --anonymize'], ['reviewers:retire --anonymize --apply'],
             ['auth:disable-two-step staff.person@example.test'], ['auth:disable-two-step Staff_Person+2fa@mail.example.co.uk --apply'],
             ['admin:change-email old.admin@example.com finn.real@inbox.test'], ['admin:change-email old.admin@example.com finn.real@inbox.test --apply']];
