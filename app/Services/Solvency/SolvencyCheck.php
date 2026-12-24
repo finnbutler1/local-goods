@@ -12,7 +12,9 @@ use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\MerchantPayout;
 use App\Models\OperatingSweep;
+use App\Models\StripeChange;
 use App\Models\StripeEvent;
+use App\Models\StripeMovement;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -225,7 +227,7 @@ class SolvencyCheck
                 E::TYPE_PLATFORM_FEE, E::TYPE_EMPLOYER_PLATFORM_FEE, E::TYPE_BID_PROGRAM_FEE => $in['fees'] += $amount,
                 E::TYPE_PAYOUT => $in['out'] -= $amount,
                 E::TYPE_PAYOUT_REVERSED, E::TYPE_REFUND_REVERSAL => $in['back'] += $amount,
-                E::TYPE_OPERATING_SWEEP, E::TYPE_OPERATING_SWEEP_RETURNED => $in['swept'] -= $amount,
+                E::TYPE_OPERATING_SWEEP, E::TYPE_OPERATING_SWEEP_RETURNED, E::TYPE_OPERATING_SWEEP_REVERSED => $in['swept'] -= $amount,
                 default => null,
             };
             if (in_array($type, LedgerTranches::SWEEP_TYPES, true) && isset($stripeSweeps[$line->operating_sweep_id])) {
@@ -296,21 +298,21 @@ class SolvencyCheck
             $mismatches[] = 'Paid BID program fees come to '.$money($bidFees).' but their ledger lines to '.$money($line(E::TYPE_BID_PROGRAM_FEE)).'.';
         }
 
-        // A payout reversed in the Stripe dashboard has its payout line and its payout_reversed line.
-        $payouts = (int) MerchantPayout::paid()->sum('amount_cents');
-        $payoutLines = -$line(E::TYPE_PAYOUT) - $line(E::TYPE_PAYOUT_REVERSED);
+        // What came back of a payout has its own lines, checked in reversalMismatches().
+        $payouts = (int) MerchantPayout::whereIn('status', MerchantPayout::WENT_OUT_STATUSES)->sum('amount_cents');
+        $payoutLines = -$line(E::TYPE_PAYOUT);
         if ($payouts !== $payoutLines) {
             $mismatches[] = 'Payouts sent or simulated come to '.$money($payouts).' but their ledger lines to '.$money($payoutLines).'.';
         }
 
         // A sweep's line is written when it is reserved; a refused one also has its returned line (ADR 0034).
-        $sweeps = (int) OperatingSweep::whereIn('status', [OperatingSweep::STATUS_PENDING, ...OperatingSweep::DONE_STATUSES])->sum('amount_cents');
+        $sweeps = (int) OperatingSweep::whereIn('status', [OperatingSweep::STATUS_PENDING, ...OperatingSweep::DONE_STATUSES])->sum('amount_cents') - array_sum($this->reversedInStripe('operating_sweep_id'));
         $sweepLines = -$line(...LedgerTranches::SWEEP_TYPES);
         if ($sweeps !== $sweepLines) {
             $mismatches[] = 'Sweeps to Local Goods Operating come to '.$money($sweeps).' but their ledger lines to '.$money($sweepLines).'.';
         }
 
-        array_push($mismatches, ...$this->sweepMismatches(), ...$this->doubleTransfers());
+        array_push($mismatches, ...$this->reversalMismatches(), ...$this->sweepMismatches(), ...$this->doubleTransfers());
 
         $refunds = (int) CorrectionAction::where('status', CorrectionAction::STATUS_SUCCEEDED)->whereNotNull('credit_purchase_id')
             ->whereHas('correction', fn ($q) => $q->where('type', Correction::TYPE_EMPLOYER_REFUND))->sum('amount_cents');
@@ -325,7 +327,8 @@ class SolvencyCheck
     /**
      * Each sweep next to its own ledger lines (ADR 0048): money that went to
      * Local Goods Operating, or is reserved for it, is off the books by
-     * exactly its amount; a refused sweep nets to nothing. A sweep returned in
+     * exactly its amount; a refused sweep nets to nothing,
+     * and what was reversed in the Stripe Dashboard is back on them (ADR 0051). A sweep returned in
      * the ledger that has a Stripe transfer did leave, so it is a mismatch.
      *
      * @return list<string>
@@ -334,14 +337,64 @@ class SolvencyCheck
     {
         $lines = DB::table('credit_ledger_entries')->whereNotNull('operating_sweep_id')->whereIn('type', LedgerTranches::SWEEP_TYPES)
             ->groupBy('operating_sweep_id')->selectRaw('operating_sweep_id, -SUM(amount_cents) as swept')->pluck('swept', 'operating_sweep_id');
+        $back = $this->reversedInStripe('operating_sweep_id');
         $out = [];
 
         foreach (DB::table('operating_sweeps')->orderBy('id')->get(['id', 'amount_cents', 'status', 'stripe_transfer_id']) as $sweep) {
-            $left = $sweep->status !== OperatingSweep::STATUS_FAILED || $sweep->stripe_transfer_id !== null ? (int) $sweep->amount_cents : 0;
+            $left = $sweep->status !== OperatingSweep::STATUS_FAILED || $sweep->stripe_transfer_id !== null ? (int) $sweep->amount_cents - ($back[$sweep->id] ?? 0) : 0;
             $booked = (int) ($lines[$sweep->id] ?? 0);
             if ($left !== $booked) {
                 $out[] = 'Sweep #'.$sweep->id.' to Local Goods Operating moved $'.number_format($left / 100, 2).' but its ledger lines say $'.number_format($booked / 100, 2).'.';
             }
+        }
+
+        return $out;
+    }
+
+    /** @return array<int, int> cents Stripe moved back for reversals made in its Dashboard, by payout or sweep id (ADR 0051) */
+    private function reversedInStripe(string $column): array
+    {
+        return DB::table('stripe_movements as m')->join('stripe_changes as c', 'c.id', '=', 'm.stripe_change_id')
+            ->where('m.type', StripeMovement::TYPE_TRANSFER_REVERSAL)->whereNotNull('c.'.$column)
+            ->groupBy('c.'.$column)->selectRaw('c.'.$column.' as record, SUM(m.amount_cents) as back')->pluck('back', 'record')->map(fn ($v) => (int) $v)->all();
+    }
+
+    /**
+     * Payouts reversed in the Stripe Dashboard (ADR 0051), next to their own
+     * ledger lines: each saved movement is owed again for its amount, no
+     * payout gives back more than was sent, and none is marked reversed
+     * without a line. Also names reversals that could not be booked. (Lines
+     * from before ADR 0051 have no movement; stripe:check-reversals puts
+     * those next to Stripe.)
+     *
+     * @return list<string>
+     */
+    private function reversalMismatches(): array
+    {
+        $money = fn (int $cents) => '$'.number_format($cents / 100, 2);
+        $moved = $this->reversedInStripe('merchant_payout_id');
+        $lines = DB::table('credit_ledger_entries')->whereNotNull('merchant_payout_id')->whereIn('type', [E::TYPE_PAYOUT_REVERSED, E::TYPE_REFUND_REVERSAL])
+            ->groupBy('merchant_payout_id')->selectRaw('merchant_payout_id as id, SUM(amount_cents) as back, SUM(CASE WHEN type = ? THEN amount_cents ELSE 0 END) as owed_again,'
+                .' SUM(CASE WHEN type = ? AND stripe_movement_id IS NOT NULL THEN amount_cents ELSE 0 END) as moved', [E::TYPE_PAYOUT_REVERSED, E::TYPE_PAYOUT_REVERSED])->get()->keyBy('id');
+        $out = [];
+
+        foreach (DB::table('merchant_payouts')->where(fn ($q) => $q->whereIn('id', [...array_keys($moved), ...$lines->keys()->all()])->orWhere('status', MerchantPayout::STATUS_REVERSED))
+            ->orderBy('id')->get(['id', 'amount_cents', 'status']) as $payout) {
+            $line = $lines->get($payout->id);
+            $booked = (int) ($line->moved ?? 0);
+            if ($booked !== ($moved[$payout->id] ?? 0)) {
+                $out[] = 'Stripe moved back '.$money($moved[$payout->id] ?? 0).' of payout #'.$payout->id.', but its ledger lines say '.$money($booked).'.';
+            }
+            if ((int) ($line->back ?? 0) > $payout->amount_cents) {
+                $out[] = 'Payout #'.$payout->id.' was '.$money((int) $payout->amount_cents).', but the ledger says '.$money((int) $line->back).' of it came back.';
+            }
+            if ($payout->status === MerchantPayout::STATUS_REVERSED && (int) ($line->owed_again ?? 0) === 0) {
+                $out[] = 'Payout #'.$payout->id.' is marked reversed, but the ledger has nothing owed again for it.';
+            }
+        }
+
+        foreach (DB::table('stripe_changes')->where('kind', StripeChange::KIND_TRANSFER_REVERSAL)->where('state', StripeChange::STATE_FLAGGED)->orderBy('id')->get() as $change) {
+            $out[] = 'Stripe reversed '.$money((int) $change->amount_cents).' of transfer '.$change->stripe_parent_id.' ('.$change->stripe_id.'), and it could not be booked. A person must check.';
         }
 
         return $out;

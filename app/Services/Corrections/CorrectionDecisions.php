@@ -36,7 +36,7 @@ class CorrectionDecisions
 {
     public const NOT_SENT_YET = 'The merchant hasn\'t been paid for this through Stripe yet. Send it first (Reconciliation → Retry owed transfers), then refund.';
 
-    public const REVERSED_IN_DASHBOARD = 'This payment was reversed in the Stripe dashboard. Sort it out by hand in Stripe, then record a note.';
+    public const REVERSED_IN_DASHBOARD = 'All or part of this payment was reversed in the Stripe dashboard. Sort it out by hand in Stripe, then record a note.';
 
     /** A simulated refund the merchant isn't owed enough to cover, with no simulated payout to pull it back from (ADR 0033). */
     public const NOTHING_TO_PULL_BACK = 'The shop isn\'t owed enough to cover this refund and has no simulated payout to take it back from, so it would go below zero. Sort it out by hand.';
@@ -97,7 +97,7 @@ class CorrectionDecisions
                 throw new InvalidArgumentException('Only a cleared redemption can be refunded.');
             }
 
-            if ($payout !== null && $payout->status === MerchantPayout::STATUS_REVERSED) {
+            if ($payout?->wasReversedInStripe()) {
                 throw new InvalidArgumentException(self::REVERSED_IN_DASHBOARD);
             }
 
@@ -243,7 +243,7 @@ class CorrectionDecisions
             $this->claim($correction, $by, $reason);
             $payout = MerchantPayout::whereKey($correction->merchant_payout_id)->lockForUpdate()->firstOrFail();
 
-            if ($payout->status === MerchantPayout::STATUS_REVERSED) {
+            if ($payout->wasReversedInStripe()) {
                 throw new InvalidArgumentException(self::REVERSED_IN_DASHBOARD);
             }
 

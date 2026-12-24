@@ -3,7 +3,6 @@
 namespace App\Services\Payments;
 
 use App\Models\BidProgramFeePayment;
-use App\Models\CorrectionAction;
 use App\Models\CreditPurchase;
 use App\Models\Merchant;
 use App\Models\MerchantPayout;
@@ -28,6 +27,11 @@ use InvalidArgumentException;
  * transfer reversed), so even a new event about old news writes nothing.
  * Transfers are sent after the transaction, never inside it.
  *
+ * A transfer reversed in the Stripe Dashboard (ADR 0051) is read from Stripe
+ * first, before the transaction. If Stripe can't be read, handle() throws
+ * StripeGatewayException with nothing saved, and Stripe is asked to send the
+ * event again.
+ *
  * Events about an object tagged for another environment (local and
  * production can share one Stripe sandbox) are answered and ignored before
  * anything is written. Untagged objects (made before tagging) go through,
@@ -43,6 +47,7 @@ class StripeWebhookHandler
         private BidProgramFees $bidFees,
         private OperatingSweeps $sweeps,
         private SolvencyGuard $solvency,
+        private TransferReversals $reversals,
     ) {}
 
     /** @return string a short outcome, for the log and stripe_events */
@@ -56,11 +61,16 @@ class StripeWebhookHandler
             return 'ignored: other environment';
         }
 
+        $read = $this->readFirst($event);
+
         try {
-            $outcome = DB::transaction(function () use ($event, &$after) {
+            $outcome = DB::transaction(function () use ($event, $read, &$after) {
+                if ($read !== null) {
+                    $this->reversals->lock($read);
+                }
                 StripeEvent::create(['stripe_event_id' => $event['id'], 'type' => $event['type'], 'processed_at' => now()]);
 
-                $outcome = $this->dispatch($event, $after);
+                $outcome = $this->dispatch($event, $read, $after);
                 StripeEvent::where('stripe_event_id', $event['id'])->update(['outcome' => Str::limit($outcome, 250)]);
 
                 return $outcome;
@@ -78,7 +88,18 @@ class StripeWebhookHandler
         return $outcome;
     }
 
-    private function dispatch(array $event, ?callable &$after): string
+    /** What a Dashboard reversal needs from Stripe before the transaction; null for every other event, and for one already handled. */
+    private function readFirst(array $event): ?array
+    {
+        if ($event['type'] !== 'transfer.reversed' || StripeEvent::where('stripe_event_id', $event['id'])->exists()
+            || $this->isKnownDouble($event['data']['object'] ?? [])) {
+            return null;
+        }
+
+        return $this->reversals->read($event['data']['object'] ?? []);
+    }
+
+    private function dispatch(array $event, ?array $read, ?callable &$after): string
     {
         $object = $event['data']['object'] ?? [];
         $at = isset($event['created']) ? Carbon::createFromTimestamp($event['created']) : now();
@@ -89,7 +110,7 @@ class StripeWebhookHandler
             'checkout.session.expired' => $this->checkoutExpired($object),
             'account.updated' => $this->accountUpdated($object, $after),
             'transfer.created' => $this->transferCreated($object, $at, $after),
-            'transfer.reversed' => $this->transferReversed($object, $at),
+            'transfer.reversed' => $this->transferReversed($object, $at, $read, $after),
             'refund.created', 'refund.updated', 'refund.failed' => $this->corrections->confirmRefund($object, $at) ?? 'ignored: not a Local Goods refund',
             default => 'ignored: not an event Local Goods uses',
         };
@@ -249,18 +270,6 @@ class StripeWebhookHandler
         return $justOnboarded ? 'onboarded: '.$merchant->name : 'account synced: '.$merchant->name;
     }
 
-    private function payoutFor(array $transfer): ?MerchantPayout
-    {
-        return MerchantPayout::stripe()
-            ->where(function ($q) use ($transfer) {
-                $key = $transfer['metadata']['lg_payout_key'] ?? null;
-                $q->where('stripe_transfer_id', $transfer['id'] ?? '')->orWhere('idempotency_key', $key ?? '-');
-                // An earlier attempt's key still means this payout (ADR 0048).
-                StripeSendKey::orWhereItem($q, $key);
-            })
-            ->first();
-    }
-
     private function transferCreated(array $transfer, Carbon $at, ?callable &$after): string
     {
         $swept = $this->sweeps->confirm($transfer, $at);
@@ -272,7 +281,7 @@ class StripeWebhookHandler
             };
         }
 
-        $payout = $this->payoutFor($transfer);
+        $payout = $this->reversals->payoutFor($transfer);
 
         if ($payout === null) {
             return 'ignored: not a Local Goods transfer';
@@ -303,45 +312,61 @@ class StripeWebhookHandler
     }
 
     /**
-     * Stripe lists every reversal on the transfer, with its metadata, and
-     * amount_reversed adds up (trial of 2026-10-24, ADR 0028). Refund
-     * reversals Local Goods made are recorded first (each once). The old
-     * path, "reversed in Stripe, owed again", only runs for reversed money
-     * those refunds don't explain, so with no refunds it works exactly as
-     * before.
+     * Refund reversals Local Goods made (ADR 0028) are recorded first, each
+     * once, from the event, exactly as before ADR 0051. Every other reversal
+     * was made in the Stripe Dashboard: TransferReversals books it, once and
+     * for exactly its amount, from what $read says Stripe has.
      */
-    private function transferReversed(array $transfer, Carbon $at): string
+    private function transferReversed(array $transfer, Carbon $at, ?array $read, ?callable &$after): string
     {
         // Undoing a second transfer (ADR 0048) puts Stripe back in step with the ledger, so the ledger doesn't change.
-        if (StripeEvent::where('type', 'transfer.created')->where('outcome', StripeEvent::DOUBLE.($transfer['id'] ?? '-'))->exists()) {
-            return ($transfer['reversed'] ?? false)
-                ? $this->doubleReversed($transfer['id'])
-                : 'part of a second transfer reversed: '.$transfer['id'];
+        if ($this->isKnownDouble($transfer)) {
+            return $this->doubleTransferReversed($transfer);
         }
 
-        $payout = $this->payoutFor($transfer);
+        // A reversal proves the transfer was made. If its answer and its transfer.created are still on their way, record it first.
+        $sentAt = isset($transfer['created']) ? Carbon::createFromTimestamp($transfer['created']) : $at;
+        $swept = $this->sweeps->confirm($transfer, $sentAt);
+        $record = $swept !== null ? $this->reversals->sweepFor($transfer) : $this->reversals->payoutFor($transfer);
 
-        if ($payout === null) {
+        if ($record === null) {
             return 'ignored: not a Local Goods transfer';
+        }
+        if ($record instanceof MerchantPayout && $this->ledger->recordStripeTransfer($record, $transfer['id'], $sentAt)) {
+            $this->corrections->payoutSent($record->refresh(), $sentAt);
+        }
+        if ($swept === 'double' || $record->stripe_transfer_id !== $transfer['id']) {
+            return $this->doubleTransferReversed($transfer);
         }
 
         $outcomes = [];
-        foreach ($transfer['reversals']['data'] ?? [] as $reversal) {
+        foreach ($record instanceof MerchantPayout ? ($transfer['reversals']['data'] ?? []) : [] as $reversal) {
             if (($outcome = $this->corrections->confirmReversal($reversal, $at)) !== null) {
                 $outcomes[] = $outcome;
             }
         }
 
-        $explained = (int) CorrectionAction::where('kind', CorrectionAction::KIND_TRANSFER_REVERSAL)->where('merchant_payout_id', $payout->id)
-            ->where('status', CorrectionAction::STATUS_SUCCEEDED)->sum('amount_cents');
-
-        if (! isset($transfer['amount_reversed']) || $transfer['amount_reversed'] > $explained) {
-            $outcomes[] = $this->ledger->recordStripeReversal($payout, $at)
-                ? 'transfer reversed: '.$transfer['id'].' owed again'
-                : 'reversal already recorded: '.$transfer['id'];
+        if ($read !== null) {
+            $dashboard = $this->reversals->record($record->refresh(), $read, $at);
+            array_push($outcomes, ...$dashboard['outcomes']);
+            if ($dashboard['flagged']) {
+                $after = fn () => $this->solvency->recordFullCheck('a reversal of '.$transfer['id'].' that could not be booked');
+            }
         }
 
-        return implode('; ', $outcomes) ?: 'refunds already recorded: '.$transfer['id'];
+        return implode('; ', $outcomes) ?: 'ignored: Stripe has no reversal of '.$transfer['id'].' to record';
+    }
+
+    private function isKnownDouble(array $transfer): bool
+    {
+        return StripeEvent::where('type', 'transfer.created')->where('outcome', StripeEvent::DOUBLE.($transfer['id'] ?? '-'))->exists();
+    }
+
+    private function doubleTransferReversed(array $transfer): string
+    {
+        return ($transfer['reversed'] ?? false)
+            ? $this->doubleReversed($transfer['id'])
+            : 'part of a second transfer reversed: '.$transfer['id'];
     }
 
     private function doubleReversed(string $id): string

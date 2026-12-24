@@ -390,6 +390,9 @@
                                                 Redemption #{{ $payout->redemption->id }} ({{ $payout->redemption->employee->initials() }}): {{ implode(' → ', $payout->redemption->auditTrail()) }}
                                             </p>
                                         @endif
+                                        @if ($payout->status === 'sent' && $payout->wasReversedInStripe())
+                                            <p class="mt-1 text-hold" data-part-reversed>{{ Money::format($payout->reversedCents()) }} of this was reversed in Stripe, so you are owed it again. A person decides what happens next.</p>
+                                        @endif
                                         @if ($payout->failure_reason && $payout->status !== 'sent')
                                             <p class="mt-1 text-hold">{{ $payout->failure_reason }}</p>
                                         @endif

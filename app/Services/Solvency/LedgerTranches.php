@@ -75,13 +75,14 @@ final class LedgerTranches
         E::TYPE_PLATFORM_MERCHANT_FEE_RETURNED => self::PLATFORM,
         E::TYPE_OPERATING_SWEEP => self::PLATFORM,
         E::TYPE_OPERATING_SWEEP_RETURNED => self::PLATFORM,
+        E::TYPE_OPERATING_SWEEP_REVERSED => self::PLATFORM,
     ];
 
     /**
      * Lines that move money in hand, with their own amount: paid purchases
      * and platform fees (both kinds) and the BID program fee (ADR 0044) come in, payouts go out, reversed transfers and
      * refund reversals come back, sweeps leave for Local Goods Operating
-     * (and a refused one comes back). The one other movement, an employer
+     * (and a refused or reversed one comes back). The one other movement, an employer
      * refund going out, is an amount-0 employer_refunded line whose amount
      * is on its correction action.
      */
@@ -95,12 +96,14 @@ final class LedgerTranches
         E::TYPE_REFUND_REVERSAL,
         E::TYPE_OPERATING_SWEEP,
         E::TYPE_OPERATING_SWEEP_RETURNED,
+        E::TYPE_OPERATING_SWEEP_REVERSED,
     ];
 
     /** Lines that move earned fees between the customer funds account and Local Goods Operating (ADR 0034). */
     public const SWEEP_TYPES = [
         E::TYPE_OPERATING_SWEEP,
         E::TYPE_OPERATING_SWEEP_RETURNED,
+        E::TYPE_OPERATING_SWEEP_REVERSED,
     ];
 
     /** A redemption's own line: its credits are held until one of the RESOLVES_HELD lines. */

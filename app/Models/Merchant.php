@@ -163,11 +163,13 @@ class Merchant extends Model
 
     /**
      * The part of payableCents() that will be paid by a Stripe transfer:
-     * Stripe-funded cleared redemptions not yet transferred (ADR 0015).
+     * Stripe-funded cleared redemptions not yet transferred (ADR 0015), and
+     * exactly what was reversed in the Stripe Dashboard since (ADR 0051).
      */
     public function owedViaStripeCents(): int
     {
-        return (int) $this->payouts()->whereIn('status', MerchantPayout::UNPAID_STRIPE_STATUSES)->sum('amount_cents');
+        return (int) $this->payouts()->whereIn('status', MerchantPayout::SENDABLE_STATUSES)->sum('amount_cents')
+            + (int) $this->ledgerEntries()->where('type', CreditLedgerEntry::TYPE_PAYOUT_REVERSED)->sum('amount_cents');
     }
 
     /** The rest of what is owed: seeded or simulated history, never sent to Stripe. */

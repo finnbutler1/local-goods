@@ -40,6 +40,8 @@ use Illuminate\Support\Collection;
  * the transfers it counts (Stripe nets them off too), each reversal and
  * each card refund to an employer is matched by id and amount, and refunds
  * have their own total. With no corrections every number is as before.
+ * What was reversed in the Stripe Dashboard and booked (ADR 0051) is taken off
+ * the transfers and sweeps it counts too.
  *
  * The merchant fee (ADR 0029): a transfer is the sale less the fee, so the
  * fee stays in the platform's balance, and the expected balance already
@@ -51,8 +53,8 @@ use Illuminate\Support\Collection;
  * Two accounts (ADR 0034): the platform balance is the customer funds
  * account, so the balance it should hold is also net of sweeps to Local
  * Goods Operating. Each sweep is matched by id and amount to Stripe's
- * transfer, both ways, and a sweep reversed in Stripe is a mismatch for a
- * person to sort out. Local Goods Operating's own balance is checked too:
+ * transfer, both ways, and one reversed in Stripe is a mismatch until
+ * its webhook books it (ADR 0051). Local Goods Operating's own balance is checked too:
  * only this environment sends to it and it is never paid out, so it must
  * equal every sweep sent, unless sweeps were cleared by a Reset demo since
  * it was made (then it is a note). With no sweeps every number is as before.
@@ -194,12 +196,13 @@ class StripeReconciliation
                 .($sweep->failure_reason ? ' ('.$sweep->failure_reason.')' : '').'. Press Retry owed transfers: Local Goods asks Stripe what it has first, and only sends if nothing is there.';
         }
 
-        $unsent = MerchantPayout::whereIn('status', MerchantPayout::UNPAID_STRIPE_STATUSES)->with('merchant')->get();
+        $unsent = MerchantPayout::stripe()->where(fn ($q) => $q->whereIn('status', MerchantPayout::SENDABLE_STATUSES)
+            ->orWhere('status', MerchantPayout::STATUS_REVERSED)->orWhereNotNull('reversed_at'))->with('merchant')->get();
         foreach ($unsent as $row) {
-            $report['notes'][] = Money::format($row->amount_cents).' owed to '.$row->merchant->name.' through Stripe is not sent yet ('
-                .match ($row->status) {
-                    MerchantPayout::STATUS_OWED => 'waiting for the merchant to finish Stripe onboarding',
-                    MerchantPayout::STATUS_REVERSED => 'reversed in Stripe; a person decides what happens next',
+            $report['notes'][] = Money::format($row->wasReversedInStripe() ? $row->reversedCents() : $row->amount_cents).' owed to '.$row->merchant->name.' through Stripe is not sent yet ('
+                .match (true) {
+                    $row->status === MerchantPayout::STATUS_OWED => 'waiting for the merchant to finish Stripe onboarding',
+                    $row->wasReversedInStripe() => 'reversed in Stripe; a person decides what happens next',
                     default => $row->failure_reason ?? 'being sent',
                 }.').';
         }
@@ -219,7 +222,7 @@ class StripeReconciliation
      * both kinds (ADR 0021, ADR 0042; 0 while the fees are off).
      *
      * transfer_cents is sent transfers less the refund reversals on them
-     * (ADR 0028), as Stripe nets them off; refund_cents is card refunds to
+     * (ADR 0028) and what was reversed in the Dashboard (ADR 0051), as Stripe nets them off; refund_cents is card refunds to
      * employers Stripe confirmed.
      *
      * @return array{purchase_cents: int, credit_cents: int, fee_cents: int, fee_line_cents: int, purchases: int, transfer_cents: int, transfers: int, refund_reversal_cents: int, refund_cents: int, refunds: int}
@@ -228,10 +231,11 @@ class StripeReconciliation
     {
         $paid = CreditPurchase::where('status', CreditPurchase::STATUS_PAID);
         $sent = MerchantPayout::where('status', MerchantPayout::STATUS_SENT);
+        $wentOut = MerchantPayout::whereIn('status', [MerchantPayout::STATUS_SENT, MerchantPayout::STATUS_REVERSED]);
         $credits = (int) (clone $paid)->sum('amount_cents');
         $fees = (int) (clone $paid)->sum('platform_fee_cents') + (int) (clone $paid)->sum('employer_fee_cents');
         $reversed = (int) CorrectionAction::where('kind', CorrectionAction::KIND_TRANSFER_REVERSAL)->where('status', CorrectionAction::STATUS_SUCCEEDED)
-            ->whereIn('merchant_payout_id', (clone $sent)->select('id'))->sum('amount_cents');
+            ->whereIn('merchant_payout_id', (clone $wentOut)->select('id'))->sum('amount_cents');
         $refunds = CorrectionAction::where('kind', CorrectionAction::KIND_CARD_REFUND)->where('status', CorrectionAction::STATUS_SUCCEEDED);
 
         return [
@@ -241,7 +245,8 @@ class StripeReconciliation
             'fee_line_cents' => (int) CreditLedgerEntry::where('platform', true)->whereIn('type', CreditLedgerEntry::PURCHASE_FEE_TYPES)
                 ->whereIn('credit_purchase_id', (clone $paid)->select('id'))->sum('amount_cents'),
             'purchases' => (clone $paid)->count(),
-            'transfer_cents' => (int) (clone $sent)->sum('amount_cents') - $reversed,
+            'transfer_cents' => (int) (clone $wentOut)->sum('amount_cents') - $reversed
+                - (int) CreditLedgerEntry::where('type', CreditLedgerEntry::TYPE_PAYOUT_REVERSED)->whereIn('merchant_payout_id', (clone $wentOut)->select('id'))->sum('amount_cents'),
             'transfers' => (clone $sent)->count(),
             'refund_reversal_cents' => $reversed,
             'refund_cents' => (int) (clone $refunds)->sum('amount_cents'),
@@ -251,7 +256,7 @@ class StripeReconciliation
                 ->whereIn('type', [CreditLedgerEntry::TYPE_PLATFORM_MERCHANT_FEE, CreditLedgerEntry::TYPE_PLATFORM_MERCHANT_FEE_RETURNED])
                 ->whereIn('redemption_id', (clone $sent)->select('redemption_id'))->sum('amount_cents'),
             // Sent to Local Goods Operating through Stripe (ADR 0034): no longer in the customer funds account.
-            'sweep_cents' => (int) OperatingSweep::where('status', OperatingSweep::STATUS_SENT)->sum('amount_cents'),
+            'sweep_cents' => self::sentSweepCents(),
             'sweeps' => OperatingSweep::where('status', OperatingSweep::STATUS_SENT)->count(),
             // The BID program fee (ADR 0044), always paid through Stripe, and its platform ledger lines.
             'bid_fee_cents' => (int) BidProgramFeePayment::where('status', BidProgramFeePayment::STATUS_PAID)->sum('amount_cents'),
@@ -385,7 +390,7 @@ class StripeReconciliation
                 $out[] = 'Local Goods recorded transfer '.$row->stripe_transfer_id.' of '.Money::format($row->amount_cents).' to '.$row->merchant->name.', but Stripe has no such transfer since the last reset.';
             } elseif ($tr['amount'] !== $row->amount_cents) {
                 $out[] = 'Transfer '.$tr['id'].' is '.Money::format($row->amount_cents).' in the ledger but '.Money::format($tr['amount']).' in Stripe.';
-            } elseif (($tr['reversed'] ?? false) && $row->status === MerchantPayout::STATUS_SENT && self::refundReversedCents($row) !== $tr['amount']) {
+            } elseif (($tr['reversed'] ?? false) && $row->status === MerchantPayout::STATUS_SENT && self::refundReversedCents($row) + $row->reversedCents() !== $tr['amount']) {
                 $out[] = $this->knockOn('reversal', 'Stripe shows transfer '.$tr['id'].' to '.$row->merchant->name.' as reversed, but Local Goods still counts it as paid.');
             }
         }
@@ -416,8 +421,8 @@ class StripeReconciliation
 
     /**
      * Sweeps to Local Goods Operating (ADR 0034) against Stripe's transfers,
-     * by id and amount, both ways. A sweep reversed in Stripe is never
-     * written to the ledger automatically: a person decides.
+     * by id and amount, both ways. What was reversed in Stripe is booked by
+     * its webhook (ADR 0051); until then it is a mismatch.
      *
      * @return list<string>
      */
@@ -435,8 +440,8 @@ class StripeReconciliation
                 $out[] = 'Sweep transfer '.$tr['id'].' is '.Money::format($sweep->amount_cents).' in the ledger but '.Money::format($tr['amount']).' in Stripe.';
             } elseif (($tr['destination'] ?? null) !== $destination) {
                 $out[] = 'Sweep transfer '.$tr['id'].' went to '.($tr['destination'] ?? 'an unknown account').', not to Local Goods Operating.';
-            } elseif (($tr['amount_reversed'] ?? 0) > 0) {
-                $out[] = 'Stripe shows '.Money::format($tr['amount_reversed']).' of sweep transfer '.$tr['id'].' reversed back to the customer funds account, but the ledger still counts it as swept. A person decides what happens next; nothing is changed automatically.';
+            } elseif (($missing = ($tr['amount_reversed'] ?? 0) - (int) $sweep->reversalLines()->sum('amount_cents')) !== 0) {
+                $out[] = 'Stripe shows '.Money::format($missing).' of sweep transfer '.$tr['id'].' reversed back to the customer funds account, but the ledger still counts it as swept: the webhook has not arrived. Check the webhook endpoint in Stripe.';
             }
         }
 
@@ -473,7 +478,7 @@ class StripeReconciliation
     {
         $account = OperatingAccount::current();
         $out = ['set_up' => $account?->stripe_account_id !== null, 'account_id' => $account?->stripe_account_id,
-            'expected_cents' => (int) OperatingSweep::where('status', OperatingSweep::STATUS_SENT)->sum('amount_cents'),
+            'expected_cents' => self::sentSweepCents(),
             'balance_cents' => null, 'matches' => null, 'error' => null, 'mismatch' => null, 'note' => null];
 
         if (! $out['set_up']) {
@@ -503,6 +508,15 @@ class StripeReconciliation
         }
 
         return $out;
+    }
+
+    /** Sent to Local Goods Operating, less what was reversed since (ADR 0051). */
+    private static function sentSweepCents(): int
+    {
+        $sent = OperatingSweep::where('status', OperatingSweep::STATUS_SENT);
+
+        return (int) (clone $sent)->sum('amount_cents') - (int) CreditLedgerEntry::where('type', CreditLedgerEntry::TYPE_OPERATING_SWEEP_REVERSED)
+            ->whereIn('operating_sweep_id', (clone $sent)->select('id'))->sum('amount_cents');
     }
 
     /** Refund reversals (ADR 0028) Stripe confirmed on this payout's transfer. */

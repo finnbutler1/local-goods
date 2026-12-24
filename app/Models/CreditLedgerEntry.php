@@ -43,7 +43,11 @@ class CreditLedgerEntry extends Model
     /** Merchant account: money paid out to the merchant. */
     public const TYPE_PAYOUT = 'payout';
 
-    /** Merchant account: a Stripe transfer was reversed, so the merchant is owed that amount again. */
+    /**
+     * Merchant account: a transfer was reversed in the Stripe Dashboard, so the merchant is owed exactly what came back,
+     * one line per reversal, linked to its Stripe movement (ADR 0051). A line with no movement was written before ADR 0051
+     * and is always the whole transfer.
+     */
     public const TYPE_PAYOUT_REVERSED = 'payout_reversed';
 
     /** Platform account: the platform fee paid on top of a purchase's credits (ADR 0021). Never on the employer's balance. */
@@ -90,6 +94,9 @@ class CreditLedgerEntry extends Model
 
     /** Platform account: Stripe definitely refused a sweep, so its amount is back with the unswept fees (ADR 0034). With TYPE_OPERATING_SWEEP it adds up to zero. */
     public const TYPE_OPERATING_SWEEP_RETURNED = 'operating_sweep_returned';
+
+    /** Platform account: a sent sweep (or part of it) was reversed in the Stripe Dashboard, so that much is back with the unswept fees (ADR 0051). One line per reversal. */
+    public const TYPE_OPERATING_SWEEP_REVERSED = 'operating_sweep_reversed';
 
     /**
      * Platform account: a district paid its BID annual program fee in Stripe test mode (ADR 0044).

@@ -279,6 +279,9 @@
                                         @case ('failed') <x-badge tone="hold">Refused by Stripe, nothing moved</x-badge> @break
                                         @default <x-badge tone="neutral">Sending, not confirmed yet</x-badge>
                                     @endswitch
+                                    @if (($back = (int) $sweep->reversed_cents) > 0)
+                                        <span class="mt-1 block text-hold" data-sweep-reversed>{{ Money::format($back) }} of it was reversed in Stripe, so it is back in the customer funds account.</span>
+                                    @endif
                                 </td>
                                 <td data-label="Reason" class="py-2.5 pr-4">{{ $sweep->reason }}</td>
                                 <td data-label="Decided by" class="py-2.5">{{ $sweep->decidedBy ? \App\Models\User::initialsOf($sweep->decidedBy->name) : '—' }}</td>

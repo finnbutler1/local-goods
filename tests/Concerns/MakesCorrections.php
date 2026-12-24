@@ -121,7 +121,7 @@ trait MakesCorrections
 
     /**
      * Money in (paid purchases and their fees) minus money out to merchants
-     * (paid payouts, less what refunds pulled back), minus money held
+     * (payouts that went out, less what came back), minus money held
      * (redemptions under review, employer refunds held or done) is exactly
      * the sum of every ledger entry.
      */
@@ -129,7 +129,8 @@ trait MakesCorrections
     {
         $paid = CreditPurchase::whereIn('status', CreditPurchase::PAID_STATUSES);
         $moneyIn = (int) (clone $paid)->sum('amount_cents') + (int) (clone $paid)->sum('platform_fee_cents') + (int) (clone $paid)->sum('employer_fee_cents');
-        $paidOut = (int) MerchantPayout::paid()->sum('amount_cents') - (int) CreditLedgerEntry::where('type', CreditLedgerEntry::TYPE_REFUND_REVERSAL)->sum('amount_cents');
+        $paidOut = (int) MerchantPayout::whereIn('status', MerchantPayout::WENT_OUT_STATUSES)->sum('amount_cents')
+            - (int) CreditLedgerEntry::whereIn('type', [CreditLedgerEntry::TYPE_REFUND_REVERSAL, CreditLedgerEntry::TYPE_PAYOUT_REVERSED])->sum('amount_cents');
         $held = (int) Redemption::where('status', Redemption::STATUS_UNDER_REVIEW)->sum('amount_cents');
         // A part that went through always counts; the rest only while the refund is still open (Close releases it).
         $employerRefunds = (int) CorrectionAction::whereHas('correction', fn ($q) => $q->where('type', Correction::TYPE_EMPLOYER_REFUND))

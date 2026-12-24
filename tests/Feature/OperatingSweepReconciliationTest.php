@@ -24,7 +24,7 @@ use Tests\TestCase;
  * Reconciliation with two accounts (ADR 0034): sweeps are matched to
  * Stripe's transfers both ways, the customer funds balance it expects is net
  * of sweeps, and Local Goods Operating's own balance must equal the sweeps
- * sent to it. A reversed sweep is a mismatch and nothing is written.
+ * sent to it. A reversed sweep is a mismatch until its webhook books it (ADR 0051).
  */
 class OperatingSweepReconciliationTest extends TestCase
 {
@@ -79,21 +79,22 @@ class OperatingSweepReconciliationTest extends TestCase
             app(StripeReconciliation::class)->report()['mismatches']);
     }
 
-    public function test_a_sweep_reversed_in_stripe_is_a_mismatch_and_nothing_is_written(): void
+    public function test_a_sweep_reversed_in_stripe_is_a_mismatch_until_its_webhook_books_it(): void
     {
         $sweep = $this->sweep();
-        $this->stripe->transfers[0]['amount_reversed'] = self::EARNED;
+        $this->stripe->reverseTransfer($sweep->stripe_transfer_id, ['amount' => self::EARNED], 'fake-dashboard-1');
         $lines = CreditLedgerEntry::count();
 
         $mismatches = app(StripeReconciliation::class)->report()['mismatches'];
 
-        $this->assertContains('Stripe shows $1.60 of sweep transfer '.$sweep->stripe_transfer_id.' reversed back to the customer funds account, but the ledger still counts it as swept. A person decides what happens next; nothing is changed automatically.', $mismatches);
+        $this->assertContains('Stripe shows $1.60 of sweep transfer '.$sweep->stripe_transfer_id.' reversed back to the customer funds account, but the ledger still counts it as swept: the webhook has not arrived. Check the webhook endpoint in Stripe.', $mismatches);
         $this->assertContains('Local Goods Operating holds $0.00 in Stripe, but the sweeps sent to it come to $1.60. Only Local Goods sends money there, so they should be equal. Check before changing anything.', $mismatches);
         $this->assertSame($lines, CreditLedgerEntry::count());
 
-        // The webhook for it changes nothing either: it is not a merchant transfer.
-        $this->assertStringStartsWith('ignored', app(StripeWebhookHandler::class)->handle($this->stripeEvent('transfer.reversed', $this->stripe->transfers[0])));
-        $this->assertSame($lines, CreditLedgerEntry::count());
+        $this->assertSame('sweep reversed: $1.60 of '.$sweep->stripe_transfer_id.' back with the unswept fees',
+            app(StripeWebhookHandler::class)->handle($this->stripeEvent('transfer.reversed', $this->stripe->transfers[0])));
+        $this->assertSame($lines + 1, CreditLedgerEntry::count());
+        $this->assertSame([], app(StripeReconciliation::class)->report()['mismatches']);
         $this->assertSame(OperatingSweep::STATUS_SENT, $sweep->fresh()->status);
     }
 

@@ -294,7 +294,8 @@ class FakeStripeGateway implements StripeGateway
                 throw new StripeGatewayException('Stripe refused the request (parameter_invalid_integer, field amount). Stripe says: Amount is greater than the transfer amount left.');
             }
 
-            $reversal = ['id' => 'trr_test_'.$this->next(), 'object' => 'transfer_reversal', 'amount' => $params['amount'], 'currency' => 'usd',
+            $id = 'trr_test_'.$this->next();
+            $reversal = ['id' => $id, 'object' => 'transfer_reversal', 'amount' => $params['amount'], 'currency' => 'usd', 'balance_transaction' => 'txn_'.$id,
                 'transfer' => $transferId, 'metadata' => $params['metadata'] ?? [], 'created' => time()];
             $transfer['amount_reversed'] += $params['amount'];
             $transfer['reversed'] = $transfer['amount_reversed'] === $transfer['amount'];

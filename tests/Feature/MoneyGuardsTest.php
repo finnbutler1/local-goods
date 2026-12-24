@@ -237,8 +237,10 @@ class MoneyGuardsTest extends TestCase
         $this->assertSame(MerchantPayout::STATUS_SENT, $payout->status);
 
         $this->assertFalse($this->ledger()->recordStripeTransfer($payout, 'tr_again'), 'A sent row is not sent again.');
-        $this->assertTrue($this->ledger()->recordStripeReversal($payout));
-        $this->assertFalse($this->ledger()->recordStripeReversal($payout), 'A reversal is recorded once.');
+        $this->stripe->reverseTransfer($payout->stripe_transfer_id, ['amount' => 1250], 'fake-dashboard-1');
+        $reversed = fn () => $this->stripeEvent('transfer.reversed', $this->stripe->transfer($payout->stripe_transfer_id));
+        $this->postWebhook($reversed())->assertOk()->assertJsonPath('outcome', 'transfer reversed: $12.50 of '.$payout->stripe_transfer_id.' owed again');
+        $this->postWebhook($reversed())->assertOk()->assertJsonPath('outcome', fn ($o) => str_starts_with($o, 'reversal already recorded')); // Recorded once.
         $this->assertFalse($this->ledger()->recordStripeTransfer($payout, 'tr_after'), 'A reversed row is never re-sent automatically.');
 
         $this->assertSame(1, CreditLedgerEntry::where('merchant_payout_id', $payout->id)->where('type', CreditLedgerEntry::TYPE_PAYOUT)->count());
@@ -252,7 +254,11 @@ class MoneyGuardsTest extends TestCase
         $payout = MerchantPayout::where('redemption_id', $this->redeem(1250, 'clear')->id)->firstOrFail();
 
         $this->assertSame(MerchantPayout::STATUS_OWED, $payout->status);
-        $this->assertFalse($this->ledger()->recordStripeReversal($payout));
+        // A reversal of a transfer that isn't this payout's.
+        $transfer = $this->stripe->createTransfer(['amount' => 1250, 'currency' => 'usd', 'metadata' => []], 'fake-other-transfer');
+        $this->stripe->reverseTransfer($transfer['id'], ['amount' => 1250], 'fake-dashboard-2');
+        $this->postWebhook($this->stripeEvent('transfer.reversed', $this->stripe->transfer($transfer['id'])))->assertOk()->assertJsonPath('outcome', 'ignored: not a Local Goods transfer');
+        $this->assertSame(MerchantPayout::STATUS_OWED, $payout->fresh()->status);
         $this->assertFalse(CreditLedgerEntry::where('merchant_payout_id', $payout->id)->exists());
     }
 

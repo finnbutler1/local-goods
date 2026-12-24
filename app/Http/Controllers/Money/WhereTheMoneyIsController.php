@@ -123,7 +123,7 @@ class WhereTheMoneyIsController extends Controller
             'sweepable' => $sweeps->sweepable(),
             'sweepChannel' => OperatingSweeps::channel(),
             'sweepReview' => $review,
-            'sweeps' => OperatingSweep::with('decidedBy')->latest('id')->get(),
+            'sweeps' => OperatingSweep::with('decidedBy')->withSum('reversalLines as reversed_cents', 'amount_cents')->latest('id')->get(),
             'earned' => app(EarnedMoney::class)->summary(),
             // Real Stripe balances are money figures: staff only, never read for judges.
             'balances' => MerchantFee::showsFiguresTo($request->user()) ? app(AccountBalances::class)->read() : null,

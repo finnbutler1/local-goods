@@ -10,6 +10,7 @@ use App\Models\MerchantPayout;
 use App\Models\OperatingAccount;
 use App\Models\OperatingSweep;
 use App\Models\User;
+use App\Services\Solvency\LedgerTranches;
 use App\Services\Solvency\SolvencyCheck;
 use App\Services\Solvency\SolvencyGuard;
 use App\Support\Money;
@@ -68,7 +69,7 @@ class OperatingSweeps
     /**
      * Earned on Stripe-paid activity and not yet swept through Stripe:
      * platform fees (both kinds) on Stripe-paid purchases, merchant fees on sales paid
-     * out through Stripe, the BID program fee (always Stripe), less what refunds gave back, less Stripe sweeps.
+     * out through Stripe, the BID program fee (always Stripe), less what refunds gave back, less Stripe sweeps (net of any that came back).
      */
     public function stripeEarnedUnswept(): int
     {
@@ -82,7 +83,7 @@ class OperatingSweeps
             // The BID program fee (ADR 0044) is only ever written from a verified Stripe payment.
             + (int) CreditLedgerEntry::where('platform', true)->where('type', CreditLedgerEntry::TYPE_BID_PROGRAM_FEE)->sum('amount_cents');
 
-        $swept = -(int) CreditLedgerEntry::whereIn('type', [CreditLedgerEntry::TYPE_OPERATING_SWEEP, CreditLedgerEntry::TYPE_OPERATING_SWEEP_RETURNED])
+        $swept = -(int) CreditLedgerEntry::whereIn('type', LedgerTranches::SWEEP_TYPES)
             ->whereIn('operating_sweep_id', OperatingSweep::where('channel', OperatingSweep::CHANNEL_STRIPE)->select('id'))->sum('amount_cents');
 
         return $earned - $swept;

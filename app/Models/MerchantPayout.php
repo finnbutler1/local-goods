@@ -34,16 +34,16 @@ class MerchantPayout extends Model
 
     public const STATUS_SIMULATED = 'simulated';
 
-    /** Stripe channel: sent, then reversed in Stripe. Owed again; a person decides, never retried automatically. */
+    /** Stripe channel: sent, then all of it reversed, some or all in the Stripe Dashboard. Never re-sent automatically. A part reversed there leaves it sent, with reversed_at set (ADR 0051). */
     public const STATUS_REVERSED = 'reversed';
 
     /** Rows that are in the ledger as a payout entry. */
     public const PAID_STATUSES = [self::STATUS_SENT, self::STATUS_SIMULATED];
 
-    /** Stripe-channel rows not yet paid. */
-    public const UNPAID_STRIPE_STATUSES = [self::STATUS_OWED, self::STATUS_PENDING, self::STATUS_FAILED, self::STATUS_REVERSED];
+    /** Every row whose money went out, whether or not some came back since. */
+    public const WENT_OUT_STATUSES = [...self::PAID_STATUSES, self::STATUS_REVERSED];
 
-    /** Stripe-channel rows MerchantPayouts::send may (re)send. */
+    /** Stripe-channel rows not sent yet: the only ones MerchantPayouts::send may (re)send. */
     public const SENDABLE_STATUSES = [self::STATUS_OWED, self::STATUS_PENDING, self::STATUS_FAILED];
 
     protected $fillable = [
@@ -60,6 +60,24 @@ class MerchantPayout extends Model
     public function isStripe(): bool
     {
         return $this->status !== self::STATUS_SIMULATED;
+    }
+
+    /** Any of it was reversed in the Stripe Dashboard (ADR 0051). Read from the row itself, so a locked row is up to date. */
+    public function wasReversedInStripe(): bool
+    {
+        return $this->reversed_at !== null || $this->status === self::STATUS_REVERSED;
+    }
+
+    /** The merchant is owed these again: one line per reversal made in the Stripe Dashboard. */
+    public function reversalLines(): HasMany
+    {
+        return $this->hasMany(CreditLedgerEntry::class)->where('type', CreditLedgerEntry::TYPE_PAYOUT_REVERSED);
+    }
+
+    /** What reversals in the Stripe Dashboard made owed again. */
+    public function reversedCents(): int
+    {
+        return $this->wasReversedInStripe() ? (int) $this->reversalLines()->sum('amount_cents') : 0;
     }
 
     /** @param  Builder<self>  $query */

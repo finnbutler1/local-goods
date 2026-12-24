@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Merchant;
 
 use App\Http\Controllers\Controller;
+use App\Models\CreditLedgerEntry;
 use App\Models\Merchant;
 use App\Models\MerchantApplication;
+use App\Models\MerchantPayout;
 use App\Models\PayCode;
 use App\Models\Redemption;
 use App\Services\CompletedRefunds;
@@ -76,7 +78,9 @@ class MerchantDashboardController extends Controller
             // Refunds that completed this month (DC time), whatever month the sale was, like the BID impact figures (ADR 0028).
             'monthRefundedCents' => (int) CompletedRefunds::rows($monthStart)->where('merchant_id', $merchant->id)->sum('cents'),
             'monthVisits' => (clone $redemptions)->where('status', Redemption::STATUS_APPROVED)->where('created_at', '>=', $monthStart)->count(),
-            'paidOutCents' => (int) $merchant->payouts()->paid()->sum('amount_cents'),
+            // Less what was reversed in the Stripe Dashboard and is owed again (ADR 0051).
+            'paidOutCents' => (int) $merchant->payouts()->whereIn('status', MerchantPayout::WENT_OUT_STATUSES)->sum('amount_cents')
+                - (int) $merchant->ledgerEntries()->where('type', CreditLedgerEntry::TYPE_PAYOUT_REVERSED)->sum('amount_cents'),
             'taxSummary' => MerchantTaxSummary::for($merchant),
             'received' => (clone $redemptions)->with(['employee', 'decision', 'stripePayout', 'items', 'latestCorrection', 'demoActivity'])->latest()->latest('id')
                 ->when(! $request->boolean('all'), fn ($q) => $q->take(self::RECENT))->get(),

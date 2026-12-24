@@ -271,7 +271,8 @@ class StripePayoutTest extends TestCase
         $this->onboard();
         $payout = MerchantPayout::where('redemption_id', $this->redeem(1250, 'clear')->id)->firstOrFail();
 
-        $event = $this->stripeEvent('transfer.reversed', ['id' => $payout->stripe_transfer_id, 'object' => 'transfer', 'amount' => 1250, 'reversed' => true]);
+        $this->stripe->reverseTransfer($payout->stripe_transfer_id, ['amount' => 1250], 'fake-dashboard-1');
+        $event = $this->stripeEvent('transfer.reversed', $this->stripe->transfer($payout->stripe_transfer_id));
         $this->postWebhook($event)->assertOk();
         $this->postWebhook($this->stripeEvent('transfer.reversed', $event['data']['object']))->assertOk()->assertJsonPath('outcome', fn ($o) => str_starts_with($o, 'reversal already recorded'));
 

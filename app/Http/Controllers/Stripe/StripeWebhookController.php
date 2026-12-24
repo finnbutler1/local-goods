@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Stripe;
 
 use App\Http\Controllers\Controller;
+use App\Services\Payments\StripeGatewayException;
 use App\Services\Payments\StripeWebhookHandler;
 use App\Support\StripeMode;
 use Illuminate\Http\JsonResponse;
@@ -47,6 +48,11 @@ class StripeWebhookController extends Controller
             return response()->json(['error' => 'Live-mode events are refused: Local Goods runs in Stripe test mode only.'], 400);
         }
 
-        return response()->json(['received' => true, 'outcome' => $handler->handle($event->toArray())]);
+        try {
+            return response()->json(['received' => true, 'outcome' => $handler->handle($event->toArray())]);
+        } catch (StripeGatewayException) {
+            // Local Goods couldn't read from Stripe what this event is about (ADR 0051). Nothing was saved; Stripe sends it again.
+            return response()->json(['error' => 'Stripe could not be read, so nothing was recorded. Send this event again.'], 503);
+        }
     }
 }

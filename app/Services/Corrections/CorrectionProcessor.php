@@ -299,6 +299,12 @@ class CorrectionProcessor
         })->first();
     }
 
+    /** Did Local Goods make this reversal, for a refund? Then confirmReversal books it, and nothing else ever does (ADR 0051). */
+    public static function madeReversal(array $reversal): bool
+    {
+        return self::actionFor(CorrectionAction::KIND_TRANSFER_REVERSAL, $reversal) !== null;
+    }
+
     /** A second refund or reversal for an action already done (ADR 0048): never in the ledger; a person must check. */
     private static function alreadyDone(CorrectionAction $action, string $stripeId): ?string
     {

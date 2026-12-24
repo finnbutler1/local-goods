@@ -12,7 +12,9 @@ use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\MerchantPayout;
+use App\Models\OperatingSweep;
 use App\Models\Redemption;
+use App\Models\StripeMovement;
 use App\Services\Solvency\SolvencyGuard;
 use App\Support\EmployerPlatformFee;
 use App\Support\MerchantFee;
@@ -453,42 +455,52 @@ class CreditLedger
     }
 
     /**
-     * Stripe reports a sent transfer was reversed (pulled back from the
-     * merchant). The merchant is owed the amount again, through Stripe; it
-     * is never re-sent automatically. Only flips a row that is still sent.
+     * Part or all of a sent transfer was reversed in the Stripe Dashboard
+     * (ADR 0051): the merchant is owed exactly this movement's amount again,
+     * through Stripe, and it is never re-sent automatically. Called only by
+     * TransferReversals, in the transaction that saves the movement, with the
+     * payout locked. A refund's own reversal is refundRedemption, not this.
      */
-    public function recordStripeReversal(MerchantPayout $payout, ?Carbon $at = null): bool
+    public function recordStripeReversal(MerchantPayout $payout, StripeMovement $movement, ?Carbon $at = null): CreditLedgerEntry
     {
         $at ??= now();
+        $line = CreditLedgerEntry::create([
+            'merchant_id' => $payout->merchant_id,
+            'amount_cents' => $movement->amount_cents,
+            'type' => CreditLedgerEntry::TYPE_PAYOUT_REVERSED,
+            'merchant_payout_id' => $payout->id,
+            'stripe_movement_id' => $movement->id,
+            'description' => Money::format($movement->amount_cents).' of Stripe test-mode transfer '.$payout->stripe_transfer_id.' reversed in Stripe; owed again',
+            'created_at' => $at,
+        ]);
 
-        $recorded = DB::transaction(function () use ($payout, $at) {
-            $changed = MerchantPayout::whereKey($payout->id)
-                ->where('status', MerchantPayout::STATUS_SENT)
-                ->update(['status' => MerchantPayout::STATUS_REVERSED, 'reversed_at' => $at, 'failure_reason' => 'Reversed in Stripe. Owed again; a person decides what happens next.']);
+        // All of it came back, some perhaps for refunds: nothing is with the merchant.
+        $back = (int) CreditLedgerEntry::where('merchant_payout_id', $payout->id)
+            ->whereIn('type', [CreditLedgerEntry::TYPE_PAYOUT_REVERSED, CreditLedgerEntry::TYPE_REFUND_REVERSAL])->sum('amount_cents');
+        $payout->update(['reversed_at' => $payout->reversed_at ?? $at] + ($back < $payout->amount_cents ? []
+            : ['status' => MerchantPayout::STATUS_REVERSED, 'failure_reason' => 'Reversed in Stripe. Owed again; a person decides what happens next.']));
 
-            $payout->refresh();
+        $this->solvency->afterRecorded('a reversal of Stripe transfer '.$payout->stripe_transfer_id);
 
-            if ($changed === 0) {
-                return false;
-            }
+        return $line;
+    }
 
-            CreditLedgerEntry::create([
-                'merchant_id' => $payout->merchant_id,
-                'amount_cents' => $payout->amount_cents,
-                'type' => CreditLedgerEntry::TYPE_PAYOUT_REVERSED,
-                'merchant_payout_id' => $payout->id,
-                'description' => 'Stripe test-mode transfer '.$payout->stripe_transfer_id.' reversed; owed again',
-                'created_at' => $at,
-            ]);
+    /** Part or all of a sent sweep was reversed in the Stripe Dashboard (ADR 0051): that much is back with the unswept fees. Called like recordStripeReversal. */
+    public function recordSweepReversal(OperatingSweep $sweep, StripeMovement $movement, ?Carbon $at = null): CreditLedgerEntry
+    {
+        $line = CreditLedgerEntry::create([
+            'platform' => true,
+            'amount_cents' => $movement->amount_cents,
+            'type' => CreditLedgerEntry::TYPE_OPERATING_SWEEP_REVERSED,
+            'operating_sweep_id' => $sweep->id,
+            'stripe_movement_id' => $movement->id,
+            'description' => Money::format($movement->amount_cents).' of sweep transfer '.$sweep->stripe_transfer_id.' reversed in Stripe; back in the customer funds account',
+            'created_at' => $at ?? now(),
+        ]);
 
-            return true;
-        });
+        $this->solvency->afterRecorded('a reversal of sweep transfer '.$sweep->stripe_transfer_id);
 
-        if ($recorded) {
-            $this->solvency->afterRecorded('a reversal of Stripe transfer '.$payout->stripe_transfer_id);
-        }
-
-        return $recorded;
+        return $line;
     }
 
     /**

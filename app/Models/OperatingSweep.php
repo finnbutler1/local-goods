@@ -65,6 +65,12 @@ class OperatingSweep extends Model
         return $this->channel === self::CHANNEL_STRIPE;
     }
 
+    /** What reversals in the Stripe Dashboard put back with the unswept fees (ADR 0051): one line each. */
+    public function reversalLines(): HasMany
+    {
+        return $this->ledgerEntries()->where('type', CreditLedgerEntry::TYPE_OPERATING_SWEEP_REVERSED);
+    }
+
     public function decidedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by_user_id');
