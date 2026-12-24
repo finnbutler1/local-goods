@@ -399,6 +399,13 @@ class FakeStripeGateway implements StripeGateway
         return ['object' => 'balance', 'available' => [['amount' => $cents, 'currency' => 'usd']], 'pending' => [['amount' => 0, 'currency' => 'usd']]];
     }
 
+    public function retrievePaymentIntent(string $paymentIntentId): array
+    {
+        $this->lookup('payment', $paymentIntentId);
+
+        return collect($this->paymentIntents)->firstWhere('id', $paymentIntentId) ?? ['id' => $paymentIntentId, 'object' => 'payment_intent', 'metadata' => []];
+    }
+
     public function listPaymentIntents(int $since, int $max = 300): array
     {
         return $this->paymentIntents;

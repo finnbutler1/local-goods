@@ -24,6 +24,9 @@ class StripeMovement extends Model
 
     public const TYPE_TRANSFER_REVERSAL = 'transfer_reversal';
 
+    /** Money from a card payment leaving our Stripe balance, or coming back to it. */
+    public const PAYMENT_TYPES = [self::TYPE_REFUND, self::TYPE_REFUND_FAILED, self::TYPE_DISPUTE, self::TYPE_DISPUTE_RETURNED];
+
     /** Every type and the sign of its amount. */
     public const SIGN_OF_TYPE = [
         self::TYPE_REFUND => -1,

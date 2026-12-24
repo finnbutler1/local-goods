@@ -40,9 +40,10 @@ class LedgerTranchesTest extends TestCase
         }
         $this->assertSame(
             [CreditLedgerEntry::TYPE_PLATFORM_FEE, CreditLedgerEntry::TYPE_EMPLOYER_PLATFORM_FEE, CreditLedgerEntry::TYPE_BID_PROGRAM_FEE, CreditLedgerEntry::TYPE_PLATFORM_MERCHANT_FEE, CreditLedgerEntry::TYPE_PLATFORM_MERCHANT_FEE_RETURNED,
-                CreditLedgerEntry::TYPE_OPERATING_SWEEP, CreditLedgerEntry::TYPE_OPERATING_SWEEP_RETURNED, CreditLedgerEntry::TYPE_OPERATING_SWEEP_REVERSED],
+                CreditLedgerEntry::TYPE_OPERATING_SWEEP, CreditLedgerEntry::TYPE_OPERATING_SWEEP_RETURNED, CreditLedgerEntry::TYPE_OPERATING_SWEEP_REVERSED,
+                ...CreditLedgerEntry::STRIPE_PLATFORM_TYPES],
             array_keys(array_filter(LedgerTranches::ACCOUNT_OF_TYPE, fn ($a) => $a === LedgerTranches::PLATFORM)),
-            'Only fee lines, and the sweeps that move earned fees to Local Goods Operating (ADR 0034), are operating funds.'
+            'Only fee lines, the sweeps that move earned fees to Local Goods Operating (ADR 0034), and fees a refund made in Stripe used (ADR 0051), are operating funds.'
         );
         $this->assertSame(LedgerTranches::SWEEP_TYPES, array_values(array_intersect(LedgerTranches::MONEY_IN_HAND_TYPES, LedgerTranches::SWEEP_TYPES)),
             'A sweep moves money out of the customer funds account.');

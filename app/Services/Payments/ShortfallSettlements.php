@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Services\Payments;
+
+use App\Enums\Role;
+use App\Models\Employer;
+use App\Models\StripeChange;
+use App\Models\StripeShortfallSettlement;
+use App\Models\User;
+use App\Services\CreditLedger;
+use App\Services\Solvency\SolvencyGuard;
+use App\Support\Money;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use InvalidArgumentException;
+use LogicException;
+
+/**
+ * How an open shortfall ends (ADR 0051): a platform admin, with a reason,
+ * either collects it from the employer's unspent credits or covers it from
+ * fees Local Goods earned through Stripe and has not swept. All or part. One
+ * append-only decision and one ledger line; no money moves in Stripe. There
+ * is no way to dismiss a shortfall.
+ */
+class ShortfallSettlements
+{
+    public function __construct(private CreditLedger $ledger, private OperatingSweeps $sweeps, private SolvencyGuard $solvency) {}
+
+    /**
+     * @param  int  $reviewedAgainst  the open shortfall the admin saw; refused if it changed since
+     * @param  string  $requestKey  one per form shown, so a double click settles once
+     */
+    public function settle(StripeChange $change, string $method, int $cents, string $reason, User $by, int $reviewedAgainst, string $requestKey): StripeShortfallSettlement
+    {
+        if (! $by->hasRole(Role::PlatformAdmin)) {
+            throw new LogicException('Only a platform admin settles a shortfall.');
+        }
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw new InvalidArgumentException('Write a reason of 5 to 500 characters. It is kept with the decision.');
+        }
+        if ($method === StripeShortfallSettlement::COLLECT && $change->credit_purchase_id === null) {
+            throw new InvalidArgumentException('This was not a credit purchase, so there is no employer to collect from. It can only be covered.');
+        }
+
+        // Read before the transaction: inside it, the locks must come before any plain read.
+        $employerId = $change->creditPurchase?->employer_id;
+
+        $settle = fn () => $this->solvency->transaction('settling a shortfall', function () use ($employerId, $change, $method, $cents, $reason, $by, $reviewedAgainst, $requestKey) {
+            // The change is locked too: a BID program fee has no employer to lock.
+            $employer = $employerId === null ? null : Employer::whereKey($employerId)->lockForUpdate()->firstOrFail();
+            StripeChange::whereKey($change->id)->lockForUpdate()->first();
+
+            if (($done = StripeShortfallSettlement::where('request_key', $requestKey)->first()) !== null) {
+                return $done;
+            }
+
+            $open = OpenShortfalls::of($change->id)['open'];
+            if ($open !== $reviewedAgainst) {
+                throw new InvalidArgumentException('The shortfall has changed since you reviewed it (now '.Money::format($open).'). Review it again; nothing was settled.');
+            }
+            $most = min($open, $method === StripeShortfallSettlement::COLLECT ? max(0, $employer->balanceCents()) : $this->sweeps->stripeEarnedAvailable());
+            if ($cents < 1 || $cents > $most) {
+                throw new InvalidArgumentException($most === 0 && $open > 0
+                    ? ($method === StripeShortfallSettlement::COLLECT ? 'This employer has no unspent credits to collect from yet.' : 'Local Goods has no fees earned through Stripe left to cover it with.').' Nothing was settled.'
+                    : 'You can settle between $0.01 and '.Money::format($most).' this way. Nothing was settled.');
+            }
+
+            $settlement = StripeShortfallSettlement::create(['stripe_change_id' => $change->id, 'method' => $method, 'amount_cents' => $cents,
+                'reviewed_against_cents' => $reviewedAgainst, 'reason' => $reason, 'decided_by_user_id' => $by->id, 'request_key' => $requestKey]);
+            $this->ledger->recordShortfallSettlement($settlement);
+
+            return $settlement;
+        });
+
+        try {
+            $settlement = $method === StripeShortfallSettlement::COVER ? OperatingSweeps::exclusively($settle) : $settle();
+        } catch (UniqueConstraintViolationException) {
+            // The same click, twice at once: the other one settled it.
+            return StripeShortfallSettlement::where('request_key', $requestKey)->firstOrFail();
+        } catch (LockTimeoutException) {
+            throw new InvalidArgumentException('A sweep is running right now. Try again in a minute; nothing was settled.');
+        }
+
+        $this->solvency->recordFullCheck('settling a shortfall');
+
+        return $settlement;
+    }
+}

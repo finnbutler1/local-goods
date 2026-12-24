@@ -154,6 +154,11 @@ class StripeSdkGateway implements StripeGateway
         return $this->call('balance.retrieve', fn () => $this->client()->balance->retrieve([], ['stripe_account' => $accountId]));
     }
 
+    public function retrievePaymentIntent(string $paymentIntentId): array
+    {
+        return $this->call('payment_intents.retrieve', fn () => $this->client()->paymentIntents->retrieve($paymentIntentId));
+    }
+
     public function listPaymentIntents(int $since, int $max = 300): array
     {
         return $this->call('payment_intents.list', fn () => $this->collect($this->client()->paymentIntents->all(['created' => ['gte' => $since], 'limit' => 100]), $max), list: true);

@@ -305,6 +305,12 @@ class CorrectionProcessor
         return self::actionFor(CorrectionAction::KIND_TRANSFER_REVERSAL, $reversal) !== null;
     }
 
+    /** Did the app make this card refund? Then confirmRefund books it, and nothing else ever does (ADR 0051). */
+    public static function madeRefund(array $refund): bool
+    {
+        return self::actionFor(CorrectionAction::KIND_CARD_REFUND, $refund) !== null;
+    }
+
     /** A second refund or reversal for an action already done (ADR 0048): never in the ledger; a person must check. */
     private static function alreadyDone(CorrectionAction $action, string $stripeId): ?string
     {

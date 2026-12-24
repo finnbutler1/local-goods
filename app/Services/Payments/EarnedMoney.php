@@ -27,6 +27,7 @@ class EarnedMoney
      *   platform_fee_purchases: int, platform_fee_cents: int,
      *   employer_fee_purchases: int, employer_fee_cents: int,
      *   bid_fee_years: int, bid_fee_cents: int,
+     *   given_back_cents: int, covered_cents: int,
      *   fee_windows: list<array{from: Carbon, to: ?Carbon}>
      * }
      */
@@ -53,6 +54,9 @@ class EarnedMoney
             // The BID annual program fee (ADR 0044): one line per paid program year.
             'bid_fee_years' => (clone $bidFees)->count(),
             'bid_fee_cents' => (int) (clone $bidFees)->sum('amount_cents'),
+            // Fees given back for refunds made in Stripe, and fees used to cover a shortfall one left, both net of money that came back (ADR 0051).
+            'given_back_cents' => -(int) CreditLedgerEntry::whereIn('type', [CreditLedgerEntry::TYPE_STRIPE_FEES_TAKEN, CreditLedgerEntry::TYPE_STRIPE_FEES_RETURNED])->sum('amount_cents'),
+            'covered_cents' => -(int) CreditLedgerEntry::whereIn('type', [CreditLedgerEntry::TYPE_SHORTFALL_COVERED, CreditLedgerEntry::TYPE_SHORTFALL_COVER_REPAID])->sum('amount_cents'),
             'fee_windows' => self::merchantFeeWindows(),
         ];
     }

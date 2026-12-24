@@ -126,10 +126,13 @@ class CreditPurchase extends Model
      * A payout claims its whole sale: the transfer plus the Local Goods
      * merchant fee held back from it (ADR 0029), which stays the platform's
      * and so can never fund another transfer or go back to the card.
+     * Money refunded in the Stripe Dashboard has left too (ADR 0051), so this
+     * can be below zero: a refund after its credits were spent.
      */
     public function unclaimedCents(): int
     {
-        return $this->amount_cents - (int) $this->fundedPayouts()->sum(DB::raw('amount_cents + fee_cents')) - $this->refundedCents();
+        return $this->amount_cents - (int) $this->fundedPayouts()->sum(DB::raw('amount_cents + fee_cents')) - $this->refundedCents()
+            - min($this->amount_cents, $this->takenInStripeCents());
     }
 
     /**
@@ -143,6 +146,13 @@ class CreditPurchase extends Model
             ->where(fn ($q) => $q->where('status', CorrectionAction::STATUS_SUCCEEDED)
                 ->orWhereHas('correction', fn ($c) => $c->where('status', '!=', Correction::STATUS_CLOSED)))
             ->sum('amount_cents');
+    }
+
+    /** What Stripe took of this payment for refunds made in its Dashboard, less what came back (ADR 0051): credits and fees together. */
+    public function takenInStripeCents(): int
+    {
+        return -(int) StripeMovement::whereIn('type', StripeMovement::PAYMENT_TYPES)
+            ->whereHas('change', fn ($q) => $q->where('credit_purchase_id', $this->id))->sum('amount_cents');
     }
 
     /**

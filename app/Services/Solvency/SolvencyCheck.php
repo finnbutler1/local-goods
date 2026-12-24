@@ -15,6 +15,7 @@ use App\Models\OperatingSweep;
 use App\Models\StripeChange;
 use App\Models\StripeEvent;
 use App\Models\StripeMovement;
+use App\Services\Payments\OpenShortfalls;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -79,6 +80,8 @@ class SolvencyCheck
             ->where('c.status', CreditPurchase::STATUS_PAID)->whereIn('e.type', [E::TYPE_PURCHASE, ...E::PURCHASE_FEE_TYPES])->sum('e.amount_cents')
             // The BID program fee (ADR 0044) is only ever written from a verified Stripe payment: all of it is Stripe money in.
             + $sum(E::TYPE_BID_PROGRAM_FEE);
+        // Refunds made in the Stripe Dashboard: all of what Stripe moved, which can be more than their lines took (ADR 0051).
+        $takenInStripe = -array_sum($this->stripePaymentMovements());
 
         return new SolvencyPosition(
             employerCents: $accounts[LedgerTranches::EMPLOYER],
@@ -92,11 +95,12 @@ class SolvencyCheck
             creditsPaidInCents: $sum(E::TYPE_PURCHASE),
             feesPaidInCents: $sum(...[...E::PURCHASE_FEE_TYPES, E::TYPE_BID_PROGRAM_FEE]),
             paidOutCents: -$sum(E::TYPE_PAYOUT),
+            takenInStripeCents: $takenInStripe,
             pulledBackCents: $sum(E::TYPE_PAYOUT_REVERSED, E::TYPE_REFUND_REVERSAL),
             refundedCents: array_sum(array_column($refunded, 'all')),
             stripeInCents: $stripeIn,
             stripeOutCents: -($stripeLines[E::TYPE_PAYOUT] ?? 0) - ($stripeLines[E::TYPE_PAYOUT_REVERSED] ?? 0)
-                - ($stripeLines[E::TYPE_REFUND_REVERSAL] ?? 0) + array_sum(array_column($refunded, 'stripe')) + $stripeSwept,
+                - ($stripeLines[E::TYPE_REFUND_REVERSAL] ?? 0) + array_sum(array_column($refunded, 'stripe')) + $stripeSwept + $takenInStripe,
             negativeAccounts: $negatives,
             negativeCents: $negativeCents,
             sweptCents: -$sum(...LedgerTranches::SWEEP_TYPES),
@@ -116,6 +120,8 @@ class SolvencyCheck
         $simulatedPayouts = array_flip(DB::table('merchant_payouts')->where('status', MerchantPayout::STATUS_SIMULATED)->pluck('id')->all());
         $stripeSweeps = array_flip(DB::table('operating_sweeps')->where('channel', OperatingSweep::CHANNEL_STRIPE)->pluck('id')->all());
         $refundActions = $this->refundActions();
+        $stripeMovements = $this->stripePaymentMovements();
+        $recordedShort = 0; // open shortfalls from Dashboard refunds, by their own lines (ADR 0051)
 
         $balances = [];
         $gross = [LedgerTranches::EMPLOYEE => 0, LedgerTranches::EMPLOYER => 0, LedgerTranches::MERCHANT => 0, LedgerTranches::PLATFORM => 0];
@@ -124,7 +130,7 @@ class SolvencyCheck
         $heldCents = 0;
         $holdBy = [];
         $holdCents = 0;
-        $in = ['credits' => 0, 'fees' => 0, 'out' => 0, 'back' => 0, 'refunded' => 0, 'swept' => 0, 'stripe_in' => 0, 'stripe_out' => 0];
+        $in = ['credits' => 0, 'fees' => 0, 'out' => 0, 'back' => 0, 'refunded' => 0, 'swept' => 0, 'taken' => 0, 'stripe_in' => 0, 'stripe_out' => 0];
 
         $entries = 0;
         $moments = 0;
@@ -162,10 +168,11 @@ class SolvencyCheck
                 negativeAccounts: array_keys($negatives),
                 negativeCents: array_sum($negatives),
                 sweptCents: $in['swept'],
+                takenInStripeCents: $in['taken'],
             );
         };
 
-        $check = function (string $at) use (&$windows, &$open, &$failedMoments, $position): void {
+        $check = function (string $at) use (&$windows, &$open, &$failedMoments, &$recordedShort, $position): void {
             $now = $position();
             if ($now->passes()) {
                 if ($open !== null) {
@@ -176,17 +183,23 @@ class SolvencyCheck
                 return;
             }
             $failedMoments++;
+            // Exactly what refunds made in Stripe left, and nothing else wrong: recorded when it happened, and over once it is settled.
+            $known = $now->shortfallCents() === $recordedShort && $now->surplusCents() === 0 && $now->stripeOutCents - $now->takenInStripeCents <= $now->stripeInCents;
             $worst = $now->shortfallCents() + $now->stripeShortfallCents() + $now->surplusCents();
             if ($open === null) {
-                $open = ['from' => $at, 'problem' => $now->problem(), 'worst_cents' => $worst, 'worst_at' => $at, 'accounts' => $now->negativeAccounts];
-            } elseif ($worst > $open['worst_cents']) {
-                $open = ['worst_cents' => $worst, 'worst_at' => $at, 'problem' => $now->problem(), 'accounts' => $now->negativeAccounts] + $open;
+                $open = ['from' => $at, 'problem' => $now->problem(), 'worst_cents' => $worst, 'worst_at' => $at, 'accounts' => $now->negativeAccounts, 'known' => $known, 'moments' => 1];
+            } else {
+                $open['known'] = $open['known'] && $known;
+                $open['moments']++;
+                if ($worst > $open['worst_cents']) {
+                    $open = ['worst_cents' => $worst, 'worst_at' => $at, 'problem' => $now->problem(), 'accounts' => $now->negativeAccounts] + $open;
+                }
             }
         };
 
         $lines = DB::table('credit_ledger_entries')->orderBy('created_at')->orderBy('id')
             ->select(['id', 'created_at', 'type', 'amount_cents', 'employee_id', 'employer_id', 'merchant_id', 'platform',
-                'redemption_id', 'correction_id', 'credit_purchase_id', 'merchant_payout_id', 'operating_sweep_id'])->cursor();
+                'redemption_id', 'correction_id', 'credit_purchase_id', 'merchant_payout_id', 'operating_sweep_id', 'stripe_movement_id'])->cursor();
 
         foreach ($lines as $line) {
             $at = (string) $line->created_at;
@@ -221,6 +234,17 @@ class SolvencyCheck
                 $bump($holdBy, $line->correction_id, -$amount, $holdCents);
             }
 
+            // The first line of a movement is when Stripe moved it, for its whole amount.
+            if (isset($stripeMovements[$line->stripe_movement_id ?? 0])) {
+                $moved = $stripeMovements[$line->stripe_movement_id];
+                unset($stripeMovements[$line->stripe_movement_id]);
+                $in['taken'] -= $moved;
+                $in['stripe_out'] -= $moved;
+                $recordedShort -= $moved;
+            }
+            if (in_array($type, E::STRIPE_PAYMENT_TYPES, true)) {
+                $recordedShort += $amount;
+            }
             $stripePayout = $line->merchant_payout_id !== null && ! isset($simulatedPayouts[$line->merchant_payout_id]);
             match ($type) {
                 E::TYPE_PURCHASE => $in['credits'] += $amount,
@@ -259,16 +283,21 @@ class SolvencyCheck
             $windows[] = $open + ['to' => null];
         }
 
+        // A shortfall a Dashboard refund left that was settled since is history, not a failure. One still open is a failure.
+        $settled = array_values(array_filter($windows, fn ($w) => $w['known'] && $w['to'] !== null));
+        $strip = fn (array $list) => array_map(fn ($w) => array_diff_key($w, ['known' => true, 'moments' => true]), $list);
+
         return new SolvencyHistory(
             entries: $entries,
             moments: $moments,
             firstEntryAt: $first,
             lastEntryAt: $moment,
             final: $position(),
-            windows: $windows,
-            failedMoments: $failedMoments,
+            windows: $strip(array_values(array_filter($windows, fn ($w) => ! ($w['known'] && $w['to'] !== null)))),
+            failedMoments: $failedMoments - array_sum(array_column($settled, 'moments')),
             mismatches: $this->recordsAgree(),
             durationMs: (int) round((hrtime(true) - $started) / 1e6),
+            settled: $strip($settled),
         );
     }
 
@@ -312,7 +341,7 @@ class SolvencyCheck
             $mismatches[] = 'Sweeps to Local Goods Operating come to '.$money($sweeps).' but their ledger lines to '.$money($sweepLines).'.';
         }
 
-        array_push($mismatches, ...$this->reversalMismatches(), ...$this->sweepMismatches(), ...$this->doubleTransfers());
+        array_push($mismatches, ...$this->reversalMismatches(), ...$this->sweepMismatches(), ...$this->doubleTransfers(), ...$this->stripeRefundMismatches());
 
         $refunds = (int) CorrectionAction::where('status', CorrectionAction::STATUS_SUCCEEDED)->whereNotNull('credit_purchase_id')
             ->whereHas('correction', fn ($q) => $q->where('type', Correction::TYPE_EMPLOYER_REFUND))->sum('amount_cents');
@@ -395,6 +424,48 @@ class SolvencyCheck
 
         foreach (DB::table('stripe_changes')->where('kind', StripeChange::KIND_TRANSFER_REVERSAL)->where('state', StripeChange::STATE_FLAGGED)->orderBy('id')->get() as $change) {
             $out[] = 'Stripe reversed '.$money((int) $change->amount_cents).' of transfer '.$change->stripe_parent_id.' ('.$change->stripe_id.'), and it could not be booked. A person must check.';
+        }
+
+        return $out;
+    }
+
+    /** @return array<int, int> each saved movement of card money that has a ledger line, and its cents: negative left (ADR 0051) */
+    private function stripePaymentMovements(): array
+    {
+        return DB::table('stripe_movements as m')->whereIn('m.type', StripeMovement::PAYMENT_TYPES)
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from('credit_ledger_entries as e')->whereColumn('e.stripe_movement_id', 'm.id'))
+            ->pluck('m.amount_cents', 'm.id')->map(fn ($v) => (int) $v)->all();
+    }
+
+    /**
+     * Refunds made in the Stripe Dashboard (ADR 0051), next to their own
+     * ledger lines: every movement has one, no refund took or gave back more
+     * than Stripe moved, and each settlement's line is its amount. Also names
+     * refunds that could not be booked.
+     *
+     * @return list<string>
+     */
+    private function stripeRefundMismatches(): array
+    {
+        $money = fn (int $cents) => '$'.number_format($cents / 100, 2);
+        $out = [];
+
+        foreach (DB::table('stripe_movements as m')->join('stripe_changes as c', 'c.id', '=', 'm.stripe_change_id')->whereIn('m.type', StripeMovement::PAYMENT_TYPES)
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('credit_ledger_entries as e')->whereColumn('e.stripe_movement_id', 'm.id'))
+            ->orderBy('m.id')->get(['c.stripe_id', 'm.amount_cents']) as $row) {
+            $out[] = 'Stripe moved '.$money(abs((int) $row->amount_cents)).' for '.$row->stripe_id.', but the ledger has no line for it.';
+        }
+        foreach (OpenShortfalls::byChange() as $id => $open) {
+            if ($open < 0) {
+                $out[] = 'The ledger took '.$money(-$open).' more than Stripe did for '.DB::table('stripe_changes')->where('id', $id)->value('stripe_id').'.';
+            }
+        }
+        foreach (DB::table('stripe_shortfall_settlements as s')->leftJoin('credit_ledger_entries as e', 'e.stripe_shortfall_settlement_id', '=', 's.id')
+            ->groupBy('s.id', 's.amount_cents')->havingRaw('COALESCE(SUM(e.amount_cents), 0) + s.amount_cents <> 0')->orderBy('s.id')->get(['s.id', 's.amount_cents']) as $row) {
+            $out[] = 'Shortfall settlement #'.$row->id.' is '.$money((int) $row->amount_cents).', but its ledger line says something else.';
+        }
+        foreach (DB::table('stripe_changes')->where('kind', StripeChange::KIND_REFUND)->where('state', StripeChange::STATE_FLAGGED)->orderBy('id')->get() as $change) {
+            $out[] = 'Stripe has a '.$money((int) $change->amount_cents).' refund ('.$change->stripe_id.') of '.$change->stripe_parent_id.' that could not be booked as Stripe shows it. A person must check.';
         }
 
         return $out;

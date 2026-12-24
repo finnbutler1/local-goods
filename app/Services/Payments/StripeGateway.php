@@ -100,6 +100,9 @@ interface StripeGateway
     /** @return array<string, mixed> a connected account's own Balance (v1 /balance with Stripe-Account; works for v2 accounts, trial of 2026-10-30) */
     public function retrieveAccountBalance(string $accountId): array;
 
+    /** Read only: one PaymentIntent. @return array<string, mixed> */
+    public function retrievePaymentIntent(string $paymentIntentId): array;
+
     /** @return list<array<string, mixed>> PaymentIntents created at or after $since (unix time) */
     public function listPaymentIntents(int $since, int $max = 300): array;
 

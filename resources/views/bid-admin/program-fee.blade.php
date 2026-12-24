@@ -124,7 +124,7 @@
                     </tbody>
                 </table>
             </x-rtable>
-            <p class="mt-3 max-w-prose text-sm text-muted">The fee isn't refunded in the app. A platform admin can only record a note; a refund made in the Stripe dashboard is flagged by reconciliation and recorded nowhere else.</p>
+            <p class="mt-3 max-w-prose text-sm text-muted">The fee isn't refunded in the app. A platform admin can only record a note; a refund made in the Stripe dashboard is taken off the fees Local Goods has earned when Stripe reports it.</p>
         @endif
     </section>
 

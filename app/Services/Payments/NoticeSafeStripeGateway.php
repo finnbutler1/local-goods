@@ -106,6 +106,11 @@ class NoticeSafeStripeGateway implements StripeGateway
         return StripeNotices::quietly('balance.retrieve', fn () => $this->inner->retrieveAccountBalance($accountId));
     }
 
+    public function retrievePaymentIntent(string $paymentIntentId): array
+    {
+        return StripeNotices::quietly('payment_intents.retrieve', fn () => $this->inner->retrievePaymentIntent($paymentIntentId));
+    }
+
     public function listPaymentIntents(int $since, int $max = 300): array
     {
         return StripeNotices::quietly('payment_intents.list', fn () => $this->inner->listPaymentIntents($since, $max));

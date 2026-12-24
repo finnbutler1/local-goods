@@ -7,7 +7,8 @@ namespace App\Services\Solvency;
  *
  * Money in hand is the money in the customer funds account (ADR 0034) =
  * paid in (credits and platform fees) − paid out to merchants + pulled
- * back from merchants − refunded to employers − fees swept to Local Goods
+ * back from merchants − refunded to employers − refunded by hand in the
+ * Stripe Dashboard (ADR 0051) − fees swept to Local Goods
  * Operating. Swept money is Local Goods' own and nobody is promised it.
  * Promised = customer funds held + operating funds, each account counted
  * only above zero, so one account below zero never hides another's
@@ -42,6 +43,7 @@ final readonly class SolvencyPosition
         public int $negativeCents = 0,
         public int $sweptCents = 0,
         public array $sweepMismatches = [],
+        public int $takenInStripeCents = 0,
     ) {}
 
     public function customerFundsCents(): int
@@ -74,7 +76,7 @@ final readonly class SolvencyPosition
 
     public function inHandCents(): int
     {
-        return $this->creditsPaidInCents + $this->feesPaidInCents - $this->paidOutCents + $this->pulledBackCents - $this->refundedCents - $this->sweptCents;
+        return $this->creditsPaidInCents + $this->feesPaidInCents - $this->paidOutCents + $this->pulledBackCents - $this->refundedCents - $this->takenInStripeCents - $this->sweptCents;
     }
 
     /** How much more is promised than is in hand; 0 when solvent. */

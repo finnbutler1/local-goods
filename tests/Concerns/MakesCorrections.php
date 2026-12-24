@@ -12,9 +12,11 @@ use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\MerchantPayout;
 use App\Models\Redemption;
+use App\Models\StripeMovement;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
 use App\Services\CreditLedger;
+use App\Services\Payments\OpenShortfalls;
 use App\Services\Payments\StripeOnboarding;
 use App\Services\RedemptionBasket;
 use App\Services\RedemptionService;
@@ -137,6 +139,9 @@ trait MakesCorrections
             ->where(fn ($q) => $q->where('status', CorrectionAction::STATUS_SUCCEEDED)
                 ->orWhereHas('correction', fn ($c) => $c->where('status', '!=', Correction::STATUS_CLOSED)))->sum('amount_cents');
 
-        $this->assertSame($moneyIn - $paidOut - $held - $employerRefunds, (int) CreditLedgerEntry::sum('amount_cents'), 'The ledger invariant holds with corrections');
+        // Refunds made in the Stripe Dashboard (ADR 0051): what Stripe took, less the part that is still an open shortfall.
+        $inStripe = -(int) StripeMovement::whereIn('type', StripeMovement::PAYMENT_TYPES)->sum('amount_cents') - array_sum(OpenShortfalls::byChange());
+
+        $this->assertSame($moneyIn - $paidOut - $held - $employerRefunds - $inStripe, (int) CreditLedgerEntry::sum('amount_cents'), 'The ledger invariant holds with corrections');
     }
 }

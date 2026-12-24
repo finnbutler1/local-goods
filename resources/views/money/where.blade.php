@@ -154,6 +154,12 @@
                             @if ($earned['bid_fee_years'] > 0)
                                 <span data-earned-bid-fee>{{ $earned['bid_fee_years'] }} program {{ Str::plural('year', $earned['bid_fee_years']) }} of the BID annual program fee {{ $earned['bid_fee_years'] === 1 ? 'was' : 'were' }} paid in Stripe test mode{{ $showsFigures ? ' ('.Money::format($earned['bid_fee_cents']).' in all)' : '' }}.</span>
                             @endif
+                            @if ($earned['given_back_cents'] > 0)
+                                Some of that was given back for refunds made in Stripe{{ $showsFigures ? ' ('.Money::format($earned['given_back_cents']).')' : '' }}.
+                            @endif
+                            @if ($earned['covered_cents'] > 0)
+                                Some of it was used to cover a shortfall a refund left{{ $showsFigures ? ' ('.Money::format($earned['covered_cents']).')' : '' }}.
+                            @endif
                         </p>
                     @endif
                     <p data-charges-now="{{ $earned['charges_now'] ? 'yes' : 'no' }}">
@@ -189,6 +195,9 @@
                             <tr><th scope="row" data-primary class="font-normal">Paid out to merchants</th><td data-label="Amount" class="tabular">−{{ Money::format($now->paidOutCents) }}</td></tr>
                             <tr><th scope="row" data-primary class="font-normal">Pulled back from merchants for refunds and reversals</th><td data-label="Amount" class="tabular">{{ Money::format($now->pulledBackCents) }}</td></tr>
                             <tr><th scope="row" data-primary class="font-normal">Refunded to employers</th><td data-label="Amount" class="tabular">−{{ Money::format($now->refundedCents) }}</td></tr>
+                            @if ($now->takenInStripeCents !== 0)
+                                <tr><th scope="row" data-primary class="font-normal">Refunded by hand in Stripe</th><td data-label="Amount" class="tabular" data-taken-in-stripe>−{{ Money::format($now->takenInStripeCents) }}</td></tr>
+                            @endif
                             <tr><th scope="row" data-primary class="font-normal">Swept to Local Goods Operating</th><td data-label="Amount" class="tabular" data-swept>−{{ Money::format($now->sweptCents) }}</td></tr>
                             <tr class="statement-total"><th scope="row" data-primary>Money in hand</th><td data-label="Amount" class="tabular" data-in-hand>{{ Money::format($now->inHandCents()) }}</td></tr>
                             <tr class="statement-after"><th scope="row" data-primary class="font-normal">Promised: customer funds plus earned money not yet swept</th><td data-label="Amount" class="tabular">{{ Money::format($now->promisedCents()) }}</td></tr>
@@ -303,7 +312,11 @@
             </p>
         @elseif ($run->passed)
             <p class="max-w-[52rem] border-t-[3px] border-ok bg-ok-bg px-4 py-3 font-semibold text-ok" data-solvency="pass">
-                <span aria-hidden="true">✓</span> Pass: at every moment in the ledger's history, the money held covered every promise.
+                @if (($settledTimes = $run->failures['settled_count'] ?? 0) > 0)
+                    <span aria-hidden="true">✓</span> Pass: the money held covers every promise. {{ \App\Services\Solvency\SolvencyHistory::settledSentence($settledTimes) }}
+                @else
+                    <span aria-hidden="true">✓</span> Pass: at every moment in the ledger's history, the money held covered every promise.
+                @endif
             </p>
         @else
             <section role="alert" aria-labelledby="fail-heading" class="border-t-[3px] border-danger bg-danger-bg p-5 text-danger" data-solvency="fail">

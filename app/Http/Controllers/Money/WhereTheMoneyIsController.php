@@ -11,6 +11,7 @@ use App\Services\Payments\EarnedMoney;
 use App\Services\Payments\OperatingSweeps;
 use App\Services\Solvency\DistrictFunds;
 use App\Services\Solvency\SolvencyCheck;
+use App\Services\Solvency\SolvencyHistory;
 use App\Services\Solvency\SolvencyRefused;
 use App\Support\CurrentOrganization;
 use App\Support\MerchantFee;
@@ -57,7 +58,7 @@ class WhereTheMoneyIsController extends Controller
         $checked = number_format($run->entries_checked).' ledger '.($run->entries_checked === 1 ? 'entry' : 'entries').' at '.number_format($run->moments_checked).' moments';
 
         return redirect()->to(route('money').'#solvency-check')->with($run->passed ? 'status' : 'error', $run->passed
-            ? 'Solvency check passed: '.$checked.', solvent at every moment.'
+            ? 'Solvency check passed: '.$checked.($history->settled === [] ? ', solvent at every moment.' : '. '.SolvencyHistory::settledSentence(count($history->settled)))
             : 'Solvency check failed: '.$history->summary());
     }
 

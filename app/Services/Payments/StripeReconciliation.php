@@ -12,6 +12,8 @@ use App\Models\MerchantPayout;
 use App\Models\OperatingAccount;
 use App\Models\OperatingSweep;
 use App\Models\Redemption;
+use App\Models\StripeChange;
+use App\Models\StripeMovement;
 use App\Services\Solvency\SolvencyCheck;
 use App\Support\Money;
 use App\Support\StripeEnvironment;
@@ -180,11 +182,11 @@ class StripeReconciliation
         }
         $report['only_awaiting_webhooks_since'] = $this->onlyAwaitingSince($report['mismatches']);
 
-        $expected = $local['purchase_cents'] + $local['bid_fee_cents'] - $local['transfer_cents'] - $local['refund_cents'] - $local['sweep_cents'];
+        $expected = $local['purchase_cents'] + $local['bid_fee_cents'] - $local['transfer_cents'] - $local['refund_cents'] - $local['dashboard_refund_cents'] - $local['sweep_cents'];
         $report['expected_balance_cents'] = $expected;
         if ($report['stripe']['balance_cents'] !== $expected) {
             $report['notes'][] = 'Stripe\'s platform balance, the customer funds account ('.Money::format($report['stripe']['balance_cents']).'), differs from Stripe-paid purchases'
-                .($local['bid_fee_cents'] > 0 ? ' and BID program fees' : '').' minus transfers'.($local['refund_cents'] > 0 ? ', refunds' : '')
+                .($local['bid_fee_cents'] > 0 ? ' and BID program fees' : '').' minus transfers'.($local['refund_cents'] + $local['dashboard_refund_cents'] > 0 ? ', refunds' : '')
                 .($local['sweep_cents'] > 0 ? ' and sweeps to Local Goods Operating' : '').' ('
                 .Money::format($expected).') by '.Money::format($report['stripe']['balance_cents'] - $expected).'. That is expected: in test mode Stripe takes its card fees from this balance, and it also holds test activity from before the last Reset demo and from other environments sharing this Stripe account. Not counted as a mismatch.';
         }
@@ -251,6 +253,8 @@ class StripeReconciliation
             'refund_reversal_cents' => $reversed,
             'refund_cents' => (int) (clone $refunds)->sum('amount_cents'),
             'refunds' => (clone $refunds)->count(),
+            // Refunds made in the Stripe Dashboard and booked, less those that failed (ADR 0051).
+            'dashboard_refund_cents' => -(int) StripeMovement::whereIn('type', StripeMovement::PAYMENT_TYPES)->sum('amount_cents'),
             // Kept by the platform on Stripe-paid sales, net of fees given back on refunds (ADR 0029). Already inside the expected balance.
             'merchant_fee_cents' => (int) CreditLedgerEntry::where('platform', true)
                 ->whereIn('type', [CreditLedgerEntry::TYPE_PLATFORM_MERCHANT_FEE, CreditLedgerEntry::TYPE_PLATFORM_MERCHANT_FEE_RETURNED])
@@ -269,9 +273,9 @@ class StripeReconciliation
      * The BID program fee (ADR 0044), both ways: every paid program year has
      * its successful Stripe payment at the same amount, every BID fee payment
      * Stripe has is a paid year here, the ledger lines add up to the paid
-     * years, and no BID fee payment was refunded. The app never refunds this
+     * years, and every refund of one is recorded. The app never refunds this
      * fee, so a refund can only have been made by hand in the Stripe
-     * dashboard; it is flagged and nothing is recorded.
+     * dashboard; its webhook records it (ADR 0051), and until then it is flagged.
      *
      * @return list<string>
      */
@@ -306,10 +310,11 @@ class StripeReconciliation
 
         $byIntent = $paid->keyBy('stripe_payment_intent_id');
         $feeIntents = $intents->keys()->merge($byIntent->keys())->filter()->unique()->all();
-        foreach ($allRefunds->filter(fn ($re) => in_array($re['payment_intent'] ?? null, $feeIntents, true) && ($re['status'] ?? null) !== 'failed') as $refund) {
+        $recorded = StripeChange::whereNotNull('bid_program_fee_payment_id')->where('state', StripeChange::STATE_RECORDED)->pluck('stripe_id')->all();
+        foreach ($allRefunds->filter(fn ($re) => in_array($re['payment_intent'] ?? null, $feeIntents, true) && ($re['status'] ?? null) !== 'failed' && ! in_array($re['id'], $recorded, true)) as $refund) {
             $payment = $byIntent->get($refund['payment_intent']);
             $out[] = 'A '.Money::format($refund['amount']).' refund ('.$refund['id'].') of '.($payment ? $label($payment) : 'a BID program fee payment ('.$refund['payment_intent'].')')
-                .' was made in the Stripe dashboard. Local Goods doesn\'t refund this fee and recorded nothing; check before acting.';
+                .' was made in the Stripe dashboard, and Local Goods has not recorded it. Check before acting: Local Goods never refunds this fee in the app.';
         }
 
         return $out;

@@ -15,6 +15,8 @@ use App\Models\MerchantPayout;
 use App\Models\OperatingSweep;
 use App\Models\Redemption;
 use App\Models\StripeMovement;
+use App\Models\StripeShortfallSettlement;
+use App\Services\Payments\OpenShortfalls;
 use App\Services\Solvency\SolvencyGuard;
 use App\Support\EmployerPlatformFee;
 use App\Support\MerchantFee;
@@ -289,6 +291,7 @@ class CreditLedger
             if ($optedOut !== null) {
                 throw EmployeeOptedOut::for($optedOut);
             }
+            OpenShortfalls::refuseGifts($employer);
 
             if ($total > $employer->balanceCents()) {
                 throw new InvalidArgumentException('That needs '.Money::format($total).' but only '
@@ -329,6 +332,7 @@ class CreditLedger
             if (Employee::whereKey($employee->id)->lockForUpdate()->firstOrFail()->hasOptedOutOfCredits()) {
                 throw EmployeeOptedOut::for($employee);
             }
+            OpenShortfalls::refuseGifts($employer);
 
             if ($amountCents > $employer->balanceCents()) {
                 throw new InvalidArgumentException('The employer has not bought enough credits for that.');
@@ -643,6 +647,85 @@ class CreditLedger
             'description' => 'Refund closed: '.Money::format($amountCents).' of held credits back to give',
             'created_at' => $at ?? now(),
         ]);
+    }
+
+    /**
+     * Stripe moved money of a card payment for a refund made in its Dashboard
+     * (ADR 0051). Money taken: $credits come off the employer and $fees off
+     * what Local Goods earned, both already limited to what is there. Money
+     * back: the same in reverse, and $repaid returns what Local Goods covered.
+     * There is always at least one line, even of 0: it says when Stripe moved
+     * the money. Called only by DashboardRefunds, in the transaction that
+     * saves the movement.
+     */
+    public function recordStripePaymentMovement(StripeMovement $movement, int $credits, int $fees, int $repaid = 0): void
+    {
+        if (min($credits, $fees, $repaid) < 0 || $credits + $fees + $repaid > abs($movement->amount_cents)) {
+            throw new InvalidArgumentException('Never more than Stripe moved.');
+        }
+        $change = $movement->change;
+        $purchase = $change->creditPurchase;
+        $back = $movement->amount_cents > 0;
+        $what = 'refund '.$change->stripe_id.' of '.Money::format(abs($movement->amount_cents)).' on '.($purchase?->reference ?? 'the BID program fee');
+        $base = ['stripe_movement_id' => $movement->id, 'credit_purchase_id' => $purchase?->id, 'bid_program_fee_payment_id' => $change->bid_program_fee_payment_id];
+
+        if ($purchase !== null) {
+            CreditLedgerEntry::create($base + [
+                'employer_id' => $purchase->employer_id,
+                'amount_cents' => $back ? $credits : -$credits,
+                'type' => $back ? CreditLedgerEntry::TYPE_STRIPE_CREDITS_RETURNED : CreditLedgerEntry::TYPE_STRIPE_CREDITS_TAKEN,
+                'description' => $back ? 'Stripe returned the money of '.$what.', so these credits are back' : 'Credits taken back for '.$what.', made in Stripe',
+                'created_at' => $this->afterLastLine('employer_id', $purchase->employer_id),
+            ]);
+        }
+        if ($purchase === null || $fees > 0) {
+            CreditLedgerEntry::create($base + [
+                'platform' => true,
+                'amount_cents' => $back ? $fees : -$fees,
+                'type' => $back ? CreditLedgerEntry::TYPE_STRIPE_FEES_RETURNED : CreditLedgerEntry::TYPE_STRIPE_FEES_TAKEN,
+                'description' => $back ? 'Stripe returned the money of '.$what.', so this fee is back' : 'Fee given back for '.$what.', made in Stripe',
+                'created_at' => $this->afterLastLine('platform', true),
+            ]);
+        }
+        if ($repaid > 0) {
+            CreditLedgerEntry::create($base + [
+                'platform' => true,
+                'amount_cents' => $repaid,
+                'type' => CreditLedgerEntry::TYPE_SHORTFALL_COVER_REPAID,
+                'description' => 'Stripe returned the money of '.$what.', so Local Goods gets back what it covered',
+                'created_at' => $this->afterLastLine('platform', true),
+            ]);
+        }
+    }
+
+    /** A platform admin's decision on a shortfall (ADR 0051): one line, linked to it. Called only by ShortfallSettlements. */
+    public function recordShortfallSettlement(StripeShortfallSettlement $settlement): CreditLedgerEntry
+    {
+        $purchase = $settlement->change->creditPurchase;
+        $collect = $settlement->method === StripeShortfallSettlement::COLLECT;
+
+        return CreditLedgerEntry::create(($collect ? ['employer_id' => $purchase->employer_id] : ['platform' => true]) + [
+            'amount_cents' => -$settlement->amount_cents,
+            'type' => $collect ? CreditLedgerEntry::TYPE_SHORTFALL_COLLECTED : CreditLedgerEntry::TYPE_SHORTFALL_COVERED,
+            'credit_purchase_id' => $purchase?->id,
+            'bid_program_fee_payment_id' => $settlement->change->bid_program_fee_payment_id,
+            'stripe_shortfall_settlement_id' => $settlement->id,
+            'decided_by' => $settlement->decided_by_user_id,
+            'description' => ($collect ? 'Collected from unspent credits' : 'Covered from fees Local Goods earned').' for refund '.$settlement->change->stripe_id.', made in Stripe',
+            'created_at' => $collect ? $this->afterLastLine('employer_id', $purchase->employer_id) : $this->afterLastLine('platform', true),
+        ]);
+    }
+
+    /**
+     * Now, or this account's newest line if that is later (Stripe's clock can
+     * be a little ahead of ours): what was limited to the balance now must
+     * never come before the lines that made it in the replayed history.
+     */
+    private function afterLastLine(string $column, int|bool $account): Carbon
+    {
+        $last = CreditLedgerEntry::where($column, $account)->max('created_at');
+
+        return $last !== null && ($last = Carbon::parse($last))->isAfter(now()) ? $last : now();
     }
 
     /**

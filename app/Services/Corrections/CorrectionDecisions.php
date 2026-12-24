@@ -13,6 +13,7 @@ use App\Models\MerchantPayout;
 use App\Models\Redemption;
 use App\Models\User;
 use App\Services\CreditLedger;
+use App\Services\Payments\OpenShortfalls;
 use App\Services\Sandbox\Sandbox;
 use App\Services\Solvency\SolvencyGuard;
 use App\Support\Money;
@@ -180,6 +181,7 @@ class CorrectionDecisions
             $purchases = CreditPurchase::where('employer_id', $employer->id)->whereIn('status', CreditPurchase::PAID_STATUSES)
                 ->orderByDesc('purchased_at')->orderByDesc('id')->lockForUpdate()->get();
 
+            OpenShortfalls::refuseRefund($employer->id);
             $this->claim($correction, $by, $reason);
 
             if ($amountCents <= 0) {
@@ -313,6 +315,10 @@ class CorrectionDecisions
 
         if (! in_array($correction->status, [Correction::STATUS_FAILED, Correction::STATUS_PROCESSING], true)) {
             throw new InvalidArgumentException('Only a failed or processing correction can be retried.');
+        }
+        // Sending a refused refund again is new money leaving (ADR 0051). One that is still processing may already be at Stripe, so it can be finished.
+        if ($correction->type === Correction::TYPE_EMPLOYER_REFUND && $correction->status === Correction::STATUS_FAILED) {
+            OpenShortfalls::refuseRefund($correction->employer_id);
         }
 
         $this->processor->run($correction);

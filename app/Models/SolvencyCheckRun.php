@@ -59,7 +59,7 @@ class SolvencyCheckRun extends Model
             'in_hand_cents' => $history->final->inHandCents(),
             'failed_moments' => $history->failedMoments,
             'first_failure_at' => $at($history->firstFailure()['from'] ?? null),
-            'failures' => $history->passed() ? null : [
+            'failures' => $history->passed() ? ($history->settled === [] ? null : ['settled' => array_slice($history->settled, 0, 10), 'settled_count' => count($history->settled)]) : [
                 'windows' => array_slice($history->windows, 0, 10),
                 'window_count' => count($history->windows),
                 'mismatches' => $history->mismatches,

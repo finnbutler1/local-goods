@@ -151,9 +151,9 @@ class BidProgramFeeBooksTest extends TestCase
 
         $report = app(StripeReconciliation::class)->report();
 
-        $this->assertContains('A $5,000.00 refund (re_test_dashboard) of the Golden Triangle BID program fee for program year 1 was made in the Stripe dashboard. Local Goods doesn\'t refund this fee and recorded nothing; check before acting.',
+        $this->assertContains('A $5,000.00 refund (re_test_dashboard) of the Golden Triangle BID program fee for program year 1 was made in the Stripe dashboard, and Local Goods has not recorded it. Check before acting: Local Goods never refunds this fee in the app.',
             $report['mismatches']);
-        $this->assertTrue($payment->fresh()->isPaid(), 'Nothing is recorded automatically.');
+        $this->assertTrue($payment->fresh()->isPaid(), 'The report itself records nothing.');
     }
 
     public function test_where_the_money_is_names_the_fee_with_figures_for_staff_and_words_for_judges(): void

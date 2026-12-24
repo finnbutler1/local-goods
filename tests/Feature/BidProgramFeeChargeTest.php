@@ -283,7 +283,7 @@ class BidProgramFeeChargeTest extends TestCase
         $this->assertSame([], array_filter(app('router')->getRoutes()->getRoutesByName(), fn ($r, $name) => str_contains($name, 'program-fee') && str_contains($name, 'refund'), ARRAY_FILTER_USE_BOTH));
     }
 
-    /** ADR 0051 replaces the test below: the money left, so the ledger says so. */
+    /** The money left, so the ledger says so (ADR 0051). */
     public function test_a_refund_made_in_the_stripe_dashboard_comes_off_the_platform_account(): void
     {
         $this->pay();
@@ -298,7 +298,8 @@ class BidProgramFeeChargeTest extends TestCase
         $this->assertSame(0, (int) CreditLedgerEntry::where('platform', true)->sum('amount_cents'));
     }
 
-    public function test_a_refund_made_in_the_stripe_dashboard_is_not_recorded_by_the_app(): void
+    /** Never guessed: without Stripe's own id for the movement, or for any other kind of event, nothing is written to the ledger. */
+    public function test_a_dashboard_refund_with_no_stripe_movement_is_flagged_and_changes_nothing(): void
     {
         $this->pay();
         $payment = BidProgramFeePayment::sole();
@@ -307,7 +308,8 @@ class BidProgramFeeChargeTest extends TestCase
         $before = CreditLedgerEntry::count();
 
         $refund = ['id' => 're_test_dashboard', 'object' => 'refund', 'amount' => 500000, 'currency' => 'usd', 'payment_intent' => $pi, 'status' => 'succeeded', 'metadata' => []];
-        $this->postWebhook($this->stripeEvent('refund.created', $refund))->assertOk();
+        $this->stripe->refunds[] = $refund;
+        $this->postWebhook($this->stripeEvent('refund.created', $refund))->assertOk()->assertJsonPath('outcome', 'flagged, not recorded: refund re_test_dashboard (no_balance_transaction)');
         $this->postWebhook($this->stripeEvent('charge.refunded', ['id' => 'ch_x', 'object' => 'charge', 'payment_intent' => $pi, 'amount_refunded' => 500000, 'refunded' => true, 'metadata' => []]))
             ->assertJsonPath('outcome', 'ignored: not an event Local Goods uses');
 

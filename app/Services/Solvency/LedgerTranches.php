@@ -53,6 +53,9 @@ final class LedgerTranches
         E::TYPE_EMPLOYER_REFUND_HOLD => self::EMPLOYER,
         E::TYPE_EMPLOYER_REFUNDED => self::EMPLOYER,
         E::TYPE_EMPLOYER_REFUND_RELEASED => self::EMPLOYER,
+        E::TYPE_STRIPE_CREDITS_TAKEN => self::EMPLOYER,
+        E::TYPE_STRIPE_CREDITS_RETURNED => self::EMPLOYER,
+        E::TYPE_SHORTFALL_COLLECTED => self::EMPLOYER,
 
         E::TYPE_ALLOWANCE => self::EMPLOYEE,
         E::TYPE_REDEMPTION => self::EMPLOYEE,
@@ -76,15 +79,21 @@ final class LedgerTranches
         E::TYPE_OPERATING_SWEEP => self::PLATFORM,
         E::TYPE_OPERATING_SWEEP_RETURNED => self::PLATFORM,
         E::TYPE_OPERATING_SWEEP_REVERSED => self::PLATFORM,
+        E::TYPE_STRIPE_FEES_TAKEN => self::PLATFORM,
+        E::TYPE_STRIPE_FEES_RETURNED => self::PLATFORM,
+        E::TYPE_SHORTFALL_COVERED => self::PLATFORM,
+        E::TYPE_SHORTFALL_COVER_REPAID => self::PLATFORM,
     ];
 
     /**
      * Lines that move money in hand, with their own amount: paid purchases
      * and platform fees (both kinds) and the BID program fee (ADR 0044) come in, payouts go out, reversed transfers and
      * refund reversals come back, sweeps leave for Local Goods Operating
-     * (and a refused or reversed one comes back). The one other movement, an employer
-     * refund going out, is an amount-0 employer_refunded line whose amount
-     * is on its correction action.
+     * (and a refused or reversed one comes back). Two other movements have
+     * their amount elsewhere: an employer refund going out is an amount-0
+     * employer_refunded line (the amount is on its correction action), and a
+     * refund made in the Stripe Dashboard is the stripe_movements row its
+     * lines point at (ADR 0051), as they may take less than Stripe did.
      */
     public const MONEY_IN_HAND_TYPES = [
         E::TYPE_PURCHASE,

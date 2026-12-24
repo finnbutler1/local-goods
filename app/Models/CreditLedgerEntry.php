@@ -109,6 +109,36 @@ class CreditLedgerEntry extends Model
 
     public const UPDATED_AT = null;
 
+    /**
+     * Stripe moved the money of a card payment without the app: a refund made in its Dashboard (ADR 0051). Each line is for one
+     * movement; the amount is what could be taken, so it can be less than Stripe moved (the rest is an open shortfall), even 0.
+     */
+    public const TYPE_STRIPE_CREDITS_TAKEN = 'stripe_credits_taken';
+
+    /** Employer account: that money came back, so its credits do too. */
+    public const TYPE_STRIPE_CREDITS_RETURNED = 'stripe_credits_returned';
+
+    /** Platform account: the refunded part that was a fee Local Goods had earned (ADR 0051). */
+    public const TYPE_STRIPE_FEES_TAKEN = 'stripe_fees_taken';
+
+    /** Platform account: that money came back, so the fee does too. */
+    public const TYPE_STRIPE_FEES_RETURNED = 'stripe_fees_returned';
+
+    /** Employer account: a platform admin collected a shortfall from its unspent credits (ADR 0051). */
+    public const TYPE_SHORTFALL_COLLECTED = 'shortfall_collected';
+
+    /** Platform account: a platform admin covered a shortfall from fees earned through Stripe and not yet swept (ADR 0051). */
+    public const TYPE_SHORTFALL_COVERED = 'shortfall_covered';
+
+    /** Platform account: the money came back after all, so Local Goods gets back what it covered. */
+    public const TYPE_SHORTFALL_COVER_REPAID = 'shortfall_cover_repaid';
+
+    /** Those of the types above on the platform account, all of it money earned through Stripe. */
+    public const STRIPE_PLATFORM_TYPES = [self::TYPE_STRIPE_FEES_TAKEN, self::TYPE_STRIPE_FEES_RETURNED, self::TYPE_SHORTFALL_COVERED, self::TYPE_SHORTFALL_COVER_REPAID];
+
+    /** Every line for card money Stripe moved without the app, and for settling what could not be taken. */
+    public const STRIPE_PAYMENT_TYPES = [self::TYPE_STRIPE_CREDITS_TAKEN, self::TYPE_STRIPE_CREDITS_RETURNED, self::TYPE_SHORTFALL_COLLECTED, ...self::STRIPE_PLATFORM_TYPES];
+
     protected $fillable = [
         'employee_id', 'employer_id', 'merchant_id', 'amount_cents', 'type', 'redemption_id',
         'credit_purchase_id', 'credit_allocation_id', 'merchant_payout_id', 'description', 'decided_by', 'created_at', 'platform',

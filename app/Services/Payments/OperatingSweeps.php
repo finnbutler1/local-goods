@@ -16,6 +16,7 @@ use App\Services\Solvency\SolvencyGuard;
 use App\Support\Money;
 use App\Support\StripeEnvironment;
 use App\Support\StripeMode;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -57,6 +58,18 @@ class OperatingSweeps
         return StripeMode::active() ? OperatingSweep::CHANNEL_STRIPE : OperatingSweep::CHANNEL_SIMULATED;
     }
 
+    /** Runs $work while no sweep can start, for the other things that use up earned fees (ADR 0051). @throws LockTimeoutException */
+    public static function exclusively(callable $work): mixed
+    {
+        return Cache::lock(self::LOCK, 30)->block(10, $work);
+    }
+
+    /** Fees earned through Stripe and still in the customer funds account: what a refund or a cover may take. */
+    public function stripeEarnedAvailable(): int
+    {
+        return max(0, min((int) CreditLedgerEntry::where('platform', true)->sum('amount_cents'), $this->stripeEarnedUnswept()));
+    }
+
     /** What may be swept now on this server's channel, in cents: never more than the platform account holds. */
     public function sweepable(): int
     {
@@ -81,7 +94,9 @@ class OperatingSweeps
                 ->whereIn('type', [CreditLedgerEntry::TYPE_PLATFORM_MERCHANT_FEE, CreditLedgerEntry::TYPE_PLATFORM_MERCHANT_FEE_RETURNED])
                 ->whereIn('redemption_id', $stripeRedemptions)->sum('amount_cents')
             // The BID program fee (ADR 0044) is only ever written from a verified Stripe payment.
-            + (int) CreditLedgerEntry::where('platform', true)->where('type', CreditLedgerEntry::TYPE_BID_PROGRAM_FEE)->sum('amount_cents');
+            + (int) CreditLedgerEntry::where('platform', true)->where('type', CreditLedgerEntry::TYPE_BID_PROGRAM_FEE)->sum('amount_cents')
+            // Given back for refunds made in the Stripe Dashboard, or used to cover a shortfall (ADR 0051).
+            + (int) CreditLedgerEntry::whereIn('type', CreditLedgerEntry::STRIPE_PLATFORM_TYPES)->sum('amount_cents');
 
         $swept = -(int) CreditLedgerEntry::whereIn('type', LedgerTranches::SWEEP_TYPES)
             ->whereIn('operating_sweep_id', OperatingSweep::where('channel', OperatingSweep::CHANNEL_STRIPE)->select('id'))->sum('amount_cents');
@@ -111,7 +126,7 @@ class OperatingSweeps
             throw new InvalidArgumentException('Local Goods Operating is not set up in Stripe yet. Create it on Reconciliation first; nothing was swept.');
         }
 
-        $sweep = Cache::lock(self::LOCK, 30)->block(10, fn () => $this->solvency->transaction('a sweep of '.Money::format($cents).' to Local Goods Operating',
+        $sweep = self::exclusively(fn () => $this->solvency->transaction('a sweep of '.Money::format($cents).' to Local Goods Operating',
             function () use ($by, $cents, $reason, $reviewedAgainst, $channel) {
                 if (OperatingSweep::where('open_key', OperatingSweep::OPEN_KEY)->lockForUpdate()->exists()) {
                     throw new InvalidArgumentException('Another sweep is still being sent. Retry or wait for it on Reconciliation; nothing was swept.');

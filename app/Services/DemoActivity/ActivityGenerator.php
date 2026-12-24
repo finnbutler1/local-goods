@@ -20,6 +20,7 @@ use App\Services\CreditLedger;
 use App\Services\EmployerProgram;
 use App\Services\PayCodes;
 use App\Services\Payments\MerchantPayouts;
+use App\Services\Payments\OpenShortfalls;
 use App\Services\Payments\StripeGatewayException;
 use App\Services\Payments\StripeReconciliation;
 use App\Services\RedemptionBasket;
@@ -250,7 +251,8 @@ class ActivityGenerator
         $amount = (int) $employer->monthly_allowance_cents;
         $missing = $this->employeesWithoutAllowance($employer, $now);
 
-        if ($amount <= 0 || $missing->isEmpty()) {
+        // Paused while a refund made in Stripe has left a shortfall (ADR 0051): the ledger would refuse, every tick.
+        if ($amount <= 0 || $missing->isEmpty() || OpenShortfalls::forEmployer($employer->id) > 0) {
             return;
         }
 
@@ -403,6 +405,9 @@ class ActivityGenerator
             $amount = (int) $employer->recognition_cents;
             if ($amount <= 0) {
                 return $this->skip($action, 'Recognition is off for this employer.');
+            }
+            if (OpenShortfalls::forEmployer($employer->id) > 0) {
+                return $this->skip($action, 'Giving out credits is paused until a shortfall from a Stripe refund is settled.');
             }
 
             $people = Employee::where('employer_id', $employer->id)->receivingCredits()->whereNotIn('display_name', config('demo_activity.excluded_employees'))->orderBy('id')->get();
