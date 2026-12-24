@@ -29,8 +29,8 @@ use Illuminate\Support\Facades\Log;
  * refund was made (even while it is pending) or the dispute opened, and back
  * in if the refund failed or the dispute was won.
  *
- * Credits come off the employer's unspent balance first, then any fee on the
- * purchase, never below zero and never from an employee or a merchant, and
+ * Credits come off the employer's unspent balance first (only what was bought
+ * through Stripe: StripeCredits), then any fee on the purchase, never below zero and never from an employee or a merchant, and
  * never more in all than was paid (stillTakeable). What can't be taken is an
  * open shortfall (OpenShortfalls) until a platform admin settles it
  * (ShortfallSettlements). Money that comes back clears an open shortfall
@@ -309,7 +309,8 @@ class CardPaymentChanges
         $cents = -$movement->amount_cents;
         [$creditPart, $feePart] = $target instanceof CreditPurchase ? self::split($target, $cents, $movement->id) : [0, $cents];
 
-        $credits = $target instanceof CreditPurchase ? min($creditPart, max(0, $target->employer->balanceCents())) : 0;
+        // Never from credits Stripe has no money for: what it took is real, so that part is a shortfall.
+        $credits = $target instanceof CreditPurchase ? min($creditPart, max(0, $target->employer->balanceCents()), max(0, StripeCredits::leftCents($target->employer_id))) : 0;
         $fees = min($feePart, $this->sweeps->stripeEarnedAvailable());
         $this->ledger->recordStripePaymentMovement($movement, $credits, $fees);
 

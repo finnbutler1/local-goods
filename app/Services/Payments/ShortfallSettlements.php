@@ -59,12 +59,19 @@ class ShortfallSettlements
             if ($open !== $reviewedAgainst) {
                 throw new InvalidArgumentException('The shortfall has changed since you reviewed it (now '.Money::format($open).'). Review it again; nothing was settled.');
             }
+            // Simulated credits can't pay back real money (StripeCredits).
+            $stripeCredits = $method === StripeShortfallSettlement::COLLECT ? max(0, StripeCredits::leftCents($employer->id)) : 0;
             $most = min($open, $method === StripeShortfallSettlement::COLLECT
                 // Never more from the employer than it paid, even when a refund and a dispute took more than that from Stripe.
-                ? min(max(0, $employer->balanceCents()), CardPaymentChanges::stillTakeable($change->creditPurchase)) : $this->sweeps->stripeEarnedAvailable());
+                ? min(max(0, $employer->balanceCents()), $stripeCredits, CardPaymentChanges::stillTakeable($change->creditPurchase)) : $this->sweeps->stripeEarnedAvailable());
             if ($cents < 1 || $cents > $most) {
                 throw new InvalidArgumentException($most === 0 && $open > 0
-                    ? ($method === StripeShortfallSettlement::COLLECT ? ($employer->balanceCents() > 0 ? 'This employer has already given back all it paid for this purchase, so the rest can only be covered.' : 'This employer has no unspent credits to collect from yet.') : 'Local Goods has no fees earned through Stripe left to cover it with.').' Nothing was settled.'
+                    ? match (true) {
+                        $method === StripeShortfallSettlement::COVER => 'Local Goods has no fees earned through Stripe left to cover it with.',
+                        $employer->balanceCents() <= 0 => 'This employer has no unspent credits to collect from yet.',
+                        $stripeCredits === 0 => 'This employer\'s unspent credits are simulated: no real money was paid for them, so they can\'t settle this. Cover it, or wait until it buys more through Stripe.',
+                        default => 'This employer has already given back all it paid for this purchase, so the rest can only be covered.',
+                    }.' Nothing was settled.'
                     : 'You can settle between $0.01 and '.Money::format($most).' this way. Nothing was settled.');
             }
 

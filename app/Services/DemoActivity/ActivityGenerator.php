@@ -21,6 +21,7 @@ use App\Services\EmployerProgram;
 use App\Services\PayCodes;
 use App\Services\Payments\MerchantPayouts;
 use App\Services\Payments\OpenShortfalls;
+use App\Services\Payments\StripeCredits;
 use App\Services\Payments\StripeGatewayException;
 use App\Services\Payments\StripeReconciliation;
 use App\Services\RedemptionBasket;
@@ -200,6 +201,8 @@ class ActivityGenerator
         $owed = $this->employeesWithoutAllowance($employer, $now)->count() * (int) $employer->monthly_allowance_cents;
         $unclaimed = CreditPurchase::where('employer_id', $employer->id)->where('status', CreditPurchase::STATUS_PAID)
             ->whereNotNull('stripe_charge_id')->get()->sum(fn (CreditPurchase $p) => $p->unclaimedCents());
+        // Less when Stripe took money back and part of it was covered (StripeCredits).
+        $unclaimed = min($unclaimed, StripeCredits::leftCents($employer->id));
         $balance = $employer->balanceCents();
 
         $needed = max(0, $owed - $balance);

@@ -71,7 +71,9 @@ class StripeFunding
             ->get()
             ->first(fn (CreditPurchase $p) => $p->unclaimedCents() >= $redemption->amount_cents);
 
-        if ($purchase === null) {
+        // The limit only ever applies to an employer that also has simulated credits, after Stripe took
+        // money back (StripeCredits): this sale is then paid for with those, and its payout is simulated.
+        if ($purchase === null || StripeCredits::leftCents($employerId) < $redemption->amount_cents) {
             return null;
         }
 

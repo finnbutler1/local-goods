@@ -8,6 +8,7 @@ use App\Models\CreditPurchase;
 use App\Models\MerchantPayout;
 use App\Models\Redemption;
 use App\Models\RedemptionItem;
+use App\Services\Payments\StripeCredits;
 use App\Support\MerchantFee;
 use App\Support\Money;
 use App\Support\SalesTax;
@@ -140,7 +141,9 @@ class CorrectionLimits
     /**
      * Which payments an employer refund goes back to: newest first (merchant
      * transfers are funded oldest first, so the newest payments are the
-     * least likely to have been claimed), each at most what is left of it.
+     * least likely to have been claimed), each at most what is left of it,
+     * and all Stripe payments together at most the employer's unused Stripe
+     * credits (StripeCredits).
      *
      * @param  iterable<CreditPurchase>  $purchases  the employer's paid purchases
      * @return array{plan: list<array{0: CreditPurchase, 1: int}>, short_cents: int}
@@ -149,14 +152,18 @@ class CorrectionLimits
     {
         $plan = [];
         $left = $amountCents;
+        $paidInStripe = collect($purchases)->first(fn (CreditPurchase $p) => $p->isStripe());
+        $stripeLeft = $paidInStripe === null ? 0 : max(0, StripeCredits::leftCents($paidInStripe->employer_id));
 
         foreach (collect($purchases)->sortBy([['purchased_at', 'desc'], ['id', 'desc']]) as $purchase) {
             if ($left <= 0) {
                 break;
             }
-            if (($take = min($left, $purchase->refundableCents())) > 0) {
+            $stripe = $purchase->isStripe();
+            if (($take = min($left, $purchase->refundableCents(), $stripe ? $stripeLeft : PHP_INT_MAX)) > 0) {
                 $plan[] = [$purchase, $take];
                 $left -= $take;
+                $stripeLeft -= $stripe ? $take : 0;
             }
         }
 

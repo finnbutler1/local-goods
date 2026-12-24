@@ -68,7 +68,7 @@ class RefundCheck
                 $proposal = 'Look at this refund in Stripe first: part of it is already in the ledger.';
             } elseif ($payment instanceof CreditPurchase) {
                 $fee = min($payment->feeCents(), max(0, $stripe - $payment->amount_cents));
-                $has = $unspent[$payment->employer_id] ??= max(0, $payment->employer->balanceCents());
+                $has = $unspent[$payment->employer_id] ??= max(0, min($payment->employer->balanceCents(), StripeCredits::leftCents($payment->employer_id)));
                 $credits = min($stripe - $fee, $has);
                 $unspent[$payment->employer_id] -= $credits;
                 $feeTaken = min($fee, $earned);

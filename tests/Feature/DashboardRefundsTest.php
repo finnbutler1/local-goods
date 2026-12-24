@@ -553,25 +553,6 @@ class DashboardRefundsTest extends TestCase
         $this->assertSame([0, 1], [count($history->settled), count($history->windows)]);
     }
 
-    /** Demo only: an employer with simulated credits too. The refund is real money, so Stripe's own floor must still say it is short. */
-    public function test_a_refund_taken_from_simulated_credits_still_fails_the_stripe_floor(): void
-    {
-        $this->acme = Employer::orderBy('id')->firstOrFail();
-        $purchase = $this->buy(10000, $this->acme);
-        $this->give(10000);
-        $this->spend(10000);
-        $this->assertSame(10000, $this->sentPayouts());
-
-        $refund = $this->dashboardRefund($purchase, 10000);
-        $this->tell($refund);
-
-        $now = app(SolvencyCheck::class)->now();
-        $this->assertSame([0, 0, 10000], [$this->openCents(), $now->shortfallCents(), $now->stripeShortfallCents()]);
-        $this->assertFalse(SolvencyCheckRun::latest()->passed);
-        $this->failsInStripe($refund);
-        $this->assertEverythingMatches(settledTimes: 1);
-    }
-
     // Old refunds: stripe:check-refunds
 
     public function test_the_check_finds_every_refund_the_old_code_ignored_and_changes_nothing(): void
