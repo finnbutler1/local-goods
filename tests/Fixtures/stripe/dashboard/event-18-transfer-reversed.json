@@ -1,0 +1,87 @@
+{
+    "id": "fake_evt_49",
+    "object": "event",
+    "api_version": "2026-09-30.endive",
+    "created": 1798073325,
+    "data": {
+        "object": {
+            "id": "fake_tr_2",
+            "object": "transfer",
+            "amount": 1250,
+            "amount_reversed": 1250,
+            "balance_transaction": "fake_txn_3",
+            "created": 1798073053,
+            "currency": "usd",
+            "description": null,
+            "destination": "fake_acct_4",
+            "destination_payment": "fake_py_5",
+            "livemode": false,
+            "metadata": {
+                "lg_env": "scratch",
+                "lg_instance": "adr51-trial",
+                "lg_trial_run": "fake-run"
+            },
+            "reversals": {
+                "object": "list",
+                "data": [
+                    {
+                        "id": "fake_trr_50",
+                        "object": "transfer_reversal",
+                        "amount": 750,
+                        "balance_transaction": "fake_txn_51",
+                        "created": 1798073325,
+                        "currency": "usd",
+                        "destination_payment_refund": "fake_pyr_52",
+                        "metadata": [],
+                        "source_refund": null,
+                        "transfer": "fake_tr_2"
+                    },
+                    {
+                        "id": "fake_trr_8",
+                        "object": "transfer_reversal",
+                        "amount": 500,
+                        "balance_transaction": "fake_txn_9",
+                        "created": 1798073054,
+                        "currency": "usd",
+                        "destination_payment_refund": "fake_pyr_10",
+                        "metadata": [],
+                        "source_refund": null,
+                        "transfer": "fake_tr_2"
+                    }
+                ],
+                "has_more": false,
+                "total_count": 2,
+                "url": "/v1/transfers/fake_tr_2/reversals"
+            },
+            "reversed": true,
+            "source_transaction": "fake_ch_6",
+            "source_type": "card",
+            "transfer_group": "fake-run"
+        },
+        "previous_attributes": {
+            "amount_reversed": 500,
+            "reversals": {
+                "data": [
+                    {
+                        "id": "fake_trr_8",
+                        "object": "transfer_reversal",
+                        "amount": 500,
+                        "balance_transaction": "fake_txn_9",
+                        "created": 1798073054,
+                        "currency": "usd",
+                        "destination_payment_refund": "fake_pyr_10",
+                        "metadata": [],
+                        "source_refund": null,
+                        "transfer": "fake_tr_2"
+                    }
+                ],
+                "total_count": 1
+            },
+            "reversed": false
+        }
+    },
+    "livemode": false,
+    "pending_webhooks": 0,
+    "request": "fake-removed",
+    "type": "transfer.reversed"
+}

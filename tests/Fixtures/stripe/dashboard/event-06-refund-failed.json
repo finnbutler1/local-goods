@@ -1,0 +1,51 @@
+{
+    "id": "fake_evt_24",
+    "object": "event",
+    "api_version": "2026-09-30.endive",
+    "created": 1798073182,
+    "data": {
+        "object": {
+            "id": "fake_re_12",
+            "object": "refund",
+            "amount": 2000,
+            "application": null,
+            "balance_transaction": "fake_txn_13",
+            "charge": "fake_ch_14",
+            "created": 1798073056,
+            "currency": "usd",
+            "customer": null,
+            "customer_account": null,
+            "destination_details": {
+                "card": {
+                    "reference_status": "unavailable",
+                    "reference_type": "acquirer_reference_number",
+                    "type": "refund"
+                },
+                "type": "card"
+            },
+            "failure_balance_transaction": "fake_txn_25",
+            "failure_reason": "expired_or_canceled_card",
+            "metadata": {
+                "lg_env": "scratch",
+                "lg_instance": "adr51-trial",
+                "lg_trial_run": "fake-run"
+            },
+            "payment_intent": "fake_pi_15",
+            "payment_method": "fake_pm_16",
+            "reason": null,
+            "receipt_number": null,
+            "source_transfer_reversal": null,
+            "status": "failed",
+            "transfer_reversal": null
+        },
+        "previous_attributes": {
+            "failure_balance_transaction": null,
+            "failure_reason": null,
+            "status": "succeeded"
+        }
+    },
+    "livemode": false,
+    "pending_webhooks": 0,
+    "request": "fake-removed",
+    "type": "refund.failed"
+}

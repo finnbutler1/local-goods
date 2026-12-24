@@ -1,0 +1,53 @@
+{
+    "id": "fake_evt_69",
+    "object": "event",
+    "api_version": "2026-09-30.endive",
+    "created": 1798073331,
+    "data": {
+        "object": {
+            "id": "fake_re_65",
+            "object": "refund",
+            "amount": 1000,
+            "application": null,
+            "balance_transaction": "fake_txn_66",
+            "charge": "fake_ch_41",
+            "created": 1798073330,
+            "currency": "usd",
+            "customer": null,
+            "customer_account": null,
+            "destination_details": {
+                "card": {
+                    "reference": "fake-removed",
+                    "reference_status": "available",
+                    "reference_type": "acquirer_reference_number",
+                    "type": "refund"
+                },
+                "type": "card"
+            },
+            "metadata": {
+                "lg_env": "scratch",
+                "lg_instance": "adr51-trial",
+                "lg_trial_run": "fake-run"
+            },
+            "payment_intent": "fake_pi_42",
+            "payment_method": "fake_pm_67",
+            "reason": null,
+            "receipt_number": null,
+            "source_transfer_reversal": null,
+            "status": "succeeded",
+            "transfer_reversal": null
+        },
+        "previous_attributes": {
+            "destination_details": {
+                "card": {
+                    "reference": null,
+                    "reference_status": "pending"
+                }
+            }
+        }
+    },
+    "livemode": false,
+    "pending_webhooks": 0,
+    "request": "fake-removed",
+    "type": "refund.updated"
+}

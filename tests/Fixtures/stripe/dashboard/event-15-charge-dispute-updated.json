@@ -1,0 +1,84 @@
+{
+    "id": "fake_evt_45",
+    "object": "event",
+    "api_version": "2026-09-30.endive",
+    "created": 1798073319,
+    "data": {
+        "object": {
+            "id": "fake_du_34",
+            "object": "dispute",
+            "amount": 2000,
+            "balance_transaction": "fake_txn_35",
+            "balance_transactions": [
+                {
+                    "id": "fake_txn_35",
+                    "object": "balance_transaction",
+                    "amount": -2000,
+                    "available_on": 1798073310,
+                    "balance_type": "payments",
+                    "created": 1798073310,
+                    "currency": "usd",
+                    "description": "Chargeback withdrawal for fake_ch_36",
+                    "exchange_rate": null,
+                    "fee": 1500,
+                    "fee_details": [
+                        {
+                            "amount": 1500,
+                            "application": null,
+                            "currency": "usd",
+                            "description": "Dispute fee",
+                            "type": "stripe_fee"
+                        }
+                    ],
+                    "net": -3500,
+                    "reporting_category": "dispute",
+                    "source": "fake_du_34",
+                    "status": "available",
+                    "type": "adjustment"
+                }
+            ],
+            "charge": "fake_ch_36",
+            "created": 1798073310,
+            "currency": "usd",
+            "enhanced_eligibility_types": [],
+            "evidence": "fake-removed",
+            "evidence_details": {
+                "due_by": 1798847999,
+                "enhanced_eligibility": [],
+                "has_evidence": true,
+                "past_due": false,
+                "submission_count": 1,
+                "submission_method": "manual"
+            },
+            "intended_submission_method": "prefer_manual",
+            "is_charge_refundable": false,
+            "livemode": false,
+            "metadata": [],
+            "payment_intent": "fake_pi_37",
+            "payment_method_details": {
+                "card": {
+                    "brand": "visa",
+                    "case_type": "chargeback",
+                    "network": "visa",
+                    "network_reason_code": "fake-removed"
+                },
+                "type": "card"
+            },
+            "reason": "product_not_received",
+            "status": "under_review"
+        },
+        "previous_attributes": {
+            "evidence": "fake-removed",
+            "evidence_details": {
+                "has_evidence": false,
+                "submission_count": 0,
+                "submission_method": "not_submitted"
+            },
+            "status": "needs_response"
+        }
+    },
+    "livemode": false,
+    "pending_webhooks": 0,
+    "request": "fake-removed",
+    "type": "charge.dispute.updated"
+}

@@ -1,0 +1,36 @@
+{
+    "id": "fake_du_40",
+    "object": "dispute",
+    "amount": 1000,
+    "balance_transaction": null,
+    "balance_transactions": [],
+    "charge": "fake_ch_41",
+    "created": 1798073313,
+    "currency": "usd",
+    "enhanced_eligibility_types": [],
+    "evidence": "fake-removed",
+    "evidence_details": {
+        "due_by": 1798847999,
+        "enhanced_eligibility": [],
+        "has_evidence": false,
+        "past_due": false,
+        "submission_count": 0,
+        "submission_method": "not_submitted"
+    },
+    "intended_submission_method": "prefer_manual",
+    "is_charge_refundable": true,
+    "livemode": false,
+    "metadata": [],
+    "payment_intent": "fake_pi_42",
+    "payment_method_details": {
+        "card": {
+            "brand": "visa",
+            "case_type": "inquiry",
+            "network": "visa",
+            "network_reason_code": "fake-removed"
+        },
+        "type": "card"
+    },
+    "reason": "fraudulent",
+    "status": "warning_closed"
+}

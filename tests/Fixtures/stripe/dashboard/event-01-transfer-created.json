@@ -1,0 +1,41 @@
+{
+    "id": "fake_evt_1",
+    "object": "event",
+    "api_version": "2026-09-30.endive",
+    "created": 1798073054,
+    "data": {
+        "object": {
+            "id": "fake_tr_2",
+            "object": "transfer",
+            "amount": 1250,
+            "amount_reversed": 0,
+            "balance_transaction": "fake_txn_3",
+            "created": 1798073053,
+            "currency": "usd",
+            "description": null,
+            "destination": "fake_acct_4",
+            "destination_payment": "fake_py_5",
+            "livemode": false,
+            "metadata": {
+                "lg_env": "scratch",
+                "lg_instance": "adr51-trial",
+                "lg_trial_run": "fake-run"
+            },
+            "reversals": {
+                "object": "list",
+                "data": [],
+                "has_more": false,
+                "total_count": 0,
+                "url": "/v1/transfers/fake_tr_2/reversals"
+            },
+            "reversed": false,
+            "source_transaction": "fake_ch_6",
+            "source_type": "card",
+            "transfer_group": "fake-run"
+        }
+    },
+    "livemode": false,
+    "pending_webhooks": 0,
+    "request": "fake-removed",
+    "type": "transfer.created"
+}

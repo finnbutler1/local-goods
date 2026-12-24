@@ -1,0 +1,68 @@
+{
+    "id": "fake_re_12",
+    "object": "refund",
+    "amount": 2000,
+    "application": null,
+    "balance_transaction": {
+        "id": "fake_txn_13",
+        "object": "balance_transaction",
+        "amount": -2000,
+        "available_on": 1798675200,
+        "balance_type": "payments",
+        "created": 1798073056,
+        "currency": "usd",
+        "description": "REFUND FOR CHARGE (Local Goods scratch trial, ADR 0051 (B))",
+        "exchange_rate": null,
+        "fee": 0,
+        "fee_details": [],
+        "net": -2000,
+        "reporting_category": "refund",
+        "source": "fake_re_12",
+        "status": "pending",
+        "type": "refund"
+    },
+    "charge": "fake_ch_14",
+    "created": 1798073056,
+    "currency": "usd",
+    "customer": null,
+    "customer_account": null,
+    "destination_details": {
+        "card": {
+            "reference_status": "unavailable",
+            "reference_type": "acquirer_reference_number",
+            "type": "refund"
+        },
+        "type": "card"
+    },
+    "failure_balance_transaction": {
+        "id": "fake_txn_25",
+        "object": "balance_transaction",
+        "amount": 2000,
+        "available_on": 1798675200,
+        "balance_type": "payments",
+        "created": 1798073181,
+        "currency": "usd",
+        "description": "Credit for failed refund fake_re_12",
+        "exchange_rate": null,
+        "fee": 0,
+        "fee_details": [],
+        "net": 2000,
+        "reporting_category": "refund_failure",
+        "source": "fake_re_12",
+        "status": "pending",
+        "type": "refund_failure"
+    },
+    "failure_reason": "expired_or_canceled_card",
+    "metadata": {
+        "lg_env": "scratch",
+        "lg_instance": "adr51-trial",
+        "lg_trial_run": "fake-run"
+    },
+    "payment_intent": "fake_pi_15",
+    "payment_method": "fake_pm_16",
+    "reason": null,
+    "receipt_number": null,
+    "source_transfer_reversal": null,
+    "status": "failed",
+    "transfer_reversal": null
+}

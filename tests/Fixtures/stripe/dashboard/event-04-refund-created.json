@@ -1,0 +1,44 @@
+{
+    "id": "fake_evt_17",
+    "object": "event",
+    "api_version": "2026-09-30.endive",
+    "created": 1798073179,
+    "data": {
+        "object": {
+            "id": "fake_re_18",
+            "object": "refund",
+            "amount": 1000,
+            "application": null,
+            "balance_transaction": "fake_txn_19",
+            "charge": "fake_ch_20",
+            "created": 1798073179,
+            "currency": "usd",
+            "customer": null,
+            "customer_account": null,
+            "destination_details": {
+                "card": {
+                    "type": "refund"
+                },
+                "type": "card"
+            },
+            "metadata": {
+                "lg_env": "scratch",
+                "lg_instance": "adr51-trial",
+                "lg_trial_run": "fake-run"
+            },
+            "payment_intent": "fake_pi_21",
+            "payment_method": "fake_pm_22",
+            "pending_reason": "insufficient_funds",
+            "reason": null,
+            "receipt_number": null,
+            "source_transfer_reversal": null,
+            "status": "pending",
+            "transfer_reversal": null
+        },
+        "previous_attributes": []
+    },
+    "livemode": false,
+    "pending_webhooks": 0,
+    "request": "fake-removed",
+    "type": "refund.created"
+}
