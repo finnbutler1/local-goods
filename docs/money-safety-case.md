@@ -50,7 +50,7 @@ Run any test with `php -d memory_limit=2G vendor/bin/phpunit --filter <TestName>
 
 - **What stops it:** credits are added only when Stripe sends a signed `payment_intent.succeeded` ([`StripeWebhookHandler.php`](../app/Services/Payments/StripeWebhookHandler.php)). Employers can pay by card, Apple Pay or Google Pay; bank debits and other delayed methods are off in the Stripe Dashboard. That is a Dashboard setting, not code: [`StripeCheckout.php`](../app/Services/Payments/StripeCheckout.php) deliberately names no payment methods, so Checkout follows the Dashboard.
 - **Test that proves it:** [`StripeWebhookTest`](../tests/Feature/StripeWebhookTest.php) (`test_a_failed_payment_keeps_the_purchase_pending_with_the_reason`, `test_a_verified_payment_marks_the_purchase_paid_and_writes_one_entry`); [`SecurityPageTest`](../tests/Feature/SecurityPageTest.php) checks that the public page says this.
-- **Still open:** no test can see the Dashboard setting. If someone enabled a bank debit there, only the `payment_intent.succeeded` rule would stand in the way, and disputes and returned payments would still be unhandled. See the end of this page.
+- **Still open:** no test can see the Dashboard setting. If someone enabled a bank debit there, only the `payment_intent.succeeded` rule would stand in the way, and returned bank payments would still be unhandled. See the end of this page.
 
 ## 9. An employer is refunded credits that were spent or promised
 
@@ -67,7 +67,7 @@ Run any test with `php -d memory_limit=2G vendor/bin/phpunit --filter <TestName>
 
 ## What this doesn't cover yet
 
-- **Disputes and returned payments.** Nothing handles `charge.dispute.*` events or a payment that is returned after it succeeded. Test mode only, and a reason bank debits stay off.
+- **Returned payments.** Nothing handles a bank payment that is returned after it succeeded. Test mode only, and a reason bank debits stay off. (Card disputes are recorded by [`CardPaymentChanges.php`](../app/Services/Payments/CardPaymentChanges.php), ADR 0051.)
 - **A real two-connection race test on MySQL.** Pay-code issue and confirm, and `redeem`, have not been tested with two connections arriving at the balance check at the same moment.
 - **A database-level negative-balance guard.** The check is in application code, inside the locked transaction. The database would accept an overdrawing entry.
 - **The uncapped low-level refund.** `CreditLedger::refundRedemption` trusts its caller to have applied `CorrectionLimits`.

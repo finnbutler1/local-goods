@@ -453,7 +453,7 @@ attempts up only after a definite refusal) and metadata `lg_correction_key`,
 the Stripe Dashboard are then read from Stripe and booked, each once, for
 their own amount (`TransferReversals`, ADR 0051). If Stripe can't be read,
 the webhook answers 503 and Stripe sends the event again. A payment
-refunded in the Dashboard works the same way (`DashboardRefunds`): it comes
+refunded in the Dashboard or disputed works the same way (`CardPaymentChanges`): it comes
 off the employer's unspent credits, then the fee, and what was already given
 out is an open shortfall until a platform admin settles it. A refund waits until the merchant's
 transfer has been sent. Until Stripe's webhook arrives a Stripe step stays
@@ -685,7 +685,8 @@ In Stripe: Developers → Webhooks (in Workbench: Event destinations) → Add
 destination.
 
 1. **Events from: Your account.** Payload style **Snapshot**. Destination
-   type **Webhook endpoint**, the URL above. Events, exactly these eight:
+   type **Webhook endpoint**, the URL above. Events, exactly these eight
+   (thirteen once ADR 0051 is deployed, not before):
    - `payment_intent.succeeded` (a purchase is paid: the only thing that
      writes its ledger entry)
    - `payment_intent.payment_failed` (shows the decline reason; stays pending)
@@ -696,6 +697,10 @@ destination.
    - `refund.created`, `refund.updated`, `refund.failed` (a refund of
      unspent credits to the employer's card went through, or failed;
      ADR 0028; or one made in the Dashboard, ADR 0051)
+   - with ADR 0051: `charge.dispute.created`, `charge.dispute.updated`,
+     `charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated`,
+     `charge.dispute.closed` (a cardholder disputes a payment: the credits are
+     taken, and given back if it is won)
 
    Copy this destination's signing secret into Beanstalk as
    `STRIPE_WEBHOOK_SECRET`.

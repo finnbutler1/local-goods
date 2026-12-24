@@ -302,7 +302,7 @@ counts don't change (the visit happened).
 
 **Known limits.** A payout someone reversed
 in the Stripe dashboard is owed to the merchant again, but sending it again is
-handled by hand. A card payment refunded in the Stripe dashboard comes off the
+handled by hand. A card payment refunded in the Stripe dashboard, or disputed, comes off the
 employer's unspent credits, never an employee's; what was already given out is
 a shortfall that pauses that employer's new credits and refunds until a
 platform admin settles it with a reason

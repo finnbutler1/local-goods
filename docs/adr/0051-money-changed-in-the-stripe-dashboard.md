@@ -1,8 +1,8 @@
 # 0051. Money changed in the Stripe Dashboard
 
-**Status:** Accepted (Finn, 2026-12-23), being built. Tables, transfer reversals, Dashboard refunds and shortfalls are done,
-not deployed. Disputes, app refunds that fail after succeeding, reconciliation by name, the daily job and the screens to
-settle a shortfall are not built yet; the gap tests for the first four still fail.
+**Status:** Accepted (Finn, 2026-12-23), being built. Tables, transfer reversals, Dashboard refunds, disputes, shortfalls
+and app refunds that fail late are done, not deployed. Reconciliation by name, the daily job and the screens to settle a
+shortfall are not built yet; the gap tests for the first two still fail.
 
 This replaces "refunds of the BID program fee are never recorded" in
 [0044](0044-bid-program-fee-charged-no-pilot-year.md) and "a reversed sweep is only flagged" in
@@ -111,7 +111,7 @@ automatic. It needs a migration, because a redemption can have only one payout t
 
 ## Refunds and shortfalls, as built
 
-`DashboardRefunds` handles `refund.created`, `.updated` and `.failed` for credit purchases and the BID program fee:
+`CardPaymentChanges` handles `refund.created`, `.updated` and `.failed` for credit purchases and the BID program fee:
 
 - **The app's own refunds come first, unchanged.** Anything with `lg_correction_key`, or that one of our actions made, never
   reaches the new path.
@@ -130,12 +130,6 @@ automatic. It needs a migration, because a redemption can have only one payout t
 - **What doesn't add up is flagged, not booked** (succeeded with no Stripe movement, not in dollars, more than was paid, failed
   with no money returned). The full solvency check fails until it does.
 
-**App refunds that fail after they succeeded.** Stripe has the money back, so an amount-0 `employer_refund_returned` line says
-so and the correction is "failed" again with its credits still held: a platform admin retries it, or closes it and the credits
-go back. If the employer has asked for another refund since, both can be open. If the correction was already closed, the credits
-go straight back. Stripe can deliver old news late, so once a refund has failed, any later news of it is checked with Stripe
-first. The history check counts each time the money went out or came back, never the same refund twice.
-
 **Settling** (`ShortfallSettlements`): platform admin only, with a reason and the amount they reviewed. `shortfall_collected`
 comes off the employer's unspent credits, `shortfall_covered` off Stripe-earned unswept fees; all or part, once per form. If the
 money comes back later, `shortfall_cover_repaid` returns what Local Goods covered.
@@ -146,10 +140,37 @@ its shortfall is open. Buying credits, employees spending, merchant refunds and 
 **Solvency.** Money in hand is less everything Stripe took. The check fails while a shortfall is open. Once settled, that past
 window is listed as settled instead of failing forever, but only if it was exactly the recorded shortfall and nothing else was
 wrong at any moment of it; the page then says money was short once, never "at every moment". An employer that also has simulated
-credits (demo only) can lose those instead: no shortfall opens, but the check still fails on Stripe money until more comes in.
+credits (demo only) can lose those instead: no shortfall opens, but the check still fails on Stripe money until more comes in. A fix is proposed, not built.
 
 **Old refunds.** `stripe:check-refunds` puts every Dashboard refund next to the ledger and words what booking each missed one
 would do. Read-only, no option to fix anything.
+
+## Disputes, as built
+
+`CardPaymentChanges` handles the five `charge.dispute.*` events the same way: the dispute is read from Stripe first, and each
+of its movements is booked once.
+
+- **Whose it is:** a dispute carries none of our metadata, so its payment decides. One before its payment waits for it.
+- **Opened:** Stripe takes the disputed amount at once, so it is booked like a refund. **Lost:** nothing more. **Won:** the
+  money clears an open shortfall, then repays what Local Goods covered, then returns as credits and fees.
+- **An inquiry** is saved as flagged with no ledger line. It fails no check and pauses nobody. If it becomes a dispute, the money
+  is booked then.
+- **The $15 dispute fee** is saved on the movement (`fee_cents`) and shown on Where the Money Is to staff. No ledger line, balance or
+  check uses it. Winning doesn't return it.
+- **A refund and a dispute of the same payment** can make Stripe take more than was paid. The employer never gives back more
+  than it paid (`CardPaymentChanges::stillTakeable`: credits and fees taken or collected, plus refunds the app made or holds
+  credits for). The rest is an open shortfall that can only be covered.
+- **App refunds leave out a payment with an open or lost dispute,** since Stripe refuses them. After a win they are allowed.
+- **What doesn't add up is flagged, not booked:** no movement on a real dispute, not in dollars, more than was paid, or more
+  returned than taken.
+
+## App refunds that fail late, as built
+
+Stripe has the money back, so an amount-0 `employer_refund_returned` line says
+so and the correction is "failed" again with its credits still held: a platform admin retries it, or closes it and the credits
+go back. If the employer has asked for another refund since, both can be open. If the correction was already closed, the credits
+go straight back. Stripe can deliver old news late, so once a refund has failed, any later news of it is checked with Stripe
+first. The history check counts each time the money went out or came back, never the same refund twice.
 
 ## Tables
 
