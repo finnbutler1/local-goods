@@ -86,6 +86,9 @@ class CreditLedgerEntry extends Model
     /** Employer account: Stripe (or the simulation) confirmed a refund of held credits. Amount 0: the hold already took them. */
     public const TYPE_EMPLOYER_REFUNDED = 'employer_refunded';
 
+    /** Employer account, amount 0: Stripe said that refund failed after it had succeeded, so its money is back and its credits are held again (ADR 0051). */
+    public const TYPE_EMPLOYER_REFUND_RETURNED = 'employer_refund_returned';
+
     /** Employer account: a refund that won't happen (closed after a failure); the held credits come back. */
     public const TYPE_EMPLOYER_REFUND_RELEASED = 'employer_refund_released';
 

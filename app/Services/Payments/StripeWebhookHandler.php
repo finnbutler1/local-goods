@@ -66,6 +66,9 @@ class StripeWebhookHandler
             return 'ignored: other environment';
         }
 
+        if (in_array($event['type'], self::REFUND_EVENTS, true)) {
+            $event['data']['object'] = $this->corrections->currentRefund($event['data']['object'] ?? []);
+        }
         $read = $this->readFirst($event);
 
         $write = function () use ($event, $read, &$after) {

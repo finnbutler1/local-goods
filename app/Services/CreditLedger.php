@@ -634,6 +634,24 @@ class CreditLedger
         ]);
     }
 
+    /**
+     * A card refund that had gone through failed later: Stripe has the money
+     * back (ADR 0051). Amount 0: the hold still has the credits, until the
+     * refund is sent again or closed.
+     */
+    public function returnEmployerRefund(Correction $correction, CreditPurchase $purchase, int $amountCents, string $refundId, Carbon $at): CreditLedgerEntry
+    {
+        return CreditLedgerEntry::create([
+            'employer_id' => $correction->employer_id,
+            'amount_cents' => 0,
+            'type' => CreditLedgerEntry::TYPE_EMPLOYER_REFUND_RETURNED,
+            'credit_purchase_id' => $purchase->id,
+            'correction_id' => $correction->id,
+            'description' => Money::format($amountCents).' refund on '.$purchase->reference.' failed after it went through (Stripe test mode, '.$refundId.'): the money is back',
+            'created_at' => $at,
+        ]);
+    }
+
     /** A refund closed without happening (in full or in part): those held credits are the employer's again. */
     public function releaseEmployerRefund(Correction $correction, int $amountCents, ?Carbon $at = null): CreditLedgerEntry
     {

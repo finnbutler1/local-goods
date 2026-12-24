@@ -14,6 +14,7 @@ use App\Services\Solvency\SolvencyGuard;
 use App\Support\Money;
 use App\Support\StripeEnvironment;
 use App\Support\StripeMode;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -299,6 +300,54 @@ class CorrectionProcessor
         })->first();
     }
 
+    /**
+     * Before the webhook's transaction: news of a refund the app made whose
+     * step has failed before. Stripe can deliver old news late, and "it
+     * succeeded" from before the failure would complete it again, so Stripe
+     * is asked how the refund stands now. Every other refund: as sent.
+     *
+     * @throws StripeGatewayException when Stripe can't be read
+     */
+    public function currentRefund(array $refund): array
+    {
+        $action = self::actionFor(CorrectionAction::KIND_CARD_REFUND, $refund);
+        if ($action === null || $action->attempts === 0) {
+            return $refund;
+        }
+
+        return collect($this->stripe->findRefunds($action->creditPurchase->stripe_payment_intent_id))->firstWhere('id', $refund['id'] ?? null) ?? $refund;
+    }
+
+    /**
+     * A refund that had gone through failed later (ADR 0051): Stripe has the
+     * money again, and the ledger says so. The credits are still held, so its
+     * correction is open again for a platform admin to retry or close. One
+     * already closed has nobody left to decide: its credits go straight back.
+     */
+    private function cameBack(CorrectionAction $action, string $refundId, Carbon $at): string
+    {
+        $correction = Correction::whereKey($action->correction_id)->lockForUpdate()->firstOrFail();
+        $this->ledger->returnEmployerRefund($correction, $action->creditPurchase, $action->amount_cents, $refundId, $at);
+
+        if ($correction->status === Correction::STATUS_CLOSED) {
+            $this->ledger->releaseEmployerRefund($correction, $action->amount_cents, $at);
+        } elseif ($correction->status === Correction::STATUS_COMPLETED) {
+            $open = ['status' => Correction::STATUS_FAILED, 'completed_at' => null, 'failure_reason' => $action->failure_reason];
+            try {
+                // Its own savepoint: the employer may have asked for another refund since, and only one can hold the key.
+                DB::transaction(fn () => $correction->update($open + ['open_key' => Correction::openKeyFor($correction->type, $correction->employer_id)]));
+            } catch (UniqueConstraintViolationException) {
+                $correction->refresh()->update($open);
+            }
+        } else {
+            self::syncStatus($correction);
+        }
+        Log::critical('A card refund failed after it had gone through; a platform admin must retry or close it', ['correction' => $correction->id, 'refund' => $refundId]);
+        $this->solvency->afterRecorded('a card refund that failed later '.$refundId);
+
+        return 'card refund failed after it went through: '.$refundId;
+    }
+
     /** Did Local Goods make this reversal, for a refund? Then confirmReversal books it, and nothing else ever does (ADR 0051). */
     public static function madeReversal(array $reversal): bool
     {
@@ -365,7 +414,7 @@ class CorrectionProcessor
      * are still pending (trial of 2026-10-24), so refund.created usually
      * completes it. A succeeded refund writes its ledger line once; a failed
      * or cancelled one fails the action (the credits stay held: retry or
-     * close). Inside the webhook's transaction.
+     * close), even after it succeeded (cameBack). Inside the webhook's transaction.
      */
     public function confirmRefund(array $refund, Carbon $at): ?string
     {
@@ -379,14 +428,18 @@ class CorrectionProcessor
 
         if (in_array($status, ['failed', 'canceled'], true)) {
             // News about an earlier attempt that a newer one has replaced.
-            if ($action->stripe_id !== $refund['id'] && $action->idempotency_key !== ($refund['metadata']['lg_correction_key'] ?? null)) {
+            if ($action->stripe_id !== $refund['id'] && ($action->status === CorrectionAction::STATUS_SUCCEEDED || $action->idempotency_key !== ($refund['metadata']['lg_correction_key'] ?? null))) {
                 return 'ignored: an earlier attempt, '.$status.': '.$refund['id'];
             }
 
-            $changed = CorrectionAction::whereKey($action->id)->where('status', '!=', CorrectionAction::STATUS_FAILED)->update([
+            $wentThrough = $action->status === CorrectionAction::STATUS_SUCCEEDED;
+            $changed = CorrectionAction::whereKey($action->id)->where('status', $action->status)->where('status', '!=', CorrectionAction::STATUS_FAILED)->update([
                 'status' => CorrectionAction::STATUS_FAILED, 'stripe_id' => $refund['id'], 'attempts' => $action->attempts + 1,
                 'failure_reason' => 'Stripe says the card refund '.$status.($refund['failure_reason'] ?? null ? ' ('.str_replace('_', ' ', $refund['failure_reason']).')' : '').'. The credits stay held; retry or close it.',
             ]);
+            if ($changed && $wentThrough) {
+                return $this->cameBack($action->refresh(), $refund['id'], $at);
+            }
             self::syncStatus($action->correction);
 
             return $changed ? 'card refund '.$status.': '.$refund['id'] : 'card refund failure already recorded: '.$refund['id'];

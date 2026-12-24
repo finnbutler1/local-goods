@@ -119,7 +119,7 @@ class SolvencyCheck
         $stripePurchases = array_flip(DB::table('credit_purchases')->where('status', CreditPurchase::STATUS_PAID)->pluck('id')->all());
         $simulatedPayouts = array_flip(DB::table('merchant_payouts')->where('status', MerchantPayout::STATUS_SIMULATED)->pluck('id')->all());
         $stripeSweeps = array_flip(DB::table('operating_sweeps')->where('channel', OperatingSweep::CHANNEL_STRIPE)->pluck('id')->all());
-        $refundActions = $this->refundActions();
+        $refundLines = $this->refundLineAmounts();
         $stripeMovements = $this->stripePaymentMovements();
         $recordedShort = 0; // open shortfalls from Dashboard refunds, by their own lines (ADR 0051)
 
@@ -266,11 +266,11 @@ class SolvencyCheck
             if (in_array($type, [E::TYPE_PAYOUT, E::TYPE_PAYOUT_REVERSED, E::TYPE_REFUND_REVERSAL], true) && $stripePayout) {
                 $in['stripe_out'] -= $amount;
             }
-            if ($type === E::TYPE_EMPLOYER_REFUNDED && ($action = $refundActions[$line->correction_id.':'.$line->credit_purchase_id] ?? null) !== null) {
-                $in['refunded'] += $action['amount'];
-                $bump($holdBy, $line->correction_id, -$action['amount'], $holdCents);
-                if ($action['stripe']) {
-                    $in['stripe_out'] += $action['amount'];
+            if (($refund = $refundLines[$line->id] ?? null) !== null) {
+                $in['refunded'] += $refund['amount'];
+                $bump($holdBy, $line->correction_id, -$refund['amount'], $holdCents);
+                if ($refund['stripe']) {
+                    $in['stripe_out'] += $refund['amount'];
                 }
             }
         }
@@ -522,22 +522,56 @@ class SolvencyCheck
     }
 
     /**
-     * Succeeded employer-refund actions keyed "correction:purchase" (one
-     * action per payment per refund), and whether the ledger has its line.
+     * Employer-refund actions keyed "correction:purchase" (one action per
+     * payment per refund): succeeded only unless $all, and whether the
+     * ledger has its line.
      *
-     * @return array<string, array{amount: int, stripe: bool, recorded: bool}>
+     * @return array<string, array{amount: int, stripe: bool, recorded: bool, done: bool}>
      */
-    private function refundActions(): array
+    private function refundActions(bool $all = false): array
     {
         $recorded = DB::table('credit_ledger_entries')->where('type', E::TYPE_EMPLOYER_REFUNDED)
             ->get(['correction_id', 'credit_purchase_id'])->mapWithKeys(fn ($r) => [$r->correction_id.':'.$r->credit_purchase_id => true]);
 
-        return DB::table('correction_actions')->where('status', CorrectionAction::STATUS_SUCCEEDED)->whereNotNull('credit_purchase_id')
-            ->get(['correction_id', 'credit_purchase_id', 'amount_cents', 'kind'])
+        return DB::table('correction_actions')->when(! $all, fn ($q) => $q->where('status', CorrectionAction::STATUS_SUCCEEDED))->whereNotNull('credit_purchase_id')
+            ->get(['correction_id', 'credit_purchase_id', 'amount_cents', 'kind', 'status'])
             ->mapWithKeys(fn ($a) => [$a->correction_id.':'.$a->credit_purchase_id => [
                 'amount' => (int) $a->amount_cents,
                 'stripe' => $a->kind === CorrectionAction::KIND_CARD_REFUND,
                 'recorded' => isset($recorded[$a->correction_id.':'.$a->credit_purchase_id]),
+                'done' => $a->status === CorrectionAction::STATUS_SUCCEEDED,
             ]])->all();
+    }
+
+    /**
+     * What each employer-refund line stands for, by its id, as those lines
+     * are amount 0: money out when a refund went through, and back when it
+     * failed later. A refund sent again after that has two "went through"
+     * lines, so each is counted only if it was undone by its own "came back"
+     * line, or is the newest and still done (ADR 0051). Late failures from
+     * before that have no such line, and their refund isn't done: not counted.
+     *
+     * @return array<int, array{amount: int, stripe: bool}>
+     */
+    private function refundLineAmounts(): array
+    {
+        $actions = $this->refundActions(all: true);
+        $out = [];
+        foreach (DB::table('credit_ledger_entries')->whereIn('type', [E::TYPE_EMPLOYER_REFUNDED, E::TYPE_EMPLOYER_REFUND_RETURNED])->orderBy('id')
+            ->get(['id', 'type', 'correction_id', 'credit_purchase_id'])->groupBy(fn ($l) => $l->correction_id.':'.$l->credit_purchase_id) as $key => $lines) {
+            if (($action = $actions[$key] ?? null) === null) {
+                continue;
+            }
+            foreach ($lines as $i => $line) {
+                $next = $lines[$i + 1] ?? null;
+                if ($line->type === E::TYPE_EMPLOYER_REFUND_RETURNED) {
+                    $out[$line->id] = ['amount' => -$action['amount'], 'stripe' => $action['stripe']];
+                } elseif ($next === null ? $action['done'] : $next->type === E::TYPE_EMPLOYER_REFUND_RETURNED) {
+                    $out[$line->id] = ['amount' => $action['amount'], 'stripe' => $action['stripe']];
+                }
+            }
+        }
+
+        return $out;
     }
 }

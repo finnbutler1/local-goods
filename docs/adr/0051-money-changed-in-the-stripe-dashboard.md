@@ -130,6 +130,12 @@ automatic. It needs a migration, because a redemption can have only one payout t
 - **What doesn't add up is flagged, not booked** (succeeded with no Stripe movement, not in dollars, more than was paid, failed
   with no money returned). The full solvency check fails until it does.
 
+**App refunds that fail after they succeeded.** Stripe has the money back, so an amount-0 `employer_refund_returned` line says
+so and the correction is "failed" again with its credits still held: a platform admin retries it, or closes it and the credits
+go back. If the employer has asked for another refund since, both can be open. If the correction was already closed, the credits
+go straight back. Stripe can deliver old news late, so once a refund has failed, any later news of it is checked with Stripe
+first. The history check counts each time the money went out or came back, never the same refund twice.
+
 **Settling** (`ShortfallSettlements`): platform admin only, with a reason and the amount they reviewed. `shortfall_collected`
 comes off the employer's unspent credits, `shortfall_covered` off Stripe-earned unswept fees; all or part, once per form. If the
 money comes back later, `shortfall_cover_repaid` returns what Local Goods covered.
