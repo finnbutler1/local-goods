@@ -326,8 +326,10 @@ transferred tr_…*.
   already has, records it if it is there, and otherwise sends with the
   **same** idempotency key. A `transfer.created` webhook also records it.
   Sweeps, card refunds and reversals follow the same rule (ADR 0048).
-- **A transfer is reversed in Stripe:** the merchant is owed it again
-  (*reversed*), and a person decides; it is never re-sent automatically.
+- **A transfer is reversed in Stripe, all or part:** the merchant is owed
+  exactly what came back, one ledger line per reversal (ADR 0051), and a
+  person decides; it is never re-sent automatically. The payout is
+  *reversed* only once nothing of it is with the merchant.
   Refunds and merchant adjustments (ADR 0028) refuse such a payout: it is
   sorted out by hand in Stripe. A refund's own reversal is not this case
   (see Refunds and corrections).
@@ -447,9 +449,10 @@ attempts up only after a definite refusal) and metadata `lg_correction_key`,
 | Refund of unspent credits, simulated purchase | none | at once | hold, then `employer_refunded 0` |
 | Merchant adjustment ("I wasn't paid") | the existing `MerchantPayouts::send` for the owed row (the `TransferGate`, the row's own key) | Stripe's reply, `transfer.created` as backup | the payout's own `payout` line, with the correction's id |
 
-`transfer.reversed` records our refund reversals first; the old "reversed,
-owed again" path runs only for reversed money they don't explain, so with
-no refunds it behaves as before. A refund waits until the merchant's
+`transfer.reversed` records our refund reversals first. Reversals made in
+the Stripe Dashboard are then read from Stripe and booked, each once, for
+their own amount (`TransferReversals`, ADR 0051). If Stripe can't be read,
+the webhook answers 503 and Stripe sends the event again. A refund waits until the merchant's
 transfer has been sent. Until Stripe's webhook arrives a Stripe step stays
 *processing*; reconciliation names it ("the webhook has not arrived").
 
@@ -560,8 +563,8 @@ balance row says how much of the expected balance is fees kept.
 
 With two accounts (ADR 0034) the expected platform balance is also net of
 sweeps. Every sweep is matched to Stripe's transfer by id, amount and
-destination, both ways, and a sweep reversed in Stripe is a mismatch for a
-person (nothing is written automatically). Local Goods Operating's own
+destination, both ways. A sweep reversed in Stripe is a mismatch until its
+webhook books it back with the unswept fees (ADR 0051). Local Goods Operating's own
 balance must equal the sweeps sent to it; if a Reset demo since the account
 was made cleared earlier sweeps from the ledger, that is a note instead. A
 sweep whose answer was lost is named, and "Retry owed transfers" sends it
@@ -685,8 +688,8 @@ destination.
    - `payment_intent.payment_failed` (shows the decline reason; stays pending)
    - `checkout.session.expired` (lets HR start a fresh Checkout)
    - `transfer.created` (records a transfer whose reply was lost)
-   - `transfer.reversed` (records a refund's reversal, or marks a transfer
-     reversed in the dashboard owed again)
+   - `transfer.reversed` (records a refund's reversal, or makes what was
+     reversed in the dashboard owed again; also for sweeps)
    - `refund.created`, `refund.updated`, `refund.failed` (a refund of
      unspent credits to the employer's card went through, or failed;
      ADR 0028)

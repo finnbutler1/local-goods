@@ -1,6 +1,7 @@
 # 0051. Money changed in the Stripe Dashboard
 
-**Status:** Accepted (Finn, 2026-12-23), not implemented yet. The tests that prove each gap are written and fail; the Stripe trial is done.
+**Status:** Accepted (Finn, 2026-12-23), being built. Tables and transfer reversals are done, not deployed. Refunds, disputes,
+reconciliation by name and the daily job are not built yet; their gap tests still fail.
 
 When built, this replaces "refunds of the BID program fee are never recorded" in
 [0044](0044-bid-program-fee-charged-no-pilot-year.md) and "a reversed sweep is only flagged" in
@@ -49,7 +50,8 @@ app, and a cardholder can dispute a payment. The app only knew about changes it 
 **An event is a prompt to look.** Before the database transaction, the current refund, dispute or
 transfer is read from Stripe. If it can't be read, nothing is saved and Stripe is told to send the
 event again. Each movement is booked once, by its own Stripe id, so repeated, late or out-of-order
-events change nothing. A change whose purchase or transfer isn't recorded yet waits for it.
+events change nothing. A refund or dispute whose purchase isn't recorded yet waits for it. A reversal doesn't need to: it
+proves its transfer was made, so the transfer is recorded first.
 
 **Refund, or dispute opened:** the credits come off the employer's unspent balance, never below zero;
 credits first, then any fee on that purchase. **Refund failed, or dispute won:** the money came back.
@@ -78,6 +80,28 @@ While it is open, that employer can't give out new credits or have a refund appr
 and reconciliation, whatever the demo switch says. It reports and never writes to the ledger.
 
 **Stripe's dispute fee** is shown, not booked, like its card fees.
+
+## Transfer reversals, as built
+
+`TransferReversals` handles `transfer.reversed` for payouts and sweeps:
+
+- **Our own refunds come first, unchanged.** An event that holds only reversals the app made never asks Stripe anything and
+  never touches the new tables.
+- **For anything else, Stripe is read before the transaction.** If that fails, the webhook answers 503 and nothing is saved.
+- **Then the payout or sweep is locked before any other read,** so two events at once can't both book a reversal.
+- **One `payout_reversed` line per reversal,** for its own amount. A sweep's is `operating_sweep_reversed` (new), and that
+  money can be swept again.
+- **The payout stays "sent" while part of it is with the merchant,** with `reversed_at` set. It becomes "reversed" when nothing
+  is. Either way it is never re-sent, never paid as simulated, and refuses refunds and "I wasn't paid" requests.
+- **What doesn't add up is flagged, not booked** (no Stripe movement id, not in dollars, more than was sent, or on top of a
+  whole-transfer line the old code wrote). The full solvency check fails until a person has looked.
+
+**Behavior that changed besides the amounts.** If Stripe ever made a second reversal for one app refund, or a second transfer
+for one payout and that was reversed first, the old code also marked the real payout as owed again. Now neither reaches the
+ledger, as ADR 0048 intended; reconciliation names a second refund reversal.
+
+**Old mistakes.** `stripe:check-reversals` puts every transfer and sweep next to Stripe and words the correcting line for each
+difference. It is read-only and has no option to fix anything: Finn approves any correction, and it is a new line.
 
 ## Tables
 

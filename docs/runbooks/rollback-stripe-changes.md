@@ -42,7 +42,9 @@ Keep it short: hours, not weeks.
 3. Press **Record from Stripe** for each one missed. Each Stripe movement is
    booked once, so pressing it for one already booked changes nothing.
 4. A reversal the older code booked is not booked again. If its amount was
-   wrong, it is flagged. Decide what to do; never edit the ledger.
+   wrong, it is flagged. Run `stripe:check-reversals` (read-only) to see each
+   difference and the correcting line it proposes. Decide what to do; never
+   edit the ledger.
 5. Run the solvency check on Where the Money Is, and check Admin Home the next
    day for a finished daily check.
 
