@@ -3,6 +3,13 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-25: Count of payments an automatic limit would hold (ADR 0053, step 1)
+
+Not deployed yet. No migration, and no payment is treated differently.
+
+- **`payments:limit-preview`**, a read-only command, counts the past payments the AI cleared that would have waited for a
+  person at different dollar limits. It prints counts and totals only.
+
 ## 2026-12-25: A form sent twice does its work once (ADR 0052)
 
 Not deployed yet. One migration that only adds a table.

@@ -16,7 +16,7 @@ SU_PATHS="${SU_PATHS:-/usr/bin/su /bin/su}"
 SUDO_PATHS="${SUDO_PATHS:-/usr/bin/sudo /bin/sudo}"
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin${PATH:+:$PATH}"
 
-ALLOWED="demo:check-mail-guard, employer-terms:notify, employer-terms:notify --apply, memberships:audit, stripe:check-reversals, stripe:check-refunds, stripe:check-app-refunds, credits:check-mixed, purchases:check-references, demo:update-emails, demo:update-emails --apply, retention:preview, reviewers:retire, reviewers:retire --apply, reviewers:retire --anonymize, reviewers:retire --anonymize --apply, auth:disable-two-step <email>, auth:disable-two-step <email> --apply, admin:change-email <email> <email>, admin:change-email <email> <email> --apply, districts:add --slug=<slug> --name=<name> --bid-name=<name> --city=<city> --boundary=database/districts/<slug>.geojson --demo|--real [--apply]"
+ALLOWED="demo:check-mail-guard, employer-terms:notify, employer-terms:notify --apply, memberships:audit, stripe:check-reversals, stripe:check-refunds, stripe:check-app-refunds, credits:check-mixed, purchases:check-references, payments:limit-preview, demo:update-emails, demo:update-emails --apply, retention:preview, reviewers:retire, reviewers:retire --apply, reviewers:retire --anonymize, reviewers:retire --anonymize --apply, auth:disable-two-step <email>, auth:disable-two-step <email> --apply, admin:change-email <email> <email>, admin:change-email <email> <email> --apply, districts:add --slug=<slug> --name=<name> --bid-name=<name> --city=<city> --boundary=database/districts/<slug>.geojson --demo|--real [--apply]"
 
 # An email for auth:disable-two-step: letters, digits and . _ % + - only, one @,
 # a dotted domain, and no leading - (so it can't be read as an option). None of
@@ -54,7 +54,7 @@ case "$*" in
     "demo:check-mail-guard" | "demo:update-emails" | "demo:update-emails --apply" \
         | "employer-terms:notify" | "employer-terms:notify --apply" \
         | "memberships:audit" | "stripe:check-reversals" | "stripe:check-refunds" \
-        | "stripe:check-app-refunds" | "credits:check-mixed" | "purchases:check-references" \
+        | "stripe:check-app-refunds" | "credits:check-mixed" | "purchases:check-references" | "payments:limit-preview" \
         | "retention:preview" | "reviewers:retire" | "reviewers:retire --apply" \
         | "reviewers:retire --anonymize" | "reviewers:retire --anonymize --apply") args=("$@") ;;
     *)
