@@ -2,25 +2,31 @@
 
 namespace Tests\Feature;
 
-use App\Enums\Role;
-use App\Models\CreditAllocation;
+use App\Models\CorrectionAction;
 use App\Models\CreditPurchase;
 use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\FormSubmission;
-use App\Models\Merchant;
-use App\Models\Redemption;
 use App\Services\Ai\ClaudeClient;
 use App\Services\CreditLedger;
+use App\Services\Forms\FormResults;
 use App\Services\Forms\FormSubmissions;
+use App\Services\Solvency\SolvencyCheck;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\FakesDcAddresses;
+use Tests\Concerns\FillsRealForms;
+use Tests\Concerns\MakesApplications;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\MakesDashboardRefunds;
+use Tests\Concerns\MakesEmployerApplications;
 use Tests\Concerns\SeedsOnAFixedDate;
+use Tests\Concerns\SendsEmail;
 use Tests\Concerns\SubmitsRealForms;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\Fakes\FakeClaudeClient;
@@ -33,7 +39,10 @@ use Tests\TestCase;
  */
 class MysqlDoubleSubmitRaceTest extends TestCase
 {
-    use DatabaseMigrations;   // committed rows, so the second connection sees them
+    use DatabaseMigrations;
+    use FakesDcAddresses, FillsRealForms, MakesApplications, MakesEmployerApplications, SendsEmail;
+
+    // committed rows, so the second connection sees them
     use MakesCorrections;
     use MakesDashboardRefunds;
     use SeedsOnAFixedDate;
@@ -63,38 +72,35 @@ class MysqlDoubleSubmitRaceTest extends TestCase
 
     public static function forms(): array
     {
-        return ['order' => ['employee.redeem'], 'gift' => ['employer.allocations.store'], 'purchase' => ['employer.purchases.store']];
+        return collect(FormSubmissions::ROUTES)->reject(fn ($action, $route) => str_starts_with($route, 'sandbox.'))->mapWithKeys(fn ($action, $route) => [$route => [$route]])->all();
     }
 
-    private function form(string $route): array
+    /** The claim is the same code for every form: one of money, one that emails, one public. */
+    public static function oneOfEachKind(): array
     {
-        $this->signIn($route === 'employee.redeem' ? Role::Employee : Role::EmployerAdmin);
-
-        return match ($route) {
-            'employee.redeem' => $this->formOn(route('employee.wallet', ['merchant' => Merchant::where('name', 'Farragut Grind')->value('id')]), route($route)) + ['amount' => '6.50'],
-            'employer.allocations.store' => $this->formOn(route('employer.dashboard'), route($route), ['mode' => 'individual'])
-                + ['occasion' => 'recognition', 'amount' => '25', 'employee_id' => Employee::orderBy('id')->value('id')],
-            'employer.purchases.store' => $this->formOn(route('employer.dashboard'), route($route)) + ['purchase_amount' => '100'],
-        };
+        return array_intersect_key(self::forms(), array_flip(['employee.redeem', 'employer.allocations.store', 'employer.purchases.store', 'admin.operating.sweep', 'admin.contact.reply', 'apply.store']));
     }
 
+    /** @return array<string, int> how many rows every table has, and how often the AI was asked */
     private function done(): array
     {
-        return [Redemption::count(), CreditAllocation::count(), CreditPurchase::count(), count($this->ai->calls)];
+        $tables = array_diff(array_column(Schema::getTables(schema: DB::getDatabaseName()), 'name'), ['form_submissions', 'sessions', 'cache', 'cache_locks', 'address_lookups']);
+
+        return ['ai' => count($this->ai->calls)] + collect($tables)->mapWithKeys(fn ($table) => [$table => DB::table($table)->count()])->all();
     }
 
     /** Both looked for the key and found nothing; the other one's insert commits just before ours. */
-    #[DataProvider('forms')]
+    #[DataProvider('oneOfEachKind')]
     public function test_of_two_at_the_same_moment_only_the_one_that_claims_the_key_does_the_work(string $route): void
     {
-        $form = $this->form($route);
+        [$to, $form] = $this->realForm($route);
         $before = $this->done();
         $ran = $this->justBefore(fn (string $sql) => str_starts_with($sql, 'insert into `form_submissions`'), function ($other, array $bindings) {
             $row = array_combine(['key_hash', 'owner', 'action', 'fingerprint', 'status', 'attempt', 'claimed_at', 'updated_at', 'created_at'], $bindings);
             $other->table('form_submissions')->insert($row);
         });
 
-        $response = $this->post(route($route), $form);
+        $response = $this->post($to, $form);
 
         $this->assertTrue($ran(), 'the other request never ran');
         $this->assertStringContainsString('/checking/', $response->headers->get('Location'));
@@ -105,25 +111,29 @@ class MysqlDoubleSubmitRaceTest extends TestCase
     #[DataProvider('forms')]
     public function test_an_attempt_taken_over_at_the_last_moment_saves_nothing(string $route): void
     {
+        Mail::fake();
         $this->fakeStripe();
-        $form = $this->form($route);
-        $before = array_slice($this->done(), 0, 3);
-        $entries = DB::table('credit_ledger_entries')->count();
+        [$to, $form] = $this->realForm($route);
+        $before = array_diff_key($this->done(), ['ai' => 1]);
+        $this->stripe->calls = [];
         $ran = $this->justBefore(fn (string $sql) => str_starts_with($sql, 'update `form_submissions`'),
             fn ($other) => $other->table('form_submissions')->update(['attempt' => 2]));
 
-        $this->post(route($route), $form)->assertSessionHas('error', FormSubmissions::REPLACED);
+        $response = $this->post($to, $form);
+        $response->status() === 419 ? $response->assertSee(FormSubmissions::REPLACED) : $response->assertSessionHas('error', FormSubmissions::REPLACED);
 
         $this->assertTrue($ran(), 'the other request never ran');
-        $this->assertSame([$before, $entries], [array_slice($this->done(), 0, 3), DB::table('credit_ledger_entries')->count()]);
-        $this->assertSame([[], []], [$this->stripe->transfers, $this->stripe->sessions], 'Nothing was made at Stripe');
+        $this->assertSame($before, array_diff_key($this->done(), ['ai' => 1]));
+        $made = array_diff(array_column($this->stripe->calls, 0), ['balance', 'account_balance', 'lookup', 'retrieve_account']);
+        $this->assertSame([], $made, 'Nothing was made at Stripe');
+        Mail::assertNothingSent();
         $this->assertSame([2, 'working'], [FormSubmission::sole()->attempt, FormSubmission::sole()->status], 'The later attempt still has the form');
     }
 
     /** The first is saving when the takeover is tried: the takeover waits for it, then finds it done. */
     public function test_a_takeover_waits_for_an_attempt_that_is_saving(): void
     {
-        $form = $this->form('employee.redeem');
+        [, $form] = $this->realForm('employee.redeem');
         $waited = null;
         $done = false;
         DB::listen(function ($query) use (&$waited, &$done) {
@@ -149,7 +159,7 @@ class MysqlDoubleSubmitRaceTest extends TestCase
     /** During the fraud check another connection can change the employee and the submission at once: nothing is locked. */
     public function test_nothing_is_locked_during_the_fraud_check(): void
     {
-        $form = $this->form('employee.redeem');
+        [, $form] = $this->realForm('employee.redeem');
         $free = [];
         $this->app->instance(ClaudeClient::class, new FakeClaudeClient(function () use (&$free) {
             $other = DB::connection('mysql_other');
@@ -171,7 +181,7 @@ class MysqlDoubleSubmitRaceTest extends TestCase
     /** Two real purchases at once: the other commits while we wait for the employer, and ours gets the next number. */
     public function test_two_purchases_at_once_get_their_own_references(): void
     {
-        $form = $this->form('employer.purchases.store');
+        [, $form] = $this->realForm('employer.purchases.store');
         $employer = Employer::orderBy('id')->firstOrFail();
         $ran = $this->justBefore(fn (string $sql) => str_contains($sql, 'from `employers`') && str_contains($sql, 'for update'),
             fn ($other) => $other->table('credit_purchases')->insert(['employer_id' => $employer->id, 'amount_cents' => 10000, 'reference' => 'MPG-20261024-1', 'purchased_at' => now(), 'status' => 'pending', 'created_at' => now(), 'updated_at' => now()]));
@@ -180,6 +190,62 @@ class MysqlDoubleSubmitRaceTest extends TestCase
 
         $this->assertTrue($ran(), 'the other request never ran');
         $this->assertSame(['MPG-20261024-1', 'MPG-20261024-2'], CreditPurchase::where('reference', 'like', 'MPG-20261024-%')->orderBy('reference')->pluck('reference')->all());
+    }
+
+    public static function twoOnPurpose(): array
+    {
+        return ['order' => ['employee.redeem'], 'gift' => ['employer.allocations.store'], 'purchase' => ['employer.purchases.store']];
+    }
+
+    /** Two separate forms, exactly alike: all of the second one commits on the other connection just before the first takes its locks. */
+    #[DataProvider('twoOnPurpose')]
+    public function test_an_identical_fresh_form_committing_at_the_same_moment_is_done_too(string $route): void
+    {
+        [[$to, $one], [, $two]] = [$this->realForm($route), $this->realForm($route)];
+        $before = $this->done();
+        $ran = $this->justBefore(fn (string $sql) => str_contains($sql, 'for update') && str_contains($sql, 'from `employe'), function () use ($to, $two) {
+            $request = request();
+            DB::setDefaultConnection('mysql_other');
+            $this->post($to, $two)->assertSessionHas('status');
+            DB::setDefaultConnection('mysql');
+            $this->app->instance('request', $request);
+        });
+
+        $this->post($to, $one)->assertSessionHasNoErrors()->assertSessionHas('status');
+
+        $this->assertTrue($ran(), 'the other request never ran');
+        $grew = array_map(fn ($now, $was) => $now - $was, $after = $this->done(), $before);
+        $grew = array_combine(array_keys($after), $grew);
+        $table = ['employee.redeem' => 'redemptions', 'employer.allocations.store' => 'credit_allocations', 'employer.purchases.store' => 'credit_purchases'][$route];
+        $this->assertSame([2, $route === 'employee.redeem' ? 2 : 0], [$grew[$table], $grew['ai']]);
+        $this->assertSame(2, FormSubmission::where('status', FormSubmission::DONE)->count());
+        $this->assertTrue(app(SolvencyCheck::class)->now()->passes());
+    }
+
+    /** Both admins' presses pass the first look; the other one's decision commits just before ours. One decision, one Stripe call at most. */
+    public function test_a_refund_approved_on_the_other_connection_just_before_ours_is_shown_not_done_again(): void
+    {
+        $this->fakeStripe();
+        $this->onboard();
+        $this->stripePurchase(50000);
+        $correction = $this->refundRequest($this->cleared(650));
+        $admin = $this->admin();
+        $this->actingAs($admin);
+        $approve = fn () => $this->post(route('bid-admin.corrections.approve', $correction), ['amount' => '4.00', 'reason' => 'Example reason (synthetic).']);
+        $ran = $this->justBefore(fn (string $sql) => str_contains($sql, 'for update'), function () use ($approve) {
+            $request = request();
+            DB::setDefaultConnection('mysql_other');
+            $approve();
+            DB::setDefaultConnection('mysql');
+            $this->app->instance('request', $request);
+        });
+
+        $approve();
+
+        $this->assertTrue($ran(), 'the other request never ran');
+        $this->assertStringEndsWith(FormResults::SENT_BEFORE, session('notice'));
+        $this->assertCount(1, $this->stripe->callsOf('reversal'));
+        $this->assertSame([1, 400], [CorrectionAction::where('correction_id', $correction->id)->count(), $correction->fresh()->amount_cents]);
     }
 
     /** Runs $theirs once on the second connection, just before our first query that matches. */
