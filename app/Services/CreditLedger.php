@@ -72,9 +72,11 @@ class CreditLedger
      * written, never a ledger entry: until it is paid the credits can't be
      * handed out or spent (ADR 0014). The platform fee (0 unless it is on,
      * ADR 0021) is fixed here, so a later change to the setting never
-     * changes what this purchase costs.
+     * changes what this purchase costs. Leave $reference out for the next one:
+     * it is numbered under the employer lock, so two purchases at once never
+     * share one (ADR 0052).
      */
-    public function requestPurchase(Employer $employer, int $amountCents, string $reference, ?Carbon $at = null): CreditPurchase
+    public function requestPurchase(Employer $employer, int $amountCents, ?string $reference = null, ?Carbon $at = null): CreditPurchase
     {
         $this->ensurePositive($amountCents);
         PaymentsBlocked::refuse();
@@ -84,6 +86,7 @@ class CreditLedger
             // the employer row, and a redemption locking the purchases waits on the new row.
             Employer::whereKey($employer->id)->lockForUpdate()->first();
             $at ??= now();
+            $reference ??= EmployerProgram::nextReference($employer, $at);
 
             return CreditPurchase::create([
                 'employer_id' => $employer->id,

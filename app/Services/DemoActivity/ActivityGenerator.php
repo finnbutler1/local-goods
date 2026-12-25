@@ -222,7 +222,7 @@ class ActivityGenerator
 
         $slot = 'purchase-'.($day->actions()->where('kind', DemoActivityAction::KIND_PURCHASE)->count() + 1);
         $this->attempt($day, $slot, DemoActivityAction::KIND_PURCHASE, $now, [], function (DemoActivityAction $action) use ($employer, $amount) {
-            $purchase = $this->ledger->requestPurchase($employer, $amount, EmployerProgram::nextReference($employer));
+            $purchase = $this->ledger->requestPurchase($employer, $amount);
             $action->forceFill(['credit_purchase_id' => $purchase->id, 'amount_cents' => $amount])->save();
 
             try {
