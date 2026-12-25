@@ -59,7 +59,7 @@ class ShortfallSettlements
 
     /**
      * @param  int  $reviewedAgainst  the open shortfall the admin saw; refused if it changed since
-     * @param  string  $requestKey  one per form shown, so a double click settles once
+     * @param  string  $requestKey  one per form shown, so a double click settles once; the same key with anything else changed is refused (ADR 0052)
      */
     public function settle(StripeChange $change, string $method, int $cents, string $reason, User $by, int $reviewedAgainst, string $requestKey): StripeShortfallSettlement
     {
@@ -77,14 +77,17 @@ class ShortfallSettlements
         // Read before the transaction: inside it, the locks must come before any plain read.
         $employerId = $change->creditPurchase?->employer_id;
 
-        $settle = fn () => $this->solvency->transaction('settling a shortfall', function () use ($employerId, $change, $method, $cents, $reason, $by, $reviewedAgainst, $requestKey) {
+        $sent = fn () => self::sentBefore($requestKey, ['stripe_change_id' => $change->id, 'method' => $method, 'amount_cents' => $cents,
+            'reviewed_against_cents' => $reviewedAgainst, 'reason' => $reason, 'decided_by_user_id' => $by->id]);
+
+        $settle = fn () => $this->solvency->transaction('settling a shortfall', function () use ($employerId, $change, $method, $cents, $reason, $by, $reviewedAgainst, $requestKey, $sent) {
             // The change is locked too: a BID program fee has no employer to lock.
             if ($employerId !== null) {
                 Employer::whereKey($employerId)->lockForUpdate()->firstOrFail();
             }
             StripeChange::whereKey($change->id)->lockForUpdate()->first();
 
-            if (($done = StripeShortfallSettlement::where('request_key', $requestKey)->first()) !== null) {
+            if (($done = $sent()) !== null) {
                 return $done;
             }
 
@@ -110,7 +113,7 @@ class ShortfallSettlements
             $settlement = $method === StripeShortfallSettlement::COVER ? OperatingSweeps::exclusively($settle) : $settle();
         } catch (UniqueConstraintViolationException) {
             // The same click, twice at once: the other one settled it.
-            return StripeShortfallSettlement::where('request_key', $requestKey)->firstOrFail();
+            return $sent() ?? throw new InvalidArgumentException('This is being settled right now. Look again in a minute; nothing more was settled.');
         } catch (LockTimeoutException) {
             throw new InvalidArgumentException('A sweep is running right now. Try again in a minute; nothing was settled.');
         }
@@ -118,5 +121,20 @@ class ShortfallSettlements
         $this->solvency->recordFullCheck('settling a shortfall');
 
         return $settlement;
+    }
+
+    /**
+     * What this very form settled before, or null.
+     *
+     * @param  array<string, int|string>  $asked
+     */
+    private static function sentBefore(string $requestKey, array $asked): ?StripeShortfallSettlement
+    {
+        $done = StripeShortfallSettlement::where('request_key', $requestKey)->first();
+        if ($done !== null && array_diff_assoc($asked, $done->only(array_keys($asked))) !== []) {
+            throw new InvalidArgumentException('This form was already sent with other details. Open the page again; nothing more was settled.');
+        }
+
+        return $done;
     }
 }

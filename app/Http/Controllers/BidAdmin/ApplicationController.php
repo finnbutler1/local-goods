@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MerchantApplication;
 use App\Services\Districts\MerchantApplications;
 use App\Services\Email\ApplicationEmails;
+use App\Services\Forms\FormResults;
 use App\Services\Sandbox\Sandbox;
 use App\Support\Confirmations;
 use App\Support\CurrentOrganization;
@@ -84,15 +85,17 @@ class ApplicationController extends Controller
         Gate::authorize('view', $application);
         $reason = $request->validateWithBag('approve', ['reason' => ['required', 'string', 'min:5', 'max:1000']])['reason'];
 
+        $repeat = fn () => MerchantApplications::isRepeat($application, MerchantApplication::BID_APPROVED, $request->user(), $reason);
+
         // Inside a sandbox the shop goes live at once (ADR 0045 addendum); on the live site nothing else happens here.
         if (Sandbox::active()) {
             return $this->attempt($application, fn () => DB::transaction(fn () => $applications->goLiveInSandbox(
                 $applications->approve($application, $request->user(), $reason), $request->user())),
-                $application->business_name.' approved for the district and live in this sandbox. '.MerchantApplications::SANDBOX_STEPS_SIMULATED);
+                $application->business_name.' approved for the district and live in this sandbox. '.MerchantApplications::SANDBOX_STEPS_SIMULATED, repeat: $repeat);
         }
 
         return $this->attempt($application, fn () => $applications->approve($application, $request->user(), $reason),
-            $application->business_name.' approved for the district. They can now sign in from their status link and set up Stripe payouts.', notify: true);
+            $application->business_name.' approved for the district. They can now sign in from their status link and set up Stripe payouts.', notify: true, repeat: $repeat);
     }
 
     public function decline(Request $request, MerchantApplication $application, MerchantApplications $applications): Response
@@ -106,18 +109,19 @@ class ApplicationController extends Controller
         }
 
         return $this->attempt($application, fn () => $applications->decline($application, $request->user(), $reason),
-            $application->business_name.' declined. The applicant sees your reason on their status page.', notify: true);
+            $application->business_name.' declined. The applicant sees your reason on their status page.', notify: true,
+            repeat: fn () => MerchantApplications::isRepeat($application, MerchantApplication::DECLINED, $request->user(), $reason));
     }
 
-    /** $notify: email the applicant the decision once it has committed (ADR 0047 step 10; off = nothing). */
-    private function attempt(MerchantApplication $application, callable $step, string $done, bool $notify = false): RedirectResponse
+    /** $notify: email the applicant the decision once it has committed (ADR 0047 step 10; off = nothing). A repeat shows the first decision and emails nobody (ADR 0052). */
+    private function attempt(MerchantApplication $application, callable $step, string $done, bool $notify = false, ?callable $repeat = null): RedirectResponse
     {
         $back = redirect()->route('bid-admin.applications.show', $application);
 
         try {
             $step();
         } catch (InvalidArgumentException $e) {
-            return $back->with('error', $e->getMessage());
+            return $repeat !== null && $repeat() ? $back->with('status', $done.FormResults::SENT_BEFORE) : $back->with('error', $e->getMessage());
         }
         if ($notify && app(ApplicationEmails::class)->merchantDecided($application) === EmailSendStatus::Sent) {
             $done .= ' We emailed them that a decision was made.';

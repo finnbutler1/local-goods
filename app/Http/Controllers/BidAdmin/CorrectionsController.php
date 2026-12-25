@@ -7,6 +7,7 @@ use App\Models\Correction;
 use App\Models\CreditPurchase;
 use App\Services\Corrections\CorrectionDecisions;
 use App\Services\Corrections\CorrectionLimits;
+use App\Services\Forms\FormResults;
 use App\Support\Confirmations;
 use App\Support\CurrentOrganization;
 use App\Support\Money;
@@ -22,7 +23,8 @@ use Symfony\Component\HttpFoundation\Response;
  * decisions on them. Only the platform admin decides (approve, reject,
  * retry, close), always with a written reason the requester sees; the BID
  * admin and judges see the same page read-only. People by initials, staff by
- * initials. Nothing here is ever sent to the AI.
+ * initials. Nothing here is ever sent to the AI. A decision sent twice shows
+ * the first one again; Stripe is not asked anything (ADR 0052).
  */
 class CorrectionsController extends Controller
 {
@@ -84,16 +86,19 @@ class CorrectionsController extends Controller
             default => ['amount' => $dollars],
         }, ['amount.regex' => 'Enter an amount in dollars, like 4.50.', 'items.required' => 'Choose at least one item to refund.']);
 
-        return $this->decide($correction, function () use ($correction, $request, $data) {
+        $items = array_map('intval', $data['items'] ?? []);
+        $cents = isset($data['amount']) ? Money::toCents($data['amount']) : null;
+        $led = [Correction::STATUS_APPROVED, Correction::STATUS_PROCESSING, Correction::STATUS_COMPLETED, Correction::STATUS_FAILED];
+
+        return $this->decide($correction, function () use ($correction, $request, $data, $items, $cents) {
             $by = $request->user();
 
             return match ($correction->type) {
-                Correction::TYPE_REDEMPTION_REFUND => $this->decisions->approveRedemptionRefund($correction, $by, $data['reason'],
-                    array_map('intval', $data['items'] ?? []), isset($data['amount']) ? Money::toCents($data['amount']) : null),
-                Correction::TYPE_EMPLOYER_REFUND => $this->decisions->approveEmployerRefund($correction, $by, $data['reason'], Money::toCents($data['amount'])),
+                Correction::TYPE_REDEMPTION_REFUND => $this->decisions->approveRedemptionRefund($correction, $by, $data['reason'], $items, $cents),
+                Correction::TYPE_EMPLOYER_REFUND => $this->decisions->approveEmployerRefund($correction, $by, $data['reason'], $cents),
                 Correction::TYPE_MERCHANT_ADJUSTMENT => $this->decisions->approveMerchantAdjustment($correction, $by, $data['reason']),
             };
-        });
+        }, fn (Correction $c) => $c->isRepeatOf($request->user(), $data['reason'], $led, $cents, $items));
     }
 
     public function reject(Request $request, Correction $correction): Response
@@ -105,7 +110,8 @@ class CorrectionsController extends Controller
             return $ask;
         }
 
-        return $this->decide($correction, fn () => $this->decisions->reject($correction, $request->user(), $data['reason']));
+        return $this->decide($correction, fn () => $this->decisions->reject($correction, $request->user(), $data['reason']),
+            fn (Correction $c) => $c->isRepeatOf($request->user(), $data['reason'], [Correction::STATUS_REJECTED]));
     }
 
     public function retry(Request $request, Correction $correction): RedirectResponse
@@ -122,21 +128,33 @@ class CorrectionsController extends Controller
             return $ask;
         }
 
-        return $this->decide($correction, fn () => $this->decisions->close($correction, $request->user(), $data['reason']));
+        return $this->decide($correction, fn () => $this->decisions->close($correction, $request->user(), $data['reason']),
+            // Closing doesn't touch what was approved, so only who, why and the outcome are compared.
+            fn (Correction $c) => $c->status === Correction::STATUS_CLOSED && $c->decided_by_user_id === $request->user()->id && $c->decision_reason === trim($data['reason']));
     }
 
-    private function decide(Correction $correction, callable $action): RedirectResponse
+    private function decide(Correction $correction, callable $action, ?callable $repeat = null): RedirectResponse
     {
         Gate::authorize('decide-corrections');
         $back = redirect()->to(route('bid-admin.corrections').'#correction-'.$correction->id);
 
-        try {
-            $done = $action()->load(['redemption.employee', 'redemption.merchant', 'employer', 'payout.merchant']);
-        } catch (InvalidArgumentException $e) {
-            return $back->withInput()->with('error', 'Nothing changed: '.$e->getMessage());
+        // Looked at first, so a repeat never gets as far as Stripe; and again if another request decided it meanwhile.
+        if ($repeat !== null && $repeat($correction)) {
+            return $this->answer($back, $correction, FormResults::SENT_BEFORE);
         }
+        try {
+            return $this->answer($back, $action());
+        } catch (InvalidArgumentException $e) {
+            return $repeat !== null && $repeat($correction->refresh()) ? $this->answer($back, $correction, FormResults::SENT_BEFORE)
+                : $back->withInput()->with('error', 'Nothing changed: '.$e->getMessage());
+        }
+    }
 
-        return $back->with($done->status === Correction::STATUS_FAILED ? 'error' : ($done->status === Correction::STATUS_PROCESSING ? 'notice' : 'status'), self::outcome($done));
+    private function answer(RedirectResponse $back, Correction $done, string $more = ''): RedirectResponse
+    {
+        $done->load(['redemption.employee', 'redemption.merchant', 'employer', 'payout.merchant']);
+
+        return $back->with($done->status === Correction::STATUS_FAILED ? 'error' : ($done->status === Correction::STATUS_PROCESSING ? 'notice' : 'status'), self::outcome($done).$more);
     }
 
     /** The toast after a decision: the amount, the place and the person by initials. */

@@ -10,6 +10,7 @@ use App\Models\PayoutRepayment;
 use App\Models\StripeChange;
 use App\Models\StripeMovement;
 use App\Models\StripeShortfallSettlement;
+use App\Services\Forms\FormResults;
 use App\Services\Payments\OpenShortfalls;
 use App\Services\Payments\PayAgain;
 use App\Services\Payments\RecordFromStripe;
@@ -85,16 +86,18 @@ class StripeChangesController extends Controller
         $back = $this->back('payout-'.$payout->id);
 
         try {
-            $again = $this->payAgain->pay($payout, (int) $data['owed_cents'], $data['reason'], $request->user(), $data['request_key'])->payout;
+            $again = $this->payAgain->pay($payout, (int) $data['owed_cents'], $data['reason'], $request->user(), $data['request_key']);
         } catch (InvalidArgumentException|SolvencyRefused $e) {
             return $back->withInput()->with('error', $e->getMessage());
         }
+        $before = $again->wasRecentlyCreated ? '' : FormResults::SENT_BEFORE;
+        $again = $again->payout;
         $what = Money::format($again->amount_cents).' to '.$again->merchant->name;
 
         return $back->with(...match ($again->status) {
-            MerchantPayout::STATUS_SENT => ['status', 'Paid '.$what.' again: Stripe test-mode transfer '.$again->stripe_transfer_id.'.'],
-            MerchantPayout::STATUS_FAILED => ['error', 'Stripe refused the payment of '.$what.', so it is still owed: '.$again->failure_reason],
-            default => ['notice', 'The payment of '.$what.' is saved, but Stripe has not confirmed it yet. It is still owed until then, and can never be sent twice. Retry owed transfers on Reconciliation tries it again.'],
+            MerchantPayout::STATUS_SENT => ['status', 'Paid '.$what.' again: Stripe test-mode transfer '.$again->stripe_transfer_id.'.'.$before],
+            MerchantPayout::STATUS_FAILED => ['error', 'Stripe refused the payment of '.$what.', so it is still owed: '.$again->failure_reason.$before],
+            default => ['notice', 'The payment of '.$what.' is saved, but Stripe has not confirmed it yet. It is still owed until then, and can never be sent twice. Retry owed transfers on Reconciliation tries it again.'.$before],
         });
     }
 
@@ -145,7 +148,7 @@ class StripeChangesController extends Controller
         $left = OpenShortfalls::of($change->id)['open'];
 
         return $back->with('status', Money::format($settled->amount_cents).($settled->method === StripeShortfallSettlement::COLLECT ? ' collected from the employer\'s unspent credits. ' : ' covered from fees Local Goods has earned. ')
-            .($left > 0 ? Money::format($left).' of it is still missing.' : 'Nothing is missing for it any more.'));
+            .($left > 0 ? Money::format($left).' of it is still missing.' : 'Nothing is missing for it any more.').($settled->wasRecentlyCreated ? '' : FormResults::SENT_BEFORE));
     }
 
     private static function reasonRules(): array

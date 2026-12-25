@@ -224,7 +224,7 @@ class ActionConfirmationsTest extends TestCase
         $held = $this->heldAtGrind();
         $this->post(route('bid-admin.approve', $held), ['reason' => 'Regular customer.']);
 
-        $toast = $this->toast($this->followingRedirects()->post(route('bid-admin.approve', $held), ['reason' => 'Regular customer.']), 'error');
+        $toast = $this->toast($this->followingRedirects()->post(route('bid-admin.approve', $held), ['reason' => 'Another example reason.']), 'error');
 
         $this->assertStringContainsString('Nothing changed: this redemption is already approved.', $toast);
     }

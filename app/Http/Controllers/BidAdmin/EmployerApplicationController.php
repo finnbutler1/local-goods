@@ -12,6 +12,8 @@ use App\Services\Email\ApplicationEmails;
 use App\Services\Email\InviteEmails;
 use App\Services\Employers\DistrictSignupSettings;
 use App\Services\Employers\EmployerApplications;
+use App\Services\Forms\FormResults;
+use App\Services\Forms\RecordResults;
 use App\Services\Sandbox\Sandbox;
 use App\Support\Confirmations;
 use App\Support\CurrentOrganization;
@@ -91,6 +93,11 @@ class EmployerApplicationController extends Controller
         try {
             $made = $applications->approve($application, $request->user(), $reason);
         } catch (InvalidArgumentException|LogicException $e) {
+            // Sent twice (ADR 0052): one employer, one invite, one email. The link was shown once.
+            if (EmployerApplications::isRepeat($application, EmployerApplication::APPROVED, $request->user(), $reason)) {
+                return $back->with('notice', $application->organization_name.' is already approved. '.RecordResults::INVITE_MADE);
+            }
+
             return $back->with('error', $e->getMessage());
         }
 
@@ -123,15 +130,16 @@ class EmployerApplicationController extends Controller
         }
 
         $back = redirect()->route('bid-admin.employer-applications.show', $application);
+        $done = $application->organization_name.' declined. Nothing was created; the applicant sees your reason on their status page.';
         try {
             $applications->decline($application, $request->user(), $reason);
         } catch (InvalidArgumentException|LogicException $e) {
-            return $back->with('error', $e->getMessage());
+            return EmployerApplications::isRepeat($application, EmployerApplication::DECLINED, $request->user(), $reason) ? $back->with('status', $done.FormResults::SENT_BEFORE) : $back->with('error', $e->getMessage());
         }
 
         $emailed = app(ApplicationEmails::class)->employerDeclined($application) === EmailSendStatus::Sent ? ' We emailed them that a decision was made.' : '';
 
-        return $back->with('status', $application->organization_name.' declined. Nothing was created; the applicant sees your reason on their status page.'.$emailed);
+        return $back->with('status', $done.$emailed);
     }
 
     /** The platform admin opens or closes a real district to the sign-up form. */

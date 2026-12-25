@@ -17,6 +17,7 @@ use App\Models\RedemptionDecision;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
 use App\Services\CreditLedger;
+use App\Services\Forms\FormResults;
 use App\Services\PayCodes;
 use App\Services\Payments\MerchantPayouts;
 use App\Services\Payments\StripeOnboarding;
@@ -113,7 +114,7 @@ class HeldPaymentCancelTest extends TestCase
             ->assertSessionHas('status', "Payment cancelled: \$40.00 back to J.R.'s credits at Farragut Grind. You aren't owed it.");
         // A second press, or a second tab, changes nothing.
         $this->actingAs($this->merchantUser)->post(route('merchant.redemption.cancel', $held))
-            ->assertSessionHas('error', 'Nothing changed: this payment was already decided.');
+            ->assertSessionHas('status', "Payment cancelled: \$40.00 back to J.R.'s credits at Farragut Grind. You aren't owed it.".FormResults::SENT_BEFORE);
 
         $this->assertSame($balance + 4000, $this->jordan->balanceCents());
         $this->assertSame($entries + 1, CreditLedgerEntry::count());

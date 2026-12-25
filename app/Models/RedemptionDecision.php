@@ -35,6 +35,15 @@ class RedemptionDecision extends Model
         'decided_by_role', 'ai_decision', 'ai_risk_score', 'ai_scored_by', 'decided_at',
     ];
 
+    /** The same person deciding the same again, word for word: a form sent twice (ADR 0052), not a second opinion. */
+    public static function isRepeat(Redemption $redemption, User $by, string $kind, ?string $reason = null, ?string $returnsTo = null): bool
+    {
+        $made = self::where('redemption_id', $redemption->id)->first();
+
+        return $made !== null && $made->decided_by_user_id === $by->id && $made->decision === $kind
+            && ($reason === null || $made->reason === trim($reason)) && $made->credit_returned_to === $returnsTo;
+    }
+
     protected function casts(): array
     {
         return ['decided_at' => 'datetime', 'backfilled' => 'boolean'];

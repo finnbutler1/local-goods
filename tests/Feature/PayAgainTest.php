@@ -421,6 +421,27 @@ class PayAgainTest extends TestCase
 
     // Set-up
 
+    public function test_the_same_form_again_never_reaches_stripe_and_with_anything_changed_is_refused(): void
+    {
+        $payout = $this->reversed(5000, 5000);
+        $key = (string) Str::uuid();
+        $this->stripe->transferFailures = [['Example: Stripe refused it.', true]];
+        $first = $this->payAgain($payout, 5000, $key);
+        $this->assertSame(MerchantPayout::STATUS_FAILED, $first->payout->status);
+        $calls = $this->stripe->calls;
+
+        // Still owed, but sending it again is Retry owed transfers' job: this form was already dealt with.
+        $this->assertTrue($first->is($this->payAgain($payout, 5000, $key)));
+        $changed = 'already sent with other details';
+        $this->assertRefused(fn () => $this->payAgain($payout, 4000, $key), $changed);
+        $this->assertRefused(fn () => app(PayAgain::class)->pay($payout, 5000, 'Another example reason.', $this->by, $key), $changed);
+        $other = User::factory()->role(Role::PlatformAdmin)->create();
+        $this->assertRefused(fn () => app(PayAgain::class)->pay($payout, 5000, 'Example reason (synthetic).', $other, $key), $changed);
+
+        $this->assertSame($calls, $this->stripe->calls);
+        $this->assertSame([1, 5000], [PayoutRepayment::count(), $first->payout->amount_cents]);
+    }
+
     private function payAgain(MerchantPayout $payout, int $reviewed, ?string $key = null): PayoutRepayment
     {
         return app(PayAgain::class)->pay($payout, $reviewed, 'Example reason (synthetic).', $this->by, $key ?? (string) Str::uuid());

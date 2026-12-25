@@ -77,6 +77,13 @@ trait ApplicationPipeline
         ]);
     }
 
+    /** The same person deciding the same again, word for word: a form sent twice (ADR 0052), not a second decision. */
+    public static function isRepeat(Model $application, string $to, User $by, string $reason): bool
+    {
+        return static::eventClass()::where(static::eventForeignKey(), $application->getKey())
+            ->where('to_status', $to)->where('actor_user_id', $by->id)->where('reason', trim($reason))->exists();
+    }
+
     private function ensureStaff(User $by): void
     {
         if (! $by->hasRole(Role::BidAdmin, Role::PlatformAdmin)) {

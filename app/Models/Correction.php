@@ -123,6 +123,27 @@ class Correction extends Model
         return $this->belongsTo(User::class, 'requested_by_user_id');
     }
 
+    /**
+     * The same person making the same decision again, word for word: a form
+     * sent twice (ADR 0052), not a second decision.
+     *
+     * @param  list<string>  $statuses  where that decision can have led
+     * @param  array<int, int>  $items  redemption item id => how many
+     */
+    public function isRepeatOf(User $by, string $reason, array $statuses, ?int $cents = null, array $items = []): bool
+    {
+        if (! in_array($this->status, $statuses, true) || $this->decided_by_user_id !== $by->id || $this->decision_reason !== trim($reason)
+            || ($cents !== null && $this->amount_cents !== $cents)) {
+            return false;
+        }
+        $made = $this->items()->pluck('quantity', 'redemption_item_id')->map(fn ($n) => (int) $n)->all();
+        $asked = array_filter($items);
+        ksort($made);
+        ksort($asked);
+
+        return $made === $asked;
+    }
+
     public function decidedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by_user_id');

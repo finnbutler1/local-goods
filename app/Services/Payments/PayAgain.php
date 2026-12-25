@@ -68,13 +68,28 @@ class PayAgain
             $repayment = DB::transaction(fn () => $this->decide($payout->id, $reviewedAgainst, $reason, $by, $requestKey));
         } catch (UniqueConstraintViolationException) {
             // The lock makes this impossible for two "pay again"s of one payout; the database is the backstop.
-            $repayment = PayoutRepayment::where('request_key', $requestKey)->where('reversed_payout_id', $payout->id)->first()
+            $repayment = self::sentBefore($requestKey, $payout->id, $reviewedAgainst, $reason, $by)
                 ?? throw new InvalidArgumentException('This is already being paid again. Nothing more was sent.');
         }
 
-        $this->payouts->sendRepayment($repayment);
+        // Only the request that decided it sends it: the same form again never reaches Stripe (ADR 0052).
+        // If the server stopped in between, it is still owed, and Retry owed transfers sends it.
+        if ($repayment->wasRecentlyCreated) {
+            $this->payouts->sendRepayment($repayment);
+        }
 
         return $repayment->refresh();
+    }
+
+    /** What this very form decided before, or null; refused if anything in it changed. */
+    private static function sentBefore(string $requestKey, int $payoutId, int $cents, string $reason, User $by): ?PayoutRepayment
+    {
+        $done = PayoutRepayment::where('request_key', $requestKey)->with('payout')->first();
+        if ($done !== null && ($done->reversed_payout_id !== $payoutId || $done->payout->amount_cents !== $cents || $done->reason !== $reason || $done->decided_by_user_id !== $by->id)) {
+            throw new InvalidArgumentException('That form was already sent with other details. Open the page again; nothing more was sent.');
+        }
+
+        return $done;
     }
 
     private function decide(int $payoutId, int $reviewedAgainst, string $reason, User $by, string $requestKey): PayoutRepayment
@@ -83,9 +98,8 @@ class PayAgain
         // A reversal's webhook locks the same row before it books anything.
         $payout = MerchantPayout::whereKey($payoutId)->lockForUpdate()->firstOrFail();
 
-        $done = PayoutRepayment::where('request_key', $requestKey)->first();
-        if ($done !== null) {
-            return $done->reversed_payout_id === $payout->id ? $done : throw new InvalidArgumentException('That form was for another payout. Nothing was sent.');
+        if (($done = self::sentBefore($requestKey, $payout->id, $reviewedAgainst, $reason, $by)) !== null) {
+            return $done;
         }
 
         $open = PayoutRepayment::where('reversed_payout_id', $payout->id)->whereNull('sent_at')->with('payout')->first();

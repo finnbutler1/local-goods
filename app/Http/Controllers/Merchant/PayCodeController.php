@@ -152,11 +152,20 @@ class PayCodeController extends Controller
         try {
             $reviews->cancel($redemption, $request->user());
         } catch (RedemptionAlreadyReviewed) {
+            if (RedemptionDecision::isRepeat($redemption, $request->user(), RedemptionDecision::CANCEL, returnsTo: 'employee')) {
+                return redirect()->to($this->back())->with('status', self::cancelled($redemption).FormResults::SENT_BEFORE);
+            }
+
             return redirect()->to($this->back())->with('error', 'Nothing changed: this payment was already decided.');
         }
 
-        return redirect()->to($this->back())->with('status', 'Payment cancelled: '.Money::format($redemption->amount_cents)
-            ." back to {$redemption->employee->initials()}'s credits at {$redemption->merchant->name}. You aren't owed it.");
+        return redirect()->to($this->back())->with('status', self::cancelled($redemption));
+    }
+
+    private static function cancelled(Redemption $redemption): string
+    {
+        return 'Payment cancelled: '.Money::format($redemption->amount_cents)
+            ." back to {$redemption->employee->initials()}'s credits at {$redemption->merchant->name}. You aren't owed it.";
     }
 
     /** "Enter a different code": forget the one looked up. */

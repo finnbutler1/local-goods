@@ -86,7 +86,7 @@ class BidProgramFeeChargeTest extends TestCase
         $this->payBidFee(BidProgramFeePayment::sole())->assertOk();
         $this->assertSame(1, $this->feeLines());
 
-        $this->pay()->assertRedirect(route('bid-admin.program-fee'))->assertSessionHas('error', fn ($m) => str_contains($m, 'already paid'));
+        $this->pay()->assertRedirect(route('bid-admin.program-fee'))->assertSessionMissing('error')->assertSessionHas('status', fn ($m) => str_contains($m, 'already paid'));
         $this->assertCount(1, $this->stripe->callsOf('checkout'));
         $this->assertSame(1, BidProgramFeePayment::count());
     }

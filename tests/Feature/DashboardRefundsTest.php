@@ -27,6 +27,7 @@ use App\Services\Payments\StripeReconciliation;
 use App\Services\Solvency\SolvencyCheck;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use LogicException;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\MakesDashboardRefunds;
@@ -634,5 +635,24 @@ class DashboardRefundsTest extends TestCase
         $this->assertStringContainsString('Once, money was short because of a refund or dispute in Stripe. It is settled now.', $history->summary());
         $this->assertStringNotContainsString('every moment', $history->summary());
         $this->assertSame([true, 1], [SolvencyCheckRun::latest()->passed, SolvencyCheckRun::latest()->failures['settled_count']]);
+    }
+
+    /** ADR 0052: the form's key belongs to one decision, word for word. */
+    public function test_the_same_settlement_form_with_anything_changed_is_refused(): void
+    {
+        $this->feesEarned();
+        $purchase = $this->buy(10000);
+        $this->give(10000);
+        $this->spend(10000);
+        $refund = $this->dashboardRefund($purchase, 10000);
+        $this->tell($refund);
+        $key = (string) Str::uuid();
+        $first = $this->settle($refund, StripeShortfallSettlement::COVER, 4000, $key, 10000);
+
+        $this->assertTrue($first->is($this->settle($refund, StripeShortfallSettlement::COVER, 4000, $key, 10000)));
+        foreach ([[StripeShortfallSettlement::COVER, 3000, 10000], [StripeShortfallSettlement::COLLECT, 4000, 10000], [StripeShortfallSettlement::COVER, 4000, 6000]] as [$method, $cents, $reviewed]) {
+            $this->assertRefused(fn () => $this->settle($refund, $method, $cents, $key, $reviewed), 'already sent with other details');
+        }
+        $this->assertSame([1, 6000], [StripeShortfallSettlement::count(), $this->openCents()]);
     }
 }

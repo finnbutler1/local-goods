@@ -65,7 +65,7 @@ class BidProgramFees
                 $existing = BidProgramFeePayment::where('fee_key', $key)->first();
                 if ($existing !== null) {
                     return $existing->isPaid()
-                        ? throw new InvalidArgumentException('This program year is already paid.')
+                        ? throw new ProgramFeeAlreadyPaid
                         : $existing;
                 }
 
@@ -95,7 +95,7 @@ class BidProgramFees
             $year = BidProgramFee::programYear($district->refresh());
             $existing = BidProgramFeePayment::where('fee_key', BidProgramFee::key($district, $year['year']))->firstOrFail();
 
-            return $existing->isPaid() ? throw new InvalidArgumentException('This program year is already paid.') : $existing;
+            return $existing->isPaid() ? throw new ProgramFeeAlreadyPaid : $existing;
         }
     }
 

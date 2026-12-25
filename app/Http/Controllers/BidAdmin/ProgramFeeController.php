@@ -7,6 +7,7 @@ use App\Models\BidProgramFeePayment;
 use App\Services\Districts\DistrictProgramSettings;
 use App\Services\Payments\BidProgramFeeCheckout;
 use App\Services\Payments\BidProgramFees;
+use App\Services\Payments\ProgramFeeAlreadyPaid;
 use App\Services\Payments\StripeGatewayException;
 use App\Support\BidProgramFee;
 use App\Support\CurrentOrganization;
@@ -68,6 +69,9 @@ class ProgramFeeController extends Controller
             $payment = $fees->request($this->organization->pageDistrict(), $request->user());
 
             return redirect()->away($checkout->start($payment));
+        } catch (ProgramFeeAlreadyPaid $e) {
+            // Pressed again after it was paid (ADR 0052): that is how it should be, not a failure.
+            return redirect()->route('bid-admin.program-fee')->with('status', $e->getMessage());
         } catch (InvalidArgumentException|StripeGatewayException $e) {
             return redirect()->route('bid-admin.program-fee')->with('error', 'Payment didn\'t start: '.$e->getMessage().' No charge was made.');
         }
