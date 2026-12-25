@@ -65,7 +65,8 @@ final class PublicForms
     public static function again(Request $request, string $why): Response
     {
         $session = $request->session();
-        $session->now('_old_input', $request->except(['_token', FormKey::FIELD, self::SHOWN_AGAIN]));
+        // Not validated yet: only text goes back on the page, never a list.
+        $session->now('_old_input', array_filter($request->except(['_token', FormKey::FIELD, self::SHOWN_AGAIN]), is_string(...)));
         $session->now(self::SHOWN_AGAIN, true);
         view()->share('errors', (new ViewErrorBag)->put('default', new MessageBag(['form' => $why])));
 

@@ -137,6 +137,16 @@ class PublicFormsWithoutASessionTest extends TestCase
         $this->assertSame(1, FormSubmission::count());
     }
 
+    /** The answers come back before they are checked, so a list where text belongs must not break the page. */
+    #[DataProvider('forms')]
+    public function test_a_bot_sending_lists_gets_the_form_not_an_error(string $route, string $model, array $fields): void
+    {
+        [$to, $form] = $this->realForm($route);
+        $this->flushSession();
+        $this->post($to, array_map(fn ($value) => [$value], $form))->assertStatus(419)->assertSee(PublicForms::EXPIRED);
+        $this->assertSame(0, FormSubmission::count());
+    }
+
     public function test_a_page_that_is_switched_off_stays_off(): void
     {
         $this->checkForgery();
