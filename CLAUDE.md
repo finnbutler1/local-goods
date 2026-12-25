@@ -5,7 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-21)
 
-- ADR 0052 (forms sent twice do their work once): built on `double-submit-protection`, not deployed. All forms and decisions done. One additive migration. The Privacy page changed (`policies_updated` on deploy day). After the deploy, run `purchases:check-references` on live once (read-only).
+- ADR 0052 (forms sent twice do their work once): built on `double-submit-protection`, not deployed. All forms and decisions done. One additive migration. The Privacy page's date is set to the deploy day, 2026-12-25. After the deploy, run `purchases:check-references` on live once (read-only).
 - ADR 0051 (money changed in the Stripe Dashboard): deployed in `ea86c3c` (2026-12-25, `.deploy-log`). The run against Stripe test mode passed (2026-12-24, all 14 cases; ADR 0051). Two additive migrations. The deploy check now needs all three Stripe test keys and `STRIPE_CONNECT_WEBHOOK_SECRET` (no keys on live = nobody can buy, never free credits).
 - CSP enforced (ADR 0050 addendum): deployed in `1f6586d` (2026-12-23), seen on live. Kill switch `CSP_ENFORCE=false` in Beanstalk. No migration.
 - Fortify advisories (2026-12-21): fortify 1.45.0 + passkeys 0.3.1, and the `login` limiter now counts per matched account (5/min, clears within a minute) and per IP (10/min), both applying (`LoginThrottleTest`, MySQL collation case in the MySQL CI job). Deployed in `f34be20` and checked on live (Finn).
@@ -287,7 +287,7 @@ Use these exact names in code, UI, and docs.
 
 ### Release notes
 
-- `policies_updated` is 2026-12-21 (ADR 0049 went live), `pages_updated.security` is 2026-12-25 (what happens to card disputes, ADR 0051, deploy day), `pages_updated.faq` is 2026-12-17; change `PrivacyAndTermsPagesTest` with them. Before building the zip, set a page's date (`policies_updated` for Privacy and Terms, `pages_updated.*` for the others) to the deploy day (ask Finn) only for pages whose wording changed in that deploy; leave every other page's date as it is (Finn, 2026-12-23).
+- `policies_updated` is 2026-12-25 (what we note when a form is sent, ADR 0052, deploy day), `pages_updated.security` is 2026-12-25 (what happens to card disputes, ADR 0051, deploy day), `pages_updated.faq` is 2026-12-17; change `PrivacyAndTermsPagesTest` with them. Before building the zip, set a page's date (`policies_updated` for Privacy and Terms, `pages_updated.*` for the others) to the deploy day (ask Finn) only for pages whose wording changed in that deploy; leave every other page's date as it is (Finn, 2026-12-23).
 - The CI Composer job runs `composer audit --locked`, so a new advisory fails the build: patch/minor within PHP 8.4.1, ask Finn before a major.
 - Platform admin's real inbox: `admin:change-email <from> <to> [--apply]`. Then set `PLATFORM_ADMIN_EMAIL` to the same address at once, or the next deploy seeds a second platform admin at the old one.
 
