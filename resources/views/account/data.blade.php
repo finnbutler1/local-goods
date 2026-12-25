@@ -210,7 +210,7 @@
                 <li>Your sign-in session is kept {{ config('session.driver') === 'file' ? 'as a file on our server' : 'in an encrypted cookie in your browser, not on our server' }}. It holds no IP address or browser string.</li>
             @endif
             <li>Rate limits: short-lived counters keyed to your IP address or account, so no one can hammer a form or the sign-in page. Expired ones are deleted every day.</li>
-            <li>Cookies: your session cookie (<code>{{ config('session.cookie') }}</code>) and a forgery-protection token (<code>XSRF-TOKEN</code>). In a sandbox, also <code>lg_sandbox</code> and <code>lg_sandbox_session</code>.</li>
+            <li>Cookies: your session cookie (<code>{{ config('session.cookie') }}</code>) and a forgery-protection token (<code>XSRF-TOKEN</code>). If you send an application twice at once, also <code>request_key</code>, for 10 minutes. In a sandbox, also <code>lg_sandbox</code> and <code>lg_sandbox_session</code>.</li>
             <li>Browser storage, on your device only: <code>lg-theme</code> (light, dark or match my device), and for merchants <code>lg-order-sound</code>, <code>lg-sale-alert-cursor</code> and <code>lg-sale-alert-own</code> (the sale pop-up).</li>
         </ul>
         <p class="mt-3">There is no analytics or advertising. The full list, with how long things are kept, is in the <a href="{{ route('privacy') }}" class="font-semibold underline">Privacy Policy</a>.</p>

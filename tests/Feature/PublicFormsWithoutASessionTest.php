@@ -113,6 +113,18 @@ class PublicFormsWithoutASessionTest extends TestCase
     }
 
     #[DataProvider('forms')]
+    public function test_a_form_that_did_arrive_is_never_called_not_sent(string $route, string $model, array $fields): void
+    {
+        [$to, $form] = $this->realForm($route);
+        $this->post($to, $form)->assertSessionHasNoErrors();
+        $count = $model::count();
+        $this->flushSession();
+
+        $this->post($to, $form)->assertStatus(419)->assertSee(PublicForms::ARRIVED)->assertDontSee('Nothing was sent.')->assertDontSee($route === 'contact.store' ? 'no link here' : '/status#', false);
+        $this->assertSame($count, $model::count());
+    }
+
+    #[DataProvider('forms')]
     public function test_laravels_own_page_expired_answer_keeps_the_answers_too(string $route, string $model, array $fields): void
     {
         $this->checkForgery();

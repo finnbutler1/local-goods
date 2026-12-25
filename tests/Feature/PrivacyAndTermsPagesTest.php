@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Services\Forms\FormKey;
 use App\Services\Sandbox\Sandbox;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,6 +27,7 @@ class PrivacyAndTermsPagesTest extends TestCase
     /** Every cookie and browser-storage key the app sets. Add new ones here AND to the policy. */
     private const KEYS = [
         'XSRF-TOKEN',
+        'request_key',
         'lg_sandbox',
         'lg_sandbox_session',
         'lg-theme',
@@ -174,6 +176,7 @@ class PrivacyAndTermsPagesTest extends TestCase
 
     public function test_the_key_list_covers_every_key_the_code_uses(): void
     {
+        $this->assertSame('request_key', FormKey::FIELD);
         $this->assertSame('lg_sandbox', Sandbox::COOKIE);
         $this->assertSame('lg_sandbox_session', Sandbox::SESSION_COOKIE);
 

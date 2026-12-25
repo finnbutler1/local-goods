@@ -7,6 +7,7 @@ use App\Http\Controllers\Districts\ApplyController;
 use App\Http\Controllers\Employers\ApplyController as EmployerApplyController;
 use App\Http\Middleware\EnsureEmployerSignupEnabled;
 use App\Http\Middleware\SecurityHeaders;
+use App\Models\FormSubmission;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\MessageBag;
@@ -35,6 +36,8 @@ final class PublicForms
     public const EXPIRED = 'Nothing was sent. This page was open too long, or your browser blocks cookies. Your answers are still here: check them and send it again.';
 
     public const BLOCKED = 'Nothing was sent. Your browser blocks cookies, and this form needs one. Your answers are still here: allow cookies for this site, then send it again. Or email us at %s.';
+
+    public const ARRIVED = 'You already sent this form and it arrived, so it was not sent again. Only send the one below if you want to send another.';
 
     public static function has(Request $request): bool
     {
@@ -71,6 +74,12 @@ final class PublicForms
 
     private static function whyLost(Request $request): string
     {
+        // Only whoever has this very form can ask, and all they learn is that it arrived.
+        $sent = $request->input(FormKey::FIELD);
+        if (is_string($sent) && FormSubmission::where('key_hash', hash('sha256', $sent))->where('status', FormSubmission::DONE)->exists()) {
+            return self::ARRIVED;
+        }
+
         return $request->boolean(self::SHOWN_AGAIN) ? sprintf(self::BLOCKED, config('localgoods.contact_email')) : self::EXPIRED;
     }
 }
