@@ -14,6 +14,7 @@ use App\Services\Eligibility\MerchantEligibilityMatcher;
 use App\Services\Geo\AddressLookup;
 use App\Services\Geo\GeocodeResult;
 use App\Services\Sandbox\Sandbox;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -81,7 +82,7 @@ class MerchantApplications
      * @param  array{business_name: string, address: string, category: string, contact_email: string, independence_answer: string}  $data
      * @return array{0: Application, 1: string}
      */
-    public function applyFromForm(array $data, District $district, bool $anyDistrict = false): array
+    public function applyFromForm(array $data, District $district, bool $anyDistrict = false, ?string $token = null, ?Closure $whenSaved = null): array
     {
         if (! $anyDistrict && ! District::whereKey($district->id)->openToMerchantApplications()->exists()) {
             throw new InvalidArgumentException(self::DISTRICT_CLOSED);
@@ -91,21 +92,22 @@ class MerchantApplications
             throw new InvalidArgumentException(self::OUTSIDE);
         }
 
-        return $this->submit($data, $district);
+        return $this->submit($data, $district, token: $token, whenSaved: $whenSaved);
     }
 
     /**
      * Stores a new application in $district. Returns it and the private
      * status link token (shown once; only its hash is kept).
+     * $token: the status link's, when the form decides it (ADR 0052); otherwise random. $whenSaved runs last, inside the transaction that saves it.
      *
      * @param  array{business_name: string, address: string, category: string, contact_email: string, independence_answer: string}  $data
      * @return array{0: Application, 1: string}
      */
-    public function submit(array $data, District $district, bool $isSample = false): array
+    public function submit(array $data, District $district, bool $isSample = false, ?string $token = null, ?Closure $whenSaved = null): array
     {
-        $token = Str::random(40);
+        $token ??= Str::random(40);
 
-        $application = DB::transaction(function () use ($data, $district, $token, $isSample) {
+        $application = DB::transaction(function () use ($data, $district, $token, $isSample, $whenSaved) {
             $application = Application::create([
                 'business_name' => trim($data['business_name']), 'address' => trim($data['address']),
                 'category' => $data['category'], 'contact_email' => mb_strtolower(trim($data['contact_email'])),
@@ -114,6 +116,7 @@ class MerchantApplications
                 'prototype_acknowledged_at' => now(), 'district_id' => $district->id, 'is_sample' => $isSample,
             ]);
             $this->log($application, null, Application::APPLIED, $isSample ? Event::ACTOR_SEED : Event::ACTOR_APPLICANT, null, 'Application sent.');
+            $whenSaved && $whenSaved($application);
 
             return $application;
         });

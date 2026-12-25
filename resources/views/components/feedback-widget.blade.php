@@ -19,6 +19,7 @@
         class="m-auto w-[min(100%-2rem,32rem)] rounded-2xl bg-surface p-0 text-ink shadow-xl backdrop:bg-ink/50">
     <form method="POST" action="{{ route('feedback.store') }}" data-busy="Sending…" class="space-y-4 p-6">
         @csrf
+        <x-request-key action="feedback" />
         <div class="flex items-start justify-between gap-4">
             <div>
                 <h2 id="feedback-heading" class="text-2xl font-semibold text-primary">Leave feedback</h2>

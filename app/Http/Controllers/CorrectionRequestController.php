@@ -2,17 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Correction;
 use App\Models\MerchantPayout;
 use App\Models\Redemption;
 use App\Services\Corrections\CorrectionRequests;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormSubmissions;
 use App\Support\CorrectionReasons;
 use App\Support\CurrentOrganization;
-use App\Support\Money;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * "Request a correction" (ADR 0028): an employee or a merchant about a
@@ -27,47 +29,43 @@ class CorrectionRequestController extends Controller
 
     public function __construct(private CorrectionRequests $requests) {}
 
-    public function employeeRedemption(Request $request, Redemption $redemption): RedirectResponse
+    public function employeeRedemption(Request $request, Redemption $redemption): Response
     {
         abort_unless($request->user()->employee?->id === $redemption->employee_id, 404);
 
         return $this->ask($request, CorrectionReasons::EMPLOYEE_REDEMPTION, 'redemption:'.$redemption->id,
-            fn ($reason, $note) => $this->requests->forRedemption($request->user(), $redemption, $reason, $note),
-            'Refund requested for your '.Money::format($redemption->amount_cents).' at '.$redemption->merchant->name.'. A Local Goods admin will decide; the answer shows on it.',
+            fn ($reason, $note, $asked) => $this->requests->forRedemption($request->user(), $redemption, $reason, $note, $asked),
             route('employee.wallet').'#recent-heading');
     }
 
-    public function merchantRedemption(Request $request, Redemption $redemption): RedirectResponse
+    public function merchantRedemption(Request $request, Redemption $redemption): Response
     {
         abort_unless($request->user()->merchant?->id === $redemption->merchant_id, 404);
 
         return $this->ask($request, CorrectionReasons::MERCHANT_REDEMPTION, 'redemption:'.$redemption->id,
-            fn ($reason, $note) => $this->requests->forRedemption($request->user(), $redemption, $reason, $note),
-            'Refund requested for '.$redemption->employee->initials().'\'s '.Money::format($redemption->amount_cents).'. A Local Goods admin will decide; the answer shows on it.',
+            fn ($reason, $note, $asked) => $this->requests->forRedemption($request->user(), $redemption, $reason, $note, $asked),
             route('merchant.dashboard').'#received');
     }
 
-    public function merchantPayout(Request $request, MerchantPayout $merchantPayout): RedirectResponse
+    public function merchantPayout(Request $request, MerchantPayout $merchantPayout): Response
     {
         abort_unless($request->user()->merchant?->id === $merchantPayout->merchant_id, 404);
 
         return $this->ask($request, CorrectionReasons::MERCHANT_PAYOUT, 'payout:'.$merchantPayout->id,
-            fn ($reason, $note) => $this->requests->forPayout($request->user(), $merchantPayout, $reason, $note),
-            'Question sent about your '.Money::format($merchantPayout->amount_cents).' payout. A Local Goods admin will check it with Stripe; the answer shows on it.',
+            fn ($reason, $note, $asked) => $this->requests->forPayout($request->user(), $merchantPayout, $reason, $note, $asked),
             route('merchant.dashboard').'#payouts-heading');
     }
 
-    public function employerCredits(Request $request): RedirectResponse
+    public function employerCredits(Request $request): Response
     {
         $employer = app(CurrentOrganization::class)->employer() ?? abort(404);
 
         return $this->ask($request, CorrectionReasons::EMPLOYER_CREDITS, 'employer:'.$employer->id,
-            fn ($reason, $note) => $this->requests->forEmployer($request->user(), $employer, $reason, $note),
-            'Refund of unspent credits requested for '.$employer->name.'. A Local Goods admin will decide; the answer shows here.',
+            fn ($reason, $note, $asked) => $this->requests->forEmployer($request->user(), $employer, $reason, $note, $asked),
             route('employer.dashboard').'#refund-credits');
     }
 
-    private function ask(Request $request, string $context, string $for, callable $make, string $done, string $back): RedirectResponse
+    private function ask(Request $request, string $context, string $for, callable $make, string $back): Response
     {
         Gate::authorize('request-corrections');
 
@@ -76,12 +74,15 @@ class CorrectionRequestController extends Controller
             'note' => ['nullable', 'string', 'max:500'],
         ], ['reason.required' => 'Choose what went wrong.', 'reason.in' => 'Choose what went wrong.', 'note.max' => 'Keep the note to 500 characters.']);
 
-        try {
-            $make($data['reason'], $data['note'] ?? null);
-        } catch (InvalidArgumentException $e) {
-            return redirect()->to($back)->withInput(['correction_for' => $for])->with('error', $e->getMessage());
-        }
+        // Sent again, even after it was decided, it is still the one request (ADR 0052).
+        return app(FormSubmissions::class)->once($request, FormSubmissions::actionOf($request), ['for' => $for] + $data, function (FormAttempt $attempt) use ($make, $data, $for, $back) {
+            try {
+                $make($data['reason'], $data['note'] ?? null, fn (Correction $correction) => $attempt->finish(['id' => $correction->id]));
+            } catch (InvalidArgumentException $e) {
+                return redirect()->to($back)->withInput(['correction_for' => $for])->with('error', $e->getMessage());
+            }
 
-        return redirect()->to($back)->with('status', $done);
+            return null;
+        });
     }
 }

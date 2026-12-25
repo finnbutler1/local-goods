@@ -6,12 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\MerchantReviewDecision;
 use App\Services\Eligibility\MerchantCandidates;
 use App\Services\Eligibility\MerchantReviewQueue;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormSubmissions;
 use App\Support\CurrentOrganization;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The BID review queue for Merchant Eligibility Matching. Every business on
@@ -42,7 +45,7 @@ class MerchantEligibilityController extends Controller
         ]);
     }
 
-    public function decide(Request $request, string $candidate, MerchantReviewQueue $queue, CurrentOrganization $current): RedirectResponse
+    public function decide(Request $request, string $candidate, MerchantReviewQueue $queue, CurrentOrganization $current, FormSubmissions $forms): Response
     {
         Gate::authorize('decide-merchant-eligibility');
         abort_unless(MerchantReviewQueue::hasCandidatesFor($current->pageDistrict()), 404);
@@ -56,14 +59,18 @@ class MerchantEligibilityController extends Controller
             'note' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $decision = MerchantReviewDecision::create($data + [
-            'candidate_id' => $candidate,
-            'user_id' => $request->user()->id,
-            'ai_classification' => $assessment['classification'],
-            'ai_prompt_version' => $assessment['prompt_version'],
-        ]);
+        return $forms->once($request, FormSubmissions::CANDIDATE, ['candidate' => $candidate] + $data, function (FormAttempt $attempt) use ($request, $candidate, $data, $assessment) {
+            DB::transaction(function () use ($request, $candidate, $data, $assessment, $attempt) {
+                $decision = MerchantReviewDecision::create($data + [
+                    'candidate_id' => $candidate,
+                    'user_id' => $request->user()->id,
+                    'ai_classification' => $assessment['classification'],
+                    'ai_prompt_version' => $assessment['prompt_version'],
+                ]);
+                $attempt->finish(['id' => $decision->id]);
+            });
 
-        return redirect()->to(route('bid-admin.merchants').'#candidate-'.$candidate)
-            ->with('status', "{$facts['name']}: {$decision->label()}. Recorded in the decision log. It is still a candidate, not a Local Goods participant.");
+            return null;
+        });
     }
 }

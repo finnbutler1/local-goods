@@ -16,6 +16,7 @@ use App\Services\Sandbox\Sandbox;
 use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
 use App\Support\EmailDelivery;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -72,16 +73,20 @@ class Invitations
     public const ALREADY_RUNS_A_SHOP = 'This account already runs another shop, so it can\'t take this merchant invite.';
 
     /**
+     * @param  ?Closure(Invitation): void  $whenMade  runs last, inside the transaction that saves it (ADR 0052)
      * @return array{invitation: Invitation, link: string, email_link: ?string}
      *
      * @throws InvalidArgumentException with the plain reason
      */
-    public function create(User $by, Employer|Merchant|District $organization, Role $role, string $email, ?Employee $employee = null): array
+    public function create(User $by, Employer|Merchant|District $organization, Role $role, string $email, ?Employee $employee = null, ?Closure $whenMade = null): array
     {
-        return DB::transaction(function () use ($by, $organization, $role, $email, $employee) {
+        return DB::transaction(function () use ($by, $organization, $role, $email, $employee, $whenMade) {
             $locked = $organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
 
-            return $this->make($by, $locked, $role, $email, $employee);
+            $made = $this->make($by, $locked, $role, $email, $employee);
+            $whenMade && $whenMade($made['invitation']);
+
+            return $made;
         });
     }
 
@@ -106,14 +111,17 @@ class Invitations
      *
      * @return array{invitation: Invitation, link: string, email_link: ?string}
      */
-    public function newLink(Invitation $invitation, User $by): array
+    public function newLink(Invitation $invitation, User $by, ?Closure $whenMade = null): array
     {
-        return DB::transaction(function () use ($invitation, $by) {
+        return DB::transaction(function () use ($invitation, $by, $whenMade) {
             $class = Invitation::MODEL_OF_TYPE[$invitation->organization_type] ?? throw new InvalidArgumentException(InvitationRules::NOT_ALLOWED);
             $organization = $class::whereKey($invitation->organization_id)->lockForUpdate()->firstOrFail();
             $old = $this->revoke($invitation, $by);
 
-            return $this->make($by, $organization, $old->role, $old->email, $old->employee_id ? Employee::find($old->employee_id) : null);
+            $made = $this->make($by, $organization, $old->role, $old->email, $old->employee_id ? Employee::find($old->employee_id) : null);
+            $whenMade && $whenMade($made['invitation']);
+
+            return $made;
         });
     }
 

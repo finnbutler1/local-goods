@@ -3,11 +3,15 @@
 namespace App\Http\Controllers\BidAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Redemption;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormSubmissions;
 use App\Services\Fraud\CollusionExample;
 use App\Support\CurrentOrganization;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The admins' "Run a collusion example" button (ADR 0016). One real AI call
@@ -18,20 +22,21 @@ use InvalidArgumentException;
  */
 class CollusionExampleController extends Controller
 {
-    public function __invoke(CollusionExample $example, CurrentOrganization $current): RedirectResponse
+    public function __invoke(Request $request, CollusionExample $example, CurrentOrganization $current, FormSubmissions $forms): Response
     {
         $district = $current->pageDistrict();
         abort_unless(CollusionExample::availableIn($district), 404);
 
         Gate::authorize('run-collusion-example');
 
-        try {
-            $redemption = $example->run($district);
-        } catch (InvalidArgumentException $e) {
-            return redirect()->route('bid-admin.dashboard')->with('error', $e->getMessage());
-        }
+        return $forms->once($request, FormSubmissions::COLLUSION_EXAMPLE, ['district' => $district->id], function (FormAttempt $attempt) use ($example, $district) {
+            try {
+                $example->run($district, fn (Redemption $redemption) => $attempt->finish(['id' => $redemption->id]));
+            } catch (InvalidArgumentException $e) {
+                return redirect()->route('bid-admin.dashboard')->with('error', $e->getMessage());
+            }
 
-        return redirect()->to(route('bid-admin.dashboard').'#redemption-'.$redemption->id)
-            ->with('collusion_example', $redemption->id);
+            return null;
+        });
     }
 }

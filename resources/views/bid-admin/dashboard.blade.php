@@ -58,6 +58,7 @@
         @if (\App\Services\Fraud\CollusionExample::availableIn($district) && Gate::allows('run-collusion-example'))
             <form method="POST" action="{{ route('bid-admin.collusion-example') }}" data-busy="Asking the AI… this can take a few seconds">
                 @csrf
+                <x-request-key action="collusion-example" />
                 <x-button type="submit" variant="accent" aria-describedby="example-help">Run a collusion example</x-button>
                 <p id="example-help" class="mt-1.5 max-w-xs text-sm text-muted">A fresh synthetic redemption at Farragut Grind with a credit-to-cash pattern, checked by the real AI. One AI call.</p>
             </form>

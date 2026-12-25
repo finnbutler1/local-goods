@@ -8,6 +8,7 @@ use App\Models\Merchant;
 use App\Models\Redemption;
 use App\Services\RedemptionService;
 use App\Support\CurrentOrganization;
+use Closure;
 use Database\Seeders\DemoHistorySeeder;
 use InvalidArgumentException;
 
@@ -46,7 +47,8 @@ class CollusionExample
         return $district->is_demo && $district->is(CurrentOrganization::demoDistrict());
     }
 
-    public function run(District $district): Redemption
+    /** @param  ?Closure(Redemption): void  $whenRecorded  runs last, inside the transaction that saves it (ADR 0052) */
+    public function run(District $district, ?Closure $whenRecorded = null): Redemption
     {
         if (! $district->is_demo) {
             throw new InvalidArgumentException(self::NOT_DEMO);
@@ -71,6 +73,6 @@ class CollusionExample
 
         [$employee, $balance] = $employee;
 
-        return $this->redemptions->redeem($employee, $merchant, intdiv($balance, $step) * $step);
+        return $this->redemptions->redeem($employee, $merchant, intdiv($balance, $step) * $step, whenRecorded: $whenRecorded);
     }
 }

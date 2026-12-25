@@ -11,6 +11,8 @@ use App\Models\Invitation;
 use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Services\Employers\EmployerTerms;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormSubmissions;
 use App\Services\Invitations\InvitationRules;
 use App\Services\Invitations\Invitations;
 use App\Services\Invitations\RosterRows;
@@ -19,6 +21,7 @@ use App\Support\Confirmations;
 use App\Support\CurrentOrganization;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
@@ -67,7 +70,7 @@ class PeopleController extends Controller
         ]);
     }
 
-    public function storeInvitation(Request $request, Invitations $invitations): RedirectResponse
+    public function storeInvitation(Request $request, Invitations $invitations): Response
     {
         return $this->createInvitation($request, $this->employer(), $invitations);
     }
@@ -86,14 +89,17 @@ class PeopleController extends Controller
         return $this->renewInvitation($request, $invitation, $invitations);
     }
 
-    public function storeRoster(Request $request, RosterRows $roster): RedirectResponse
+    public function storeRoster(Request $request, RosterRows $roster, FormSubmissions $forms): Response
     {
         $employer = $this->employer();
         $this->mayManage($request->user(), $employer);
         $name = $request->validateWithBag('roster', ['display_name' => ['required', 'string', 'min:2', 'max:80']])['display_name'];
-        $row = $roster->add($employer, $name);
 
-        return redirect()->to(route('employer.people').'#roster')->with('status', 'Added '.$row->publicLabel().' to the roster. You can now invite them.');
+        return $forms->once($request, FormSubmissions::ROSTER, ['employer' => $employer->id, 'name' => trim($name)], function (FormAttempt $attempt) use ($roster, $employer, $name) {
+            DB::transaction(fn () => $attempt->finish(['id' => $roster->add($employer, $name)->id]));
+
+            return null;
+        });
     }
 
     public function updateRoster(Request $request, Employee $employee, RosterRows $roster): RedirectResponse

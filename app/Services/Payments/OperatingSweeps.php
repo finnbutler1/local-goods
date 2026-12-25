@@ -16,6 +16,7 @@ use App\Services\Solvency\SolvencyGuard;
 use App\Support\Money;
 use App\Support\StripeEnvironment;
 use App\Support\StripeMode;
+use Closure;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -108,9 +109,10 @@ class OperatingSweeps
      * Reserves the sweep (ledger line, guarded), then sends it. Throws
      * InvalidArgumentException with a plain sentence when it can't be made;
      * SolvencyRefused if the guard refuses. Never throws for a Stripe failure:
-     * that is written on the sweep.
+     * that is written on the sweep. $whenReserved runs last inside the transaction,
+     * before Stripe is asked (ADR 0052).
      */
-    public function sweep(User $by, int $cents, string $reason, int $reviewedAgainst): OperatingSweep
+    public function sweep(User $by, int $cents, string $reason, int $reviewedAgainst, ?Closure $whenReserved = null): OperatingSweep
     {
         if (! $by->hasRole(Role::PlatformAdmin)) {
             throw new LogicException('Only a platform admin sweeps money to Local Goods Operating.');
@@ -128,7 +130,7 @@ class OperatingSweeps
         }
 
         $sweep = self::exclusively(fn () => $this->solvency->transaction('a sweep of '.Money::format($cents).' to Local Goods Operating',
-            function () use ($by, $cents, $reason, $reviewedAgainst, $channel) {
+            function () use ($by, $cents, $reason, $reviewedAgainst, $channel, $whenReserved) {
                 if (OperatingSweep::where('open_key', OperatingSweep::OPEN_KEY)->lockForUpdate()->exists()) {
                     throw new InvalidArgumentException('Another sweep is still being sent. Retry or wait for it on Reconciliation; nothing was swept.');
                 }
@@ -157,6 +159,7 @@ class OperatingSweeps
                     'operating_sweep_id' => $sweep->id, 'decided_by' => $by->id,
                     'description' => 'Swept to Local Goods Operating ('.($stripe ? 'Stripe test mode' : 'simulated, no real money').'): '.$reason,
                 ]);
+                $whenReserved && $whenReserved($sweep);
 
                 return $sweep;
             }));

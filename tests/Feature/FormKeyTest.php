@@ -4,11 +4,10 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Http\Controllers\Forms\CheckingController;
-use App\Models\CreditAllocation;
-use App\Models\CreditPurchase;
 use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\FormSubmission;
+use App\Models\Invitation;
 use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\PayCode;
@@ -23,12 +22,21 @@ use App\Services\RedemptionReviewService;
 use App\Support\CurrentOrganization;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\FakesDcAddresses;
+use Tests\Concerns\FillsRealForms;
+use Tests\Concerns\MakesApplications;
+use Tests\Concerns\MakesCorrections;
+use Tests\Concerns\MakesEmployerApplications;
 use Tests\Concerns\SeedsOnAFixedDate;
+use Tests\Concerns\SendsEmail;
 use Tests\Concerns\SubmitsRealForms;
+use Tests\Concerns\UsesFakeStripe;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\Support\AccessibilityAudit;
 use Tests\TestCase;
@@ -36,6 +44,7 @@ use Tests\TestCase;
 /** The rules of a form's one-time key (ADR 0052). Keys come only from the real pages. */
 class FormKeyTest extends TestCase
 {
+    use FakesDcAddresses, FillsRealForms, MakesApplications, MakesCorrections, MakesEmployerApplications, SendsEmail, UsesFakeStripe;
     use RefreshDatabase;
     use SeedsOnAFixedDate;
     use SubmitsRealForms;
@@ -56,24 +65,23 @@ class FormKeyTest extends TestCase
         $this->app->instance(ClaudeClient::class, $this->ai = $ai);
     }
 
+    /** Every form with a key; the sandbox's two are in SandboxDoubleSubmitTest. */
     public static function routesWithAKey(): array
     {
-        return collect(FormSubmissions::ROUTES)->map(fn ($action, $route) => [$route])->all();
+        return collect(FormSubmissions::ROUTES)->reject(fn ($action, $route) => str_starts_with($route, 'sandbox.'))
+            ->mapWithKeys(fn ($action, $route) => [$route => [$route]])->all();
     }
 
-    /** The form on its real page, filled in. */
+    /** Forms two of which, exactly alike, are two things on purpose. The rest allow one open invite, request or sweep at a time. */
+    public static function routesThatCanRepeat(): array
+    {
+        return array_filter(self::routesWithAKey(), fn ($route) => ! preg_match('/invitations|correction|sweep/', $route[0]));
+    }
+
+    /** @return array<string, mixed> the form on its real page, filled in */
     private function form(string $route): array
     {
-        $this->signIn(str_starts_with($route, 'employee.') ? Role::Employee : Role::EmployerAdmin);
-        $grind = $this->shop('Farragut Grind')->id;
-
-        return match ($route) {
-            'employee.redeem' => $this->formOn(route('employee.wallet', ['merchant' => $grind]), route($route)) + ['amount' => '6.50'],
-            'employee.pay-code.store' => $this->formOn(route('employee.wallet', ['tab' => 'in-person', 'pay_merchant' => $grind]), route($route)) + ['amount' => '6.50'],
-            'employer.allocations.store' => $this->formOn(route('employer.dashboard'), route($route), ['mode' => 'individual'])
-                + ['occasion' => 'recognition', 'amount' => '25', 'employee_id' => Employee::orderBy('id')->value('id')],
-            'employer.purchases.store' => $this->formOn(route('employer.dashboard'), route($route)) + ['purchase_amount' => '100'],
-        };
+        return $this->realForm($route)[1];
     }
 
     private function shop(string $name): Merchant
@@ -81,10 +89,12 @@ class FormKeyTest extends TestCase
         return Merchant::where('name', $name)->firstOrFail();
     }
 
-    /** @return array<string, int> */
+    /** @return array<string, int> how many rows every table has, and how often the AI was asked */
     private function counts(): array
     {
-        return ['orders' => Redemption::count(), 'codes' => PayCode::count(), 'gifts' => CreditAllocation::count(), 'purchases' => CreditPurchase::count(), 'ai' => count($this->ai->calls)];
+        $tables = array_diff(array_column(Schema::getTables(), 'name'), ['form_submissions', 'sessions', 'cache', 'cache_locks', 'address_lookups']);
+
+        return ['ai' => count($this->ai->calls)] + collect($tables)->mapWithKeys(fn ($table) => [$table => DB::table($table)->count()])->all();
     }
 
     private function assertNothingDone(callable $post, string $message): TestResponse
@@ -92,7 +102,8 @@ class FormKeyTest extends TestCase
         $before = $this->counts();
         $response = $post();
         $this->assertSame($before, $this->counts());
-        $response->assertRedirect()->assertSessionHas('error', $message);
+        // A public form comes straight back; the others go back to their page.
+        $response->status() === 419 ? $response->assertSee($message) : $response->assertRedirect()->assertSessionHas('error', $message);
 
         return $response;
     }
@@ -102,32 +113,73 @@ class FormKeyTest extends TestCase
     #[DataProvider('routesWithAKey')]
     public function test_the_real_form_has_a_key_that_works_and_a_new_one_each_time(string $route): void
     {
-        $form = $this->form($route);
+        [$to, $form] = $this->realForm($route);
         $this->assertArrayHasKey(FormKey::FIELD, $form);
         $this->assertNotSame($form[FormKey::FIELD], $this->form($route)[FormKey::FIELD]);
 
         $before = $this->counts();
-        $this->post(route($route), $form)->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $this->post($to, $form)->assertSessionHasNoErrors()->assertSessionMissing('error');
         $this->assertNotSame($before, $this->counts(), 'The real page\'s own key does the work');
     }
 
     #[DataProvider('routesWithAKey')]
     public function test_a_post_with_no_key_or_a_wrong_one_is_refused_and_keeps_the_answers(string $route): void
     {
-        $form = $this->form($route);
+        $this->withoutMiddleware(ThrottleRequests::class);
+        [$to, $form] = $this->realForm($route);
         $madeUp = Str::uuid().'.'.now()->getTimestamp().'.'.str_repeat('a', 64);
         $other = $this->form($route === 'employee.redeem' ? 'employee.pay-code.store' : 'employee.redeem')[FormKey::FIELD];
         $this->form($route);   // signed in as the right person again
 
         foreach (['none' => null, 'empty' => '', 'made up' => $madeUp, 'another form\'s' => $other, 'a list' => ['x'], 'changed' => $form[FormKey::FIELD].'0'] as $key) {
             $sent = [FormKey::FIELD => $key] + $form;
-            $this->assertNothingDone(fn () => $this->post(route($route), $key === null ? array_diff_key($sent, [FormKey::FIELD => 1]) : $sent), FormSubmissions::NO_KEY);
-            $this->assertNotNull(session()->getOldInput(array_key_last($form)));
+            $response = $this->assertNothingDone(fn () => $this->post($to, $key === null ? array_diff_key($sent, [FormKey::FIELD => 1]) : $sent), FormSubmissions::NO_KEY);
+            if (($typed = $this->typed($form)) !== null) {
+                $response->status() === 419 ? $response->assertSee($form[$typed]) : $this->assertSame($form[$typed], session()->getOldInput($typed));
+            }
         }
         $this->assertSame(0, FormSubmission::count());
     }
 
+    /** Something a person typed into this form. */
+    private function typed(array $form): ?string
+    {
+        return array_values(array_intersect(['amount', 'purchase_amount', 'message', 'business_name', 'organization_name', 'comment', 'display_name', 'name', 'body', 'note', 'reason', 'email'], array_keys($form)))[0] ?? null;
+    }
+
     // ---- Same key, other details
+
+    #[DataProvider('routesWithAKey')]
+    public function test_the_same_form_with_anything_changed_is_refused(string $route): void
+    {
+        [$to, $form] = $this->realForm($route);
+        if (($typed = $this->typed($form)) === null) {
+            $this->assertContains($route, ['bid-admin.collusion-example', 'employer.invitations.renew', 'bid-admin.invitations.renew', 'admin.invitations.renew'], 'Nothing to fill in');
+
+            return;
+        }
+        $this->post($to, $form)->assertSessionHasNoErrors()->assertSessionMissing('error');
+
+        $other = is_numeric($form[$typed]) ? '7.50' : ($typed === 'email' ? 'another@inbox.test' : $form[$typed].' Changed.');
+        $this->assertNothingDone(fn () => $this->post($to, [$typed => $other] + $form), FormSubmissions::CHANGED);
+        $this->assertSame(1, FormSubmission::count());
+    }
+
+    /** The address says which message, payment or invite it is about: a key works for that one only. */
+    public function test_the_same_key_for_another_message_payment_or_invite_is_refused(): void
+    {
+        foreach (['admin.contact.reply', 'employee.correction.store', 'merchant.correction.redemption', 'employer.invitations.renew'] as $route) {
+            [$to, $form] = $this->realForm($route);
+            $this->post($to, $form)->assertSessionMissing('error');
+            $this->about = [];   // about something else of the same kind
+            if ($route === 'employer.invitations.renew') {
+                Invitation::query()->update(['email' => 'elsewhere@inbox.test']);
+            }
+            [$other] = $this->realForm($route);
+            $this->assertNotSame($to, $other);
+            $this->assertNothingDone(fn () => $this->post($other, $form), FormSubmissions::CHANGED);
+        }
+    }
 
     public function test_the_same_order_form_with_another_amount_or_merchant_is_refused(): void
     {
@@ -154,18 +206,42 @@ class FormKeyTest extends TestCase
 
     // ---- Two on purpose, and a failed first try
 
-    #[DataProvider('routesWithAKey')]
+    #[DataProvider('routesThatCanRepeat')]
     public function test_two_freshly_opened_forms_both_go_through(string $route): void
     {
-        [$one, $two] = [$this->form($route), $this->form($route)];
+        [[$to, $one], [, $two]] = [$this->realForm($route), $this->realForm($route)];
+        $this->assertSame(array_diff_key($one, [FormKey::FIELD => 1, 'started' => 1]), array_diff_key($two, [FormKey::FIELD => 1, 'started' => 1]), 'Exactly alike');
         $before = array_sum($this->counts());
 
-        $this->post(route($route), $one)->assertSessionHasNoErrors();
+        $this->post($to, $one)->assertSessionHasNoErrors()->assertSessionMissing('error');
         $once = array_sum($this->counts()) - $before;
-        $this->post(route($route), $two)->assertSessionHasNoErrors();
+        $this->post($to, $two)->assertSessionHasNoErrors()->assertSessionMissing('error');
 
         $this->assertSame(2 * $once, array_sum($this->counts()) - $before);
         $this->assertGreaterThan(0, $once);
+    }
+
+    /** The second is sent while the first is still at the fraud check: two real orders, two checks. */
+    public function test_two_identical_orders_at_the_same_moment_are_two_orders_and_two_fraud_checks(): void
+    {
+        [$one, $two] = [$this->form('employee.redeem'), $this->form('employee.redeem')];
+        $employee = auth()->user()->employee()->first();
+        [$orders, $balance] = [Redemption::count(), $employee->balanceCents()];
+        $sent = false;
+        $this->fakeAi(new FakeClaudeClient(function () use ($two, &$sent) {
+            if (! $sent) {
+                $sent = true;
+                $this->fakeRepeats(fn () => $this->post(route('employee.redeem'), $two)->assertSessionHas('status'));
+            }
+
+            return json_encode(['risk_score' => 5, 'decision' => 'clear', 'explanation' => 'Example.']);
+        }));
+
+        $this->post(route('employee.redeem'), $one)->assertSessionHas('status');
+
+        $this->assertSame(['orders' => 2, 'checks' => 2, 'charged' => 1300],
+            ['orders' => Redemption::count() - $orders, 'checks' => count($this->ai->calls), 'charged' => $balance - $employee->balanceCents()]);
+        $this->assertStringNotContainsString(FormResults::SENT_BEFORE, session('status'));
     }
 
     public function test_a_first_try_that_failed_can_be_sent_again_even_corrected(): void
@@ -208,15 +284,19 @@ class FormKeyTest extends TestCase
     #[DataProvider('routesWithAKey')]
     public function test_a_result_cannot_be_reopened_after_access_was_removed(string $route): void
     {
-        $this->post(route($route), $this->form($route))->assertSessionHasNoErrors();
+        [$to, $form] = $this->realForm($route);
+        $this->post($to, $form)->assertSessionHasNoErrors();
         $user = auth()->user();
         $url = route('forms.checking', [FormSubmissions::ROUTES[$route], FormSubmission::sole()->id]);
-        $this->get($url)->assertRedirect()->assertSessionHas('status');
+        $this->assertNotContains($this->get($url)->status(), [403, 404]);
+        if ($user === null || $route === 'feedback.store') {
+            return;   // whoever sent it may always see that it was sent
+        }
 
         // No access left at all, then access to another employer only.
         OrganizationMembership::where('user_id', $user->id)->update(['revoked_at' => now()]);
         app(CurrentOrganization::class)->forget();
-        $this->get($url)->assertForbidden();
+        $this->assertContains($this->get($url)->status(), [403, 404]);
 
         $other = Employer::create(['name' => 'Example Employer', 'district_id' => Employer::orderBy('id')->value('district_id'), 'monthly_allowance_cents' => 0]);
         OrganizationMembership::ensure($user, Role::EmployerAdmin, $other);
@@ -323,18 +403,27 @@ class FormKeyTest extends TestCase
     #[DataProvider('routesWithAKey')]
     public function test_a_very_old_page_cannot_be_sent_again_after_its_row_is_purged(string $route): void
     {
-        [$used, $unused] = [$this->form($route), $this->form($route)];
-        $this->post(route($route), $used)->assertSessionHasNoErrors();
+        [[$to, $used], [, $unused]] = [$this->realForm($route), $this->realForm($route)];
+        $this->post($to, $used)->assertSessionHasNoErrors();
+        $refused = function (array $form) use ($to) {
+            if (auth()->check()) {
+                return $this->assertNothingDone(fn () => $this->post($to, $form), FormSubmissions::NO_KEY);
+            }
+            // Some public forms say themselves that the page was open too long.
+            $before = $this->counts();
+            $this->assertContains($this->post($to, $form)->status(), [302, 419]);
+            $this->assertSame($before, $this->counts());
+        };
 
         $this->travel(29)->days();
         $this->artisan('form-submissions:purge')->expectsOutput('Deleted 0 form submission(s) older than 30 days.');
-        $this->assertNothingDone(fn () => $this->post(route($route), $unused), FormSubmissions::NO_KEY);
+        $refused($unused);
 
         $this->travel(2)->days();
         $this->artisan('form-submissions:purge', ['--dry-run' => true])->expectsOutput('Would delete 1 form submission(s) older than 30 days.');
         $this->artisan('form-submissions:purge')->expectsOutput('Deleted 1 form submission(s) older than 30 days.');
         // Still signed in, and the row that knew this form is gone.
-        $this->assertNothingDone(fn () => $this->post(route($route), $used), FormSubmissions::NO_KEY);
+        $refused($used);
         $this->assertSame(0, FormSubmission::count());
     }
 

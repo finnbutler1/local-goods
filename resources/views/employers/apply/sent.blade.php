@@ -8,6 +8,9 @@
 
         <x-card as="section" aria-labelledby="sent-heading" class="space-y-4">
             <h1 id="sent-heading" class="text-title font-semibold text-primary" tabindex="-1" data-flash>Application sent</h1>
+            @if ($repeat ?? false)
+                <p class="font-semibold">You already sent this application, so nothing was sent again. This is the same private link.</p>
+            @endif
             @if ($link)
                 <p class="text-lg">Thank you. <span class="font-semibold">{{ $application->stepSentence() }}</span></p>
                 <div class="print-hide rounded-2xl border-2 border-primary p-4">

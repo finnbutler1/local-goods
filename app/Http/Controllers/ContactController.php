@@ -4,12 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Enums\ContactSenderType;
 use App\Models\ContactMessage;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormSubmissions;
+use App\Services\Forms\PublicForms;
 use App\Support\FormTimingToken;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The public Contact page. Messages are stored in contact_messages for the
@@ -45,15 +50,19 @@ class ContactController extends Controller
     {
         return view('contact.create', [
             'started' => self::startedToken(),
-            'utm' => self::utmFrom($request->query()),
+            'utm' => self::utmFrom($request->only(self::UTM_FIELDS)),
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, FormSubmissions $forms): Response
     {
         // A bot filled the hidden field: answer as if all went well, store nothing.
         if (filled($request->input(self::HONEYPOT))) {
             return $this->sent();
+        }
+
+        if ($again = PublicForms::lost($request)) {
+            return $again;
         }
 
         $shownAt = self::shownAt($request->input(self::STARTED));
@@ -85,9 +94,13 @@ class ContactController extends Controller
             'message.max' => 'Your message can be up to 2,000 characters.',
         ]);
 
-        ContactMessage::create($data + self::utmFrom($request->only(self::UTM_FIELDS)));
+        $data += self::utmFrom($request->only(self::UTM_FIELDS));
 
-        return $this->sent();
+        return $forms->once($request, FormSubmissions::CONTACT, $data, function (FormAttempt $attempt) use ($data) {
+            DB::transaction(fn () => $attempt->finish(['id' => ContactMessage::create($data)->id]));
+
+            return null;
+        });
     }
 
     public static function startedToken(): string

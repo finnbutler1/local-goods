@@ -160,16 +160,17 @@ Route::post('/invite/accept', [InvitationAcceptController::class, 'store'])->mid
 // The old single-use password invite links no longer work.
 Route::get('/invite/{any}', [JudgeLinkController::class, 'ended'])->where('any', '.*');
 
+// A form sent twice while the first one is still being checked (ADR 0052). Looks again by itself; starts nothing.
+// Public forms use it too: it shows a row only to the login or the browser session that sent it.
+Route::get('/checking/{action}/{submission}', CheckingController::class)->whereNumber('submission')
+    ->middleware('throttle:60,1,forms.checking')->name('forms.checking');
+
 Route::middleware('auth')->group(function () {
     // Where Fortify sends people after logging in: the current membership's dashboard, or
     // "Choose where to go" with more than one (ADR 0047 step 5).
     Route::get('/dashboard', [ChooseMembershipController::class, 'dashboard'])->name('dashboard');
     Route::get('/choose', [ChooseMembershipController::class, 'show'])->name('choose');
     Route::post('/choose', [ChooseMembershipController::class, 'store'])->middleware('throttle:30,1,choose.store')->name('choose.store');
-
-    // A form sent twice while the first one is still being checked (ADR 0052). Looks again by itself; starts nothing.
-    Route::get('/checking/{action}/{submission}', CheckingController::class)->whereNumber('submission')
-        ->middleware('throttle:60,1,forms.checking')->name('forms.checking');
 
     // Confirming a new account's email address (ADR 0047 step 10). 404 while email is off.
     Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])->whereNumber('id')

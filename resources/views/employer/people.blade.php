@@ -28,7 +28,7 @@
     @include('invitations.partials.new-link')
 
     @unless ($readOnly)
-        @include('invitations.partials.form', ['action' => route('employer.invitations.store'), 'roster' => $invitable, 'refusal' => $refusal])
+        @include('invitations.partials.form', ['action' => route('employer.invitations.store'), 'keyAction' => 'employer-invite', 'roster' => $invitable, 'refusal' => $refusal])
     @endunless
 
     @include('invitations.partials.pending', ['revokeRoute' => 'employer.invitations.revoke', 'renewRoute' => 'employer.invitations.renew'])
@@ -71,6 +71,7 @@
         @if ($mayAdd)
             <form method="POST" action="{{ route('employer.roster.store') }}" data-busy="Adding…" class="flex flex-col gap-3 sm:flex-row sm:items-end">
                 @csrf
+                <x-request-key action="roster" />
                 <x-error-summary bag="roster" :fields="['display_name' => ['Name', 'roster-name']]" />
                 <x-field name="display_name" id="roster-name" label="Add someone to the roster" hint="Their name, as your HR records have it. Others see only their initials." :error="$errors->getBag('roster')->first('display_name') ?: null" class="grow">
                     <input id="roster-name" name="display_name" type="text" required minlength="2" maxlength="80" autocomplete="off" value="" class="{{ $input }}">

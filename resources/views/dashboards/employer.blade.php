@@ -544,7 +544,7 @@
             @include('partials.correction-request', [
                 'for' => 'employer:'.$employer->id, 'context' => \App\Support\CorrectionReasons::EMPLOYER_CREDITS,
                 'correction' => $refundCorrection, 'canAsk' => $balance > 0,
-                'summary' => 'Refund unspent credits', 'action' => route('employer.correction.store'),
+                'summary' => 'Refund unspent credits', 'action' => route('employer.correction.store'), 'keyAction' => 'refund-credits',
             ])
         </section>
     </section>

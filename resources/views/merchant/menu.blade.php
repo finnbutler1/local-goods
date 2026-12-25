@@ -74,6 +74,7 @@
             <h2 id="add-heading" class="text-xl font-semibold text-primary">Add a product</h2>
             <form method="POST" action="{{ route('merchant.menu.store') }}" data-busy="Adding…" class="mt-4 space-y-4">
                 @csrf
+                <x-request-key action="menu-item" />
                 <x-error-summary bag="add" :fields="['name' => ['Name', 'add-name'], 'price' => ['Price', 'add-price'], 'description' => ['Short description', 'add-description'], 'tax_category' => ['Tax category', 'add-tax']]" />
                 <div class="grid gap-4 sm:grid-cols-[1fr_9rem]">
                     <x-field name="name" id="add-name" label="Name" :error="$add->first('name') ?: null">

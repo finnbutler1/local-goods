@@ -3,13 +3,18 @@
 namespace App\Http\Controllers\Merchant;
 
 use App\Http\Controllers\Controller;
+use App\Models\Merchant;
 use App\Models\MerchantProduct;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormSubmissions;
 use App\Support\Money;
 use App\Support\SalesTax;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * A merchant's own product menu (ADR 0023): view it, change a product's
@@ -39,26 +44,34 @@ class MenuController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, FormSubmissions $forms): Response
     {
         $merchant = $this->merchant($request);
         abort_unless($merchant->mayHaveProducts(), 403, 'Only the fictional demo merchants have menus.');
 
+        $data = $request->validateWithBag('add', $this->rules(), $this->messages());
+
+        return $forms->once($request, FormSubmissions::MENU_ITEM, ['merchant' => $merchant->id] + $this->fields($data), fn (FormAttempt $attempt) => $this->add($merchant, $data, $attempt));
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function add(Merchant $merchant, array $data, FormAttempt $attempt): ?RedirectResponse
+    {
         if ($merchant->products()->count() >= self::MAX_PRODUCTS) {
             return redirect()->to(route('merchant.menu').'#add')->with('error', 'The menu already has '.self::MAX_PRODUCTS.' products, the most it can hold. Take one off the menu or change it instead.');
         }
 
-        $data = $request->validateWithBag('add', $this->rules(), $this->messages());
+        DB::transaction(function () use ($merchant, $data, $attempt) {
+            $product = $merchant->products()->create([
+                'tax_category' => SalesTax::defaultFor($merchant),
+                ...$this->fields($data),
+                'is_available' => true,
+                'position' => (int) $merchant->products()->max('position') + 1,
+            ]);
+            $attempt->finish(['id' => $product->id]);
+        });
 
-        $product = $merchant->products()->create([
-            'tax_category' => SalesTax::defaultFor($merchant),
-            ...$this->fields($data),
-            'is_available' => true,
-            'position' => (int) $merchant->products()->max('position') + 1,
-        ]);
-
-        return redirect()->to(route('merchant.menu').'#product-'.$product->id)
-            ->with('status', "{$product->name} added to the menu at ".Money::format($product->price_cents).'.');
+        return null;
     }
 
     public function update(Request $request, MerchantProduct $product): RedirectResponse

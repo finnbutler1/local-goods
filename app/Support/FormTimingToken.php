@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\Crypt;
 /**
  * The spam guard shared by the Contact page and the employer sign-up form
  * (ADR 0047 step 8): an encrypted time the form was shown. Sent in under
- * MIN_SECONDS looks like a bot; older than MAX_SECONDS is refused.
+ * MIN_SECONDS looks like a bot; older than MAX_SECONDS is refused. A form
+ * shown again after an error counts as shown before, so a person who only
+ * sends it again is never taken for a bot.
  */
 final class FormTimingToken
 {
@@ -21,7 +23,9 @@ final class FormTimingToken
 
     public static function make(): string
     {
-        return Crypt::encryptString((string) now()->getTimestamp());
+        $again = self::shownAt(request()->hasSession() ? request()->old(self::FIELD) : null) !== null;
+
+        return Crypt::encryptString((string) (now()->getTimestamp() - ($again ? self::MIN_SECONDS : 0)));
     }
 
     /** When the form was shown (Unix time), or null if the token is missing or not ours. */

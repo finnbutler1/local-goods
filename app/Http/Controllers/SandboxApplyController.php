@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\MerchantApplication;
 use App\Services\Districts\MerchantApplications;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormSubmissions;
 use App\Services\Sandbox\SandboxDistricts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,6 +13,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * "A new shop joins", inside a sandbox only (ADR 0045 addendum): the
@@ -40,7 +43,7 @@ class SandboxApplyController extends Controller
         return view('sandbox.apply', ['district' => $districts->current(), 'application' => null]);
     }
 
-    public function store(Request $request, SandboxDistricts $districts, MerchantApplications $applications): View|RedirectResponse
+    public function store(Request $request, SandboxDistricts $districts, MerchantApplications $applications, FormSubmissions $forms): View|Response
     {
         if (! $request->user()) {
             return redirect()->route('sandbox.home');
@@ -60,12 +63,15 @@ class SandboxApplyController extends Controller
             'independence_answer.min' => 'Tell us a little more: at least 20 characters.',
         ]);
 
-        try {
-            [$application] = $applications->applyFromForm([...$data, 'contact_email' => self::CONTACT_EMAIL], $district, anyDistrict: true);
-        } catch (InvalidArgumentException $e) {
-            throw ValidationException::withMessages(['address' => $e->getMessage()]);
-        }
+        return $forms->once($request, FormSubmissions::SANDBOX_SHOP, ['district' => $district->id] + $data, function (FormAttempt $attempt) use ($applications, $data, $district) {
+            try {
+                $applications->applyFromForm([...$data, 'contact_email' => self::CONTACT_EMAIL], $district, anyDistrict: true,
+                    whenSaved: fn (MerchantApplication $application) => $attempt->finish(['id' => $application->id]));
+            } catch (InvalidArgumentException $e) {
+                throw ValidationException::withMessages(['address' => $e->getMessage()]);
+            }
 
-        return view('sandbox.apply', ['district' => $district, 'application' => $application, 'sent' => true]);
+            return null;
+        });
     }
 }

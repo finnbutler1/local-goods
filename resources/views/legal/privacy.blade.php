@@ -98,6 +98,7 @@
                                 @foreach ([
                                     [config('session.cookie'), 'Cookie', 'Keeps you signed in and holds the page\'s working state. Lasts while the session does.'],
                                     ['XSRF-TOKEN', 'Cookie', 'A cross-site request forgery (CSRF) token: it stops another website from submitting a form as you.'],
+                                    ['request_key', 'Cookie', 'Only set if you send an application twice while the first is still being checked, so the waiting page can show you its private link. Lasts 10 minutes.'],
                                     ['lg_sandbox', 'Cookie', 'Links your browser to your own sandbox copy. Only set if you start a sandbox.'],
                                     ['lg_sandbox_session', 'Cookie', 'The sign-in session inside your sandbox. Only set if you start a sandbox.'],
                                     ['lg-theme', 'Browser storage', 'Remembers your theme choice: light, dark or match my device.'],
@@ -164,7 +165,7 @@
                                     ['Contact messages and our replies to them', config('localgoods.contact_retention_months').' months', $daily.' A reply goes with its message. Sooner on request.'],
                                     ['Email send log (kind of email, sign-in or scrambled address, time, whether it went)', config('retention.email_send_days').' days', $daily],
                                     ['Optional emails you turned off (by a scrambled form of your address)', 'Until you turn them back on', 'Deleted when you turn the email back on on Your account, or on request.'],
-                                    ['A note that a form was sent, so one sent twice is done once (your account number, which form, a scrambled copy of what was asked, the number of the record it made)', config('retention.form_submission_days').' days', $daily],
+                                    ['A note that a form was sent, so one sent twice is done once (your account number, or a scrambled code for your browser session if you aren't signed in, which form, a scrambled copy of what was asked, the number of the record it made)', config('retention.form_submission_days').' days', $daily],
                                     ['Password reset links (a scrambled copy)', config('auth.passwords.users.expire').' minutes; used once', 'Cleared as soon as it is used. Expired ones: '.lcfirst($daily)],
                                     ['Feedback', config('retention.feedback_months').' months', $daily.' Sooner on request.'],
                                     ['Merchant applications and their steps', config('retention.application_months').' months after the last step (a decision, going live, or when it was sent). Applications sent on or before '.$day(config('retention.applications_promised_until')).' are deleted once that date has passed, as first promised', $daily.' Sooner on request. The fictional sample applications stay.'],

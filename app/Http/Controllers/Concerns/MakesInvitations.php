@@ -7,6 +7,8 @@ use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\Invitation;
 use App\Services\Email\InviteEmails;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormSubmissions;
 use App\Services\Invitations\Invitations;
 use App\Support\Confirmations;
 use Illuminate\Database\Eloquent\Model;
@@ -21,14 +23,15 @@ use Symfony\Component\HttpFoundation\Response;
  * People page, the BID People page and the platform admin's Invitations
  * page (ADR 0047 steps 6 and 7).
  * The link is flashed once (new_invitation_link) and never shown again;
- * with email on it is also emailed (ADR 0047 step 10).
+ * with email on it is also emailed (ADR 0047 step 10). Sent twice, it is one
+ * invite and one email; the link can't be shown again, so the repeat says so (ADR 0052).
  */
 trait MakesInvitations
 {
     /** Where to go back to after an invite action. */
     abstract protected function backTo(): string;
 
-    protected function createInvitation(Request $request, Employer $employer, Invitations $invitations): RedirectResponse
+    protected function createInvitation(Request $request, Employer $employer, Invitations $invitations): Response
     {
         $data = $request->validateWithBag('invite', [
             'role' => ['required', Rule::in([Role::Employee->value, Role::EmployerAdmin->value])],
@@ -40,14 +43,7 @@ trait MakesInvitations
             ? Employee::where('employer_id', $employer->id)->find($data['employee_id'])
             : null;
 
-        try {
-            $made = $invitations->create($request->user(), $employer, $role, $data['email'], $employee);
-        } catch (InvalidArgumentException $e) {
-            return redirect()->to($this->backTo().'#invite')->withInput()
-                ->withErrors([$this->fieldFor($e->getMessage()) => $e->getMessage()], 'invite');
-        }
-
-        return $this->showLinkOnce($made, 'Invite made for '.$made['invitation']->email.'.');
+        return $this->makeOnce($request, $employer, $role, $data['email'], $invitations, 'invite', $employee, $data['employee_id'] ?? null);
     }
 
     /**
@@ -57,18 +53,28 @@ trait MakesInvitations
      * already checked the organization is one it may show (else 404).
      * $bag is the error bag, and the id of the form's section to go back to.
      */
-    protected function createInvitationFor(Request $request, Model $organization, Role $role, Invitations $invitations, string $bag = 'invite'): RedirectResponse
+    protected function createInvitationFor(Request $request, Model $organization, Role $role, Invitations $invitations, string $bag = 'invite'): Response
     {
         $email = $request->validateWithBag($bag, ['email' => ['required', 'string', 'email:rfc', 'max:254']])['email'];
 
-        try {
-            $made = $invitations->create($request->user(), $organization, $role, $email);
-        } catch (InvalidArgumentException $e) {
-            return redirect()->to($this->backTo().'#'.$bag)->withInput()
-                ->withErrors([$this->fieldFor($e->getMessage()) => $e->getMessage()], $bag);
-        }
+        return $this->makeOnce($request, $organization, $role, $email, $invitations, $bag);
+    }
 
-        return $this->showLinkOnce($made, 'Invite made for '.$made['invitation']->email.'.');
+    private function makeOnce(Request $request, Model $organization, Role $role, string $email, Invitations $invitations, string $bag, ?Employee $employee = null, mixed $employeeId = null): Response
+    {
+        $asked = ['organization' => Invitation::typeOf($organization).':'.$organization->getKey(), 'role' => $role->value, 'email' => strtolower(trim($email)),
+            'employee' => $employeeId === null ? null : (int) $employeeId];
+
+        return app(FormSubmissions::class)->once($request, FormSubmissions::actionOf($request), $asked, function (FormAttempt $attempt) use ($request, $organization, $role, $email, $invitations, $bag, $employee) {
+            try {
+                $made = $invitations->create($request->user(), $organization, $role, $email, $employee, fn (Invitation $invitation) => $attempt->finish(['id' => $invitation->id]));
+            } catch (InvalidArgumentException $e) {
+                return redirect()->to($this->backTo().'#'.$bag)->withInput()
+                    ->withErrors([$this->fieldFor($e->getMessage()) => $e->getMessage()], $bag);
+            }
+
+            return $this->showLinkOnce($made, 'Invite made for '.$made['invitation']->email.'.');
+        });
     }
 
     protected function revokeInvitation(Request $request, Invitation $invitation, Invitations $invitations): Response
@@ -90,13 +96,16 @@ trait MakesInvitations
         if ($ask = Confirmations::newInvitationLink($invitation)->unconfirmed($request)) {
             return $ask;
         }
-        try {
-            $made = $invitations->newLink($invitation, $request->user());
-        } catch (InvalidArgumentException $e) {
-            return redirect()->to($this->backTo().'#pending-invites')->with('error', $e->getMessage());
-        }
 
-        return $this->showLinkOnce($made, 'New link made for '.$made['invitation']->email.'. The old one no longer works.');
+        return app(FormSubmissions::class)->once($request, FormSubmissions::actionOf($request), ['invitation' => $invitation->id], function (FormAttempt $attempt) use ($request, $invitation, $invitations) {
+            try {
+                $made = $invitations->newLink($invitation, $request->user(), fn (Invitation $new) => $attempt->finish(['id' => $new->id]));
+            } catch (InvalidArgumentException $e) {
+                return redirect()->to($this->backTo().'#pending-invites')->with('error', $e->getMessage());
+            }
+
+            return $this->showLinkOnce($made, 'New link made for '.$made['invitation']->email.'. The old one no longer works.');
+        });
     }
 
     /**

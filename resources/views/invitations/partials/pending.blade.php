@@ -43,6 +43,7 @@
                                     <div class="flex flex-wrap gap-2">
                                         <form method="POST" action="{{ route($renewRoute, $invitation) }}" data-busy="Making a new link…" id="{{ $renew->formId() }}">
                                             @csrf
+                                            <x-request-key :action="\App\Services\Forms\FormSubmissions::ROUTES[$renewRoute]" />
                                             <x-button type="submit" size="sm" variant="secondary" data-confirm="{{ $renew->dialogId() }}">New link</x-button>
                                         </form>
                                         <form method="POST" action="{{ route($revokeRoute, $invitation) }}" data-busy="Revoking…" id="{{ $revoke->formId() }}">

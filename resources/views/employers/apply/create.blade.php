@@ -36,6 +36,7 @@
             @else
                 <form method="POST" action="{{ route('employers.apply.store') }}" data-busy="Sending your application…" class="mt-6 grid gap-6" novalidate>
                     @csrf
+                    <x-request-key action="employer-application" />
                     <x-error-summary prefix="employer-" :others="true" :fields="$fields" />
                     <input type="hidden" name="{{ FormTimingToken::FIELD }}" value="{{ $started }}">
                     <fieldset class="contents" @disabled($readOnly)>

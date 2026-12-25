@@ -19,6 +19,7 @@
             <h2 id="form-heading" class="font-display text-xl font-extrabold">The organization</h2>
             <form method="POST" action="{{ route('sandbox.employers.apply.store') }}" data-busy="Sending the application…" class="mt-6 grid gap-6" novalidate>
                 @csrf
+                <x-request-key action="sandbox-employer" />
                 <x-error-summary prefix="employer-" :others="true" :fields="['organization_name' => 'Organization name', 'office_address' => 'Office address in DC', 'headcount' => 'How many people work there', 'contact_name' => 'Your full name', 'contact_title' => 'Your job title', 'prototype' => 'Prototype acknowledgement', 'authority' => 'Authority to act']" />
                 @include('employers.apply.partials.fields', ['districts' => null, 'askEmail' => false])
                 <p class="text-sm text-muted">In the sandbox the HR admin's email is made up for you (ending in @sandbox.invalid).</p>

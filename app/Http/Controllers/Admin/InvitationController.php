@@ -41,7 +41,7 @@ class InvitationController extends Controller
         ]);
     }
 
-    public function store(Request $request, Invitations $invitations): RedirectResponse
+    public function store(Request $request, Invitations $invitations): Response
     {
         $kind = (string) $request->input('kind', 'employer');
         if ($kind === 'bid_admin') {

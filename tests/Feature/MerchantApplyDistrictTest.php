@@ -62,7 +62,7 @@ class MerchantApplyDistrictTest extends TestCase
             ->assertDontSee('data-no-open-districts', false)
             ->getContent();
 
-        $this->assertSame(['_token', 'district_id', 'business_name', 'address', 'category', 'contact_email', 'independence_answer', 'website', 'prototype'],
+        $this->assertSame(['_token', 'request_key', 'district_id', 'business_name', 'address', 'category', 'contact_email', 'independence_answer', 'website', 'prototype'],
             array_values(array_filter($this->fieldNames($html), fn ($n) => ! str_starts_with($n, 'terms'))));
         $this->assertStringContainsString('<input type="hidden" name="district_id" value="'.District::default()->id.'">', $html);
     }

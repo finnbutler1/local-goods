@@ -138,6 +138,7 @@
                         @can('decide-merchant-eligibility')
                             <form method="POST" action="{{ route('bid-admin.merchants.decide', $item['id']) }}" data-busy="Saving your decision…" class="ledger-note mt-5">
                                 @csrf
+                                <x-request-key action="candidate-decision" />
                                 <label for="note-{{ $item['id'] }}" class="text-sm font-semibold">Note (optional, saved with your decision)</label>
                                 <textarea id="note-{{ $item['id'] }}" name="note" rows="2" maxlength="1000"
                                           class="mt-1 block w-full max-w-3xl rounded-lg border-2 border-edge bg-surface px-3 py-2 focus-visible:border-primary"></textarea>

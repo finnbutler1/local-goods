@@ -8,6 +8,10 @@ use App\Models\District;
 use App\Models\MerchantApplication;
 use App\Services\Districts\MerchantApplications;
 use App\Services\Email\EmailVerification;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormKey;
+use App\Services\Forms\FormSubmissions;
+use App\Services\Forms\PublicForms;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -16,6 +20,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * "Apply to join" for independent shops (ADR 0031): no account needed,
@@ -55,11 +60,15 @@ class ApplyController extends Controller
         return view('apply.create', ['districts' => self::openDistricts()]);
     }
 
-    public function store(Request $request, MerchantApplications $applications): View
+    public function store(Request $request, MerchantApplications $applications, FormSubmissions $forms): View|Response
     {
         // A bot filled the hidden field: answer as if all went well, store nothing.
         if (filled($request->input(self::HONEYPOT))) {
             return view('apply.sent', ['link' => null]);
+        }
+
+        if ($again = PublicForms::lost($request)) {
+            return $again;
         }
 
         $open = self::openDistricts();
@@ -86,13 +95,17 @@ class ApplyController extends Controller
             'district_id.in' => 'Choose one of the districts in the list.',
         ]);
 
-        try {
-            [$application, $token] = $applications->applyFromForm($data, $open->firstWhere('id', (int) $data['district_id']));
-        } catch (InvalidArgumentException $e) {
-            throw ValidationException::withMessages([$e->getMessage() === MerchantApplications::DISTRICT_CLOSED ? 'district_id' : 'address' => $e->getMessage()]);
-        }
+        // Sent twice, or refreshed: the same application and the same private link (ADR 0052).
+        return $forms->once($request, FormSubmissions::SHOP_APPLICATION, $data, function (FormAttempt $attempt) use ($request, $applications, $data, $open) {
+            try {
+                $applications->applyFromForm($data, $open->firstWhere('id', (int) $data['district_id']), token: FormKey::linkToken($request->input(FormKey::FIELD)),
+                    whenSaved: fn (MerchantApplication $application) => $attempt->finish(['id' => $application->id]));
+            } catch (InvalidArgumentException $e) {
+                throw ValidationException::withMessages([$e->getMessage() === MerchantApplications::DISTRICT_CLOSED ? 'district_id' : 'address' => $e->getMessage()]);
+            }
 
-        return view('apply.sent', ['link' => MerchantApplications::statusLink($application, $token), 'application' => $application]);
+            return null;
+        });
     }
 
     public function status(Request $request): View

@@ -75,6 +75,7 @@
                             @endphp
                             <form method="POST" action="{{ route('admin.contact.reply', $message) }}" data-busy="Sending…" id="{{ $replyConfirm->formId() }}" class="print-hide mt-4 space-y-3 border-t border-line/70 pt-4">
                                 @csrf
+                                <x-request-key action="contact-reply" />
                                 <x-error-summary :fields="['body' => ['Reply', 'reply-body-'.$message->id]]" :bag="$bag" />
                                 <x-field name="body" id="reply-body-{{ $message->id }}" label="Reply to {{ Str::limit($message->name, 40) }}" :error="$errors->getBag($bag)->first('body') ?: null" hint="10 to 5,000 characters. Emailed at once and kept with this message.">
                                     <textarea id="reply-body-{{ $message->id }}" name="body" rows="4" maxlength="5000" required class="block w-full rounded-xl border-2 border-muted bg-surface px-3 py-2">{{ $errors->getBag($bag)->any() ? old('body') : '' }}</textarea>

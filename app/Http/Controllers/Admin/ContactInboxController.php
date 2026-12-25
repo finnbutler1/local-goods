@@ -8,10 +8,13 @@ use App\Mail\ContactReplyEmail;
 use App\Models\ContactMessage;
 use App\Models\ContactReply;
 use App\Services\Email\Outbox;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormSubmissions;
 use App\Support\Confirmations;
 use App\Support\EmailDelivery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
@@ -54,7 +57,7 @@ class ContactInboxController extends Controller
             ->with('status', "Message #{$contactMessage->id} marked ".($read ? 'read' : 'unread').'.');
     }
 
-    public function reply(Request $request, ContactMessage $contactMessage, Outbox $outbox): Response
+    public function reply(Request $request, ContactMessage $contactMessage, Outbox $outbox, FormSubmissions $forms): Response
     {
         Gate::authorize('manage-contact-messages');
         $back = redirect()->to(route('admin.contact.index')."#contact-message-{$contactMessage->id}");
@@ -67,20 +70,37 @@ class ContactInboxController extends Controller
             return $ask;
         }
 
+        return $forms->once($request, FormSubmissions::CONTACT_REPLY, ['message' => $contactMessage->id, 'body' => trim($body)],
+            function (FormAttempt $attempt) use ($request, $contactMessage, $outbox, $body) {
+                $this->sendReply($request, $contactMessage, $outbox, trim($body), $attempt);
+
+                return null;
+            });
+    }
+
+    /**
+     * Saved first, as "not sent", then emailed: if the server stops in between,
+     * the inbox says it wasn't sent, and no repeat ever emails it twice (ADR 0052).
+     */
+    private function sendReply(Request $request, ContactMessage $contactMessage, Outbox $outbox, string $body, FormAttempt $attempt): void
+    {
+        $reply = DB::transaction(function () use ($request, $contactMessage, $body, $attempt) {
+            $reply = ContactReply::create([
+                'contact_message_id' => $contactMessage->id, 'replied_by_user_id' => $request->user()->id,
+                'body' => $body, 'status' => EmailSendStatus::Failed,
+            ]);
+            $contactMessage->forceFill(['read_at' => $contactMessage->read_at ?? now()])->save();
+            $attempt->finish(['id' => $reply->id]);
+
+            return $reply;
+        });
+
         $status = $outbox->send(new ContactReplyEmail(
             name: $contactMessage->name,
-            body: trim($body),
+            body: $body,
             wroteOn: $contactMessage->created_at->setTimezone('America/New_York')->format('F j, Y'),
         ), $contactMessage->email, null, 'contact_message:'.$contactMessage->id);
 
-        ContactReply::create([
-            'contact_message_id' => $contactMessage->id, 'replied_by_user_id' => $request->user()->id,
-            'body' => trim($body), 'status' => $status,
-        ]);
-        $contactMessage->forceFill(['read_at' => $contactMessage->read_at ?? now()])->save();
-
-        return $status === EmailSendStatus::Sent
-            ? $back->with('status', "Reply to message #{$contactMessage->id} sent and saved.")
-            : $back->with('error', "Reply to message #{$contactMessage->id} saved but not sent. {$status->label()}.");
+        $reply->update(['status' => $status]);
     }
 }

@@ -7,6 +7,7 @@ use App\Models\FormSubmission;
 use App\Services\Forms\FormKey;
 use App\Services\Forms\FormResults;
 use App\Services\Forms\FormSubmissions;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -21,7 +22,7 @@ class CheckingController extends Controller
 
     public const REFRESH_SECONDS = 3;
 
-    public function __invoke(string $action, int $submission, FormResults $results): Response
+    public function __invoke(Request $request, string $action, int $submission, FormResults $results): Response
     {
         abort_unless(in_array($action, FormSubmissions::ROUTES, true), 404);
         $row = FormSubmission::whereKey($submission)->where('action', $action)->where('owner', FormKey::owner())->first();
@@ -36,7 +37,7 @@ class CheckingController extends Controller
 
         return match (true) {
             $row === null => $results->home($action)->with('error', self::NOT_THERE),
-            $row->isDone() => $results->show($row, repeat: true),
+            $row->isDone() => $results->show($row, repeat: true, sentKey: $request->cookie(FormKey::FIELD)),
             default => response()->view('forms.checking')->header('Refresh', (string) self::REFRESH_SECONDS),
         };
     }

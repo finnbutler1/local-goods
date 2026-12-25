@@ -288,7 +288,7 @@
                         @include('partials.correction-request', [
                             'for' => 'redemption:'.$redemption->id, 'context' => \App\Support\CorrectionReasons::EMPLOYEE_REDEMPTION,
                             'correction' => $redemption->latestCorrection, 'canAsk' => $redemption->mayAskForRefund(),
-                            'summary' => 'Request a correction', 'action' => route('employee.correction.store', $redemption),
+                            'summary' => 'Request a correction', 'action' => route('employee.correction.store', $redemption), 'keyAction' => 'refund-order',
                         ])
                     </div>
                     <div class="shrink-0 text-right">

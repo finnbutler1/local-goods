@@ -43,6 +43,7 @@
             @else
                 <form method="POST" action="{{ route('bid-admin.invitations.store') }}" data-busy="Making the link…" class="mt-5 space-y-5">
                     @csrf
+                    <x-request-key action="bid-invite" />
                     <x-error-summary bag="invite" :fields="['kind' => ['Who for', 'invite-kind-employer'], 'employer_id' => ['Employer', 'invite-employer'], 'merchant_id' => ['Merchant', 'invite-merchant'], 'email' => ['Email', 'invite-email']]" :others="true" />
                     <fieldset class="space-y-2">
                         <legend class="font-semibold">Who is it for?</legend>

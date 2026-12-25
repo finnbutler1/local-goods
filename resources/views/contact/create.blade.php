@@ -30,7 +30,7 @@
         <section aria-labelledby="contact-form-heading" class="col-span-12 mt-10 lg:col-span-8">
             <h2 id="contact-form-heading" class="sr-only">Send a message</h2>
 
-            @if (session('status') === ContactController::SENT)
+            @if (str_starts_with((string) session('status'), ContactController::SENT))
                 <p class="rounded-2xl border-2 border-ok bg-ok-bg p-4 font-semibold text-ok" data-contact-sent>
                     Message sent. Thanks, we'll reply by email. You can send another below.
                 </p>
@@ -38,6 +38,7 @@
 
             <form method="POST" action="{{ route('contact.store') }}" data-busy="Sending your message…" class="mt-6 grid gap-6" novalidate>
                 @csrf
+                <x-request-key action="contact" />
                 <x-error-summary :fields="$fields" prefix="contact-" :others="true" lead="Your message wasn't sent." />
                 <input type="hidden" name="{{ ContactController::STARTED }}" value="{{ $started }}">
                 @foreach ($utm as $field => $value)

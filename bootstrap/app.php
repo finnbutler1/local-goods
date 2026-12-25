@@ -12,6 +12,7 @@ use App\Http\Middleware\TrackLastSeen;
 use App\Http\Middleware\TrustCloudFront;
 use App\Http\Middleware\UseAppUrl;
 use App\Http\Middleware\UseSandbox;
+use App\Services\Forms\PublicForms;
 use App\Services\Sandbox\Sandbox;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,6 +21,7 @@ use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -47,6 +49,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         // A pay code is never sent back to the page as old input (ADR 0026).
         $exceptions->dontFlash(['pay_code', 'token', 'reset_link']);
+        // A public form whose session expired comes back with its answers (ADR 0052), not the "page expired" page.
+        $exceptions->render(fn (HttpException $e, Request $request) => $e->getStatusCode() === 419 && ! $request->expectsJson() ? PublicForms::expired($request) : null);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

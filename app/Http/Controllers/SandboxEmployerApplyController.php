@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Employers\ApplyController as EmployerApply;
 use App\Models\EmployerApplication;
 use App\Services\Employers\EmployerApplications;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormSubmissions;
 use App\Services\Invitations\Invitations;
 use App\Services\Sandbox\SandboxDistricts;
 use Illuminate\Http\RedirectResponse;
@@ -13,6 +15,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * "A new employer joins", inside a sandbox only (ADR 0047 step 8): the
@@ -39,7 +42,7 @@ class SandboxEmployerApplyController extends Controller
         return view('sandbox.employer-apply', ['district' => $districts->current(), 'application' => $this->mine($request)]);
     }
 
-    public function store(Request $request, SandboxDistricts $districts, EmployerApplications $applications): View|RedirectResponse
+    public function store(Request $request, SandboxDistricts $districts, EmployerApplications $applications, FormSubmissions $forms): View|Response
     {
         if (! $request->user()) {
             return redirect()->route('sandbox.home');
@@ -50,16 +53,20 @@ class SandboxEmployerApplyController extends Controller
         }
 
         $data = $request->validate(EmployerApply::rules(), EmployerApply::messages());
-        $email = 'new-employer-'.Str::lower(Str::random(8)).'@sandbox.invalid';
 
-        try {
-            [$application] = $applications->submit([...$data, 'contact_email' => $email], $district, anyDistrict: true);
-        } catch (InvalidArgumentException $e) {
-            throw ValidationException::withMessages(['office_address' => $e->getMessage()]);
-        }
-        $request->session()->put(self::SESSION_KEY, $application->id);
+        return $forms->once($request, FormSubmissions::SANDBOX_EMPLOYER, ['district' => $district->id] + $data, function (FormAttempt $attempt) use ($request, $applications, $data, $district) {
+            $email = 'new-employer-'.Str::lower(Str::random(8)).'@sandbox.invalid';
 
-        return redirect()->route('sandbox.employers.apply');
+            try {
+                [$application] = $applications->submit([...$data, 'contact_email' => $email], $district, anyDistrict: true,
+                    whenSaved: fn (EmployerApplication $application) => $attempt->finish(['id' => $application->id]));
+            } catch (InvalidArgumentException $e) {
+                throw ValidationException::withMessages(['office_address' => $e->getMessage()]);
+            }
+            $request->session()->put(self::SESSION_KEY, $application->id);
+
+            return null;
+        });
     }
 
     /** "Set up your sign-in": the same fresh invite as the public status page, accepted in this browser. */

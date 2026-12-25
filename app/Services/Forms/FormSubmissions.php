@@ -5,7 +5,6 @@ namespace App\Services\Forms;
 use App\Models\FormSubmission;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -29,13 +28,88 @@ class FormSubmissions
 
     public const BUY = 'buy-credits';
 
+    public const CONTACT = 'contact';
+
+    public const SHOP_APPLICATION = 'shop-application';
+
+    public const EMPLOYER_APPLICATION = 'employer-application';
+
+    public const SANDBOX_SHOP = 'sandbox-shop';
+
+    public const SANDBOX_EMPLOYER = 'sandbox-employer';
+
+    public const FEEDBACK = 'feedback';
+
+    public const ROSTER = 'roster';
+
+    public const MENU_ITEM = 'menu-item';
+
+    public const CHANGELOG = 'changelog';
+
+    public const CONTACT_REPLY = 'contact-reply';
+
+    public const COLLUSION_EXAMPLE = 'collusion-example';
+
+    public const CANDIDATE = 'candidate-decision';
+
+    public const SWEEP = 'sweep';
+
+    public const EMPLOYER_INVITE = 'employer-invite';
+
+    public const BID_INVITE = 'bid-invite';
+
+    public const ADMIN_INVITE = 'admin-invite';
+
+    public const EMPLOYER_NEW_LINK = 'employer-new-link';
+
+    public const BID_NEW_LINK = 'bid-new-link';
+
+    public const ADMIN_NEW_LINK = 'admin-new-link';
+
+    public const REFUND_ORDER = 'refund-order';
+
+    public const REFUND_SALE = 'refund-sale';
+
+    public const PAYOUT_QUESTION = 'payout-question';
+
+    public const REFUND_CREDITS = 'refund-credits';
+
     /** Every route that takes a one-time key, and its action. */
     public const ROUTES = [
         'employee.redeem' => self::ORDER,
         'employee.pay-code.store' => self::PAY_CODE,
         'employer.allocations.store' => self::GIVE,
         'employer.purchases.store' => self::BUY,
+        'contact.store' => self::CONTACT,
+        'apply.store' => self::SHOP_APPLICATION,
+        'employers.apply.store' => self::EMPLOYER_APPLICATION,
+        'sandbox.apply.store' => self::SANDBOX_SHOP,
+        'sandbox.employers.apply.store' => self::SANDBOX_EMPLOYER,
+        'feedback.store' => self::FEEDBACK,
+        'employer.roster.store' => self::ROSTER,
+        'merchant.menu.store' => self::MENU_ITEM,
+        'admin.changelog.store' => self::CHANGELOG,
+        'admin.contact.reply' => self::CONTACT_REPLY,
+        'bid-admin.collusion-example' => self::COLLUSION_EXAMPLE,
+        'bid-admin.merchants.decide' => self::CANDIDATE,
+        'admin.operating.sweep' => self::SWEEP,
+        'employer.invitations.store' => self::EMPLOYER_INVITE,
+        'bid-admin.invitations.store' => self::BID_INVITE,
+        'admin.invitations.store' => self::ADMIN_INVITE,
+        'employer.invitations.renew' => self::EMPLOYER_NEW_LINK,
+        'bid-admin.invitations.renew' => self::BID_NEW_LINK,
+        'admin.invitations.renew' => self::ADMIN_NEW_LINK,
+        'employee.correction.store' => self::REFUND_ORDER,
+        'merchant.correction.redemption' => self::REFUND_SALE,
+        'merchant.correction.payout' => self::PAYOUT_QUESTION,
+        'employer.correction.store' => self::REFUND_CREDITS,
     ];
+
+    /** The same for the routes the shared invite and refund-request code serves. */
+    public static function actionOf(Request $request): string
+    {
+        return self::ROUTES[$request->route()->getName()];
+    }
 
     public const NO_KEY = 'This page was out of date, so nothing was sent. Your answers are still here: check them and send again.';
 
@@ -47,22 +121,24 @@ class FormSubmissions
 
     /**
      * @param  array<string, mixed>  $asked  what was asked for, the organization it is for included; the same key with anything else is refused
-     * @param  Closure(FormAttempt): ?RedirectResponse  $work  saves the record and calls finish() in the same transaction; returns null for the usual answer
+     * @param  Closure(FormAttempt): ?Response  $work  saves the record and calls finish() in the same transaction; returns null for the usual answer
+     *
+     * On a public form, call PublicForms::lost() before validating: it keeps the answers of a visitor whose session is gone.
      */
     public function once(Request $request, string $action, array $asked, Closure $work): Response
     {
         $key = FormKey::read($request->input(FormKey::FIELD), $action);
         if ($key === null) {
-            return $this->refuse($action, self::NO_KEY);
+            return $this->refuse($request, $action, self::NO_KEY);
         }
         $fingerprint = self::fingerprint($action, $asked);
 
         $claimed = $this->claim($key, $action, $fingerprint);
         if ($claimed instanceof FormSubmission) {
-            return $this->repeat($claimed, $action, $fingerprint);
+            return $this->repeat($request, $claimed, $action, $fingerprint);
         }
         if ($claimed === null) {
-            return $this->refuse($action, self::NO_KEY);
+            return $this->refuse($request, $action, self::NO_KEY);
         }
 
         try {
@@ -74,7 +150,7 @@ class FormSubmissions
             $claimed->release();
         }
 
-        return $response ?? $this->results->show(FormSubmission::where('key_hash', $key->hash)->firstOrFail());
+        return $response ?? $this->results->show(FormSubmission::where('key_hash', $key->hash)->firstOrFail(), sentKey: $request->input(FormKey::FIELD));
     }
 
     /** Scrambled with APP_KEY: a plain hash of a merchant and an amount could be guessed. */
@@ -117,21 +193,31 @@ class FormSubmissions
         return $taken === 1 ? new FormAttempt($existing->id, $next) : ($existing->fresh() ?? $existing);
     }
 
-    private function repeat(FormSubmission $first, string $action, string $fingerprint): Response
+    private function repeat(Request $request, FormSubmission $first, string $action, string $fingerprint): Response
     {
         if ($first->owner !== FormKey::owner() || $first->action !== $action) {
-            return $this->refuse($action, self::NO_KEY);
+            return $this->refuse($request, $action, self::NO_KEY);
         }
         if (! hash_equals($first->fingerprint, $fingerprint)) {
-            return $this->refuse($action, self::CHANGED);
+            return $this->refuse($request, $action, self::CHANGED);
         }
 
-        return $first->isDone() ? $this->results->show($first, repeat: true)
-            : redirect()->route('forms.checking', ['action' => $action, 'submission' => $first->id]);
+        $sent = $request->input(FormKey::FIELD);
+        if ($first->isDone()) {
+            return $this->results->show($first, repeat: true, sentKey: $sent);
+        }
+        $checking = redirect()->route('forms.checking', ['action' => $action, 'submission' => $first->id]);
+
+        // The checking page needs the key to show an application's private link. An encrypted cookie: the
+        // first request, still running, saves the session last and would lose anything put there now.
+        return in_array($action, [self::SHOP_APPLICATION, self::EMPLOYER_APPLICATION], true)
+            ? $checking->withCookie(cookie(FormKey::FIELD, $sent, 10, '/checking')) : $checking;
     }
 
-    private function refuse(string $action, string $why): RedirectResponse
+    /** Nothing was done; the form again, with the answers. */
+    private function refuse(Request $request, string $action, string $why): Response
     {
-        return $this->results->home($action)->withInput()->with('error', $why);
+        return PublicForms::has($request) ? PublicForms::again($request, $why)
+            : $this->results->home($action)->withInput()->with('error', $why);
     }
 }

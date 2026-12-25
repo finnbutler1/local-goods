@@ -5,10 +5,14 @@ namespace App\Http\Controllers;
 use App\Enums\FeedbackCategory;
 use App\Enums\FeedbackSeverity;
 use App\Models\Feedback;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormSubmissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The Feedback button on every signed-in page, and editing your own items
@@ -16,13 +20,17 @@ use Illuminate\Validation\Rule;
  */
 class FeedbackController extends Controller
 {
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, FormSubmissions $forms): Response
     {
         Gate::authorize('create', Feedback::class);
 
-        $request->user()->feedback()->create($this->validated($request, 'feedback'));
+        $data = $this->validated($request, 'feedback');
 
-        return back()->with('status', 'Thanks, your feedback was sent.');
+        return $forms->once($request, FormSubmissions::FEEDBACK, $data, function (FormAttempt $attempt) use ($request, $data) {
+            DB::transaction(fn () => $attempt->finish(['id' => $request->user()->feedback()->create($data)->id]));
+
+            return null;
+        });
     }
 
     public function update(Request $request, Feedback $feedback): RedirectResponse

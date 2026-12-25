@@ -59,6 +59,7 @@
             <x-station-sign heading-id="form-heading">Your shop</x-station-sign>
             <form method="POST" action="{{ route('apply.store') }}" data-busy="Sending your application…" class="mt-6 grid gap-6" novalidate>
                 @csrf
+                <x-request-key action="shop-application" />
                 <x-error-summary prefix="apply-" :others="true" :fields="[...($choose ? ['district_id' => 'District'] : []), 'business_name' => 'Business name', 'address' => 'Shop address in DC', 'category' => 'Category', 'contact_email' => 'Contact email', 'independence_answer' => 'What makes you independent?', 'prototype' => 'Prototype acknowledgement']" />
                 <fieldset class="contents" @disabled($readOnly)>
                     @if ($choose)

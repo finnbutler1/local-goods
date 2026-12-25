@@ -14,27 +14,47 @@ use App\Support\CurrentOrganization;
 use App\Support\Money;
 use App\Support\PayoutOutcome;
 use App\Support\StripeMode;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Where a sent form leads and what it says (ADR 0052), worked out from the
  * record it made. The first answer and a repeat's come from the same code, so
  * they can't disagree. Only reads. The caller has checked whose it is.
+ * Orders, pay codes, gifts and purchases are here; the rest in RecordResults.
  */
 class FormResults
 {
     public const SENT_BEFORE = ' You had already sent this, so nothing more was done.';
 
-    public function show(FormSubmission $done, bool $repeat = false): RedirectResponse
+    /** What it made was deleted since (a roster row, an old message). */
+    public const GONE = 'You had already sent this, so nothing was done. What it made has been removed since.';
+
+    public function __construct(private RecordResults $records) {}
+
+    /** @param  ?string  $sentKey  the form's own key, to show an application's private link again */
+    public function show(FormSubmission $done, bool $repeat = false, ?string $sentKey = null): Response
     {
-        [$to, $key, $message] = match ($done->action) {
+        try {
+            [$to, $key, $message] = $this->answer($done, $repeat, $sentKey);
+        } catch (ModelNotFoundException) {
+            return $this->home($done->action)->with('notice', self::GONE);
+        }
+
+        return $key === null ? $to : $to->with($key, $message.($repeat && ! RecordResults::saysSo($done) ? self::SENT_BEFORE : ''));
+    }
+
+    /** @return array{Response, ?string, ?string} the answer, the kind of message, and the message */
+    private function answer(FormSubmission $done, bool $repeat, ?string $sentKey): array
+    {
+        return match ($done->action) {
             FormSubmissions::ORDER => $this->order(Redemption::with(['merchant', 'items'])->findOrFail($done->result['redemption_id'])),
             FormSubmissions::PAY_CODE => $this->payCode(PayCode::with('merchant')->findOrFail($done->result['pay_code_id'])),
             FormSubmissions::GIVE => $this->gift($done->result['allocation_ids']),
             FormSubmissions::BUY => $this->purchase(CreditPurchase::findOrFail($done->result['credit_purchase_id'])),
+            default => $this->records->show($done, $repeat, $sentKey),
         };
-
-        return $key === null ? $to : $to->with($key, $message.($repeat ? self::SENT_BEFORE : ''));
     }
 
     /**
@@ -44,6 +64,9 @@ class FormResults
      */
     public function maySee(FormSubmission $done): bool
     {
+        if (! in_array($done->action, [FormSubmissions::ORDER, FormSubmissions::PAY_CODE, FormSubmissions::GIVE, FormSubmissions::BUY], true)) {
+            return $this->records->maySee($done);
+        }
         $current = app(CurrentOrganization::class);
         $employerId = match ($done->action) {
             FormSubmissions::ORDER, FormSubmissions::PAY_CODE => null,
@@ -57,12 +80,13 @@ class FormResults
     /** The page the form is on. */
     public function home(string $action): RedirectResponse
     {
-        return redirect()->to(match ($action) {
-            FormSubmissions::ORDER => route('employee.wallet').'#redeem',
-            FormSubmissions::PAY_CODE => route('employee.wallet', ['tab' => 'in-person']).'#pay',
-            FormSubmissions::GIVE => route('employer.dashboard').'#allocate',
-            FormSubmissions::BUY => route('employer.dashboard').'#buy',
-        });
+        return match ($action) {
+            FormSubmissions::ORDER => redirect()->to(route('employee.wallet').'#redeem'),
+            FormSubmissions::PAY_CODE => redirect()->to(route('employee.wallet', ['tab' => 'in-person']).'#pay'),
+            FormSubmissions::GIVE => redirect()->to(route('employer.dashboard').'#allocate'),
+            FormSubmissions::BUY => redirect()->to(route('employer.dashboard').'#buy'),
+            default => $this->records->home($action),
+        };
     }
 
     /** @return array{RedirectResponse, ?string, ?string} where to go, the kind of message, and the message */

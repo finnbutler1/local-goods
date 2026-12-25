@@ -19,7 +19,6 @@ use App\Support\Confirmations;
 use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -64,7 +63,7 @@ class PeopleController extends Controller
         ]);
     }
 
-    public function storeInvitation(Request $request, Invitations $invitations, CurrentOrganization $current): RedirectResponse
+    public function storeInvitation(Request $request, Invitations $invitations, CurrentOrganization $current): Response
     {
         $district = $current->pageDistrict();
         $data = $request->validateWithBag('invite', [

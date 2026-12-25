@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\OperatingSweep;
 use App\Models\SolvencyCheckRun;
 use App\Models\StripeMovement;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormSubmissions;
 use App\Services\Payments\AccountBalances;
 use App\Services\Payments\EarnedMoney;
 use App\Services\Payments\OperatingSweeps;
@@ -22,6 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Where the money is (ADR 0033): the two tranches, customer funds held and
@@ -82,7 +85,7 @@ class WhereTheMoneyIsController extends Controller
     }
 
     /** Step 2: the confirmed sweep, against the amount that was reviewed. */
-    public function sweep(Request $request, OperatingSweeps $sweeps): RedirectResponse
+    public function sweep(Request $request, OperatingSweeps $sweeps, FormSubmissions $forms): Response
     {
         $data = $request->validate([
             'amount_cents' => ['required', 'integer', 'min:1'],
@@ -91,21 +94,32 @@ class WhereTheMoneyIsController extends Controller
             'confirm' => ['accepted'],
         ], ['confirm.accepted' => 'Tick the box to confirm the sweep.']);
 
-        try {
-            $sweep = $sweeps->sweep($request->user(), (int) $data['amount_cents'], $data['reason'], (int) $data['reviewed_against_cents']);
-        } catch (InvalidArgumentException|SolvencyRefused $e) {
-            return redirect()->to(route('money').'#sweep')->with('error', $e->getMessage());
-        }
+        $asked = ['cents' => (int) $data['amount_cents'], 'reviewed' => (int) $data['reviewed_against_cents'], 'reason' => trim($data['reason'])];
 
-        AccountBalances::forget();
+        // A repeat shows the first sweep and never reaches Stripe (ADR 0052).
+        return $forms->once($request, FormSubmissions::SWEEP, $asked, function (FormAttempt $attempt) use ($request, $sweeps, $asked) {
+            try {
+                $sweeps->sweep($request->user(), $asked['cents'], $asked['reason'], $asked['reviewed'], fn (OperatingSweep $sweep) => $attempt->finish(['id' => $sweep->id]));
+            } catch (InvalidArgumentException|SolvencyRefused $e) {
+                return redirect()->to(route('money').'#sweep')->with('error', $e->getMessage());
+            }
+            AccountBalances::forget();
+
+            return null;
+        });
+    }
+
+    /** @return array{string, string} the kind of message, and what happened to this sweep */
+    public static function sweepOutcome(OperatingSweep $sweep): array
+    {
         $amount = Money::format($sweep->amount_cents);
 
-        return redirect()->to(route('money').'#sweep')->with(...match ($sweep->status) {
+        return match ($sweep->status) {
             OperatingSweep::STATUS_SENT => ['status', 'Swept '.$amount.' to Local Goods Operating: Stripe test-mode transfer '.$sweep->stripe_transfer_id.'.'],
             OperatingSweep::STATUS_SIMULATED => ['status', 'Swept '.$amount.' to Local Goods Operating (simulated, no real money).'],
             OperatingSweep::STATUS_FAILED => ['error', 'Stripe refused the sweep of '.$amount.', so nothing left the customer funds account: '.$sweep->failure_reason],
             default => ['notice', 'The sweep of '.$amount.' is reserved, but Stripe has not confirmed it yet. Retry it on Reconciliation; it can never be sent twice.'],
-        });
+        };
     }
 
     /** @param  array{cents: int, reason: string, reviewed: int}|null  $review */

@@ -1,0 +1,175 @@
+<?php
+
+namespace Tests\Concerns;
+
+use App\Enums\Role;
+use App\Models\ContactMessage;
+use App\Models\CreditPurchase;
+use App\Models\District;
+use App\Models\Employee;
+use App\Models\Employer;
+use App\Models\Invitation;
+use App\Models\Merchant;
+use App\Models\MerchantPayout;
+use App\Models\Redemption;
+use App\Services\CreditLedger;
+use App\Services\Invitations\Invitations;
+use App\Services\Payments\OperatingAccountSetup;
+use App\Support\Confirmations;
+use LogicException;
+
+/**
+ * Every form with a one-time key (ADR 0052), opened on its real page by the
+ * right person and filled in. realForm() may be called again for a second,
+ * freshly opened copy. Use after the demo seed, with SubmitsRealForms,
+ * MakesCorrections, FakesDcAddresses, MakesApplications,
+ * MakesEmployerApplications and SendsEmail.
+ */
+trait FillsRealForms
+{
+    protected const INVITED = 'wren.new@inbox.test';
+
+    protected const WHY = 'Example reason (synthetic).';
+
+    /** @var array<string, mixed> what a form is about, so a second copy is about the same thing */
+    private array $about = [];
+
+    private function about(string $what, callable $make): mixed
+    {
+        return $this->about[$what] ??= $make();
+    }
+
+    /** @return array{string, array<string, mixed>} the address it posts to, and every field */
+    protected function realForm(string $route): array
+    {
+        $grind = Merchant::where('name', 'Farragut Grind')->value('id');
+        $open = function (Role $role, string $page, array $with, array $having = [], array $parameters = []) use ($route): array {
+            $this->signIn($role);
+            $to = route($route, $parameters);
+
+            return [$to, $with + $this->formOn($page, $to, $having)];
+        };
+
+        return match ($route) {
+            'employee.redeem' => $open(Role::Employee, route('employee.wallet', ['merchant' => $grind]), ['amount' => '6.50']),
+            'employee.pay-code.store' => $open(Role::Employee, route('employee.wallet', ['tab' => 'in-person', 'pay_merchant' => $grind]), ['amount' => '6.50']),
+            'employer.allocations.store' => $open(Role::EmployerAdmin, route('employer.dashboard'),
+                ['occasion' => 'recognition', 'amount' => '25', 'employee_id' => Employee::orderBy('id')->value('id')], ['mode' => 'individual']),
+            'employer.purchases.store' => $open(Role::EmployerAdmin, route('employer.dashboard'), ['purchase_amount' => '100']),
+
+            'contact.store' => $this->asVisitor(route('contact'), route($route),
+                ['name' => 'Riley Example', 'email' => 'riley@inbox.test', 'sender_type' => 'employer', 'message' => 'Could we try Local Goods at our office?']),
+            'apply.store' => $this->asVisitor(route('apply'), route($route), $this->applicationData() + ['prototype' => '1']),
+            'employers.apply.store' => $this->asVisitor(route('employers.apply'), route($route),
+                $this->employerApplicationData() + ['district_id' => $this->openDistrict()->id, 'prototype' => '1', 'authority' => '1']),
+
+            'feedback.store' => $open(Role::Employee, route('employee.wallet'), ['category' => 'ux_design', 'rating' => '4', 'severity' => 'nice_to_have', 'comment' => 'Example comment.']),
+            'employer.roster.store' => $open(Role::EmployerAdmin, route('employer.people'), ['display_name' => 'Wren Okafor']),
+            'merchant.menu.store' => $open(Role::Merchant, route('merchant.menu'), ['name' => 'Example Muffin', 'price' => '4.25']),
+            'admin.changelog.store' => $open(Role::PlatformAdmin, route('admin.changelog.index'), ['title' => 'Example entry', 'body' => 'Example body.']),
+            'admin.contact.reply' => $open(Role::PlatformAdmin, route('admin.contact.index'),
+                ['body' => 'Thanks for writing. We would be glad to show you a demo.', 'confirmed' => Confirmations::REPLY_TO_CONTACT], [], [$this->contactMessage()]),
+            'bid-admin.collusion-example' => $open(Role::BidAdmin, route('bid-admin.dashboard'), []),
+            'bid-admin.merchants.decide' => $open(Role::BidAdmin, route('bid-admin.merchants'), ['decision' => 'approve', 'note' => 'Example note.'], [], [$this->candidate()]),
+            'admin.operating.sweep' => $this->sweepForm(),
+
+            'employer.invitations.store' => $open(Role::EmployerAdmin, route('employer.people'), ['role' => 'employer_admin', 'email' => self::INVITED]),
+            'bid-admin.invitations.store' => $open(Role::BidAdmin, route('bid-admin.people'),
+                ['kind' => 'employer_admin', 'employer_id' => Employer::orderBy('id')->value('id'), 'email' => self::INVITED]),
+            'admin.invitations.store' => $open(Role::PlatformAdmin, route('admin.invitations'),
+                ['district_id' => District::default()->id, 'email' => self::INVITED], ['kind' => 'bid_admin']),
+            'employer.invitations.renew' => $open(Role::EmployerAdmin, route('employer.people'), ['confirmed' => Confirmations::NEW_INVITATION_LINK], [], [$this->openInvitation()]),
+            'bid-admin.invitations.renew' => $open(Role::BidAdmin, route('bid-admin.people'), ['confirmed' => Confirmations::NEW_INVITATION_LINK], [], [$this->openInvitation()]),
+            'admin.invitations.renew' => $open(Role::PlatformAdmin, route('admin.invitations'), ['confirmed' => Confirmations::NEW_INVITATION_LINK], [], [$this->openInvitation()]),
+
+            'employee.correction.store' => $open(Role::Employee, route('employee.wallet'), ['reason' => 'wrong_amount', 'note' => 'Example note.'], [], [$this->ownSale()]),
+            'merchant.correction.redemption' => $open(Role::Merchant, route('merchant.dashboard'), ['reason' => 'wrong_amount', 'note' => 'Example note.'], [], [$this->ownSale()]),
+            'merchant.correction.payout' => $open(Role::Merchant, route('merchant.dashboard'), ['reason' => 'not_received', 'note' => 'Example note.'], [], [$this->stripePayout()]),
+            'employer.correction.store' => $open(Role::EmployerAdmin, route('employer.dashboard'), ['reason' => 'bought_too_much', 'note' => 'Example note.']),
+            default => throw new LogicException("Nobody has said how to fill in {$route}: add it here, so its real page is tested."),
+        };
+    }
+
+    /** A public form, opened signed out and filled in for longer than a bot would take. */
+    private function asVisitor(string $page, string $to, array $with): array
+    {
+        $this->fakeDcAddresses();
+        auth()->logout();
+        $form = $this->formOn($page, $to);
+        $this->travel(5)->seconds();
+
+        return [$to, $with + $form];
+    }
+
+    private function openDistrict(): District
+    {
+        config(['employer_signup.enabled' => true]);
+
+        return $this->about('district', fn () => $this->realDistrict());
+    }
+
+    private function contactMessage(): ContactMessage
+    {
+        $this->emailOn();
+
+        return $this->about('message', fn () => ContactMessage::create(['name' => 'Riley Example', 'email' => 'riley@inbox.test', 'sender_type' => 'employer', 'message' => 'Could we try it?']));
+    }
+
+    private function openInvitation(): Invitation
+    {
+        return $this->about('invitation', fn () => app(Invitations::class)->create($this->signIn(Role::PlatformAdmin), Employer::orderBy('id')->firstOrFail(), Role::EmployerAdmin, 'pending@inbox.test')['invitation']);
+    }
+
+    /** A cleared sale of the signed-in employee at the signed-in merchant's shop. */
+    protected function ownSale(): Redemption
+    {
+        return $this->about('sale', fn () => $this->cleared(650, $this->signIn(Role::Employee)->employee()->first()));
+    }
+
+    private function stripePayout(): MerchantPayout
+    {
+        return $this->about('payout', function () {
+            if (! isset($this->stripe)) {
+                $this->fakeStripe();
+            }
+            $this->onboard();
+            $this->stripePurchase(50000);
+            $this->cleared(650);
+
+            return MerchantPayout::stripe()->latest('id')->firstOrFail();
+        });
+    }
+
+    private function candidate(): string
+    {
+        return $this->about('candidate', function () {
+            $this->signIn(Role::BidAdmin);
+            preg_match('#/bid-admin/merchants/([^/"]+)/decisions#', $this->get(route('bid-admin.merchants'))->getContent(), $found);
+
+            return $found[1];
+        });
+    }
+
+    /** Local Goods earned $2.50; the platform admin reviews a sweep of $1.00 and gets the form that confirms it. */
+    private function sweepForm(): array
+    {
+        $this->about('earned', function () {
+            if (isset($this->stripe)) {
+                app(OperatingAccountSetup::class)->create('127.0.0.1');
+                config(['payments.platform_fee_percent' => '2.5']);
+
+                return $this->stripePurchase(10000);
+            }
+            config(['payments.platform_fee_percent' => '2.5']);
+            $ledger = app(CreditLedger::class);
+            $ledger->payPurchase($ledger->requestPurchase(Employer::orderBy('id')->firstOrFail(), 10000));
+            config(['payments.platform_fee_percent' => '0']);
+
+            return CreditPurchase::latest('id')->firstOrFail();
+        });
+        $this->signIn(Role::PlatformAdmin);
+        $page = $this->post(route('admin.operating.sweep.review'), ['amount' => '1.00', 'reason' => self::WHY])->assertOk()->getContent();
+
+        return [$to = route('admin.operating.sweep'), ['confirm' => '1'] + self::formIn($page, $to)];
+    }
+}

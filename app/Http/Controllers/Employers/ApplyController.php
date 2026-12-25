@@ -7,6 +7,10 @@ use App\Http\Controllers\InvitationAcceptController;
 use App\Models\District;
 use App\Models\EmployerApplication;
 use App\Services\Employers\EmployerApplications;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormKey;
+use App\Services\Forms\FormSubmissions;
+use App\Services\Forms\PublicForms;
 use App\Services\Invitations\Invitations;
 use App\Support\FormTimingToken;
 use Illuminate\Http\RedirectResponse;
@@ -16,6 +20,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Employer self sign-up (ADR 0047 §3, step 8), behind
@@ -59,10 +64,13 @@ class ApplyController extends Controller
         return view('employers.apply.create', ['districts' => self::openDistricts(), 'started' => FormTimingToken::make()]);
     }
 
-    public function store(Request $request, EmployerApplications $applications): View
+    public function store(Request $request, EmployerApplications $applications, FormSubmissions $forms): View|Response
     {
         if (filled($request->input(self::HONEYPOT))) {
             return view('employers.apply.sent', ['link' => null]);   // a bot: the same answer, nothing stored
+        }
+        if ($again = PublicForms::lost($request)) {
+            return $again;
         }
         if (FormTimingToken::expired($request->input(FormTimingToken::FIELD))) {
             throw ValidationException::withMessages(['form' => 'This form was open too long, or something went wrong. Check your answers and press Send again.']);
@@ -77,13 +85,17 @@ class ApplyController extends Controller
             'contact_email' => ['required', 'string', 'email:rfc', 'max:254'],
         ], self::messages());
 
-        try {
-            [$application, $token] = $applications->submit($data, $open->firstWhere('id', (int) $data['district_id']));
-        } catch (InvalidArgumentException $e) {
-            throw ValidationException::withMessages([$e->getMessage() === EmployerApplications::DISTRICT_CLOSED ? 'district_id' : 'office_address' => $e->getMessage()]);
-        }
+        // Sent twice, or refreshed: the same application and the same private link (ADR 0052).
+        return $forms->once($request, FormSubmissions::EMPLOYER_APPLICATION, $data, function (FormAttempt $attempt) use ($request, $applications, $data, $open) {
+            try {
+                $applications->submit($data, $open->firstWhere('id', (int) $data['district_id']), token: FormKey::linkToken($request->input(FormKey::FIELD)),
+                    whenSaved: fn (EmployerApplication $application) => $attempt->finish(['id' => $application->id]));
+            } catch (InvalidArgumentException $e) {
+                throw ValidationException::withMessages([$e->getMessage() === EmployerApplications::DISTRICT_CLOSED ? 'district_id' : 'office_address' => $e->getMessage()]);
+            }
 
-        return view('employers.apply.sent', ['link' => EmployerApplications::statusLink($application, $token), 'application' => $application]);
+            return null;
+        });
     }
 
     /** The fields both forms ask (the sandbox one adds no email and no district). */

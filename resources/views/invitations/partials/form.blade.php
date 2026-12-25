@@ -16,6 +16,7 @@
     @else
         <form method="POST" action="{{ $action }}" data-busy="Making the link…" class="mt-5 space-y-5">
             @csrf
+            <x-request-key :action="$keyAction" />
             <x-error-summary bag="invite" :fields="['employer_id' => ['Employer', 'invite-employer'], 'role' => ['Role', 'invite-role'], 'email' => ['Email', 'invite-email'], 'employee_id' => ['Who on the roster', 'invite-employee']]" :others="true" />
             @isset($employers)
                 <x-field name="employer_id" id="invite-employer" label="Employer" :error="$inviteErrors->first('employer_id') ?: null">

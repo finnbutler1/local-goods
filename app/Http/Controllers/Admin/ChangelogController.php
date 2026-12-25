@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ChangelogEntry;
-use Illuminate\Http\RedirectResponse;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormSubmissions;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /** Platform admin only: write notes that reviewers see under "What's new". */
 class ChangelogController extends Controller
@@ -19,7 +22,7 @@ class ChangelogController extends Controller
         return view('admin.changelog', ['entries' => ChangelogEntry::latest('published_at')->latest('id')->get()]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, FormSubmissions $forms): Response
     {
         Gate::authorize('manage-changelog');
 
@@ -28,8 +31,10 @@ class ChangelogController extends Controller
             'body' => ['required', 'string', 'max:5000'],
         ]);
 
-        ChangelogEntry::create([...$data, 'published_at' => now()]);
+        return $forms->once($request, FormSubmissions::CHANGELOG, $data, function (FormAttempt $attempt) use ($data) {
+            DB::transaction(fn () => $attempt->finish(['id' => ChangelogEntry::create([...$data, 'published_at' => now()])->id]));
 
-        return redirect()->route('admin.changelog.index')->with('status', 'Published. Reviewers will see it on their next visit.');
+            return null;
+        });
     }
 }

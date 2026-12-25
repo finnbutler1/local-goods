@@ -263,7 +263,7 @@
                                     @include('partials.correction-request', [
                                         'for' => 'redemption:'.$redemption->id, 'context' => \App\Support\CorrectionReasons::MERCHANT_REDEMPTION,
                                         'correction' => $redemption->latestCorrection, 'canAsk' => $redemption->mayAskForRefund(),
-                                        'summary' => 'Customer was charged wrongly', 'action' => route('merchant.correction.redemption', $redemption),
+                                        'summary' => 'Customer was charged wrongly', 'action' => route('merchant.correction.redemption', $redemption), 'keyAction' => 'refund-sale',
                                     ])
                                 </td>
                                 <td data-label="Status" class="py-3 pr-4">
@@ -407,7 +407,7 @@
                                             @include('partials.correction-request', [
                                                 'for' => 'payout:'.$payout->id, 'context' => \App\Support\CorrectionReasons::MERCHANT_PAYOUT,
                                                 'correction' => $payout->latestCorrection, 'canAsk' => true,
-                                                'summary' => 'I wasn\'t paid', 'action' => route('merchant.correction.payout', $payout),
+                                                'summary' => 'I wasn\'t paid', 'action' => route('merchant.correction.payout', $payout), 'keyAction' => 'payout-question',
                                             ])
                                         @endif
                                     </td>

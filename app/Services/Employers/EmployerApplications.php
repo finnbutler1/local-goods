@@ -17,6 +17,7 @@ use App\Services\Geo\AddressLookup;
 use App\Services\Geo\GeocodeResult;
 use App\Services\Invitations\Invitations;
 use App\Support\CurrentOrganization;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -72,13 +73,14 @@ class EmployerApplications
      * "inside" throws with a message for the address field and saves
      * nothing. Returns it and the private status link token (shown once;
      * only its hash is kept).
+     * $token: the status link's, when the form decides it (ADR 0052); otherwise random. $whenSaved runs last, inside the transaction that saves it.
      *
      * @param  array{organization_name: string, office_address: string, contact_name: string, contact_title: string, contact_email: string, headcount: int|string}  $data
      * @return array{0: Application, 1: string}
      *
      * @throws InvalidArgumentException
      */
-    public function submit(array $data, District $district, bool $anyDistrict = false): array
+    public function submit(array $data, District $district, bool $anyDistrict = false, ?string $token = null, ?Closure $whenSaved = null): array
     {
         if (! $anyDistrict && ! $district->isOpenToEmployerSignup()) {
             throw new InvalidArgumentException(self::DISTRICT_CLOSED);
@@ -92,8 +94,8 @@ class EmployerApplications
             throw new InvalidArgumentException(self::OUTSIDE);
         }
 
-        $token = Str::random(40);
-        $application = DB::transaction(function () use ($data, $district, $result, $token) {
+        $token ??= Str::random(40);
+        $application = DB::transaction(function () use ($data, $district, $result, $token, $whenSaved) {
             $application = Application::create([
                 'organization_name' => trim($data['organization_name']), 'district_id' => $district->id,
                 'office_address' => trim($data['office_address']), 'matched_address' => $result->lookup->matchedAddress,
@@ -104,6 +106,7 @@ class EmployerApplications
                 'prototype_acknowledged_at' => now(), 'attested_at' => now(), 'terms_version' => EmployerTerms::version(),
             ]);
             $this->log($application, null, Application::APPLIED, Event::ACTOR_APPLICANT, null, 'Application sent. The office address is inside the district.');
+            $whenSaved && $whenSaved($application);
 
             return $application;
         });

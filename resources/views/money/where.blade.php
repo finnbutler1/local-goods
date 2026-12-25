@@ -246,6 +246,7 @@
             @else
                 <form method="POST" action="{{ route('admin.operating.sweep') }}" data-busy="Sweeping…" class="decision-panel max-w-3xl space-y-3 p-4 sm:p-5" data-sweep-review>
                     @csrf
+                    <x-request-key action="sweep" />
                     <p><span class="font-semibold">Review:</span> move <span class="money">{{ Money::format($sweepReview['cents']) }}</span>
                         from the customer funds account to Local Goods Operating, {{ $sweepChannel === 'stripe' ? 'by a Stripe test-mode transfer' : 'simulated, no real money' }}.</p>
                     <p class="text-sm">Reason: {{ $sweepReview['reason'] }}</p>

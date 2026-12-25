@@ -34,7 +34,7 @@
             </x-field>
             <x-button type="submit" variant="secondary">Show</x-button>
         </form>
-        @include('invitations.partials.form', ['action' => route('admin.invitations.store'), 'employers' => collect([$employer]), 'refusal' => null])
+        @include('invitations.partials.form', ['action' => route('admin.invitations.store'), 'keyAction' => 'admin-invite', 'employers' => collect([$employer]), 'refusal' => null])
     @endif
 
     <x-card as="section" aria-labelledby="invite-bid-heading" id="invite-bid">
@@ -45,6 +45,7 @@
         @else
             <form method="POST" action="{{ route('admin.invitations.store') }}" data-busy="Making the link…" class="mt-5 space-y-5">
                 @csrf
+                <x-request-key action="admin-invite" />
                 <input type="hidden" name="kind" value="bid_admin">
                 <x-error-summary bag="invite-bid" :fields="['district_id' => ['District', 'invite-bid-district'], 'email' => ['Email', 'invite-bid-email']]" :others="true" />
                 <x-field name="district_id" id="invite-bid-district" label="District" :error="$bidErrors->first('district_id') ?: null">
@@ -70,6 +71,7 @@
         @else
             <form method="POST" action="{{ route('admin.invitations.store') }}" data-busy="Making the link…" class="mt-5 space-y-5">
                 @csrf
+                <x-request-key action="admin-invite" />
                 <input type="hidden" name="kind" value="merchant">
                 <x-error-summary bag="invite-shop" :fields="['merchant_id' => ['Merchant', 'invite-shop-merchant'], 'email' => ['Email', 'invite-shop-email']]" :others="true" />
                 <x-field name="merchant_id" id="invite-shop-merchant" label="Merchant" :error="$shopErrors->first('merchant_id') ?: null">

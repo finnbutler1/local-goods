@@ -63,7 +63,7 @@ trait SubmitsRealForms
     protected function messageAfter(TestResponse $response): string
     {
         foreach (['status', 'notice', 'error'] as $key) {
-            if (is_string($message = $response->getSession()->get($key))) {
+            if (is_string($message = session($key))) {
                 return "{$key}: {$message}";
             }
         }

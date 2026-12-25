@@ -1,6 +1,6 @@
 {{-- A repeat of a form whose first copy is still being checked (ADR 0052). It
      looks again by itself (a Refresh header, no JavaScript) and starts nothing. --}}
-<x-app-shell title="Still being checked">
+<x-dynamic-component :component="auth()->check() ? 'app-shell' : 'guest-shell'" title="Still being checked">
     <div class="max-w-2xl">
         <h1 class="page-title">Still being checked</h1>
         <x-card class="mt-6">
@@ -9,4 +9,4 @@
             <x-button :href="url()->current()" variant="secondary" class="mt-5">Check now</x-button>
         </x-card>
     </div>
-</x-app-shell>
+</x-dynamic-component>
