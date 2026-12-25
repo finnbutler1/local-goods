@@ -58,7 +58,7 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
-    /** The shipped date: sign-in sessions moved to our server (ADR 0049); dated 2026-12-21, the day it went live (ships with the next deploy). The FAQ last changed with email (step 10). The Security page last changed with the enforced content policy (ADR 0050 addendum), deployed 2026-12-23. */
+    /** The shipped date: sign-in sessions moved to our server (ADR 0049); dated 2026-12-21, the day it went live (ships with the next deploy). The FAQ last changed with email (step 10). The Security page last changed with what happens to card disputes (ADR 0051), deploy day 2026-12-25. */
     public function test_the_shipped_date_is_the_last_deploy_that_changed_them(): void
     {
         $this->assertSame('2026-12-21', config('localgoods.policies_updated'));
@@ -67,8 +67,8 @@ class PrivacyAndTermsPagesTest extends TestCase
             $this->get($uri)->assertOk()->assertSee('December 21, 2026');
         }
         $this->get('/faq')->assertOk()->assertSee('December 17, 2026');
-        $this->assertSame('2026-12-23', config('localgoods.pages_updated.security'));
-        $this->get('/security')->assertOk()->assertSee('December 23, 2026');
+        $this->assertSame('2026-12-25', config('localgoods.pages_updated.security'));
+        $this->get('/security')->assertOk()->assertSee('December 25, 2026');
     }
 
     /** Employer sign-up (ADR 0047 step 8): what the form keeps and why, the attestation, BID visibility, retention, and the employer terms. */
