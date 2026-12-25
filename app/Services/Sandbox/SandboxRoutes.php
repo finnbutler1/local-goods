@@ -21,6 +21,8 @@ final class SandboxRoutes
         'privacy',
         'terms',
         'faq',
+        // The first of two identical forms is still being checked (ADR 0052)
+        'forms.checking',
         // Employer (HR)
         'employer.dashboard',
         'employer.program.update',

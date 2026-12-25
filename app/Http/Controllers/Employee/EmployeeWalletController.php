@@ -6,18 +6,19 @@ use App\Http\Controllers\Controller;
 use App\Models\Merchant;
 use App\Models\PayCode;
 use App\Models\Redemption;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormSubmissions;
 use App\Services\PayCodes;
 use App\Services\RedemptionBasket;
 use App\Services\RedemptionService;
 use App\Support\MerchantGroups;
 use App\Support\Money;
-use App\Support\PayoutOutcome;
 use App\Support\ShowMore;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\MessageBag;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class EmployeeWalletController extends Controller
 {
@@ -109,7 +110,7 @@ class EmployeeWalletController extends Controller
         ]);
     }
 
-    public function redeem(Request $request, RedemptionService $service): RedirectResponse
+    public function redeem(Request $request, RedemptionService $service, FormSubmissions $forms): Response
     {
         Gate::authorize('redeem');
 
@@ -125,17 +126,19 @@ class EmployeeWalletController extends Controller
             'items.*' => 'Quantities are whole numbers from 0 to '.RedemptionBasket::MAX_QUANTITY.'.',
         ]);
 
-        $merchant = Merchant::findOrFail($data['merchant_id']);
-        $basket = RedemptionBasket::build($merchant, $data['items'] ?? [], isset($data['amount']) ? Money::toCents($data['amount']) : 0);
+        $employee = $this->employee($request);
+        $cents = isset($data['amount']) ? Money::toCents($data['amount']) : 0;
+        $items = RedemptionBasket::chosen($data['items'] ?? []);
 
-        $redemption = $service->redeem($this->employee($request), $merchant, $basket['total_cents'], $basket['items'], tax: $basket['tax']);
+        // The key first (ADR 0052): a repeat never reaches the balance check or Redemption Fraud Detection.
+        return $forms->once($request, FormSubmissions::ORDER, ['employee' => $employee->id, 'merchant' => (int) $data['merchant_id'], 'items' => $items, 'cents' => $cents],
+            function (FormAttempt $attempt) use ($service, $employee, $data, $items, $cents) {
+                $merchant = Merchant::findOrFail($data['merchant_id']);
+                $basket = RedemptionBasket::build($merchant, $items, $cents);
+                $service->redeem($employee, $merchant, $basket['total_cents'], $basket['items'], tax: $basket['tax'],
+                    whenRecorded: fn (Redemption $redemption) => $attempt->finish(['redemption_id' => $redemption->id]));
 
-        $redemption->load(['merchant', 'items']);
-        $for = $redemption->itemsSummary();
-        $at = Money::format($redemption->amount_cents).($for ? " ({$for})" : '')." at {$redemption->merchant->name}";
-
-        return redirect()->route('employee.wallet')->with('redemption_id', $redemption->id)->with(...($redemption->isApproved()
-            ? ['status', "{$at} approved. ".PayoutOutcome::sentence($redemption)]
-            : ['notice', "{$at} held for a quick review: no money moves until a BID admin decides."]));
+                return null;
+            });
     }
 }

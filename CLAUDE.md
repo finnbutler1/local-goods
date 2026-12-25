@@ -5,6 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-21)
 
+- ADR 0052 (forms sent twice do their work once): being built on `double-submit-protection`, not deployed. Orders, pay codes, gifts and credit purchases done; the other forms wait for Finn's go-ahead. One additive migration.
 - ADR 0051 (money changed in the Stripe Dashboard): built on `stripe-dashboard-changes`, not deployed. The run against Stripe test mode passed (2026-12-24, all 14 cases; ADR 0051). Two additive migrations. The deploy check now needs all three Stripe test keys and `STRIPE_CONNECT_WEBHOOK_SECRET` (no keys on live = nobody can buy, never free credits).
 - CSP enforced (ADR 0050 addendum): deployed in `1f6586d` (2026-12-23), seen on live. Kill switch `CSP_ENFORCE=false` in Beanstalk. No migration.
 - Fortify advisories (2026-12-21): fortify 1.45.0 + passkeys 0.3.1, and the `login` limiter now counts per matched account (5/min, clears within a minute) and per IP (10/min), both applying (`LoginThrottleTest`, MySQL collation case in the MySQL CI job). Deployed in `f34be20` and checked on live (Finn).
@@ -102,6 +103,7 @@ Use these exact names in code, UI, and docs.
 - Guard: `SolvencyGuard::transaction($what, fn)` around every money operation we decide. It reads once, at the end, inside the transaction (never before the operation's locks: MySQL snapshot). The seed runs `paused()` and must pass `history()`.
 - _Simulated refunds:_ never below zero, never from Stripe-owed money.
 - Lock order everywhere: employer, employee, purchases, then everything else (a redemption refund, which never touches the employer or purchases: employee, redemption, payout, merchant). A new transaction that locks these rows must follow it. `lockEmployer` and `lockPurchases` in `StripeFunding` come first in `redeem` (cleared only) and in `decide` (approve only), with Stripe on; `requestPurchase` and `markPurchasePaidByStripe` lock the employer first. Never put the AI call or Stripe inside these transactions.
+- Forms sent twice (ADR 0052): a form that creates or moves money has `<x-request-key>`, a line in `FormSubmissions::ROUTES`, and `FormSubmissions::once()`. `finish()` is last inside the transaction that saves the record; every Stripe call comes after it. The key `tests/TestCase.php` adds proves nothing about a form: `FormKeyTest` reads the real pages.
 - A locking read sees the latest commit; a plain read after it doesn't. In a money transaction take every lock a check depends on before the first plain read.
 - Say "no deadlocks in these runs", never "deadlock-free".
 - `employees.credits_opted_out_at` + append-only `credit_opt_out_changes` (who, when, which way; never a reason). Only `CreditOptOut::stop/start` change them (employee row lock). Every allocation goes through `CreditLedger::allocate`, which refuses an opted-out employee (`EmployeeOptedOut`, an `InvalidArgumentException`); `allocateMany` checks all of them first. A new allocation path must use the ledger.

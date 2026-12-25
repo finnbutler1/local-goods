@@ -9,6 +9,8 @@ use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\User;
+use App\Services\Forms\FormKey;
+use App\Services\Forms\FormSubmissions;
 use App\Services\ReviewerLinks;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -16,10 +18,28 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
+    /** Off in tests of the one-time keys themselves (Tests\Concerns\SubmitsRealForms): they send only what is on the page. */
+    protected bool $addFormKeys = true;
+
     protected function setUp(): void
     {
         UserFactory::$roles = [];
         parent::setUp();
+        $this->app->afterResolving(FormSubmissions::class, $this->addMissingFormKey(...));
+    }
+
+    /**
+     * Most tests post straight to a route without opening its page. For those,
+     * a form's one-time key (ADR 0052) is added as the controller starts, for
+     * whoever is signed in. It proves nothing about the forms themselves:
+     * FormKeyTest reads every one from its real page, with this turned off.
+     */
+    private function addMissingFormKey(): void
+    {
+        $action = FormSubmissions::ROUTES[request()->route()?->getName()] ?? null;
+        if ($this->addFormKeys && $action !== null && ! request()->has(FormKey::FIELD) && request()->isMethod('POST')) {
+            request()->merge([FormKey::FIELD => FormKey::make($action)]);
+        }
     }
 
     /**

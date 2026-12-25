@@ -17,6 +17,7 @@ class DemoResetter
      * Children before parents, so foreign keys are never violated.
      */
     public const DEMO_TABLES = [
+        'form_submissions',   // points at the rows below by id, so an old one would show the wrong record (ADR 0052)
         'employer_application_events',
         'employer_applications',
         'employer_terms_acceptances',
@@ -68,7 +69,7 @@ class DemoResetter
      * employer applications and terms acceptances (step 8) only once an
      * employer signs up.
      */
-    public const EMPTY_AFTER_SEED = ['redemption_decisions', 'redemption_items', 'pay_codes', 'corrections', 'correction_items', 'correction_actions', 'demo_activity_days', 'demo_activity_actions', 'solvency_checks', 'money_checks', 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements', 'payout_repayments', 'operating_sweeps', 'bid_program_fee_payments', 'credit_opt_out_changes', 'invitations', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances'];
+    public const EMPTY_AFTER_SEED = ['redemption_decisions', 'redemption_items', 'pay_codes', 'corrections', 'correction_items', 'correction_actions', 'demo_activity_days', 'demo_activity_actions', 'solvency_checks', 'money_checks', 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements', 'payout_repayments', 'operating_sweeps', 'bid_program_fee_payments', 'credit_opt_out_changes', 'invitations', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances', 'form_submissions'];
 
     /**
      * Added after the live demo was first seeded (ADR 0023): if only this

@@ -15,6 +15,8 @@ use App\Services\CreditLedger;
 use App\Services\EmployerMetrics;
 use App\Services\EmployerProgram;
 use App\Services\Employers\EmployerTerms;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormSubmissions;
 use App\Services\Payments\PaymentsBlocked;
 use App\Services\Payments\StripeCheckout;
 use App\Services\Payments\StripeGatewayException;
@@ -37,6 +39,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -338,7 +341,7 @@ class EmployerDashboardController extends Controller
      * credits unlock only when the webhook confirms. Simulated mode (no
      * Stripe keys): paid straight away with no real money.
      */
-    public function storePurchase(Request $request, CreditLedger $ledger): RedirectResponse
+    public function storePurchase(Request $request, CreditLedger $ledger, FormSubmissions $forms): Response
     {
         Gate::authorize('manage-employer-program');
         $employer = $this->employer() ?? abort(404);
@@ -361,27 +364,46 @@ class EmployerDashboardController extends Controller
             return redirect()->to(route('employer.dashboard').'#buy')->withInput()->with('error', PaymentsBlocked::MESSAGE);
         }
 
-        $purchase = $ledger->requestPurchase($employer, $cents, EmployerProgram::nextReference($employer));
+        return $forms->once($request, FormSubmissions::BUY, ['employer' => $employer->id, 'cents' => $cents],
+            fn (FormAttempt $attempt) => $this->buy($ledger, $employer, $cents, $attempt));
+    }
 
-        if (StripeMode::active()) {
-            return redirect()->to(route('employer.dashboard', ['pay' => $purchase->reference]).'#buy');
+    /**
+     * One purchase. "Done" is saved with it, before Stripe is asked for anything
+     * (ADR 0052), so an attempt that was given up on never reaches Stripe.
+     * Null: the usual answer (FormResults).
+     */
+    private function buy(CreditLedger $ledger, Employer $employer, int $cents, FormAttempt $attempt): ?RedirectResponse
+    {
+        $sandboxCheckout = ! StripeMode::active() && SandboxCheckout::applies();
+
+        $purchase = DB::transaction(function () use ($ledger, $employer, $cents, $attempt, $sandboxCheckout) {
+            $purchase = $ledger->requestPurchase($employer, $cents);
+            if (! StripeMode::active() && ! $sandboxCheckout) {
+                $ledger->payPurchase($purchase);   // simulated: bought and paid together, or neither
+            }
+            $attempt->finish(['credit_purchase_id' => $purchase->id]);
+
+            return $purchase;
+        });
+
+        if (! $sandboxCheckout) {
+            return null;
         }
 
         // A sandbox with its own Stripe test account (ADR 0045 addendum): Stripe's card
         // form on this page when its publishable key is set, otherwise Stripe's hosted page.
         $why = null;
-        if (SandboxCheckout::applies()) {
-            $embedded = SandboxStripe::embeddedAvailable();
-            try {
-                if (($opened = app(SandboxCheckout::class)->start($purchase, $embedded)) !== null) {
-                    return $embedded
-                        ? redirect()->to(route('employer.dashboard', ['pay' => $purchase->reference]).'#buy')
-                        : redirect()->away($opened);
-                }
-            } catch (SandboxCheckoutUnavailable|StripeGatewayException $e) {
-                // A new purchase whose Checkout never opened: nobody can pay it at Stripe, so simulating it is safe.
-                $why = $e instanceof SandboxCheckoutUnavailable ? $e->getMessage() : 'Stripe could not be reached';
+        $embedded = SandboxStripe::embeddedAvailable();
+        try {
+            if (($opened = app(SandboxCheckout::class)->start($purchase, $embedded)) !== null) {
+                return $embedded
+                    ? redirect()->to(route('employer.dashboard', ['pay' => $purchase->reference]).'#buy')
+                    : redirect()->away($opened);
             }
+        } catch (SandboxCheckoutUnavailable|StripeGatewayException $e) {
+            // A new purchase whose Checkout never opened: nobody can pay it at Stripe, so simulating it is safe.
+            $why = $e instanceof SandboxCheckoutUnavailable ? $e->getMessage() : 'Stripe could not be reached';
         }
 
         $ledger->payPurchase($purchase);
@@ -586,7 +608,7 @@ class EmployerDashboardController extends Controller
         Gate::authorize('manage-employer-program');
     }
 
-    public function allocate(Request $request, CreditLedger $ledger): RedirectResponse
+    public function allocate(Request $request, CreditLedger $ledger, FormSubmissions $forms): Response
     {
         Gate::authorize('manage-employer-program');
         $employer = $this->employer() ?? abort(404);
@@ -604,6 +626,19 @@ class EmployerDashboardController extends Controller
             'employee_ids.required_if' => 'Tick at least one employee, or choose everyone enrolled.',
         ]);
 
+        // What was asked for, not who it reaches: "everyone" sent again after the roster changed is still the same form.
+        $asked = ['employer' => $employer->id, 'occasion' => $data['occasion'], 'cents' => Money::toCents($data['amount']), 'to' => match (true) {
+            $data['mode'] === 'individual' => [(int) $data['employee_id']],
+            $data['recipients'] === 'all' => 'all',
+            default => collect($data['employee_ids'])->map(fn ($id) => (int) $id)->unique()->sort()->values()->all(),
+        }];
+
+        return $forms->once($request, FormSubmissions::GIVE, $asked, fn (FormAttempt $attempt) => $this->give($ledger, $employer, $data, $attempt));
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function give(CreditLedger $ledger, Employer $employer, array $data, FormAttempt $attempt): ?RedirectResponse
+    {
         $employees = match (true) {
             $data['mode'] === 'individual' => $employer->employees()->whereKey($data['employee_id'])->get(),
             // "Everyone enrolled" means everyone who receives credits: anyone who opted out is left out (ADR 0046).
@@ -616,11 +651,11 @@ class EmployerDashboardController extends Controller
             return back()->withInput()->withErrors(['employee_id' => 'Choose an employee from your team.']);
         }
 
-        $cents = Money::toCents($data['amount']);
-        $occasion = Occasion::from($data['occasion']);
-
         try {
-            $ledger->allocateMany($employer, $employees, $cents, $occasion);
+            DB::transaction(function () use ($ledger, $employer, $employees, $data, $attempt) {
+                $gifts = $ledger->allocateMany($employer, $employees, Money::toCents($data['amount']), Occasion::from($data['occasion']));
+                $attempt->finish(['allocation_ids' => array_map(fn (CreditAllocation $gift) => $gift->id, $gifts)]);
+            });
         } catch (EmployeeOptedOut $e) {
             $field = $data['mode'] === 'individual' ? 'employee_id' : 'employee_ids';
 
@@ -629,13 +664,7 @@ class EmployerDashboardController extends Controller
             return redirect()->to(route('employer.dashboard').'#allocate')->withInput()->withErrors(['amount' => $e->getMessage()]);
         }
 
-        // "$50.00 sent to J.R." / "$50.00 birthday credit sent to each of 12 employees ($600.00 in all)". Initials only.
-        $what = Money::format($cents).($occasion === Occasion::Monthly ? '' : ' '.strtolower($occasion->shortLabel()).' credit');
-        $sent = $employees->count() === 1
-            ? $what.' sent to '.$employees->first()->initials().' They can spend it now.'
-            : $what.' sent to each of '.$employees->count().' employees ('.Money::format($cents * $employees->count()).' in all). They can spend it now.';
-
-        return redirect()->to(route('employer.dashboard').'#allocate')->with('status', $sent);
+        return null;
     }
 
     /** @return array<string, string> */

@@ -358,6 +358,7 @@
                     @endphp
                     <form method="POST" action="{{ route('employer.purchases.store') }}" data-busy="{{ $stripe || $sandboxEmbedded ? 'Opening the payment form…' : ($sandboxStripe ? 'Opening Stripe…' : 'Buying…') }}" class="mt-4">
                         @csrf
+                        <x-request-key action="buy-credits" />
                         <x-error-summary :fields="['purchase_amount' => 'Amount in dollars']" />
                         <fieldset @disabled($readOnly || $termsPending) class="space-y-4">
                             <legend class="sr-only">Buy credits</legend>
@@ -581,6 +582,7 @@
                     <h3 id="{{ $mode }}-heading" class="text-xl font-bold tracking-tight">{{ $title }}</h3>
                     <form method="POST" action="{{ route('employer.allocations.store') }}" data-busy="Giving credits…" class="mt-4">
                         @csrf
+                        <x-request-key action="give-credits" />
                         <input type="hidden" name="mode" value="{{ $mode }}">
                         <x-error-summary id="allocate-error" class="mb-4" :fields="old('mode') === $mode ? ['occasion' => ['Occasion', $mode.'-occasion'], 'employee_id' => ['Employee', 'individual-employee'], 'recipients' => ['Who', 'bulk-who'], 'employee_ids' => ['Who', 'bulk-who'], 'amount' => ['Amount each', $mode.'-amount']] : []" />
                         <fieldset @disabled($readOnly || $termsPending || $givingPaused) class="space-y-4">

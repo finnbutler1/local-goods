@@ -26,6 +26,7 @@ class RetentionPreview extends Command
         'invitations:purge',
         'email-sends:purge',
         'password-resets:purge',
+        'form-submissions:purge',
     ];
 
     protected $signature = 'retention:preview';

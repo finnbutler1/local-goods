@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Merchant;
 
 use App\Exceptions\RedemptionAlreadyReviewed;
 use App\Http\Controllers\Controller;
+use App\Models\Merchant;
 use App\Models\PayCode;
 use App\Models\Redemption;
 use App\Models\RedemptionDecision;
+use App\Services\Forms\FormResults;
 use App\Services\PayCodes;
 use App\Services\RedemptionReviewService;
 use App\Support\Confirmations;
@@ -40,6 +42,8 @@ class PayCodeController extends Controller
 
     public const FEE_CHANGED = 'The Local Goods fee changed since you looked this code up. Check the amounts again, then confirm.';
 
+    public const STILL_CHECKING = 'This payment is still being checked. It shows under your payments once it is done. If it isn\'t there in a few minutes, nothing was charged and the customer needs a new code.';
+
     public function lookup(Request $request, PayCodes $codes): RedirectResponse
     {
         Gate::authorize('take-payments');
@@ -61,6 +65,11 @@ class PayCodeController extends Controller
     {
         Gate::authorize('take-payments');
         $merchant = $this->merchant($request);
+
+        // Pressed twice (ADR 0052): the code is the one-time key, so the answer is the payment it already made.
+        if ($this->isConfirmedHere($payCode, $merchant)) {
+            return $this->confirmedBefore($payCode);
+        }
         $this->ensureLookedUp($request, $payCode);
 
         // The merchant is charged the Local Goods fee they were shown (ADR 0029). If it changed since, they look again first.
@@ -71,15 +80,45 @@ class PayCodeController extends Controller
 
         $request->session()->forget(self::SESSION_KEY);
 
-        $redemption = $codes->confirm($payCode, $merchant, $fee);
+        try {
+            $redemption = $codes->confirm($payCode, $merchant, $fee);
+        } catch (ValidationException $e) {
+            // The other press claimed the code between the check above and here.
+            if ($this->isConfirmedHere($payCode->refresh(), $merchant)) {
+                return $this->confirmedBefore($payCode);
+            }
 
+            throw $e;
+        }
+
+        return $this->confirmed($redemption);
+    }
+
+    /** Only this shop's own code; anyone else's gets the usual "Code not valid." */
+    private function isConfirmedHere(PayCode $payCode, Merchant $merchant): bool
+    {
+        return $payCode->merchant_id === $merchant->id && $payCode->status === PayCode::STATUS_USED;
+    }
+
+    private function confirmedBefore(PayCode $payCode): RedirectResponse
+    {
+        return $payCode->redemption !== null
+            ? $this->confirmed($payCode->redemption, FormResults::SENT_BEFORE)
+            : redirect()->to($this->back())->with('notice', self::STILL_CHECKING);
+    }
+
+    private function confirmed(Redemption $redemption, string $also = ''): RedirectResponse
+    {
         $redemption->load(['employee', 'merchant', 'items']);
         $for = $redemption->itemsSummary();
-        $what = Money::format($redemption->amount_cents).($for ? " ({$for})" : '')." from {$redemption->employee->initials()} at {$merchant->name}";
+        $what = Money::format($redemption->amount_cents).($for ? " ({$for})" : '')." from {$redemption->employee->initials()} at {$redemption->merchant->name}";
 
-        return redirect()->to($this->back())->with(self::RESULT_KEY, $redemption->id)->with(...($redemption->isApproved()
-            ? ['status', "Payment confirmed: {$what}. ".PayoutOutcome::sentence($redemption)]
-            : ['notice', "Waiting for review: payment of {$what}. It's being held for a quick review, and no money moves until a BID admin decides. If they pay another way, press Cancel this payment; otherwise wait for the review."]));
+        return redirect()->to($this->back())->with(self::RESULT_KEY, $redemption->id)->with(...match (true) {
+            $redemption->isApproved() => ['status', "Payment confirmed: {$what}. ".PayoutOutcome::sentence($redemption).$also],
+            // Only a late second press can find this: someone has decided or cancelled since.
+            $redemption->isRejected() => ['notice', "Not approved: payment of {$what}. You aren't owed it.".$also],
+            default => ['notice', "Waiting for review: payment of {$what}. It's being held for a quick review, and no money moves until a BID admin decides. If they pay another way, press Cancel this payment; otherwise wait for the review.".$also],
+        });
     }
 
     public function decline(Request $request, PayCode $payCode, PayCodes $codes): RedirectResponse

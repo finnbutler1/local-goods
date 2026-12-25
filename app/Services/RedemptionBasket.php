@@ -22,13 +22,27 @@ class RedemptionBasket
     public const MAX_QUANTITY = 20;
 
     /**
+     * Only what was picked, in one order, so the same basket always reads the same (ADR 0052).
+     *
+     * @param  array<int|string, mixed>  $quantities
+     * @return array<int, int>
+     */
+    public static function chosen(array $quantities): array
+    {
+        $chosen = array_filter(array_map(fn ($q) => (int) $q, $quantities), fn (int $q) => $q > 0);
+        ksort($chosen);
+
+        return $chosen;
+    }
+
+    /**
      * @param  array<int|string, mixed>  $quantities  product id => quantity (0 or blank = not chosen)
      * @param  int  $otherCents  the "Other amount" part, 0 if none
      * @return array{total_cents: int, items: list<array{merchant_product_id: ?int, name: string, unit_price_cents: int, quantity: int, tax_category: ?string, tax_rate_bps: ?int}>, tax: TaxBreakdown}
      */
     public static function build(Merchant $merchant, array $quantities, int $otherCents): array
     {
-        $chosen = array_filter($quantities, fn ($q) => (int) $q > 0);
+        $chosen = self::chosen($quantities);
         $products = $merchant->products()->available()->whereKey(array_keys($chosen))->get()->keyBy('id');
 
         if ($products->count() !== count($chosen)) {

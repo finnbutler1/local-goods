@@ -60,6 +60,7 @@
             {{-- Step 2: how much. The code is for exactly this amount, at this merchant only. --}}
             <form method="POST" action="{{ route('employee.pay-code.store') }}" data-busy="Getting your pay code…" data-basket class="mt-5 space-y-5">
                 @csrf
+                <x-request-key action="pay-code" />
                 <x-error-summary :bag="\App\Http\Controllers\Employee\PayCodeController::ERRORS" :others="true" :fields="['items' => ['Menu', 'pay-items'], 'amount' => ['Amount', 'pay-amount']]" />
                 <input type="hidden" name="pay_merchant_id" value="{{ $payMerchant->id }}">
                 <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">

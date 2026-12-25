@@ -14,6 +14,7 @@ use App\Services\Payments\StripeFunding;
 use App\Services\Solvency\SolvencyGuard;
 use App\Support\MerchantFee;
 use App\Support\TaxBreakdown;
+use Closure;
 use Illuminate\Validation\ValidationException;
 use LogicException;
 
@@ -56,9 +57,14 @@ class RedemptionService
      * the redemption clears (CreditLedger::creditMerchant) and, like the
      * tax, never reaches the signals or the AI.
      *
+     * $whenRecorded (ADR 0052) runs last inside the transaction that records the
+     * redemption, so what it saves and the redemption are saved together or not
+     * at all; if it throws, nothing is recorded and nothing reaches Stripe.
+     *
      * @param  list<array{merchant_product_id: ?int, name: string, unit_price_cents: int, quantity: int, tax_category?: ?string, tax_rate_bps?: ?int}>  $items
+     * @param  Closure(Redemption): void|null  $whenRecorded
      */
-    public function redeem(Employee $employee, Merchant $merchant, int $amountCents, array $items = [], string $channel = Redemption::CHANNEL_TO_GO, ?TaxBreakdown $tax = null, ?MerchantFee $fee = null): Redemption
+    public function redeem(Employee $employee, Merchant $merchant, int $amountCents, array $items = [], string $channel = Redemption::CHANNEL_TO_GO, ?TaxBreakdown $tax = null, ?MerchantFee $fee = null, ?Closure $whenRecorded = null): Redemption
     {
         // District rule (ADR 0031): credits from a district program are spent only at
         // approved, live merchants in that district. Refuses before scoring, so a
@@ -80,7 +86,7 @@ class RedemptionService
         // The AI call happens outside the transaction so the database is never locked while we wait.
         $verdict = $this->detector->score($signals);
 
-        $redemption = $this->solvency->transaction('this redemption', function () use ($employee, $merchant, $amountCents, $items, $channel, $tax, $fee, $signals, $verdict) {
+        $redemption = $this->solvency->transaction('this redemption', function () use ($employee, $merchant, $amountCents, $items, $channel, $tax, $fee, $signals, $verdict, $whenRecorded) {
             // Only a cleared redemption claims Stripe money (lock order: StripeFunding).
             if ($verdict->isClear()) {
                 $this->funding->lockEmployer($employee->employer_id);
@@ -130,6 +136,10 @@ class RedemptionService
                 $this->ledger->creditMerchant($redemption);
                 // Stripe-funded? Then it's owed through Stripe (ADR 0015); otherwise it stays simulated.
                 $this->funding->claim($redemption);
+            }
+
+            if ($whenRecorded !== null) {
+                $whenRecorded($redemption);
             }
 
             return $redemption;

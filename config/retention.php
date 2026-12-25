@@ -43,6 +43,10 @@ return [
     // made exists (it records who invited, and any removal it reversed).
     'invitation_days' => 30,
 
+    // form-submissions:purge (ADR 0052): which forms were sent, so one sent twice
+    // is done once. Must stay far longer than FormKey::MAX_AGE_SECONDS (a day).
+    'form_submission_days' => 30,
+
     // Money records, staff decisions and audit logs are append-only and are
     // not deleted by any command. Stated keep period on /privacy.
     'financial_record_years' => 7,

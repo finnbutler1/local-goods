@@ -174,6 +174,7 @@
                 {{-- Step 2: pick from the menu (display only: Redemption Fraud Detection sees just the total, ADR 0023). --}}
                 <form method="POST" action="{{ route('employee.redeem') }}" data-busy="Checking with Redemption Fraud Detection…" data-basket class="mt-5 space-y-5">
                     @csrf
+                    <x-request-key action="order" />
                     <x-error-summary :others="true" :fields="['items' => ['Menu', 'items'], 'amount' => ['Amount', 'amount']]" />
                     <input type="hidden" name="merchant_id" value="{{ $menuMerchant->id }}">
                     <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">

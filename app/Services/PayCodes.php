@@ -170,7 +170,7 @@ class PayCodes
         try {
             $redemption = $this->redemptions->redeem(
                 $payCode->employee, $merchant, $payCode->amount_cents, $payCode->items ?? [], Redemption::CHANNEL_IN_PERSON,
-                $payCode->taxBreakdown(), $fee,
+                $payCode->taxBreakdown(), $fee, fn (Redemption $redemption) => $this->link($payCode, $redemption),
             );
         } catch (ValidationException) {
             // The balance check: they spent the credits since getting the code.
@@ -185,9 +185,22 @@ class PayCodes
             throw $e;
         }
 
-        $payCode->forceFill(['redemption_id' => $redemption->id])->save();
+        $payCode->refresh();
 
         return $redemption;
+    }
+
+    /**
+     * The code points at its payment, saved in the same transaction (ADR
+     * 0052): a server that dies right after can't leave a paid code that looks unpaid.
+     */
+    private function link(PayCode $payCode, Redemption $redemption): void
+    {
+        $linked = PayCode::whereKey($payCode->id)->where('status', PayCode::STATUS_USED)->whereNull('redemption_id')
+            ->update(['redemption_id' => $redemption->id]);
+        if ($linked !== 1) {
+            throw new LogicException('This pay code is no longer waiting for its payment, so nothing was recorded.');
+        }
     }
 
     /** The merchant declines a live code of theirs. */

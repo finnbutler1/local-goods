@@ -90,6 +90,6 @@ class PayoutRepaymentsMigrationSafetyTest extends TestCase
     /** @return list<string> */
     private function tables(): array
     {
-        return array_values(array_diff(array_column(Schema::getTables(DB::connection()->getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations']));
+        return array_values(array_diff(array_column(Schema::getTables(DB::connection()->getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations', 'form_submissions']));
     }
 }

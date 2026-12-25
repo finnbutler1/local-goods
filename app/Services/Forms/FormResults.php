@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Services\Forms;
+
+use App\Enums\Occasion;
+use App\Enums\Role;
+use App\Http\Controllers\Employer\EmployerDashboardController;
+use App\Models\CreditAllocation;
+use App\Models\CreditPurchase;
+use App\Models\FormSubmission;
+use App\Models\PayCode;
+use App\Models\Redemption;
+use App\Support\CurrentOrganization;
+use App\Support\Money;
+use App\Support\PayoutOutcome;
+use App\Support\StripeMode;
+use Illuminate\Http\RedirectResponse;
+
+/**
+ * Where a sent form leads and what it says (ADR 0052), worked out from the
+ * record it made. The first answer and a repeat's come from the same code, so
+ * they can't disagree. Only reads. The caller has checked whose it is.
+ */
+class FormResults
+{
+    public const SENT_BEFORE = ' You had already sent this, so nothing more was done.';
+
+    public function show(FormSubmission $done, bool $repeat = false): RedirectResponse
+    {
+        [$to, $key, $message] = match ($done->action) {
+            FormSubmissions::ORDER => $this->order(Redemption::with(['merchant', 'items'])->findOrFail($done->result['redemption_id'])),
+            FormSubmissions::PAY_CODE => $this->payCode(PayCode::with('merchant')->findOrFail($done->result['pay_code_id'])),
+            FormSubmissions::GIVE => $this->gift($done->result['allocation_ids']),
+            FormSubmissions::BUY => $this->purchase(CreditPurchase::findOrFail($done->result['credit_purchase_id'])),
+        };
+
+        return $key === null ? $to : $to->with($key, $message.($repeat ? self::SENT_BEFORE : ''));
+    }
+
+    /**
+     * May the person who sent it still see it? Not once their access was
+     * removed, nor while they act for another employer. (Sending the form
+     * again is already checked: the employer is part of what was asked.)
+     */
+    public function maySee(FormSubmission $done): bool
+    {
+        $current = app(CurrentOrganization::class);
+        $employerId = match ($done->action) {
+            FormSubmissions::ORDER, FormSubmissions::PAY_CODE => null,
+            FormSubmissions::GIVE => CreditAllocation::whereKey($done->result['allocation_ids'])->value('employer_id'),
+            FormSubmissions::BUY => CreditPurchase::whereKey($done->result['credit_purchase_id'])->value('employer_id'),
+        };
+
+        return $employerId === null ? $current->forRole(Role::Employee) !== null : $current->employer()?->id === (int) $employerId;
+    }
+
+    /** The page the form is on. */
+    public function home(string $action): RedirectResponse
+    {
+        return redirect()->to(match ($action) {
+            FormSubmissions::ORDER => route('employee.wallet').'#redeem',
+            FormSubmissions::PAY_CODE => route('employee.wallet', ['tab' => 'in-person']).'#pay',
+            FormSubmissions::GIVE => route('employer.dashboard').'#allocate',
+            FormSubmissions::BUY => route('employer.dashboard').'#buy',
+        });
+    }
+
+    /** @return array{RedirectResponse, ?string, ?string} where to go, the kind of message, and the message */
+    private function order(Redemption $redemption): array
+    {
+        $for = $redemption->itemsSummary();
+        $at = Money::format($redemption->amount_cents).($for ? " ({$for})" : '')." at {$redemption->merchant->name}";
+
+        return [redirect()->route('employee.wallet')->with('redemption_id', $redemption->id), ...match (true) {
+            $redemption->isApproved() => ['status', "{$at} approved. ".PayoutOutcome::sentence($redemption)],
+            // Only a late repeat can find this: a person has decided since.
+            $redemption->isRejected() => ['notice', "{$at} was held for review and then not approved."],
+            default => ['notice', "{$at} held for a quick review: no money moves until a BID admin decides."],
+        }];
+    }
+
+    /** @return array{RedirectResponse, ?string, ?string} */
+    private function payCode(PayCode $code): array
+    {
+        if (! $code->isLive()) {
+            // Used, cancelled or expired since: the page says which, and shows the payment if there is one.
+            return [redirect()->to(route('employee.wallet', ['pay_code' => $code->id]).'#wallet-tabs'), null, null];
+        }
+
+        return [redirect()->to(route('employee.wallet', ['tab' => 'in-person']).'#pay'), 'status',
+            'Pay code ready for '.Money::format($code->amount_cents)." at {$code->merchant->name}. Show it to the cashier."];
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return array{RedirectResponse, ?string, ?string}
+     */
+    private function gift(array $ids): array
+    {
+        $gifts = CreditAllocation::with('employee')->whereKey($ids)->orderBy('id')->get();
+        $first = $gifts->firstOrFail();
+
+        // "$50.00 sent to J.R." / "$50.00 birthday credit sent to each of 12 employees ($600.00 in all)". Initials only.
+        $what = Money::format($first->amount_cents).($first->occasion === Occasion::Monthly ? '' : ' '.strtolower($first->occasion->shortLabel()).' credit');
+
+        return [redirect()->to(route('employer.dashboard').'#allocate'), 'status', $gifts->count() === 1
+            ? $what.' sent to '.$first->employee->initials().' They can spend it now.'
+            : $what.' sent to each of '.$gifts->count().' employees ('.Money::format((int) $gifts->sum('amount_cents')).' in all). They can spend it now.'];
+    }
+
+    /** @return array{RedirectResponse, ?string, ?string} */
+    private function purchase(CreditPurchase $purchase): array
+    {
+        $to = redirect()->to(route('employer.dashboard').'#credits');
+        $what = Money::format($purchase->amount_cents).' in credits';
+
+        return match (true) {
+            $purchase->isPending() && StripeMode::active() => [redirect()->to(route('employer.dashboard', ['pay' => $purchase->reference]).'#buy'), null, null],
+            $purchase->isPending() => [$to, 'notice', "{$what} ({$purchase->reference}): the purchase is saved but not paid yet. Press Continue paying under Purchases."],
+            $purchase->isCancelled() => [$to, 'notice', "{$what} ({$purchase->reference}): that purchase was cancelled, so nothing was charged."],
+            $purchase->isStripe() => [$to, 'status', "{$what} added (Stripe test mode, {$purchase->reference}".EmployerDashboardController::feeClause($purchase, 'charged').'). Ready to give.'],
+            default => [$to, 'status', "{$what} added (simulated, no real money, {$purchase->reference}".EmployerDashboardController::feeClause($purchase, 'paid').'). Ready to give.'],
+        };
+    }
+}

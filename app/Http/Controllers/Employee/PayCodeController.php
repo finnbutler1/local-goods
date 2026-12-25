@@ -5,14 +5,18 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Models\Merchant;
 use App\Models\PayCode;
+use App\Services\Forms\FormAttempt;
+use App\Services\Forms\FormSubmissions;
 use App\Services\PayCodes;
 use App\Services\RedemptionBasket;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The employee's side of paying in person (ADR 0026): get a code, cancel
@@ -26,7 +30,7 @@ class PayCodeController extends Controller
     /** Errors from this form go in their own bag, so the Order to go form never shows them. */
     public const ERRORS = 'payCode';
 
-    public function store(Request $request, PayCodes $codes): RedirectResponse
+    public function store(Request $request, PayCodes $codes, FormSubmissions $forms): Response
     {
         Gate::authorize('redeem');
 
@@ -42,15 +46,25 @@ class PayCodeController extends Controller
                 'items.*' => 'Quantities are whole numbers from 0 to '.RedemptionBasket::MAX_QUANTITY.'.',
             ]);
 
-            $merchant = Merchant::findOrFail($data['pay_merchant_id']);
-            $basket = RedemptionBasket::build($merchant, $data['items'] ?? [], isset($data['amount']) ? Money::toCents($data['amount']) : 0);
-            $payCode = $codes->issue($this->employee($request), $merchant, $basket['total_cents'], $basket['items'], $basket['tax']);
+            $employee = $this->employee($request);
+            $cents = isset($data['amount']) ? Money::toCents($data['amount']) : 0;
+            $items = RedemptionBasket::chosen($data['items'] ?? []);
+
+            // Sent twice, it is the same code (ADR 0052), not a new one that cancels it.
+            return $forms->once($request, FormSubmissions::PAY_CODE, ['employee' => $employee->id, 'merchant' => (int) $data['pay_merchant_id'], 'items' => $items, 'cents' => $cents],
+                function (FormAttempt $attempt) use ($codes, $employee, $data, $items, $cents) {
+                    $merchant = Merchant::findOrFail($data['pay_merchant_id']);
+                    $basket = RedemptionBasket::build($merchant, $items, $cents);
+                    DB::transaction(function () use ($codes, $employee, $merchant, $basket, $attempt) {
+                        $payCode = $codes->issue($employee, $merchant, $basket['total_cents'], $basket['items'], $basket['tax']);
+                        $attempt->finish(['pay_code_id' => $payCode->id]);
+                    });
+
+                    return null;
+                });
         } catch (ValidationException $e) {
             throw $e->errorBag(self::ERRORS)->redirectTo(route('employee.wallet', ['tab' => 'in-person']).'#pay');
         }
-
-        return redirect()->to(route('employee.wallet', ['tab' => 'in-person']).'#pay')
-            ->with('status', 'Pay code ready for '.Money::format($payCode->amount_cents)." at {$merchant->name}. Show it to the cashier.");
     }
 
     public function cancel(Request $request, PayCode $payCode, PayCodes $codes): RedirectResponse
