@@ -3,9 +3,20 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-25: A form sent twice does its work once (ADR 0052)
+
+Not deployed yet. One migration that only adds a table.
+
+- **A double tap, slow connection or reload no longer does things twice.** Orders, gifts, credit purchases, pay codes,
+  applications, messages, invites, refund requests and sweeps each happen once, with one email. The second press shows
+  what the first one did. Two separate orders, even identical ones, still both go through.
+- **Decisions sent twice** show the first decision, and Stripe is not asked again.
+- **Contact and application forms keep what you typed** if the page was open too long or your browser blocks cookies,
+  and say what to do.
+
 ## 2026-12-24: The ledger follows money changed in Stripe (ADR 0051)
 
-Not deployed yet. Two migrations that only add tables and columns.
+Deployed 2026-12-25. Two migrations that only add tables and columns.
 
 - **Refunds and reversals made in Stripe, and card disputes, are recorded once each**, for exactly their amount.
 - **Stripe Changes, a new page**, shows money still missing, merchants owed again, and anything Stripe has that the ledger
