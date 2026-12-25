@@ -41,6 +41,17 @@ test('an employee invite is accepted in another browser; a revoked link is not v
     await expect(added).toBeVisible();
     const label = (await added.locator('[data-primary]').innerText()).trim();
 
+    // The page's own roster form posted twice at the same moment adds one person (ADR 0052).
+    const rows = await page.locator('[data-roster-row]').count();
+    await page.evaluate(() => {
+        const form = document.querySelector('form[action$="/employer/roster"]');
+        const body = new FormData(form);
+        body.set('display_name', 'Tobin Twicesent');
+        return Promise.all([1, 2].map(() => fetch(form.action, { method: 'POST', body })));
+    });
+    await page.goto('/employer/people');
+    expect(await page.locator('[data-roster-row]').count()).toBe(rows + 1);
+
     const link = await makeInvite(page, { role: 'employee', email: 'rowan.e2e@example.com', rosterLabel: label });
     expect(link).toMatch(/\/invite#\d+\.[A-Za-z0-9]{48}$/);
     await page.getByRole('button', { name: /Copy invite link/ }).click();
