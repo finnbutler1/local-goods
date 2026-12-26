@@ -1,0 +1,51 @@
+# 0055. Alerts when something is wrong
+
+**Status:** Accepted (Finn, 2026-12-26). Being built on `alerts`, not deployed.
+
+## Context
+
+Finn learned that something was wrong only by opening a page. Most problems were already saved (`money_checks`,
+`email_sends`, `redemptions.scored_by`, payouts, corrections). Three left nothing in the database: app errors, a
+scheduler that stopped, and Stripe webhooks refused for a bad signature or because Stripe couldn't be read. `/up` never
+reads the database, so it says "fine" while the database is down.
+
+## Decision
+
+**A request only writes a line to a local file.** App errors, refused webhooks and "a person must check" log lines each
+add one short line. No database write, email or outside call happens there, and every failure is swallowed, so an alert
+can't break a payment or a page. The file has a size limit.
+
+**The scheduler does the rest.** `alerts:check` runs every five minutes. It reads that file and what is already saved. It
+never calls Stripe or the AI and never writes to the ledger.
+
+**One row per problem, two emails at most:** one when it starts, one when it has stayed clear for 30 minutes. Between
+them it is only in the daily summary.
+
+**The limit of 6 emails a day counts repeated app errors only.** An email about money or an outage is never held back.
+
+**One summary a day,** from 8:00 AM in DC, whatever the clock change does. If that run is missed, it goes at the next
+chance the same day. Its date is a unique key in the database, so it goes once.
+
+**No false alarm after a deploy or restart.** The time the scheduler has been running without a gap is saved. "Daily Check
+missing" waits until it has had time to catch up, and `/health` allows for a deploy or a server that has just started.
+
+**Outside checks,** because the app can't report its own outage: UptimeRobot (free) reads `/health` every five minutes for
+`site ok`, `scheduler ok` and `alert email ok`, and CloudWatch alarms email through SNS about the server and database.
+
+**Error tracking stays in the app.** Sentry would cost nothing at first, but error messages, page addresses and possibly
+database values would leave our systems.
+
+**What an alert says:** a fixed sentence, a count, times and a link to an admin page. For an app error, also its type, file
+and line, and route name. Never its message, which can hold database values, and never a name, address, amount, Stripe
+id, key or card detail.
+
+## What it doesn't do
+
+- If Amazon accepts an email that never arrives, only the missing daily summary shows it.
+- A difference with Stripe is confirmed fixed only by the next Daily Check.
+- A crash while an urgent email is being sent can send it twice. That is better than losing it.
+
+## Rules
+
+- No fraud or eligibility AI prompt, input or code changes.
+- Alerts are on only with `ALERT_EMAIL` set (Beanstalk only) and email on. Never in a sandbox.
