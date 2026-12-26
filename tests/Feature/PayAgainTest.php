@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 use Tests\Concerns\BlocksPayments;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\MakesDashboardRefunds;
@@ -392,16 +394,17 @@ class PayAgainTest extends TestCase
         $this->give(15 * 5000);
         $known = MerchantPayout::max('id');
         foreach (range(1, 15) as $seed) {
-            mt_srand($seed);
+            // Its own generator: Faker reseeds mt_rand() when its old objects are freed.
+            $random = new Randomizer(new Mt19937($seed));
             $this->travel(25)->hours(); // each sale on its own day, inside the 24-hour limit
             $sale = $this->spend(5000);
             foreach (range(1, 8) as $step) {
                 $rows = MerchantPayout::where('id', '>', $known)->orderBy('id')->get()->filter(fn ($p) => $p->sale()->is($sale))->values();
-                $one = $rows[mt_rand(0, $rows->count() - 1)];
+                $one = $rows[$random->getInt(0, $rows->count() - 1)];
                 $with = in_array($one->status, ['sent', 'reversed'], true) ? $one->amount_cents - $one->reversedCents() : 0;
                 try {
-                    match (mt_rand(0, 4)) {
-                        0, 1 => $with > 0 ? $this->reverseMore($one, mt_rand(1, $with)) : null,
+                    match ($random->getInt(0, 4)) {
+                        0, 1 => $with > 0 ? $this->reverseMore($one, $random->getInt(1, $with)) : null,
                         2 => $this->payAgain($one, PayAgain::owedCents($one)),
                         3 => [$this->stripe->transferFailures = [['Refused.']], $this->payAgain($one, PayAgain::owedCents($one))],
                         4 => app(MerchantPayouts::class)->send($this->farragut()),

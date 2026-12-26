@@ -25,6 +25,8 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\MakesDashboardRefunds;
 use Tests\Concerns\MakesStripeChanges;
@@ -53,6 +55,9 @@ class DisputesTest extends TestCase
     ];
 
     private const OPENED = [...self::BEFORE, 'employer stripe_credits_taken -30.00'];
+
+    /** The random sequences' own generator: Faker reseeds mt_rand() when its old objects are freed. */
+    private Randomizer $random;
 
     protected function setUp(): void
     {
@@ -231,12 +236,12 @@ class DisputesTest extends TestCase
     #[DataProvider('seeds')]
     public function test_no_order_of_events_takes_back_more_than_was_paid(int $seed): void
     {
-        mt_srand($seed);
+        $this->random = new Randomizer(new Mt19937($seed));
         config(['payments.platform_fee_percent' => '2.5']);
         $purchase = $this->buy(10000);
         $this->feesEarned();
-        $this->give(mt_rand(1, 9) * 1000);
-        $this->buy(mt_rand(1, 3) * 5000);
+        $this->give($this->random->getInt(1, 9) * 1000);
+        $this->buy($this->random->getInt(1, 3) * 5000);
         $employees = $this->employee()->balanceCents();
         $bought = $this->acme->balanceCents();
         $refunds = $disputes = [];
@@ -245,11 +250,11 @@ class DisputesTest extends TestCase
 
         for ($step = 0; $step < 9; $step++) {
             $open = StripeChange::pluck('stripe_id')->filter(fn ($id) => $this->openOf($id) > 0)->values();
-            match (mt_rand(0, 5)) {
-                0 => $refunded + ($cents = mt_rand(1, 60) * 100) <= 10250 ? [$this->tell($refunds[] = $this->dashboardRefund($purchase, $cents)), $refunded += $cents] : null,
-                1 => $disputes === [] ? $this->tellDispute($disputes[] = $this->dispute($purchase, mt_rand(50, 102) * 100)) : null,
+            match ($this->random->getInt(0, 5)) {
+                0 => $refunded + ($cents = $this->random->getInt(1, 60) * 100) <= 10250 ? [$this->tell($refunds[] = $this->dashboardRefund($purchase, $cents)), $refunded += $cents] : null,
+                1 => $disputes === [] ? $this->tellDispute($disputes[] = $this->dispute($purchase, $this->random->getInt(50, 102) * 100)) : null,
                 2 => ($id = array_pop($refunds)) !== null ? [$refunded -= $this->stripeRefund($id)['amount'], $this->failsInStripe($id)] : null,
-                3 => $disputes !== [] && $this->stripeDispute($disputes[0])['status'] === 'needs_response' ? (mt_rand(0, 1) ? $this->won($disputes[0]) : $this->lost($disputes[0])) : null,
+                3 => $disputes !== [] && $this->stripeDispute($disputes[0])['status'] === 'needs_response' ? ($this->random->getInt(0, 1) ? $this->won($disputes[0]) : $this->lost($disputes[0])) : null,
                 4 => $open->isNotEmpty() ? $this->trySettle($open[0], 'collect') : null,
                 5 => $open->isNotEmpty() ? $covered = $this->trySettle($open[0], 'cover') || $covered : null,
             };
@@ -477,7 +482,7 @@ class DisputesTest extends TestCase
     private function trySettle(string $id, string $method): bool
     {
         try {
-            $this->settle($id, $method, max(1, intdiv($this->openOf($id), mt_rand(1, 2))));
+            $this->settle($id, $method, max(1, intdiv($this->openOf($id), $this->random->getInt(1, 2))));
 
             return true;
         } catch (InvalidArgumentException|SolvencyRefused) {
