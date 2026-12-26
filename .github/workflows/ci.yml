@@ -1,8 +1,18 @@
 name: CI
 
+# Pushes to main and pull requests only, so one commit never runs twice (a
+# branch with an open pull request used to). A branch with neither gets no CI,
+# and the deploy script refuses it.
 on:
   push:
+    branches: [main]
   pull_request:
+
+# A newer push to the same branch or pull request cancels the older run. A
+# cancelled job is not green: to deploy that older commit, run its CI again.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 # Least privilege: every job only reads the repository. Nothing here pushes,
 # uploads an artifact, comments or writes to GitHub. (The npm cache that
@@ -16,9 +26,13 @@ jobs:
   composer-platform:
     name: Composer (declared PHP minimum)
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The pull request's own commit, not GitHub's trial merge: green means this commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up PHP 8.4
         uses: shivammathur/setup-php@v2
@@ -57,9 +71,13 @@ jobs:
   cached-boot-smoke:
     name: Cached boot smoke (general protection)
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The pull request's own commit, not GitHub's trial merge: green means this commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up PHP 8.4
         uses: shivammathur/setup-php@v2
@@ -96,12 +114,15 @@ jobs:
   tests-sqlite:
     name: Tests (SQLite)
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@v7
         with:
           # Full history, so the secret scan (SecretScanScriptTest) sees every commit.
           fetch-depth: 0
+          # The pull request's own commit, not GitHub's trial merge: green means this commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up PHP 8.4
         uses: shivammathur/setup-php@v2
@@ -156,6 +177,7 @@ jobs:
   tests-mysql:
     name: Tests (MySQL)
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
 
     services:
       mysql:
@@ -165,7 +187,9 @@ jobs:
           MYSQL_DATABASE: testing
         ports:
           - 3306:3306
+        # In memory: this database is thrown away with the job.
         options: >-
+          --tmpfs /var/lib/mysql:rw,size=2g
           --health-cmd="mysqladmin ping -h 127.0.0.1 -ppassword"
           --health-interval=5s
           --health-timeout=5s
@@ -186,6 +210,8 @@ jobs:
         with:
           # Full history, so the secret scan (SecretScanScriptTest) sees every commit.
           fetch-depth: 0
+          # The pull request's own commit, not GitHub's trial merge: green means this commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up PHP 8.4
         uses: shivammathur/setup-php@v2
@@ -218,5 +244,11 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
+      - name: Don't wait for the disk (this throwaway database only)
+        # Only what would survive a crash changes. Locking, isolation level and
+        # SQL mode stay MySQL's own, so the race tests mean the same.
+        run: mysql -h 127.0.0.1 -uroot -ppassword -e "SET GLOBAL innodb_flush_log_at_trx_commit = 0; SET GLOBAL sync_binlog = 0;"
+
       - name: Run tests
-        run: php artisan test
+        # Nothing may be skipped here: this is the only job that runs the MySQL-only tests.
+        run: php artisan test --fail-on-skipped
