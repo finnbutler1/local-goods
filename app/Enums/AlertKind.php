@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * Every urgent problem (ADR 0055) and the fixed sentences about it. Emails and
+ * the Alerts page say only these, with counts and times: never an error's own
+ * message, a name, address, amount, Stripe id, key or card detail.
+ */
+enum AlertKind: string
+{
+    case PaymentsBlocked = 'payments_blocked';
+    case DailyCheckFailed = 'daily_check_failed';
+    case DailyCheckMissing = 'daily_check_missing';
+    case LedgerCheckFailed = 'ledger_check_failed';
+    case OpenShortfall = 'open_shortfall';
+    case MoneyNeedsAPerson = 'money_needs_a_person';
+    case WebhookFailing = 'webhook_failing';
+    case FraudCheckDown = 'fraud_check_down';
+    case DiskFull = 'disk_full';
+    case MemoryFull = 'memory_full';
+    case AppError = 'app_error';
+
+    /** After "Urgent: " and "Fixed: " in a subject. */
+    public function title(): string
+    {
+        return match ($this) {
+            self::PaymentsBlocked => 'Payments are blocked',
+            self::DailyCheckFailed => 'The Daily Check found a problem',
+            self::DailyCheckMissing => 'The Daily Check is missing',
+            self::LedgerCheckFailed => 'A ledger check failed',
+            self::OpenShortfall => 'There is an open shortfall',
+            self::MoneyNeedsAPerson => 'A person must check something in Stripe',
+            self::WebhookFailing => 'Messages from Stripe are failing',
+            self::FraudCheckDown => 'The fraud check is down',
+            self::DiskFull => 'The server\'s disk is nearly full',
+            self::MemoryFull => 'The server is short of memory',
+            self::AppError => 'An app error keeps happening',
+        };
+    }
+
+    public function explanation(): string
+    {
+        return match ($this) {
+            self::PaymentsBlocked => 'Nobody can buy credits. A Stripe setting is missing or wrong on the server.',
+            self::DailyCheckFailed => 'The ledger is not balanced, or it does not match Stripe.',
+            self::DailyCheckMissing => 'No Daily Check has finished in more than 24 hours, so a money problem could go unseen.',
+            self::LedgerCheckFailed => 'The newest check of the ledger found that it is not balanced.',
+            self::OpenShortfall => 'Stripe took back money that the ledger could not take from anyone. That employer can\'t give out credits until it is settled.',
+            self::MoneyNeedsAPerson => 'Stripe shows a refund, reversal or transfer that the app could not record or did not expect.',
+            self::WebhookFailing => 'The app is refusing or failing on messages from Stripe, so a paid purchase may not turn into credits.',
+            self::FraudCheckDown => 'The last three fraud checks did not finish. No money is at risk: every payment waits for a person.',
+            self::DiskFull => 'When the disk is full, pages and uploads stop working.',
+            self::MemoryFull => 'Memory has been nearly used up for at least 15 minutes. Pages may become slow or fail.',
+            self::AppError => 'The same error has happened at least 5 times in 15 minutes.',
+        };
+    }
+
+    public function whatToDo(): string
+    {
+        return match ($this) {
+            self::PaymentsBlocked => 'open Admin Home. It names the setting. Fix it in the Beanstalk console.',
+            self::DailyCheckFailed => 'open Reconciliation and Where the Money Is to see what differs. Change nothing in Stripe before you know why.',
+            self::DailyCheckMissing => 'open Admin Home to see the last result. If the scheduler has stopped, restart the app server in Beanstalk.',
+            self::LedgerCheckFailed => 'open Where the Money Is and read the failed check. Don\'t correct the ledger by hand.',
+            self::OpenShortfall => 'open Stripe Changes, then Collect or Cover it.',
+            self::MoneyNeedsAPerson => 'open Reconciliation and Stripe Changes, and look for a line that needs checking.',
+            self::WebhookFailing => 'in Stripe, open Developers, then Webhooks, and look at the failed deliveries. Check that both signing secrets in Beanstalk match. Then send the failed ones again.',
+            self::FraudCheckDown => 'check the Anthropic account (credit, key and status page). Approve or deny waiting payments on Fraud Review.',
+            self::DiskFull => 'in Beanstalk, request the full logs, then deploy again or replace the server to clear old files.',
+            self::MemoryFull => 'restart the app server in Beanstalk. If it comes back, the server needs more memory.',
+            self::AppError => 'open Alerts for where it happens, then find the time in the Beanstalk logs.',
+        };
+    }
+
+    /** The admin page to open. */
+    public function routeName(): string
+    {
+        return match ($this) {
+            self::PaymentsBlocked, self::DailyCheckMissing => 'admin.dashboard',
+            self::DailyCheckFailed, self::MoneyNeedsAPerson => 'admin.reconciliation',
+            self::LedgerCheckFailed => 'money',
+            self::OpenShortfall => 'stripe-changes',
+            self::FraudCheckDown => 'bid-admin.dashboard',
+            self::WebhookFailing, self::DiskFull, self::MemoryFull, self::AppError => 'admin.alerts',
+        };
+    }
+
+    /** What "clear" means in the fixed email. */
+    public function howFixed(): string
+    {
+        return match ($this) {
+            self::DailyCheckFailed, self::MoneyNeedsAPerson => 'A later Daily Check found no problem. If it comes back, you will get a new email.',
+            self::AppError => 'It has not happened for 30 minutes or more, but nobody may have fixed the cause. If it comes back, you will get a new email.',
+            default => 'It has stayed clear for 30 minutes. If it comes back, you will get a new email.',
+        };
+    }
+
+    /** Money and outage problems are always emailed. Only repeated app errors have a daily limit. */
+    public function countsTowardLimit(): bool
+    {
+        return $this === self::AppError;
+    }
+}

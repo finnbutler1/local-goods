@@ -13,6 +13,7 @@ enum EmailType: string
     case MerchantApplicationDecision = 'merchant_application_decision';
     case EmployerApplicationDeclined = 'employer_application_declined';
     case EmployerTermsChanged = 'employer_terms_changed';
+    case Alert = 'alert';
 
     /** Null = essential: always sent, no unsubscribe. */
     public function category(): ?EmailCategory
@@ -35,6 +36,7 @@ enum EmailType: string
             self::MerchantApplicationDecision => 'Decision on a shop application',
             self::EmployerApplicationDeclined => 'Decision on an employer application',
             self::EmployerTermsChanged => 'Employer terms changed',
+            self::Alert => 'Alert to Local Goods',
         };
     }
 }

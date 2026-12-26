@@ -47,6 +47,11 @@ return [
     // is done once. Must stay far longer than FormKey::MAX_AGE_SECONDS (a day).
     'form_submission_days' => 30,
 
+    // alerts:purge (ADR 0055): fixed problems and alert emails, a year; never
+    // an open problem. Error counts (type, file, line, page name), 90 days.
+    'alert_months' => 12,
+    'app_error_days' => 90,
+
     // Money records, staff decisions and audit logs are append-only and are
     // not deleted by any command. Stated keep period on /privacy.
     'financial_record_years' => 7,

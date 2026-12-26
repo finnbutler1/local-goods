@@ -93,7 +93,7 @@ class StripeChangesMigrationSafetyTest extends TestCase
     /** @return list<string> */
     private function tables(): array
     {
-        return array_values(array_diff(array_column(Schema::getTables(DB::connection()->getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations', 'payout_repayments', 'form_submissions', 'payment_limit_changes'])); // the second: a later migration (PayoutRepaymentsMigrationSafetyTest)
+        return array_values(array_diff(array_column(Schema::getTables(DB::connection()->getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations', 'payout_repayments', 'form_submissions', 'payment_limit_changes', 'alert_emails', 'alert_problems', 'app_errors', 'alert_state'])); // the second: a later migration (PayoutRepaymentsMigrationSafetyTest)
     }
 
     /** @return array<string, array{columns: array, indexes: array, foreign: array}> */

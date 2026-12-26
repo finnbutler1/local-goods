@@ -39,6 +39,9 @@ database values would leave our systems.
 and line, and route name. Never its message, which can hold database values, and never a name, address, amount, Stripe
 id, key or card detail.
 
+**How long it is kept.** Fixed problems and alert email records: one year. Error counts: 90 days. `alerts:purge` runs daily
+and never removes an open problem, or its email's record (without that the problem would be emailed again).
+
 ## What it doesn't do
 
 - If Amazon accepts an email that never arrives, only the missing daily summary shows it.
