@@ -74,7 +74,7 @@
                     'label' => 'Spent locally',
                     'value' => Money::format($metrics['spent_cents']),
                     'detail' => ($metrics['refunded_cents'] > 0 ? 'Net of refunds · ' : '').($metrics['held_count'] > 0 ? Money::format($metrics['held_cents']).' more waiting for review' : 'at independent merchants'),
-                    'how' => 'The total of cleared redemptions this month, less refunds that completed this month. Redemptions held by Redemption Fraud Detection are left out until a person at the BID clears them.',
+                    'how' => 'The total of cleared redemptions this month, less refunds that completed this month. Redemptions waiting for review are left out until a person at the BID clears them.',
                 ],
             ];
         @endphp

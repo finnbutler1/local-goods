@@ -59,7 +59,6 @@
                     <tr>
                         <th scope="row" data-primary class="font-normal">
                             Held for review at your district's merchants: {{ $funds['held_count'] }} {{ Str::plural('payment', $funds['held_count']) }}
-                            held by Redemption Fraud Detection
                         </th>
                         <td data-label="Amount" class="tabular" data-district-held>{{ Money::format($funds['held_cents']) }}</td>
                     </tr>
@@ -73,7 +72,7 @@
         <p>Every figure is read from the credit ledger. An employer, employee or merchant counts here when it belongs to {{ $district->name }}:
             employers and merchants by their district, employees by their employer's.</p>
         <p>Each account counts only while it is above zero, as in Local Goods' own check. A payment is held from the moment
-            Redemption Fraud Detection holds it until a person approves or denies it; approved, it moves to what the merchant is owed.</p>
+            Redemption Fraud Detection or the automatic payment limit holds it until a person approves or denies it; approved, it moves to what the merchant is owed.</p>
         <p>Unspent credits are customer funds held for the program, never Local Goods' money. Credits an employer hasn't given out can be
             refunded on request; credits given to an employee stay in their wallet, with no expiry.</p>
     </section>

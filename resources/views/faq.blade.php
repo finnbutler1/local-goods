@@ -17,7 +17,7 @@
                 'Two ways, both in the app. Order to go: pick the business, choose from its menu or enter an amount, and send the order. Pay in person: ask for a 6-character pay code, show it to the business, and they enter it to take the payment. A code works once and expires after 10 minutes.',
             ]],
             ['What does "Waiting for review" mean?', [
-                'Every payment is checked before any money moves. Sometimes the check holds one back. A person at the BID then looks at it and decides. Nothing is lost while it waits: your credits stay set aside for that payment and come back to you if it is not approved.',
+                'Every payment is checked before any money moves. Sometimes the check holds one back, and larger payments, or several close together that add up, always wait for a person. It does not mean anything is wrong. A person at the BID then looks at it and decides. Nothing is lost while it waits: your credits stay set aside for that payment and come back to you if it is not approved.',
             ]],
             ['Do credits expire? What happens to unspent credits?', [
                 'Credits do not expire, and Local Goods charges no dormancy fees. Credits already in your wallet stay yours to spend, even if you stop receiving new ones. Credits an employer bought but has not yet given out can be refunded to the employer if they ask.',
@@ -55,7 +55,7 @@
         ]],
         'money' => ['Money and safety', [
             ['How does Local Goods use AI?', [
-                'In two places. Merchant Eligibility Matching suggests whether a business meets the independence rule. Redemption Fraud Detection scores each payment and holds unusual ones; it sees anonymous signals only, no names, and any failure means hold, never approve. In both, a person decides and can override the AI. The AI never moves money by itself.',
+                'In two places. Merchant Eligibility Matching suggests whether a business meets the independence rule. Redemption Fraud Detection scores each payment and holds unusual ones; it sees anonymous signals only, no names, and any failure means hold, never approve. Larger payments wait for a person whatever the AI says. In both, a person decides and can override the AI. The AI never moves money by itself.',
             ]],
             ['Is this real money?', [
                 'No. Local Goods is a working prototype running on Stripe test mode. The public demo\'s businesses, people and transactions are fictional. An organization in a pilot is real, but its payments are tests too: no real money is involved.',

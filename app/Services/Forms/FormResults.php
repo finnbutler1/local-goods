@@ -99,7 +99,9 @@ class FormResults
             $redemption->isApproved() => ['status', "{$at} approved. ".PayoutOutcome::sentence($redemption)],
             // Only a late repeat can find this: a person has decided since.
             $redemption->isRejected() => ['notice', "{$at} was held for review and then not approved."],
-            default => ['notice', "{$at} held for a quick review: no money moves until a BID admin decides."],
+            default => ['notice', ($why = $redemption->plainWaitingReason())
+                ? "{$at} is waiting for review. {$why} It doesn't mean anything is wrong."
+                : "{$at} held for a quick review: no money moves until a BID admin decides."],
         }];
     }
 

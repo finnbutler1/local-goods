@@ -66,10 +66,13 @@
                     @elseif ($result->isRejected())
                         {{ $result->decision?->credit_returned_to === 'employer' ? 'The credits went back to your employer.' : 'Your credits are back in your balance.' }}
                     @elseif ($result->isInPerson())
-                        Your payment is being held for a quick review. Your credits are set aside, and come back to you if it isn't approved. If you pay another way, the shop can cancel this payment and your credits come back.
+                        {{ ($why = $result->plainWaitingReason()) ? $why." It doesn't mean anything is wrong." : 'Your payment is being held for a quick review.' }} Your credits are set aside, and come back to you if it isn't approved. If you pay another way, the shop can cancel this payment and your credits come back.
                     @elseif ($approved)
                         Show this screen at the counter. The clock is live, so it can't be a saved screenshot.
                         {{ $result->merchant->name }} also sees this redemption on their Local Goods dashboard.
+                    @elseif ($why = $result->plainWaitingReason())
+                        {{ $why }} It doesn't mean anything is wrong.
+                        Your credits are set aside, and come back to you if it isn't approved.
                     @else
                         Redemption Fraud Detection asked for a quick check by a person at the BID before the merchant is paid.
                         Your credits are reserved meanwhile, and come back to you if it isn't approved.
@@ -133,7 +136,7 @@
         <div role="tabpanel" id="panel-to-go" aria-labelledby="tab-to-go" tabindex="0" class="mt-6 space-y-6" @if ($tab !== 'to-go') hidden @endif>
         <x-card as="section" id="redeem" aria-labelledby="redeem-heading" class="scroll-mt-24">
             <x-station-sign heading-id="redeem-heading" class="-mx-5 -mt-5 mb-4 rounded-none rounded-t-[4px] sm:-mx-6 sm:-mt-6 sm:mb-5">Redeem credits</x-station-sign>
-            <p class="mt-2 text-[0.9375rem]">Every redemption is checked by Redemption Fraud Detection before the merchant is paid.</p>
+            <p class="mt-2 text-[0.9375rem]">Every redemption is checked by Redemption Fraud Detection before the merchant is paid. Larger payments, or several close together that add up, also wait for a person at the BID.</p>
             <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
                 <x-money-mode />
                 {{ \App\Support\StripeMode::active()
@@ -144,7 +147,7 @@
 
             @if ($suspicious)
                 <p class="mt-4 border-t-[3px] border-hold bg-hold-bg p-3 text-sm text-hold">
-                    Pre-filled with a suspicious pattern: the whole balance, as a round number. Confirm it to watch Redemption Fraud Detection hold it.
+                    Pre-filled with a suspicious pattern: the whole balance, as a round number. Confirm it to see Redemption Fraud Detection check it. A payment this large may wait for a person either way.
                 </p>
             @endif
 

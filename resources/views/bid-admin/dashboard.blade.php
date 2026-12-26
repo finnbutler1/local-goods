@@ -9,7 +9,8 @@
         <p class="mt-3 text-2xl font-bold tracking-tight text-ink">Redemption Fraud Detection</p>
         <p class="page-lede">
             Every new redemption is scored by AI from anonymous signals (no names) before any merchant is paid.
-            The AI can be wrong, so a held redemption is never approved or denied automatically: a person at the BID decides.
+            Larger payments, or several close together that add up, wait for a person even when the AI cleared them.
+            The AI can be wrong, so a waiting redemption is never approved or denied automatically: a person at the BID decides.
             If the AI check fails for any reason, the redemption is held, never cleared.
         </p>
         @can('see-payment-limits')
@@ -89,7 +90,7 @@
         @if ($redemptions->isEmpty())
             <div class="ledger-note mt-4 border-dashed px-6 py-10">
                 <p class="font-semibold">No redemptions yet.</p>
-                <p class="mt-1 max-w-md text-muted">When an employee spends credits, the redemption shows here with Redemption Fraud Detection's score, and any it holds wait here for your decision.</p>
+                <p class="mt-1 max-w-md text-muted">When an employee spends credits, the redemption shows here with Redemption Fraud Detection's score, and any that need a person wait here for your decision.</p>
             </div>
         @else
         <ul class="entry-list mt-4">
@@ -117,7 +118,7 @@
                     </div>
 
                     <p class="mt-2 text-sm" data-audit-trail>
-                        <span class="font-semibold">Path:</span> {{ implode(' → ', $redemption->auditTrail()) }}
+                        <span class="font-semibold">Path:</span> {{ implode(' → ', $redemption->auditTrail(Gate::allows('see-payment-limits'))) }}
                     </p>
 
                     @if ($redemption->scored_by === 'seed')
@@ -129,6 +130,9 @@
                                 <p class="mt-1.5 max-w-[60ch] text-lg leading-relaxed">{{ $redemption->ai_explanation }}</p>
                                 <dl class="mt-3 space-y-0.5 text-sm">
                                     <div><dt class="inline font-semibold">AI decision:</dt> <dd class="inline">{{ $redemption->aiDecisionLabel() }}</dd>@if ($redemption->scored_by !== 'fallback')<span class="text-muted"> · scored by {{ $redemption->scored_by }}</span>@endif</div>
+                                    @if ($redemption->limit_reason !== null)
+                                        <div data-limit-reason="{{ $redemption->limit_reason }}"><dt class="inline font-semibold">{{ $redemption->isUnderReview() ? 'Waits for a person:' : 'Waited for a person:' }}</dt> <dd class="inline">{{ ucfirst($redemption->limitLabel(Gate::allows('see-payment-limits'))) }}</dd></div>
+                                    @endif
                                     <div><dt class="inline font-semibold">Final decision:</dt> <dd class="inline">{{ $redemption->finalDecisionLabel() }}</dd></div>
                                     @if ($redemption->decision)
                                         <div><dt class="inline font-semibold">Reason:</dt> <dd class="inline">{{ $redemption->decision->reason }}</dd></div>

@@ -60,7 +60,8 @@
                     @if ($paidOk)
                         Cleared. You're owed it on Local Goods; hand over the order.
                     @elseif ($payResult->isUnderReview())
-                        It's being held for a quick review, and no money moves until a BID admin decides. If they pay another way, press Cancel this payment; otherwise wait for the review.
+                        @if ($why = $payResult->plainWaitingReason()) {{ $why }} You aren't owed it until it's approved. @else It's being held for a quick review, and no money moves until a BID admin decides. @endif
+                        If they pay another way, press Cancel this payment; otherwise wait for the review.
                     @else
                         Cancelled: the credits went back to the customer. You aren't owed it.
                     @endif
@@ -158,7 +159,7 @@
                         <dt class="text-muted">Customer</dt><dd class="font-semibold text-ink">A.B.</dd>
                     </dl>
                     @include('partials.tax-breakdown', ['tax' => $sampleTax, 'class' => 'mt-3 max-w-xs rounded-xl bg-band p-3 text-sm text-ink'])
-                    <p class="mt-2 text-sm text-muted">Then Confirm payment (checked by Redemption Fraud Detection, like every redemption) or Decline.</p>
+                    <p class="mt-2 text-sm text-muted">Then Confirm payment (checked by Redemption Fraud Detection, like every redemption) or Decline. A larger payment waits for a person at the BID, so it may not finish at the counter.</p>
                 </div>
             @endcannot
         @endif
@@ -180,7 +181,7 @@
             <dt class="figure-label text-hold">Waiting for review, not owed yet</dt>
             <dd class="money mt-2 text-5xl text-hold">{{ Money::format($heldCents) }}</dd>
             <dd class="mt-1.5 text-sm text-hold">
-                {{ $heldCount }} {{ Str::plural('redemption', $heldCount) }} held by Redemption Fraud Detection. A person at the BID decides; only approved ones are owed.
+                {{ $heldCount }} {{ Str::plural('redemption', $heldCount) }}. A person at the BID decides; only approved ones are owed. Larger payments always wait for that check.
             </dd>
         </div>
         <div class="rule-heavy">
@@ -258,7 +259,7 @@
                                         @include('partials.merchant-fee', ['sale' => $redemption->amount_cents, 'fee' => (int) $redemption->merchant_fee_cents])
                                     @endif
                                     @if ($redemption->scored_by !== 'seed')
-                                        <p class="text-muted" data-audit-trail>{{ implode(' → ', $redemption->auditTrail()) }}</p>
+                                        <p class="text-muted" data-audit-trail>{{ implode(' → ', $redemption->merchantTrail()) }}</p>
                                     @endif
                                     @include('partials.correction-request', [
                                         'for' => 'redemption:'.$redemption->id, 'context' => \App\Support\CorrectionReasons::MERCHANT_REDEMPTION,
@@ -394,7 +395,7 @@
                                         @endif
                                         @if ($payout->redemption)
                                             <p class="mt-1 text-muted" data-audit-trail>
-                                                Redemption #{{ $payout->redemption->id }} ({{ $payout->redemption->employee->initials() }}): {{ implode(' → ', $payout->redemption->auditTrail()) }}
+                                                Redemption #{{ $payout->redemption->id }} ({{ $payout->redemption->employee->initials() }}): {{ implode(' → ', $payout->redemption->merchantTrail()) }}
                                             </p>
                                         @endif
                                         @if ($payout->status === 'sent' && $payout->wasReversedInStripe())

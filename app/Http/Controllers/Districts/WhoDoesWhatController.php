@@ -59,7 +59,7 @@ class WhoDoesWhatController extends Controller
         ],
         'pay' => [
             'title' => 'Pay', 'who' => [self::LOCAL_GOODS, self::STRIPE, self::BID],
-            'software' => 'Employees pay in the app. Redemption Fraud Detection checks every payment and holds anything unusual. Stripe transfers a cleared payment to the shop; a held one moves no money.',
+            'software' => 'Employees pay in the app. Redemption Fraud Detection checks every payment and holds anything unusual; larger payments always wait for a person. Stripe transfers a cleared payment to the shop; a held one moves no money.',
             'bid' => 'Reviews held payments and approves or denies each one, with a reason.',
             'route' => 'bid-admin.dashboard', 'screen' => 'Fraud Review', 'access' => 'BID admin (judges can view)',
         ],

@@ -255,7 +255,8 @@ class PrivacyAndTermsPagesTest extends TestCase
 
     public function test_the_landing_page_says_low_risk_payments_clear_automatically(): void
     {
-        $this->assertStringContainsString('Low-risk payments are cleared automatically.', $this->text('/'));
+        $this->assertStringContainsString('Smaller low-risk payments are cleared automatically.', $this->text('/'));
+        $this->assertStringContainsString('Larger payments, several close together that add up, and anything the check holds wait for the BID.', $this->text('/'));
     }
 
     public function test_a_sandbox_can_open_both_pages(): void

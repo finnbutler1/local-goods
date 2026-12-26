@@ -66,7 +66,8 @@ class MerchantDashboardTest extends TestCase
             ->assertSee('Waiting for review, not owed yet')
             ->assertSee('$12.00')
             ->assertSee('Denied, not owed')
-            ->assertSee('AI held (risk 90) → denied by BID admin')
+            ->assertSee('Held by the automatic check → denied by BID admin')
+            ->assertDontSee('(risk 90)')
             ->assertSee('J.R.');
 
         $this->assertSame($owedBefore + 450, $this->merchant->payableCents());

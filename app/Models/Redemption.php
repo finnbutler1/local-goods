@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Services\Corrections\CorrectionLimits;
 use App\Services\Fraud\FraudVerdict;
 use App\Support\Money;
+use App\Support\PaymentLimits;
 use App\Support\TaxBreakdown;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -198,6 +199,39 @@ class Redemption extends Model
         return $this->ai_decision.($this->risk_score !== null ? " (risk {$this->risk_score})" : '');
     }
 
+    /** The automatic limit (ADR 0053) stopped it and the AI did not: the AI's own answer was clear. */
+    public function stoppedOnlyByLimit(): bool
+    {
+        return $this->limit_reason !== null && $this->ai_decision === FraudVerdict::CLEAR;
+    }
+
+    /**
+     * Why the automatic limit made it wait, or null. The dollar limits only
+     * for the people who decide ($figures, the see-payment-limits gate):
+     * never an employee, a merchant or a judge.
+     */
+    public function limitLabel(bool $figures = false): ?string
+    {
+        return match ($this->limit_reason) {
+            null => null,
+            PaymentLimits::OVER_PAYMENT => $figures ? 'over the '.Money::format($this->limit_payment_cents).' automatic limit' : 'larger payments wait for a person',
+            PaymentLimits::OVER_DAILY => $figures
+                ? 'over '.Money::format($this->limit_daily_cents).' in 24 hours ('.Money::format($this->limit_daily_total_cents).' with this payment)'
+                : 'several payments that add up wait for a person',
+            default => $figures ? 'no automatic limit was set, so every payment waits' : 'every payment waits for a person',
+        };
+    }
+
+    /** For its employee and its merchant: why it waits, when it is only the limit. No fraud words and no figures. */
+    public function plainWaitingReason(): ?string
+    {
+        return match (true) {
+            ! $this->stoppedOnlyByLimit() => null,
+            $this->limit_reason === PaymentLimits::NOT_SET => 'Every payment waits for a person at the BID to check it right now.',
+            default => 'Larger payments, or several close together that add up, wait for a person at the BID to check them.',
+        };
+    }
+
     /** Who made the final call, e.g. "approved by Sam Taylor on Oct 12, 3:04 PM". */
     public function finalDecisionLabel(): string
     {
@@ -214,14 +248,32 @@ class Redemption extends Model
     }
 
     /**
-     * The redemption's path, one step at a time, for the review page and the
-     * merchant's payout history, e.g. ["AI held (risk 88)", "approved by BID
-     * admin S.T. · Oct 17", "transferred tr_…"]. Staff by initials; the
-     * employee is never named here. Load decision and stripePayout first.
+     * The path as its merchant reads it: the same steps, but never the AI's
+     * risk score or a dollar limit.
      *
      * @return list<string>
      */
-    public function auditTrail(): array
+    public function merchantTrail(): array
+    {
+        return [match (true) {
+            $this->scored_by === 'seed' => 'Seeded history (before AI scoring)',
+            $this->scored_by === 'fallback' => 'Held because the automatic check did not finish',
+            $this->ai_decision === FraudVerdict::CLEAR => 'Cleared by the automatic check',
+            default => 'Held by the automatic check',
+        }, ...array_slice($this->auditTrail(), 1)];
+    }
+
+    /**
+     * The redemption's path, one step at a time, for the review page (a
+     * merchant gets merchantTrail, with no score), e.g. ["AI held (risk 88)", "approved by BID
+     * admin S.T. · Oct 17", "transferred tr_…"]. Staff by initials; the
+     * employee is never named here. Load decision and stripePayout first.
+     *
+     * $figures: with the dollar limits, for the people who decide (limitLabel).
+     *
+     * @return list<string>
+     */
+    public function auditTrail(bool $figures = false): array
     {
         $steps = [match (true) {
             $this->scored_by === 'seed' => 'Seeded history (before AI scoring)',
@@ -229,6 +281,10 @@ class Redemption extends Model
             $this->ai_decision === FraudVerdict::CLEAR => "AI cleared (risk {$this->risk_score})",
             default => 'AI held'.($this->risk_score !== null ? " (risk {$this->risk_score})" : ''),
         }];
+
+        if ($this->limit_reason !== null) {
+            $steps[] = $this->limitLabel($figures);
+        }
 
         $decision = $this->decision;
 

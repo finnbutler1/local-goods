@@ -137,7 +137,7 @@ final class SandboxRoutes
         ['Pay at a merchant', self::PAY_STEP, 'employee', 'employee.wallet'],
         ['See what the merchant is owed (payouts are grouped and paid later; in the sandbox they stay simulated)', 'Once the fraud check clears the sale, it shows under Redemptions received and its amount is added to Owed, simulated.', 'merchant', 'merchant.dashboard'],
         ['See the district\'s impact', 'Spending at independent merchants in the district, counted from the ledger.', 'bid_admin', 'bid-admin.impact'],
-        ['Try a suspicious payment', 'Press "Try a suspicious redemption", then confirm it on the wallet. The AI usually holds it, but it may clear it.', 'employee', 'employee.demo-tools'],
+        ['Try a suspicious payment', 'Press "Try a suspicious redemption", then confirm it on the wallet. The AI usually holds it. If the AI clears it, a large payment still waits for a person.', 'employee', 'employee.demo-tools'],
         ['Decide a held payment', 'In Fraud Review, approve or deny the held payment, with a reason. Approving pays the merchant (simulated).', 'reviewer', 'bid-admin.dashboard'],
         self::JOIN_STEP => ['Optional: a new shop joins', self::JOIN_HOW, 'bid_admin', 'bid-admin.applications'],
         self::EMPLOYER_JOIN_STEP => ['Optional: a new employer joins', self::EMPLOYER_JOIN_HOW, 'bid_admin', 'bid-admin.employer-applications'],

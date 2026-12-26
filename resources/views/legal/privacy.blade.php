@@ -124,7 +124,7 @@
                     <p>Local Goods was built with AI coding tools (Claude Code). AI also runs inside it, in two places:</p>
                 </div>
                 <ul class="{{ $list }}">
-                    <li><strong>Redemption Fraud Detection</strong> gets anonymous signals only, such as the amount, the time of day and how a purchase compares with that employee's usual pattern. It clears low-risk payments automatically. It can hold a payment, and a held payment is approved only by a person at the BID. If the check fails for any reason, the payment is held, never cleared.</li>
+                    <li><strong>Redemption Fraud Detection</strong> gets anonymous signals only, such as the amount, the time of day and how a purchase compares with that employee's usual pattern. It can clear a low-risk payment automatically or hold it, and a held payment is approved only by a person at the BID. Separately, and without AI, Local Goods adds up what an employee paid in the last 24 hours; larger payments, or several close together that add up, wait for a person too. The total is kept with the payment, and the AI isn't told. If the check fails for any reason, the payment is held, never cleared.</li>
                     <li><strong>Merchant Eligibility Matching</strong> gets a business's name, address, category and licence activity. It only suggests; a person decides every merchant.</li>
                 </ul>
                 <p class="{{ $prose }}"><strong>Never sent to the AI:</strong> people's names or email addresses, passwords, pay codes, card or bank details, contact messages or feedback. The items in an order, tax, refunds, fees, and whether a payment was in person or to go are left out of the fraud check too.</p>
