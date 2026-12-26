@@ -9,6 +9,7 @@ use App\Models\Redemption;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\TestCase;
 
@@ -22,6 +23,7 @@ use Tests\TestCase;
  * moments. Companion to MerchantNewOrdersTest (same moments, one connection).
  * Runs only in the MySQL CI job.
  */
+#[OnlyOnMysql]
 class MysqlSaleAlertRaceTest extends TestCase
 {
     use DatabaseMigrations;

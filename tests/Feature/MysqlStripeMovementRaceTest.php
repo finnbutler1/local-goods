@@ -10,6 +10,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\MakesStripeChanges;
 use Tests\Concerns\SeedsOnAFixedDate;
@@ -21,6 +22,7 @@ use Tests\TestCase;
  * connections (ADR 0051): one is booked, with one ledger line, and the other
  * leaves nothing behind. Runs only in the MySQL CI job (and locally on mysql@8.4).
  */
+#[OnlyOnMysql]
 class MysqlStripeMovementRaceTest extends TestCase
 {
     use DatabaseMigrations;

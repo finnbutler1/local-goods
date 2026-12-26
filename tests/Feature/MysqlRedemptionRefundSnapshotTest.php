@@ -15,6 +15,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\Concerns\UsesFakeStripe;
@@ -28,6 +29,7 @@ use Tests\TestCase;
  * snapshot taken too early would miss it. Companion to
  * MysqlEmployerRefundSnapshotTest. Runs only in the MySQL CI job.
  */
+#[OnlyOnMysql]
 class MysqlRedemptionRefundSnapshotTest extends TestCase
 {
     use DatabaseMigrations;

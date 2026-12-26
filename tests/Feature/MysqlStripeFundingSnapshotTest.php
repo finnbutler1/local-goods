@@ -18,6 +18,7 @@ use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\Concerns\UsesFakeStripe;
@@ -36,6 +37,7 @@ use Tests\TestCase;
  * everything else.
  * Runs only in the MySQL CI job.
  */
+#[OnlyOnMysql]
 class MysqlStripeFundingSnapshotTest extends TestCase
 {
     use DatabaseMigrations;

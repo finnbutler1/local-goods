@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\MakesDashboardRefunds;
 use Tests\Concerns\SeedsOnAFixedDate;
@@ -23,6 +24,7 @@ use Tests\TestCase;
  * before our lock, or just before our insert as if there were no lock. Runs
  * only in the MySQL CI job.
  */
+#[OnlyOnMysql]
 class MysqlPayAgainRaceTest extends TestCase
 {
     use DatabaseMigrations;

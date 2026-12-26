@@ -22,6 +22,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\PlacesMerchantsInTheDistrict;
 use Tests\Concerns\SeedsOnAFixedDate;
@@ -322,6 +323,7 @@ class MissedFraudLossCapTest extends TestCase
 
     // --- Two requests at once, on MySQL ------------------------------------------
 
+    #[OnlyOnMysql]
     public function test_on_mysql_a_second_request_waits_for_the_first_and_cannot_overspend(): void
     {
         if (DB::getDriverName() !== 'mysql') {

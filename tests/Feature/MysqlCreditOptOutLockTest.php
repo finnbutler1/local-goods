@@ -15,6 +15,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\TestCase;
 
@@ -26,6 +27,7 @@ use Tests\TestCase;
  * the locks come in the project's order (employer, then employees). Runs only
  * in the MySQL CI job.
  */
+#[OnlyOnMysql]
 class MysqlCreditOptOutLockTest extends TestCase
 {
     use DatabaseMigrations;

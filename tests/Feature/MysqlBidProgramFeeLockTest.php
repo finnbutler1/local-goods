@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\PaysBidProgramFee;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\TestCase;
@@ -24,6 +25,7 @@ use Tests\TestCase;
  * fee_key, and the request then uses the row that won. Runs only in the
  * MySQL CI job.
  */
+#[OnlyOnMysql]
 class MysqlBidProgramFeeLockTest extends TestCase
 {
     use DatabaseMigrations;

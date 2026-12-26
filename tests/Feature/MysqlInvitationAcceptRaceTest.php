@@ -12,6 +12,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\MakesInvitations;
 use Tests\TestCase;
 
@@ -22,6 +23,7 @@ use Tests\TestCase;
  * nothing, so it gets InvitationNotValid and its own new account is rolled
  * back. Runs only in the MySQL CI job (and the local mysql@8.4 run).
  */
+#[OnlyOnMysql]
 class MysqlInvitationAcceptRaceTest extends TestCase
 {
     use DatabaseMigrations, MakesInvitations;

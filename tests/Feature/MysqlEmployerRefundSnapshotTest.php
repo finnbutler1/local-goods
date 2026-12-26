@@ -11,6 +11,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\Concerns\UsesFakeStripe;
@@ -26,6 +27,7 @@ use Tests\TestCase;
  * ordering in CorrectionDecisions::approveEmployerRefund. It protects the
  * employer's money, not an employee's balance. Runs only in the MySQL CI job.
  */
+#[OnlyOnMysql]
 class MysqlEmployerRefundSnapshotTest extends TestCase
 {
     use DatabaseMigrations;

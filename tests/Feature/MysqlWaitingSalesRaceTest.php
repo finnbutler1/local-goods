@@ -10,6 +10,7 @@ use App\Services\Solvency\SolvencyGuard;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\BlocksPayments;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\MakesDashboardRefunds;
@@ -22,6 +23,7 @@ use Tests\TestCase;
  * the same money: it commits on a second connection just before our purchase
  * lock, and the match must see it. Runs only in the MySQL CI job.
  */
+#[OnlyOnMysql]
 class MysqlWaitingSalesRaceTest extends TestCase
 {
     use BlocksPayments;

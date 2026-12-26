@@ -19,6 +19,7 @@ use Closure;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\Concerns\UsesFakeStripe;
@@ -31,6 +32,7 @@ use Tests\TestCase;
  * before the first takes its row lock. Runs only in the MySQL CI job (and
  * the local mysql@8.4 run).
  */
+#[OnlyOnMysql]
 class MysqlStripeSendRaceTest extends TestCase
 {
     use DatabaseMigrations;

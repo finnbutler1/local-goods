@@ -10,6 +10,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\MakesDashboardRefunds;
 use Tests\Concerns\SeedsOnAFixedDate;
@@ -23,6 +24,7 @@ use Tests\TestCase;
  * twice and no balance goes below zero. Runs only in the MySQL CI job (and
  * locally on mysql@8.4).
  */
+#[OnlyOnMysql]
 class MysqlDashboardRefundRaceTest extends TestCase
 {
     use DatabaseMigrations;

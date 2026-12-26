@@ -10,6 +10,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\TestCase;
 
@@ -18,6 +19,7 @@ use Tests\TestCase;
  * simultaneous redemptions from overspending. This proves the redemption
  * transaction locks the employee row. Runs only in the MySQL CI job.
  */
+#[OnlyOnMysql]
 class MysqlRedemptionLockTest extends TestCase
 {
     // Committed data (not RefreshDatabase's open transaction), so a second

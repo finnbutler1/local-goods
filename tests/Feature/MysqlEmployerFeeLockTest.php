@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\TestCase;
 
@@ -25,6 +26,7 @@ use Tests\TestCase;
  * purchase still committed first, the unique employer_fee_key refuses a
  * second fee for that month. Runs only in the MySQL CI job.
  */
+#[OnlyOnMysql]
 class MysqlEmployerFeeLockTest extends TestCase
 {
     use DatabaseMigrations;

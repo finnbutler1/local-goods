@@ -11,6 +11,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\MakesCorrections;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ use Tests\TestCase;
  * redemption (or the employer) row, it waits, and when it can't get the
  * lock it changes nothing. Runs only in the MySQL CI job.
  */
+#[OnlyOnMysql]
 class MysqlCorrectionLockTest extends TestCase
 {
     use DatabaseMigrations;

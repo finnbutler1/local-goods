@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\TestCase;
 
 /**
@@ -58,6 +59,7 @@ class LoginThrottleTest extends TestCase
         }
     }
 
+    #[OnlyOnMysql]
     public function test_characters_the_mysql_collation_ignores_share_the_accounts_count(): void
     {
         if (DB::getDriverName() !== 'mysql') {

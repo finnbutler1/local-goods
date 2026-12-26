@@ -15,6 +15,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\Concerns\UsesFakeStripe;
@@ -26,6 +27,7 @@ use Tests\TestCase;
  * (ADR 0053): both pass the AI, and exactly one clears. Runs only on MySQL
  * (the MySQL CI job); SqlitePaymentLimitRaceTest does the same on a file.
  */
+#[OnlyOnMysql]
 class MysqlPaymentLimitRaceTest extends TestCase
 {
     use DatabaseMigrations;

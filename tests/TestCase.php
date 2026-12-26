@@ -15,17 +15,43 @@ use App\Services\ReviewerLinks;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use ReflectionClass;
+use ReflectionMethod;
+use Tests\Attributes\OnlyOnMysql;
+use Tests\Concerns\LoadsDemoDataOnce;
 
 abstract class TestCase extends BaseTestCase
 {
+    use LoadsDemoDataOnce;
+
     /** Off in tests of the one-time keys themselves (Tests\Concerns\SubmitsRealForms): they send only what is on the page. */
     protected bool $addFormKeys = true;
 
     protected function setUp(): void
     {
         UserFactory::$roles = [];
+        $this->leaveDemoDataBeforeRebuild();
         parent::setUp();
+        $this->rememberBootConfig();
         $this->app->afterResolving(FormSubmissions::class, $this->addMissingFormKey(...));
+    }
+
+    /** Runs once the app exists and before any database is built. */
+    protected function setUpTraits()
+    {
+        if (config('database.default') !== 'mysql'
+            && ((new ReflectionClass($this))->getAttributes(OnlyOnMysql::class) !== []
+                || (new ReflectionMethod($this, $this->name()))->getAttributes(OnlyOnMysql::class) !== [])) {
+            $this->markTestSkipped('Only checked against MySQL (the MySQL CI job).');
+        }
+
+        return parent::setUpTraits();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->checkDemoTransaction();
+        parent::tearDown();
     }
 
     /**

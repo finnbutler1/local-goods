@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\FakesDcAddresses;
 use Tests\Concerns\FillsRealForms;
 use Tests\Concerns\MakesApplications;
@@ -37,6 +38,7 @@ use Tests\TestCase;
  * other request's rows commit on the second connection at the worst moment of
  * ours. Runs only on MySQL (the MySQL CI job).
  */
+#[OnlyOnMysql]
 class MysqlDoubleSubmitRaceTest extends TestCase
 {
     use DatabaseMigrations;
