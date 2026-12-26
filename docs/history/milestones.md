@@ -2,6 +2,13 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**Alerts (ADR 0055, 2026-12-26) — built, not deployed.**
+Branch `alerts`. Requests only write to a size-limited local file (`AlertFile`); `alerts:check` every five minutes saves
+the counts (`ErrorCounts`), looks for problems (`AlertProblems`, 11 kinds in `AlertKind`) and sends (`AlertSender`,
+`AlertWriter`, `DailySummary`). `/health` for UptimeRobot, `/admin/alerts` with a sample button, `alerts:purge`. AWS and
+UptimeRobot are set up by hand: `docs/runbooks/aws-alerts.md`. Tests: `AlertsTest`, `AlertFileTest`, `HealthPageTest`,
+`AlertsPageTest`, `PurgeAlertsTest`, `AlertsMigrationSafetyTest`, `MysqlAlertSendRaceTest`. Migration `2026_12_27_000001`.
+
 **A dollar limit on automatic payments (ADR 0053, 2026-12-26) — built, not deployed.**
 Branch `automatic-payment-limit`. After the AI's answer, `AutomaticPaymentLimit` makes a payment over $50, or over $75
 for one employee in 24 hours, wait for a person; `TransferGate` checks it again. `/admin/payment-limits` for the platform

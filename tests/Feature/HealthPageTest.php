@@ -8,7 +8,7 @@ use App\Models\AlertSend;
 use App\Services\Alerts\AlertState;
 use App\Services\Alerts\ServerHealth;
 use Carbon\CarbonImmutable;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\SendsEmail;
@@ -17,7 +17,8 @@ use Tests\TestCase;
 /** /health (ADR 0055): three lines for the outside check, also while the database is down, and no false "scheduler late" after a deploy or restart. */
 class HealthPageTest extends TestCase
 {
-    use RefreshDatabase, SendsEmail;
+    // Committed rows: on MySQL /health reads through a connection of its own.
+    use DatabaseMigrations, SendsEmail;
 
     private const GOOD = "site ok\nscheduler ok\nalert email ok\n";
 

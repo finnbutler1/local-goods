@@ -3,6 +3,15 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-26: Alerts when something is wrong (ADR 0055)
+
+Not deployed yet.
+
+- **One email when a money or outage problem starts, and one when it is fixed.** Everything else is in one summary a day.
+- **An Alerts page** for the platform admin shows what is open, what to do, and the week's errors, with a sample button.
+- **`/health`** lets an outside service see whether the site, the scheduler and alert emails work, even with the database down.
+- **Alerts never include** a name, an address, an amount or an error's message.
+
 ## 2026-12-26: Faster CI with the same tests (ADR 0054)
 
 Not pushed yet. Nothing on the site changes.

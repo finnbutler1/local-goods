@@ -1,6 +1,6 @@
 # 0055. Alerts when something is wrong
 
-**Status:** Accepted (Finn, 2026-12-26). Being built on `alerts`, not deployed.
+**Status:** Accepted (Finn, 2026-12-26). Built on `alerts`, not deployed.
 
 ## Context
 
@@ -41,6 +41,14 @@ id, key or card detail.
 
 **How long it is kept.** Fixed problems and alert email records: one year. Error counts: 90 days. `alerts:purge` runs daily
 and never removes an open problem, or its email's record (without that the problem would be emailed again).
+
+**The database alarms** use limits from two weeks of the live database's graphs (free memory never under 140 MB). They
+watch `CPUSurplusCreditBalance` (credits borrowed) instead of `CPUCreditBalance`: AWS clears the saved credits when a
+database stops, so "under 100" would alarm for hours after every stop and start. Missing data keeps an alarm as it is, so
+a restart alone doesn't alarm. Steps and numbers: `docs/runbooks/aws-alerts.md`.
+
+**`/health` while the database is down** answers 503 within a few seconds: it has no session, uses its own connection and
+gives up after 2 seconds. `/up` stays as it was, so a database problem never makes Beanstalk replace the server.
 
 ## What it doesn't do
 
