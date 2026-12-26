@@ -24,7 +24,7 @@ It prints PASS, FAIL or SKIP per line and exits 1 if anything fails.
 
 ## 2. Tests that act as attack checks
 
-Run with `php -d memory_limit=2G vendor/bin/phpunit --filter <name>`. CI runs all of them on every push.
+Run with `php -d memory_limit=2G vendor/bin/phpunit --filter <name>`. CI runs all of them on every push to `main` and every pull request.
 
 | What is attacked | What the test does | Test file |
 |---|---|---|

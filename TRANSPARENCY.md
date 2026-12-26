@@ -1056,7 +1056,8 @@ checked or built, and how.
   reply. These tests found no bugs in the money or AI code.
 - **Dependencies:** `composer audit` reported no known vulnerabilities in
   the PHP packages that day. Since November 6, CI runs `composer audit` on
-  every push and fails on any advisory (below).
+  every push (since 2026-12-26, every push to `main` and every pull request)
+  and fails on any advisory (below).
 
 #### Headers, reporting and package checks (2026-11-10)
 
@@ -1217,7 +1218,8 @@ in small steps and reviewing every change before committing it.
 - **Tests without the real API.** Claude Code wrote feature tests that swap the
   real Claude client for [`FakeClaudeClient`](tests/Fakes/FakeClaudeClient.php).
   The fail-closed rule and the score-70 override are covered by tests that
-  never call the API. GitHub Actions runs the tests on every push.
+  never call the API. GitHub Actions runs the tests on
+  every push to `main` and every pull request.
 - **Deploying and debugging.** Claude Code helped write the Elastic Beanstalk
   config and deploy hooks, and helped diagnose live issues such as a 500 error
   on first deploy and a SQLite "database is locked" error.

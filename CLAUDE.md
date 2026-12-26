@@ -5,6 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-26)
 
+- ADR 0054 (faster CI, same tests): built on `faster-ci` (from `automatic-payment-limit`), not pushed. No migration, no app code. Two parallel processes only if Tests (MySQL) still takes over 40 minutes on GitHub (Finn).
 - ADR 0053 (a payment over $50, or over $75 for one employee in 24 hours, waits for a person): built on `automatic-payment-limit`, not deployed. One additive migration. Step 1 (`payments:limit-preview`, a read-only count) is deployed in `2440d07` (2026-12-25).
 - ADR 0052 (forms sent twice do their work once): deployed in `0f2355c` (2026-12-25, `.deploy-log`). One additive migration. After the deploy, `purchases:check-references` is run on live once (read-only).
 - ADR 0051 (money changed in the Stripe Dashboard): deployed in `ea86c3c` (2026-12-25, `.deploy-log`). The run against Stripe test mode passed (2026-12-24, all 14 cases; ADR 0051). Two additive migrations. The deploy check now needs all three Stripe test keys and `STRIPE_CONNECT_WEBHOOK_SECRET` (no keys on live = nobody can buy, never free credits).
@@ -269,6 +270,9 @@ Use these exact names in code, UI, and docs.
 
 ### Test conventions
 
+- CI (ADR 0054) runs on pushes to `main` and on pull requests only; a newer push cancels the older run, and a cancelled job never counts as green.
+- `$this->seed(DatabaseSeeder::class)` shares one loaded copy per date (`Tests\Concerns\LoadsDemoDataOnce`), undone after each test. A new test of the seed or Reset demo goes in its `ALWAYS_LOADS`. "A test changed the shared demo data for good" = a test committed outside its transaction: fix that test, never the check.
+- A test file that uses `DatabaseMigrations` goes in both lists in `phpunit.xml` (`TestSuitesTest`). A MySQL-only test gets `#[OnlyOnMysql]`; the MySQL CI job fails on any skipped test.
 - A test about something else that clears large payments calls `highPaymentLimits()` (`Tests\Concerns\SetsPaymentLimits`) itself.
 - A test that looks for a short name or word anywhere in a page's HTML uses `Tests\Concerns\IgnoresRandomCodes`: a nonce or form key can contain any few letters by chance.
 - `SandboxOutOfDateTest::makeItOld` names the newest migration: update it with each new one.

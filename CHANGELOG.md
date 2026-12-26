@@ -3,6 +3,15 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-26: Faster CI with the same tests (ADR 0054)
+
+Not pushed yet. Nothing on the site changes.
+
+- **CI runs once per commit**, on pushes to `main` and on pull requests, and a newer push cancels the older run.
+- **The demo data is loaded once per date** and each test's changes are undone, instead of loading it for every test.
+- **Tests that rebuild the database run together, last**, and the CI MySQL keeps its data in memory.
+- **Dependabot opens one grouped pull request a month** per ecosystem. Security updates still come at once.
+
 ## 2026-12-26: The deploy build waits for the database snapshot
 
 - **`scripts/build-deploy-zip.sh` stops when a deploy has a database migration**, names the snapshot to take, and builds
