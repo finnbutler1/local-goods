@@ -15,21 +15,21 @@ return [
 
     // The "Last updated" date shown on /privacy and /terms. Change it
     // whenever either page changes in substance.
-    'policies_updated' => '2026-12-25',
+    'policies_updated' => '2026-12-26',
 
     // The "Last updated" date of every other page that shows one
     // (<x-last-updated page="...">), as YYYY-MM-DD.
     // Update the date when you change the meaning of the page, not for typo fixes.
     // The Guide page gets an entry here when it exists.
     'pages_updated' => [
-        'security' => '2026-12-25',
+        'security' => '2026-12-26',
         'coming-next' => '2026-12-06',
-        'who-does-what' => '2026-11-13',
+        'who-does-what' => '2026-12-26',
         'district' => '2026-12-07',
         'projection' => '2026-12-06',
         'business-model' => '2026-12-06',
         'eval' => '2026-12-06',
-        'faq' => '2026-12-17',
+        'faq' => '2026-12-26',
     ],
 
     // `contact:purge` deletes Contact page messages older than this.

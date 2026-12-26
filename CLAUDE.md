@@ -295,7 +295,7 @@ Use these exact names in code, UI, and docs.
 
 ### Release notes
 
-- `policies_updated` is 2026-12-25 (what we note when a form is sent, ADR 0052, deploy day), `pages_updated.security` is 2026-12-25 (what happens to card disputes, ADR 0051, deploy day), `pages_updated.faq` is 2026-12-17; change `PrivacyAndTermsPagesTest` with them. Before building the zip, set a page's date (`policies_updated` for Privacy and Terms, `pages_updated.*` for the others) to the deploy day (ask Finn) only for pages whose wording changed in that deploy; leave every other page's date as it is (Finn, 2026-12-23).
+- `policies_updated` and `pages_updated.security`, `.faq` and `.who-does-what` are 2026-12-26 (larger payments wait for a person, ADR 0053, deploy day); change `PrivacyAndTermsPagesTest` with them. Before building the zip, set a page's date (`policies_updated` for Privacy and Terms, `pages_updated.*` for the others) to the deploy day (ask Finn) only for pages whose wording changed in that deploy; leave every other page's date as it is (Finn, 2026-12-23).
 - The CI Composer job runs `composer audit --locked`, so a new advisory fails the build: patch/minor within PHP 8.4.1, ask Finn before a major.
 - Platform admin's real inbox: `admin:change-email <from> <to> [--apply]`. Then set `PLATFORM_ADMIN_EMAIL` to the same address at once, or the next deploy seeds a second platform admin at the old one.
 

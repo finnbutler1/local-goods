@@ -60,17 +60,16 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
-    /** The shipped date: what we note when a form is sent (ADR 0052), deploy day 2026-12-25. The FAQ last changed with email (step 10). The Security page last changed with what happens to card disputes (ADR 0051), deploy day 2026-12-25. */
+    /** The shipped date: larger payments wait for a person (ADR 0053), deploy day 2026-12-26. It changed the wording of all five pages. */
     public function test_the_shipped_date_is_the_last_deploy_that_changed_them(): void
     {
-        $this->assertSame('2026-12-25', config('localgoods.policies_updated'));
-        $this->assertSame('2026-12-17', config('localgoods.pages_updated.faq'));
-        foreach (['/privacy', '/terms'] as $uri) {
-            $this->get($uri)->assertOk()->assertSee('December 25, 2026');
+        $this->assertSame('2026-12-26', config('localgoods.policies_updated'));
+        foreach (['faq', 'security', 'who-does-what'] as $page) {
+            $this->assertSame('2026-12-26', config("localgoods.pages_updated.{$page}"), $page);
         }
-        $this->get('/faq')->assertOk()->assertSee('December 17, 2026');
-        $this->assertSame('2026-12-25', config('localgoods.pages_updated.security'));
-        $this->get('/security')->assertOk()->assertSee('December 25, 2026');
+        foreach (['/privacy', '/terms', '/faq', '/security', '/who-does-what'] as $uri) {
+            $this->get($uri)->assertOk()->assertSee('December 26, 2026');
+        }
     }
 
     /** Employer sign-up (ADR 0047 step 8): what the form keeps and why, the attestation, BID visibility, retention, and the employer terms. */
