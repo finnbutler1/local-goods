@@ -22,7 +22,9 @@ permissions:
 
 jobs:
   # composer.json's PHP minimum and composer.lock must agree, so anyone on the
-  # declared minimum can install the project.
+  # declared minimum can install the project. It also looks for known security
+  # advisories, PHP and JavaScript. Both test jobs wait for this one, so a new
+  # advisory stops the run in about a minute, not after an hour of tests.
   composer-platform:
     name: Composer (declared PHP minimum)
     runs-on: ubuntu-24.04
@@ -57,11 +59,17 @@ jobs:
       - name: Every locked package runs on this runner's PHP
         run: composer check-platform-reqs --lock
 
-      - name: No known security advisories in the locked packages
-        # Reads composer.lock only; fails on any advisory (and on abandoned
-        # packages). A new advisory can turn this red with no code change:
-        # update the package (TRANSPARENCY.md "Security" lists past ones).
-        run: composer audit --locked --no-interaction
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: No known security advisories in the locked packages (PHP and JavaScript)
+        # Reads the two lock files only. PHP: any advisory fails (and abandoned
+        # packages). JavaScript: "high" or above, production packages only. A
+        # new advisory can turn this red with no code change: update the package
+        # (TRANSPARENCY.md "Security" lists past ones).
+        run: scripts/check-advisories.sh
 
   # General protection: boots the app the way a cached deploy would and loads
   # the platform admin Home. Separate from the test jobs so a cached config
@@ -113,6 +121,9 @@ jobs:
   # Local development and tests use SQLite (see phpunit.xml).
   tests-sqlite:
     name: Tests (SQLite)
+    # If the Composer job isn't green, GitHub skips this one. Skipped is not
+    # green: scripts/build-deploy-zip.sh refuses it. Never add an `if:` here.
+    needs: composer-platform
     runs-on: ubuntu-24.04
     timeout-minutes: 45
 
@@ -146,20 +157,6 @@ jobs:
         # for 5+ minutes before answering. It only ever printed a report.
         run: npm ci --no-audit --no-fund
 
-      - name: No high-severity advisories in production JS packages
-        # npm's audit endpoint has hung before (see above), so give it two
-        # minutes and only warn if it never answers. A real finding at "high"
-        # or above fails the build. Dev-only packages are not checked.
-        run: |
-          set +e
-          timeout 120 npm audit --omit=dev --audit-level=high
-          code=$?
-          if [ "$code" -eq 124 ]; then
-            echo "::warning::npm audit did not answer in 2 minutes; skipped."
-            exit 0
-          fi
-          exit "$code"
-
       - name: Build front-end assets
         run: npm run build
 
@@ -176,6 +173,9 @@ jobs:
   # Production runs on Amazon RDS MySQL, so run the same suite against MySQL.
   tests-mysql:
     name: Tests (MySQL)
+    # If the Composer job isn't green, GitHub skips this one. Skipped is not
+    # green: scripts/build-deploy-zip.sh refuses it. Never add an `if:` here.
+    needs: composer-platform
     runs-on: ubuntu-24.04
     timeout-minutes: 90
 

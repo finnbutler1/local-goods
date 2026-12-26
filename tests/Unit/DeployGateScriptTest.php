@@ -255,6 +255,19 @@ class DeployGateScriptTest extends TestCase
         $this->assertRefused('CI has no result');
     }
 
+    public function test_test_jobs_skipped_because_the_composer_job_failed_refuse(): void
+    {
+        $skipped = ['Tests (SQLite)' => ['completed', 'skipped'], 'Tests (MySQL)' => ['completed', 'skipped']];
+
+        $this->ci(['Composer (declared PHP minimum)' => ['completed', 'failure']] + $skipped);
+        $this->assertRefused('Composer (declared PHP minimum) (failure)');
+
+        // Even if every other job is green, a skipped one is not.
+        $this->ci($skipped);
+        $this->assertRefused('Tests (SQLite) (skipped)');
+        $this->assertRefused('Tests (MySQL) (skipped)');
+    }
+
     public function test_gh_signed_out_or_missing_refuses_with_instructions(): void
     {
         touch($this->dir.'/signed-out');

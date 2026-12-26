@@ -29,6 +29,10 @@ CI had gone from about 30 minutes to 2 hours, nearly all of it in Tests (MySQL).
 6. **Dependabot opens one grouped pull request a month** for each of Composer, npm and Actions. Security updates are a GitHub
    setting and still come at once.
 
+7. **The package audits run first** (added 2026-12-26). The Composer job runs `scripts/check-advisories.sh`, which audits the
+   PHP and the JavaScript packages, and both test jobs wait for it. A new advisory had failed a run only after the tests
+   had used up to an hour. The script also runs locally, before a push. The cached boot smoke job doesn't wait.
+
 The deploy script is unchanged: all four jobs must be green on the exact commit. A cancelled or skipped job isn't green.
 
 ## Keeping the tests as strict as before
@@ -58,6 +62,8 @@ Other work ran at the same time, so the minutes are rough. The times on GitHub a
 
 ## Consequences
 
+- If the Composer job fails, GitHub marks both test jobs "skipped", and the deploy script refuses that commit by name.
+- Every green run takes about a minute longer, because the tests start after the Composer job.
 - A branch with no pull request gets no CI and can't be deployed.
 - Two quick pushes to `main` cancel the first one's CI. To deploy that older commit, run its CI again.
 - If a local MySQL run is killed, databases named `testing_demo_…` can stay on the throwaway server. Drop them before the next run.

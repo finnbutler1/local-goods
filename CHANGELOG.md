@@ -12,6 +12,15 @@ Not pushed yet. Nothing on the site changes.
 - **Tests that rebuild the database run together, last**, and the CI MySQL keeps its data in memory.
 - **Dependabot opens one grouped pull request a month** per ecosystem. Security updates still come at once.
 
+## 2026-12-26: Package audits run first in CI
+
+Nothing on the site changes, apart from two updated packages.
+
+- **CI checks the PHP and JavaScript packages for known advisories before the tests start**, so a new one stops the run in
+  about a minute. The test jobs are then skipped, and a skipped job still blocks a deploy.
+- **`scripts/check-advisories.sh`** runs the same two audits locally, before a push.
+- **`nesbot/carbon` 3.15.2 → 3.17.0** for two advisories (slow handling of long date text). Neither reached our code.
+
 ## 2026-12-26: The deploy build waits for the database snapshot
 
 - **`scripts/build-deploy-zip.sh` stops when a deploy has a database migration**, names the snapshot to take, and builds

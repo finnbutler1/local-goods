@@ -118,7 +118,7 @@ Off unless `SANDBOX_ENABLED` is true (and PHP has SQLite). Each visitor gets a p
 
 - **The repository is private (from December 2026).** On a private repository, CodeQL and secret-scanning push protection need a paid GitHub plan, so they may stop. The checks that run in our own workflow are unaffected: the secret scan of every commit, `composer audit` and `npm audit`. Before it went private, these GitHub settings were switched on by hand (no test checks them): private vulnerability reporting (replaced by the security email above); dependency graph and Dependabot alerts; secret scanning with push protection; CodeQL default setup (JavaScript and workflows; it doesn't cover PHP); a ruleset ("Protect Main") that blocks force pushes and deletion on `main`. Check what is still active in Settings → Code security and Settings → Rules.
 - **CodeQL's first scan (2026-11-11, while the repository was public) found 5 alerts**, all fixed in `1635c34` (CI permissions made read-only; a design mockup no longer builds HTML from strings). **Confirmed closed on GitHub on 2026-11-12** (checked by hand).
-- **`composer audit` and `npm audit` in CI.** A new PHP advisory fails the build; the npm check covers production packages at "high" and is skipped with a warning if npm's audit endpoint doesn't answer. Where: `.github/workflows/ci.yml`. Proved by: the CI run itself.
+- **`composer audit` and `npm audit` in CI.** A new PHP advisory fails the build; the npm check covers production packages at "high" and is skipped with a warning if npm's audit endpoint doesn't answer. Both run in the Composer job, and the test jobs wait for it (since 2026-12-26). Where: `scripts/check-advisories.sh`, `.github/workflows/ci.yml`. Proved by: `CheckAdvisoriesScriptTest` and the CI run itself.
 - **Every commit is scanned for secrets** on every push. Where: `scripts/scan-history-for-secrets.sh`. Proved by: `SecretScanScriptTest`.
 - **Dependabot updates are weekly.** The Nov 16 freeze has ended; security updates were applied on 2026-12-06 (below). Where: `.github/dependabot.yml`. Proved by: `DependabotConfigTest` (the config only). Whether Dependabot still runs on a private repository depends on the GitHub plan and settings; not checked.
 
@@ -145,6 +145,7 @@ These live in consoles, not in this repository, so no test can check them. Names
 | `scripts/security-probes.sh` | `PASS` lines for the headers, `/.env` and `/.git/config` (404) and the old-host webhook (400); exit code 0. |
 | `scripts/security-probes.sh <raw-host>` | Also `PASS raw Beanstalk address is 403`. Ask me for the address; it isn't published. |
 | `composer audit --locked` | "No security vulnerability advisories found". |
+| `scripts/check-advisories.sh` | "Both audits passed." (the PHP and the JavaScript packages). |
 | `php -d memory_limit=2G vendor/bin/phpunit --filter 'SecurityTxtTest\|SecurityHeadersTest\|StripeWebhookTest\|FraudGateTest\|TwoStepSignInTest\|JudgeReadOnlyTest\|BlockJudgeWritesMethodsTest\|RateLimitsTest'` | All tests pass. |
 | GitHub → Settings → Rules → "Protect Main" | Active, with force pushes and deletion blocked (may need a paid plan on a private repository). |
 | `dig +short MX uselocalgoods.com` | Cloudflare mail servers (the security address forwards through them). |

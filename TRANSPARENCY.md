@@ -1176,6 +1176,22 @@ Fortify 1.45 also limits the "confirm your password" form to 6 tries a minute,
 on top of our 10. After the update `composer audit --locked` reports no
 advisories and the full test suite passes on SQLite and MySQL.
 
+#### Carbon security advisories (2026-12-26)
+
+`composer audit --locked` began failing on 2026-12-26 on two advisories in
+nesbot/carbon, the date package Laravel uses. **We patched both**: carbon
+3.15.2 → 3.17.0, plus symfony/translation 8.2.0 → 8.2.2, a patch release that
+came along with it. No other package changed.
+
+| Advisory | Does our code use the affected part? |
+|---|---|
+| PKSA-b3p7-s4gx-q5h5 ([GHSA-5cvh-686p-h46c](https://github.com/CarbonPHP/carbon/security/advisories/GHSA-5cvh-686p-h46c), medium): `translateTimeString()` is slow on long dates written in another language | No. We never read dates in another language. |
+| PKSA-nd2j-dhbc-377c ([GHSA-3hfg-7jjg-93f8](https://github.com/CarbonPHP/carbon/security/advisories/GHSA-3hfg-7jjg-93f8), low): `CarbonInterval::createFromFormat()` is slow on long text | No. Our code never uses it. |
+
+One form does pass typed text of any length to Carbon: the dates of the
+employer's payroll report. It goes to the ordinary date reader, not to either
+affected function.
+
 #### Content-Security-Policy enforced (ADR 0050 addendum)
 
 The `Content-Security-Policy` header is now **enforced**, no longer report-only. Scripts run only
