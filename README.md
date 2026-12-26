@@ -386,7 +386,8 @@ the BID admin view, where a person approves it (the reserved credits are spent)
 or denies it (suspected abuse: the credits go back to the employer; no purchase
 happened: back to the employee). Each decision needs a reason and is recorded with
 who decided, when and what the AI said, and a redemption can only be
-decided once. A held redemption never reaches Stripe; only a cleared one funded by Stripe-paid credits is transferred (test mode). See
+decided once. A payment over $50, or over $75 for one
+employee in 24 hours, waits for a person even if the AI cleared it ([ADR 0053](docs/adr/0053-a-dollar-limit-on-automatic-payments.md)). A held redemption never reaches Stripe; only a cleared one funded by Stripe-paid credits is transferred (test mode). See
 [`RedemptionFraudDetector.php`](app/Services/Fraud/RedemptionFraudDetector.php),
 its [tests](tests/Feature/RedemptionFraudDetectorTest.php) and
 [ADR 0003](docs/adr/0003-fail-closed-fraud-detection.md).

@@ -2,6 +2,14 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**A dollar limit on automatic payments (ADR 0053, 2026-12-26) — built, not deployed.**
+Branch `automatic-payment-limit`. After the AI's answer, `AutomaticPaymentLimit` makes a payment over $50, or over $75
+for one employee in 24 hours, wait for a person; `TransferGate` checks it again. `/admin/payment-limits` for the platform
+admin. On live the count found 9 of 126 AI-cleared payments (7.1%), at most 2 in a day, all from demo spending. Demo
+activity makes at most one over-limit payment a day, none while three or more wait. The deploy build now stops until the RDS snapshot is named.
+Tests: `PaymentLimitTest`, `PaymentLimitSettingsTest`, `PaymentLimitWordingTest`, `FraudInputPaymentLimitTest`,
+`MysqlPaymentLimitRaceTest`, `SqlitePaymentLimitRaceTest`. Migration `2026_12_26_000001`.
+
 **Forms sent twice do their work once (ADR 0052, 2026-12-25) — deployed in `0f2355c` (2026-12-25).**
 Branch `double-submit-protection`. One-time key per form (`FormKey`, `FormSubmissions::once`, table `form_submissions`),
 27 forms; results in `FormResults` and `RecordResults`; decisions use the record itself (`isRepeat`/`isRepeatOf`);

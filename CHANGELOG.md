@@ -8,17 +8,21 @@ commit history.
 - **`scripts/build-deploy-zip.sh` stops when a deploy has a database migration**, names the snapshot to take, and builds
   only once that exact name is given. It also stops if it can't tell. Before, it only printed a reminder at the end.
 
-## 2026-12-25: A dollar limit on automatic payments (ADR 0053, steps 2 and 3)
+## 2026-12-25: A dollar limit on automatic payments (ADR 0053)
 
 Not deployed yet. One migration that only adds.
 
 - **A payment over $50, or over $75 for one employee in 24 hours, waits for a person**, even if Redemption Fraud
   Detection cleared it. Both amounts include tax. The AI isn't told about the limit.
 - **Payment Limits, a new page**, lets the platform admin change them, with a reason. Raising one asks for the password.
+- **The pages say why a payment waits.** Fraud Review shows the limit apart from the AI's answer. Employees and shops
+  read that larger payments wait for a person, with no fraud words. The FAQ, Terms, Privacy and Security pages say it too.
+- **Shops no longer see the AI's risk score** on their dashboard. Only the review page shows it.
+- **Demo activity makes at most one payment a day over a limit**, none while three or more payments wait, and counts those apart from what the AI held.
 
 ## 2026-12-25: Count of payments an automatic limit would hold (ADR 0053, step 1)
 
-Deployed 2026-12-26. No migration, and no payment is treated differently.
+Deployed 2026-12-25. No migration, and no payment is treated differently.
 
 - **`payments:limit-preview`**, a read-only command, counts the past payments the AI cleared that would have waited for a
   person at different dollar limits. It prints counts and totals only.

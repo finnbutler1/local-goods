@@ -5,7 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-26)
 
-- ADR 0053 step 1 (`payments:limit-preview`, a read-only count): deployed in `2440d07` (2026-12-26, `.deploy-log`). No migration.
+- ADR 0053 (a payment over $50, or over $75 for one employee in 24 hours, waits for a person): built on `automatic-payment-limit`, not deployed. One additive migration. Step 1 (`payments:limit-preview`, a read-only count) is deployed in `2440d07` (2026-12-25).
 - ADR 0052 (forms sent twice do their work once): deployed in `0f2355c` (2026-12-25, `.deploy-log`). One additive migration. After the deploy, `purchases:check-references` is run on live once (read-only).
 - ADR 0051 (money changed in the Stripe Dashboard): deployed in `ea86c3c` (2026-12-25, `.deploy-log`). The run against Stripe test mode passed (2026-12-24, all 14 cases; ADR 0051). Two additive migrations. The deploy check now needs all three Stripe test keys and `STRIPE_CONNECT_WEBHOOK_SECRET` (no keys on live = nobody can buy, never free credits).
 - CSP enforced (ADR 0050 addendum): deployed in `1f6586d` (2026-12-23), seen on live. Kill switch `CSP_ENFORCE=false` in Beanstalk. No migration.
@@ -109,6 +109,7 @@ Use these exact names in code, UI, and docs.
 - Say "no deadlocks in these runs", never "deadlock-free".
 - `employees.credits_opted_out_at` + append-only `credit_opt_out_changes` (who, when, which way; never a reason). Only `CreditOptOut::stop/start` change them (employee row lock). Every allocation goes through `CreditLedger::allocate`, which refuses an opted-out employee (`EmployeeOptedOut`, an `InvalidArgumentException`); `allocateMany` checks all of them first. A new allocation path must use the ledger.
 - `TransferGate::allows` re-reads the row: approved + merchant earning in the ledger + (AI cleared itself via `Redemption::wasClearedByAi`, or a `redemption_decisions` Approve). Held, denied, unreviewed, seed: never. `MerchantPayouts::sendOne` is the only `createTransfer` caller and asks the gate first; `FraudGateTest` checks this (source scan + gate shut). attempts only go up after a clear refusal.
+- Automatic payment limit (ADR 0053): only `RedemptionService` records a payment, and only through `AutomaticPaymentLimit` (under the employee lock, after the AI's answer; `PaymentLimitTest` scans `app/`). It only makes a payment wait, never clears one; no valid limit = every payment waits. Only `PaymentLimitSettings::change` changes a limit (platform admin, reason; raising asks for the password). Never pass a limit, the 24-hour total or `limit_reason` to signals or the AI (`FraudInputPaymentLimitTest`), and never count a limit hold as an AI hold (`Redemption::stoppedOnlyByLimit()`). Dollar limits show only with the `see-payment-limits` gate: `limitLabel(true)` for the people who decide, `plainWaitingReason()` for employees and shops. A merchant or employee never sees the AI's score or explanation: merchant pages use `merchantTrail()`, never `auditTrail()` (`PaymentLimitWordingTest`).
 - Sending money to Stripe (ADR 0048, `StripeSendKey`; payouts, sweeps, card refunds, reversals, and any new sender): only `StripeGatewayException::$definite` means refused; anything else is unknown and keeps its key. Claim the row under a lock, look at Stripe (`findTransfers`/`findReversals`/`findRefunds`) before any retry, send nothing if the lookup fails, and save an outcome only if the row is still as claimed. A new key only after a clear refusal and a lookup that finds nothing. `failure_reason` null on a claimed row means "being sent now". A second transfer is flagged, never written to the ledger.
 - Purchases: pending until a signed `payment_intent.succeeded` (`CreditLedger::markPurchasePaidByStripe`, status `paid`, once). Never label one as the other. Simulated mode keeps `payPurchase` (status `simulated`).
 - Transfer and sweep reversals made in the Stripe Dashboard (ADR 0051): only `TransferReversals` books them, once per Stripe balance transaction, for exactly their amount; our own refunds' reversals stay on `CorrectionProcessor::confirmReversal`. Read Stripe before the transaction, then lock the payout or sweep before any plain read. Use `MerchantPayout::wasReversedInStripe()`, never the status alone: a partly reversed payout stays `sent`. `stripe:check-reversals` is read-only and must stay so.
@@ -268,6 +269,8 @@ Use these exact names in code, UI, and docs.
 
 ### Test conventions
 
+- A test about something else that clears large payments calls `highPaymentLimits()` (`Tests\Concerns\SetsPaymentLimits`) itself.
+- A test that looks for a short name or word anywhere in a page's HTML uses `Tests\Concerns\IgnoresRandomCodes`: a nonce or form key can contain any few letters by chance.
 - `SandboxOutOfDateTest::makeItOld` names the newest migration: update it with each new one.
 - Older `*MigrationSafetyTest`s list the new tables/columns as later ones; `SandboxOutOfDateTest::makeItOld` drops them.
 - Migration safety tests must insert with the query builder after rolling back (the models write `is_demo`).

@@ -308,9 +308,9 @@ shows no transfer for the item (ADR 0048). The
 instance id and the row's creation time keep keys apart between local and
 production, and after a Reset demo reuses redemption ids.
 
-Every redemption shows its path on the review page and on the merchant's
-dashboard, e.g. *AI held (risk 88) → approved by BID admin S.T. · Oct 17 →
-transferred tr_…*.
+Every redemption shows its path on the review page, e.g. *AI held (risk 88) →
+approved by BID admin S.T. · Oct 17 → transferred tr_…*. The merchant's
+dashboard shows the same steps without the AI's score.
 
 ### When things go wrong
 

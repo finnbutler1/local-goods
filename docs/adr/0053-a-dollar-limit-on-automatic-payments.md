@@ -1,7 +1,7 @@
 # 0053. A dollar limit on payments no person looked at
 
-**Status:** Accepted (Finn, 2026-12-25). Steps 1 to 3 built (the count, the rule, the Payment Limits page); the
-wording and demo steps come next. Not deployed.
+**Status:** Accepted (Finn, 2026-12-25). Built. Step 1, the count, is deployed (`2440d07`, 2026-12-25); the rest
+is not deployed.
 
 ## Context
 
@@ -56,6 +56,19 @@ typing slip can't switch the rule off. Every change is a new row in `payment_lim
 Reset demo keeps them. BID admins see the current limits on Fraud Review.
 
 **New payments only.** Payments cleared before this keep their clearance, and any still owed are still sent.
+
+**What each person reads.** The people who decide see the limit apart from the AI's own answer: "AI cleared (risk 12) →
+over the $50.00 automatic limit". The employee and the shop read that larger payments wait for a person, with no fraud
+words and no dollar limit, so neither screen shows how to stay under it. The employee is told before paying too.
+Judges see the reason without the figures (`PaymentLimitWordingTest`).
+
+**A merchant never sees the AI's score.** Its path starts "Cleared by the automatic check" or "Held by the automatic
+check" (`Redemption::merchantTrail`). Before this, the merchant dashboard showed it.
+
+**Demo activity** makes at most one payment a day over a limit, and none while three or more payments wait, and skips the rest with a reason, so waiting payments
+don't pile up. The payment planned as unusual keeps that place if it is over the limit itself. The page counts payments
+only the limit stopped apart from those the AI held, so the AI gets no credit for them. Demo activity still stops while
+more than five payments wait for a person. The collusion example says which of the two stopped it.
 
 ## What it doesn't do
 

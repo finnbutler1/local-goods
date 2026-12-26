@@ -221,9 +221,15 @@ A held redemption is never thrown away and never approved automatically.
   set up by Local Goods in test mode". Real merchants always onboard
   themselves through Stripe's Express pages, and real DC businesses never
   get a Stripe account (ADR 0022).
+- **A dollar limit the AI can't override (ADR 0053).** A payment over $50, or
+  over $75 for one employee in 24 hours, waits for a person even if the AI
+  cleared it. Code checks this after the AI answers, and the AI is never told.
+  The review page shows the limit apart from the AI's own answer, and the
+  AI gets no credit for what only the limit stopped.
 - Each redemption shows its path, e.g. *AI held (risk 88) → approved by
-  BID admin S.T. → transferred tr_…*, on the review page and the merchant's
-  dashboard. People are shown by initials only.
+  BID admin S.T. → transferred tr_…*, on the review page. The
+  merchant's dashboard shows the same steps without the AI's score: *Held by
+  the automatic check → approved by …*. People are shown by initials only.
 - **Reviewer decisions are not eval labels.** They are kept in their own
   table and never feed the fraud eval, holdout_3, adjudication or the
   `/eval` numbers. A person deciding a live case knows things the AI
@@ -912,7 +918,9 @@ the live demo has weeks of real, dated history instead of a backdated one.
   planned to look unusual (a round amount far above a café's usual, at an
   odd hour, most of someone's balance), so the AI has something real to
   question. The AI is not told; the demo activity page shows which ones were
-  planned that way and how often the AI actually held them.
+  planned that way and how often the AI actually held them. Payments only the
+  dollar limit stopped are counted apart, and at most one a day is made,
+  none while three or more payments wait.
 - **A person decides.** It never approves, denies or decides a refund. Held
   payments and refund requests wait for a person, and the admin pages show
   how many are waiting and for how long. It stops making new ones while too
