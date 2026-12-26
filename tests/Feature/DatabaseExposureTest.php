@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\Finder\Finder;
+use Tests\Concerns\IgnoresRandomCodes;
 use Tests\TestCase;
 
 /**
@@ -19,7 +20,7 @@ use Tests\TestCase;
  */
 class DatabaseExposureTest extends TestCase
 {
-    use RefreshDatabase;
+    use IgnoresRandomCodes, RefreshDatabase;
 
     private const DB_PASSWORD = 'fake-not-a-real-db-password-example';
 
@@ -43,7 +44,7 @@ class DatabaseExposureTest extends TestCase
         $response = $this->get('/__test-database-error');
 
         $response->assertStatus(500);
-        $html = $response->getContent();
+        $html = $this->withoutRandomCodes($response->getContent());
         foreach (['select', 'secret_column', 'users_no_such_table', 'SQLSTATE', 'QueryException', 'sqlite', self::DB_PASSWORD, self::DB_HOST, base_path()] as $detail) {
             $this->assertStringNotContainsStringIgnoringCase($detail, $html, "The error page shows {$detail}.");
         }
@@ -62,7 +63,7 @@ class DatabaseExposureTest extends TestCase
 
     public function test_the_version_endpoint_says_nothing_about_the_database(): void
     {
-        $body = $this->get('/version')->assertOk()->getContent();
+        $body = $this->withoutRandomCodes($this->get('/version')->assertOk()->getContent());
 
         foreach (['DB_', 'mysql', 'sqlite', 'rds', self::DB_PASSWORD, self::DB_HOST] as $detail) {
             $this->assertStringNotContainsStringIgnoringCase($detail, $body);

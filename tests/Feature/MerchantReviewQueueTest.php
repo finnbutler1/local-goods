@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 use Tests\Concerns\DuringJudging;
+use Tests\Concerns\IgnoresRandomCodes;
 use Tests\TestCase;
 
 /**
@@ -22,7 +23,7 @@ use Tests\TestCase;
  */
 class MerchantReviewQueueTest extends TestCase
 {
-    use DuringJudging, RefreshDatabase;
+    use DuringJudging, IgnoresRandomCodes, RefreshDatabase;
 
     private array $candidates;
 
@@ -149,8 +150,9 @@ class MerchantReviewQueueTest extends TestCase
                 ->assertSee('Outside control: 1')
                 ->getContent();
 
+            $page = $this->withoutRandomCodes($html); // some names are three letters long
             foreach ($this->candidates as $id => $c) {
-                $this->assertStringNotContainsString(e($c['name']), $html, "{$id} is shown to the public judge account");
+                $this->assertStringNotContainsString(e($c['name']), $page, "{$id} is shown to the public judge account");
             }
             $this->assertStringNotContainsString('AI reasoning', $html);
         }

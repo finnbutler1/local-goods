@@ -9,11 +9,13 @@ use App\Support\Money;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\Concerns\IgnoresRandomCodes;
 use Tests\TestCase;
 
 class LandingPageTest extends TestCase
 {
-    use RefreshDatabase;
+    use IgnoresRandomCodes, RefreshDatabase;
 
     public function test_landing_page_shows_headline_and_demo_links(): void
     {
@@ -201,11 +203,62 @@ class LandingPageTest extends TestCase
         foreach (DB::table('merchants')->pluck('name') as $name) {
             $this->assertStringNotContainsString(e($name), $strip);
         }
-        $page = mb_strtolower($this->get('/')->getContent());
-        foreach (array_slice(array_map('str_getcsv', file(base_path('data/merchant_candidates.csv'), FILE_IGNORE_NEW_LINES)), 1) as $row) {
-            $this->assertStringNotContainsString(mb_strtolower(e($row[1])), $page, 'Real candidate '.$row[0].' must not be on the public page');
-        }
+        $this->assertSame([], $this->candidatesNamedIn($this->get('/')->getContent()), 'Real candidates must not be on the public page');
         $this->get('/')->assertDontSee('public records');
+    }
+
+    /** The check above, on a page that does name one: found wherever it is, and never by chance in a random code. */
+    public function test_a_real_candidate_would_be_found_anywhere_on_the_page_but_not_in_a_random_code(): void
+    {
+        $page = $this->get('/')->getContent();
+        $this->assertMatchesRegularExpression('~nonce="[A-Za-z0-9]{32,}"~', $page, 'The page has a random code to ignore');
+
+        $all = array_column($this->candidates(), 1, 0);
+        uasort($all, fn ($a, $b) => strlen($a) <=> strlen($b));
+        foreach ([array_key_first($all), array_key_last($all)] as $id) {   // the shortest name, and the longest
+            $name = $all[$id];
+            foreach ([
+                'text' => '<p>'.e($name).'</p>',
+                'text, in capitals' => '<p>'.e(mb_strtoupper($name)).'</p>',
+                'text, not escaped' => '<p>'.$name.'</p>',
+                'text, across a tag' => '<p>'.e(mb_substr($name, 0, 1)).'<b>'.e(mb_substr($name, 1)).'</b></p>',
+                'an attribute' => '<img alt="'.e($name).'">',
+                'a comment' => '<!-- '.e($name).' -->',
+                'a script' => '<script nonce="'.str_repeat('0', 40).'">const shop = '.json_encode($name).';</script>',
+                'a nonce that is no code' => '<script nonce="'.e($name).'"></script>',
+                'a hidden field' => '<input type="hidden" name="shop" value="'.e($name).'">',
+            ] as $where => $html) {
+                $this->assertContains($id, $this->candidatesNamedIn(str_replace('</body>', $html.'</body>', $page)), "{$id} in {$where}");
+            }
+        }
+
+        // The shortest name, by chance inside each kind of random code.
+        $code = fn (int $length) => str_pad('0'.$all[array_key_first($all)], $length, '0');
+        $this->assertMatchesRegularExpression('~^[A-Za-z0-9]{40}$~', $code(40));
+        $this->assertSame([], $this->candidatesNamedIn(str_replace('</body>', '<script nonce="'.$code(40).'"></script><input type="hidden" name="_token" value="'.$code(40).'">'
+            .'<input type="hidden" name="request_key" value="'.Str::uuid().'.1800000000.'.$code(64).'"><div data-csrf="'.$code(40).'"></div></body>', $page)));
+    }
+
+    /** @return list<array<int, string>> the real candidates: id, name, … */
+    private function candidates(): array
+    {
+        return array_slice(array_map('str_getcsv', file(base_path('data/merchant_candidates.csv'), FILE_IGNORE_NEW_LINES)), 1);
+    }
+
+    /**
+     * The ids (never the names) of the real candidates named on a page: in its
+     * whole source without the random codes, and in the text a person reads.
+     *
+     * @return list<string>
+     */
+    private function candidatesNamedIn(string $html): array
+    {
+        $source = $this->withoutRandomCodes($html);
+        $text = strip_tags($source);
+        $page = mb_strtolower($source."\n".html_entity_decode($source, ENT_QUOTES)."\n".html_entity_decode($text, ENT_QUOTES)."\n".stripslashes($source));
+
+        return array_values(array_map(fn (array $row) => $row[0], array_filter($this->candidates(),
+            fn (array $row) => str_contains($page, mb_strtolower($row[1])) || str_contains($page, mb_strtolower(e($row[1]))))));
     }
 
     public function test_impact_strip_has_an_empty_state(): void
