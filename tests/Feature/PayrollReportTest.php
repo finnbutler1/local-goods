@@ -163,6 +163,26 @@ class PayrollReportTest extends TestCase
             ->assertSessionHasErrors(['from'], errorBag: PayrollReportController::ERRORS);
     }
 
+    public function test_very_long_text_in_either_box_gets_that_boxs_one_error(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $this->signIn(Role::EmployerAdmin);
+        $long = str_repeat('2026-11-09 next tuesday ', 200);
+        $errors = function (string $from, string $to): array {
+            $this->get(route('employer.payroll.csv', ['from' => $from, 'to' => $to]))
+                ->assertRedirect(route('employer.dashboard').'#payroll')
+                ->assertSessionHasErrors(errorBag: PayrollReportController::ERRORS); // Also reads the bag back
+
+            return session('errors')->getBag(PayrollReportController::ERRORS)->toArray();
+        };
+
+        $first = ['from' => ['Enter the first day as a date.']];
+        $last = ['to' => ['Enter the last day as a date.']];
+        $this->assertSame($first, $errors($long, '2026-11-09'), 'The days are not compared');
+        $this->assertSame($last, $errors('2026-11-09', $long));
+        $this->assertSame($first + $last, $errors($long, $long));
+    }
+
     public function test_only_the_employer_and_judges_can_download_it_and_nothing_is_written(): void
     {
         $this->seed(DatabaseSeeder::class);

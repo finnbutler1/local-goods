@@ -43,14 +43,16 @@ class PayrollReportController extends Controller
             'to' => $request->query('to', $now->copy()->endOfMonth()->format('Y-m-d')),
         ];
 
-        $validator = Validator::make($input, [
-            'from' => ['required', 'string', 'date_format:Y-m-d'],
-            'to' => ['required', 'string', 'date_format:Y-m-d', 'after_or_equal:from'],
-        ], [
+        $day = ['bail', 'required', 'string', 'date_format:Y-m-d'];
+
+        $validator = Validator::make($input, ['from' => $day, 'to' => $day], [
             'from.date_format' => 'Enter the first day as a date.',
             'to.date_format' => 'Enter the last day as a date.',
             'to.after_or_equal' => 'The last day must be on or after the first day.',
         ]);
+
+        // Comparing reads "First day" as a date, so only once it is one.
+        $validator->sometimes('to', 'after_or_equal:from', fn () => Validator::make($input, ['from' => $day])->passes());
 
         if ($validator->fails()) {
             return redirect()->to(route('employer.dashboard').'#payroll')->withErrors($validator, self::ERRORS)->withInput($input);
