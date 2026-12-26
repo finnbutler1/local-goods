@@ -53,6 +53,48 @@ async function fitsAndCanBeTapped(page) {
     }
 }
 
+/** Payment Limits (ADR 0053), here because the platform admin is already logged in: the specs share ten sign-ins a minute. */
+async function paymentLimits(page) {
+    await page.setViewportSize(PHONE);
+    await page.goto('/admin/payment-limits');
+    await expect(page.getByRole('heading', { level: 1, name: 'Payment Limits' })).toBeVisible();
+    await expect(page.locator('[data-current-limits]')).toContainText('$50.00');
+    await fitsAndCanBeTapped(page);
+    await page.screenshot({ path: join(process.env.E2E_SCRATCH_DIR, 'payment-limits-phone.png'), fullPage: true });
+
+    const review = async (payment, daily) => {
+        await page.getByLabel('One payment, in dollars').fill(payment);
+        await page.getByLabel('One employee in 24 hours, in dollars').fill(daily);
+        await page.getByLabel('Reason').fill('Example reason (synthetic).');
+        await page.getByRole('button', { name: 'Review the change' }).click();
+        await expect(page.getByRole('heading', { name: 'Check the change' })).toBeVisible();
+    };
+    const password = page.locator('#limits-password');
+
+    // Raising: the password, wrong and then right.
+    await review('60', '80');
+    await fitsAndCanBeTapped(page);
+    await page.getByLabel('Change the limits to').check();
+    await password.fill('wrong-example');
+    await page.getByRole('button', { name: 'Confirm the change' }).click();
+    await expect(page.locator('#limits-password-error')).toContainText('Nothing was changed.');
+    await expect(password).toHaveValue('');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.screenshot({ path: join(process.env.E2E_SCRATCH_DIR, 'payment-limits-wide.png'), fullPage: true });
+    await page.getByLabel('Change the limits to').check();
+    await password.fill(process.env.E2E_PLATFORM_PASSWORD);
+    await page.getByRole('button', { name: 'Confirm the change' }).click();
+    await expect(page.locator('[data-current-limits]')).toContainText('$60.00');
+
+    // Lowering: no password.
+    await review('50', '75');
+    await expect(password).toHaveCount(0);
+    await page.getByLabel('Change the limits to').check();
+    await page.getByRole('button', { name: 'Confirm the change' }).click();
+    await expect(page.locator('[data-current-limits]')).toContainText('$50.00');
+    await expect(page.locator('[data-limit-change]')).toHaveCount(3);
+}
+
 test.beforeAll(() => {
     test.skip(!!process.env.E2E_MYSQL_DATABASE, 'Writes its example into the scratch SQLite file.');
     seedMissingMoney();
@@ -110,4 +152,6 @@ test('the platform admin is asked first, "Keep it" changes nothing, and Collect 
     await expect(page.getByText('$70.00 collected from the employer\'s unspent credits.').first()).toBeVisible();
     await expect(page.getByText('Nothing is missing.')).toBeVisible();
     await expect(page.getByText('“Example reason (synthetic).”')).toBeVisible();
+
+    await paymentLimits(page);
 });

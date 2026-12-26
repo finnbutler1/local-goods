@@ -22,6 +22,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Tests\Concerns\SetsPaymentLimits;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\TestCase;
@@ -34,6 +35,7 @@ use Tests\TestCase;
 class MoneyGuardsTest extends TestCase
 {
     use RefreshDatabase;
+    use SetsPaymentLimits;
     use UsesFakeStripe;
 
     private Employee $employee;
@@ -108,6 +110,7 @@ class MoneyGuardsTest extends TestCase
 
     public function test_spending_exactly_the_whole_balance_is_allowed(): void
     {
+        $this->highPaymentLimits(); // not about the automatic limit (ADR 0053): these payments are over it
         $redemption = $this->redeem($this->employee->balanceCents(), 'clear');
 
         $this->assertTrue($redemption->isApproved());

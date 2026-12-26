@@ -25,6 +25,7 @@ use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\MakesDashboardRefunds;
 use Tests\Concerns\MakesStripeChanges;
 use Tests\Concerns\SeedsOnAFixedDate;
+use Tests\Concerns\SetsPaymentLimits;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\TestCase;
 
@@ -41,6 +42,7 @@ class PayAgainTest extends TestCase
     use MakesStripeChanges;
     use RefreshDatabase;
     use SeedsOnAFixedDate;
+    use SetsPaymentLimits;
     use UsesFakeStripe;
 
     private User $by;
@@ -50,6 +52,7 @@ class PayAgainTest extends TestCase
         parent::setUp();
         $this->seedOnAFixedDate();
         $this->seed(DatabaseSeeder::class);
+        $this->highPaymentLimits(); // not about the automatic limit (ADR 0053): these payments are over it
         $this->withoutSeededCorrections();
         $this->fakeStripe();
         $this->onboard();
@@ -390,6 +393,7 @@ class PayAgainTest extends TestCase
         $known = MerchantPayout::max('id');
         foreach (range(1, 15) as $seed) {
             mt_srand($seed);
+            $this->travel(25)->hours(); // each sale on its own day, inside the 24-hour limit
             $sale = $this->spend(5000);
             foreach (range(1, 8) as $step) {
                 $rows = MerchantPayout::where('id', '>', $known)->orderBy('id')->get()->filter(fn ($p) => $p->sale()->is($sale))->values();

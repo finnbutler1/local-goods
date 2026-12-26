@@ -12,7 +12,7 @@ use App\Models\RedemptionDecision;
  *
  * Yes only if it is approved, its merchant earning is in the ledger, and
  * either Redemption Fraud Detection itself cleared it (a real AI answer, no
- * person involved) or a person recorded an Approve after the AI held it.
+ * person involved) within the automatic limits saved with it (ADR 0053), or a person recorded an Approve after the AI held it.
  * Held, denied, unreviewed and seeded history never pass. An AI failure is
  * always a hold (RedemptionFraudDetector fails closed), so it only passes
  * after a person approves it.
@@ -43,6 +43,6 @@ class TransferGate
 
         $decision = RedemptionDecision::where('redemption_id', $redemption->id)->first();
 
-        return $decision !== null ? $decision->isApproval() : $redemption->wasClearedByAi();
+        return $decision !== null ? $decision->isApproval() : $redemption->wasClearedByAi() && $redemption->isWithinItsLimits();
     }
 }

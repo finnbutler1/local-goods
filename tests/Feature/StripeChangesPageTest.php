@@ -30,6 +30,7 @@ use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\MakesDashboardRefunds;
 use Tests\Concerns\MakesStripeChanges;
 use Tests\Concerns\SeedsOnAFixedDate;
+use Tests\Concerns\SetsPaymentLimits;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\Support\AccessibilityAudit;
 use Tests\TestCase;
@@ -46,6 +47,7 @@ class StripeChangesPageTest extends TestCase
     use MakesStripeChanges;
     use RefreshDatabase;
     use SeedsOnAFixedDate;
+    use SetsPaymentLimits;
     use UsesFakeStripe;
 
     private const REASON = 'Example reason (synthetic).';
@@ -55,6 +57,7 @@ class StripeChangesPageTest extends TestCase
         parent::setUp();
         $this->seedOnAFixedDate();
         $this->seed(DatabaseSeeder::class);
+        $this->highPaymentLimits(); // not about the automatic limit (ADR 0053): these payments are over it
         $this->withoutSeededCorrections();
         $this->fakeStripe();
         $this->onboard();

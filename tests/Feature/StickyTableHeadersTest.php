@@ -20,6 +20,7 @@ class StickyTableHeadersTest extends TestCase
     private const LONG_TABLES = [
         'dashboards/merchant.blade.php' => ['Redemptions received', 'Payout history'],
         'dashboards/employer.blade.php' => ['Purchases and returned credit'],
+        'admin/payment-limits.blade.php' => ['Payment limit changes table'],
         'admin/accounts.blade.php' => ['Accounts table'],
         'bid-admin/applications/index.blade.php' => ['Applications table'],
         'bid-admin/fees.blade.php' => ['Fee changes table'],

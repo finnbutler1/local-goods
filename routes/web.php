@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\FeedbackInboxController;
 use App\Http\Controllers\Admin\HomeController as AdminHomeController;
 use App\Http\Controllers\Admin\InvitationController as AdminInvitationController;
 use App\Http\Controllers\Admin\MembershipController as AdminMembershipController;
+use App\Http\Controllers\Admin\PaymentLimitController;
 use App\Http\Controllers\Admin\ReconciliationController;
 use App\Http\Controllers\Admin\ReviewerController;
 use App\Http\Controllers\BidAdmin\ApplicationController;
@@ -398,6 +399,10 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:platform_admin')->group(function () {
         Route::get('/admin', AdminHomeController::class)->name('admin.dashboard');
         Route::get('/admin/accounts', AccountController::class)->name('admin.accounts');
+        // The automatic payment limits (ADR 0053): review, then confirm; raising one asks for the password again.
+        Route::get('/admin/payment-limits', [PaymentLimitController::class, 'index'])->name('admin.payment-limits');
+        Route::post('/admin/payment-limits/review', [PaymentLimitController::class, 'review'])->middleware('throttle:20,1,admin.payment-limits.review')->name('admin.payment-limits.review');
+        Route::post('/admin/payment-limits', [PaymentLimitController::class, 'store'])->middleware('throttle:10,1,admin.payment-limits.store')->name('admin.payment-limits.store');
         // Removing a membership (ADR 0047 step 5): reason, "are you sure?", never deleted.
         Route::get('/admin/memberships/{membership}/remove', [AdminMembershipController::class, 'edit'])->name('admin.memberships.edit');
         Route::post('/admin/memberships/{membership}/remove', [AdminMembershipController::class, 'revoke'])

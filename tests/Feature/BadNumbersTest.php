@@ -9,6 +9,7 @@ use App\Models\Merchant;
 use App\Models\MerchantProduct;
 use App\Models\User;
 use App\Support\MerchantFee;
+use App\Support\PaymentLimits;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -101,6 +102,8 @@ class BadNumbersTest extends TestCase
 
         $fee = MerchantFee::current();
         $this->check($admin, fn ($in) => ['POST', '/bid-admin/fees', ['fixed_cents' => 0, 'reason' => 'Synthetic fee check.', 'reviewed_change_id' => $fee->changeId, 'confirm' => '1', ...$in]], 'bps', [...self::BAD_SETTING, (string) (MerchantFee::MAX_BPS + 1)], '100');
+        $limits = PaymentLimits::current();
+        $this->check($admin, fn ($in) => ['POST', '/admin/payment-limits', ['daily_cents' => 7500, 'reason' => 'Synthetic limit check.', 'reviewed_change_id' => $limits->changeId, 'confirm' => '1', ...$in]], 'payment_cents', [...self::BAD_SETTING, '7501', (string) (PaymentLimits::MAX_CENTS + 1)], '4000');
         $this->check($admin, fn ($in) => ['POST', '/bid-admin/program-fee/district', ['program_starts_on' => '2026-10-01', 'reason' => 'Synthetic size check.', ...$in]], 'member_businesses', [...self::BAD_SETTING, '0'], '6001');
     }
 

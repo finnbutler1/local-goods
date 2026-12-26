@@ -34,7 +34,7 @@ class PayoutRepaymentsMigrationSafetyTest extends TestCase
         $this->assertFalse(Schema::hasTable('payout_repayments'));
         [$shape, $rows] = [$this->shape(), $this->allRows()];
 
-        $this->migrateAgain();
+        $this->migrateAgainBeforePaymentLimits();
 
         $this->assertSame([], DB::table('payout_repayments')->get()->all());
         [$shapeNow, $rowsNow] = [$this->shape(), $this->allRows()];
@@ -90,6 +90,6 @@ class PayoutRepaymentsMigrationSafetyTest extends TestCase
     /** @return list<string> */
     private function tables(): array
     {
-        return array_values(array_diff(array_column(Schema::getTables(DB::connection()->getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations', 'form_submissions']));
+        return array_values(array_diff(array_column(Schema::getTables(DB::connection()->getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations', 'form_submissions', 'payment_limit_changes']));
     }
 }

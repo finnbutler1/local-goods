@@ -35,6 +35,7 @@ class MembershipRetention
         'merchant_fee_changes.changed_by_user_id',
         'operating_sweeps.decided_by_user_id',
         'partnership_changes.changed_by_user_id',
+        'payment_limit_changes.changed_by_user_id',
         'payout_repayments.decided_by_user_id',
         'redemption_decisions.decided_by_user_id',
         'redemptions.reviewed_by_user_id',

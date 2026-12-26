@@ -12,6 +12,13 @@
             The AI can be wrong, so a held redemption is never approved or denied automatically: a person at the BID decides.
             If the AI check fails for any reason, the redemption is held, never cleared.
         </p>
+        @can('see-payment-limits')
+            @php $limits = \App\Support\PaymentLimits::current(); @endphp
+            <p class="mt-4 max-w-[52rem] text-sm text-muted" data-payment-limits>
+                <span class="font-semibold text-ink">Automatic limit:</span>
+                {{ $limits ? 'one payment over '.Money::format($limits->paymentCents).', or over '.Money::format($limits->dailyCents).' for one employee in 24 hours, waits for a person even if the AI cleared it.' : 'none is set, so every payment waits for a person.' }}
+            </p>
+        @endcan
         <p class="mt-4 flex max-w-[52rem] flex-wrap items-center gap-2 text-sm text-muted">
             <x-money-mode />
             {{ \App\Support\StripeMode::active()
@@ -28,10 +35,12 @@
             <div class="border-t-[3px] {{ $example->isUnderReview() ? 'border-hold bg-hold-bg text-hold' : 'border-ok bg-ok-bg text-ok' }} px-4 py-4 sm:px-5" tabindex="-1" data-flash data-collusion-example="{{ $example->id }}">
                 <p class="font-semibold">
                     Collusion example: {{ Money::format($example->amount_cents) }} at {{ $example->merchant->name }} by {{ $example->employee->publicLabel() }} (synthetic).
-                    The real AI {{ $example->scored_by === 'fallback' ? 'check failed, so it was held automatically' : ($example->isUnderReview() ? 'held it' : 'cleared it') }}.
+                    The real AI {{ $example->scored_by === 'fallback' ? 'check failed, so it was held automatically' : ($example->ai_decision === 'hold' ? 'held it' : 'cleared it') }}.
                 </p>
                 <p class="mt-1 text-sm">
-                    @if ($example->isUnderReview())
+                    @if ($example->isUnderReview() && $example->ai_decision !== 'hold')
+                        An honest miss: the AI judged this one ordinary, and only the automatic dollar limit stopped it. No money moves until a person approves it below.
+                    @elseif ($example->isUnderReview())
                         No money moves until a person approves it below.
                     @else
                         An honest miss: the AI judged this one ordinary, so the gate let it through like any cleared redemption.

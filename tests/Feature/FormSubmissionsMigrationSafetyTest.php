@@ -32,7 +32,7 @@ class FormSubmissionsMigrationSafetyTest extends TestCase
         $this->assertFalse(Schema::hasTable('form_submissions'));
         [$shape, $rows] = [$this->shape(), $this->allRows()];
 
-        $this->migrateAgain();
+        $this->migrateAgainBeforePaymentLimits();
 
         $this->assertSame(0, DB::table('form_submissions')->count());
         $this->assertSame([], Schema::getForeignKeys('form_submissions'));

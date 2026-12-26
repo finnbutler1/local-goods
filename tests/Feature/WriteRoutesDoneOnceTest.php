@@ -49,7 +49,7 @@ class WriteRoutesDoneOnceTest extends TestCase
         'employee.credits.update', 'account.email-preferences', 'admin.contact.update', 'admin.feedback.update', 'feedback.update',
         'employer.program.update', 'employer.roster.update', 'merchant.menu.update', 'email.unsubscribe.store',
         'bid-admin.employer-signup', 'bid-admin.merchant-signup', 'bid-admin.program-fee.district', 'bid-admin.program-fee.note',
-        'bid-admin.fees.store', 'bid-admin.partnership.store',   // both compare the change the admin reviewed with the newest
+        'bid-admin.fees.store', 'bid-admin.partnership.store', 'admin.payment-limits.store',   // all compare the change the admin reviewed with the newest
         'choose.store', 'sandbox.district', 'sandbox.role',
         'user-password.update', 'password.choose.store', 'password.update', 'two-factor.enable', 'two-factor.disable',
         'adjudication.vote',
@@ -57,7 +57,7 @@ class WriteRoutesDoneOnceTest extends TestCase
 
     /** Shows, checks or signs in: nothing that lasts is made, or a second one is what the person asked for. */
     private const NOTHING_TO_DOUBLE = [
-        'admin.operating.sweep.review' => 'a preview', 'bid-admin.fees.review' => 'a preview', 'bid-admin.partnership.review' => 'a preview',
+        'admin.operating.sweep.review' => 'a preview', 'bid-admin.fees.review' => 'a preview', 'bid-admin.partnership.review' => 'a preview', 'admin.payment-limits.review' => 'a preview',
         'merchant.pay-code.lookup' => 'looks a code up', 'apply.status.open' => 'opens a status page', 'employers.apply.status.open' => 'opens a status page',
         'apply.status.sign-in' => 'makes the one login the application has', 'employers.apply.status.sign-in' => 'opens the application\'s own invite',
         'sandbox.employers.sign-in' => 'opens the application\'s own invite', 'invite.open' => 'opens an invite',

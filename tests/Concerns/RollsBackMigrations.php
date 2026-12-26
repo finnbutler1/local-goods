@@ -56,7 +56,19 @@ trait RollsBackMigrations
             $columns['credit_ledger_entries'] = array_values(array_diff($columns['credit_ledger_entries'], ['stripe_movement_id', 'stripe_shortfall_settlement_id']));
         }
 
+        // The same for the payment limit's four (ADR 0053), checked by PaymentLimitsMigrationSafetyTest.
+        if (isset($columns['redemptions'])) {
+            $columns['redemptions'] = array_values(array_diff($columns['redemptions'], ['limit_reason', 'limit_payment_cents', 'limit_daily_cents', 'limit_daily_total_cents']));
+        }
+
         return $columns;
+    }
+
+    /** migrateAgain(), stopping before the payment limits (ADR 0053): for tests that compare every table's full shape. */
+    protected function migrateAgainBeforePaymentLimits(): void
+    {
+        $this->migrateAgain();
+        $this->rollBackSince('database/migrations/2026_12_26_000001_add_payment_limits.php');
     }
 
     /** Runs every migration that is not applied, oldest first. */

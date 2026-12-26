@@ -3,6 +3,14 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-25: A dollar limit on automatic payments (ADR 0053, steps 2 and 3)
+
+Not deployed yet. One migration that only adds.
+
+- **A payment over $50, or over $75 for one employee in 24 hours, waits for a person**, even if Redemption Fraud
+  Detection cleared it. Both amounts include tax. The AI isn't told about the limit.
+- **Payment Limits, a new page**, lets the platform admin change them, with a reason. Raising one asks for the password.
+
 ## 2026-12-25: Count of payments an automatic limit would hold (ADR 0053, step 1)
 
 Not deployed yet. No migration, and no payment is treated differently.

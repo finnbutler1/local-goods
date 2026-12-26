@@ -126,6 +126,11 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('decide-corrections', fn (User $user) => $user->hasRole(Role::PlatformAdmin));
         // The merchant fee setting (ADR 0029) changes money on every new sale: the platform operator only.
         Gate::define('change-merchant-fee', fn (User $user) => $user->hasRole(Role::PlatformAdmin));
+        // The automatic payment limits (ADR 0053): a real platform admin only, never in a sandbox. Raising one also asks for the password.
+        Gate::define('change-payment-limits', fn (User $user) => $user->hasRole(Role::PlatformAdmin) && ! $user->isReadOnly()
+            && ! DemoLogins::isSharedLogin($user) && ! Sandbox::active());
+        // The current limits on Fraud Review: the people who decide what waits, never judges, employees or merchants.
+        Gate::define('see-payment-limits', fn (User $user) => $user->hasRole(Role::BidAdmin, Role::PlatformAdmin) && ! $user->isReadOnly());
         // Running the solvency check by hand (ADR 0033) reads the ledger and stores the result: the platform operator only.
         // Neither inside a sandbox (ADR 0045): those routes are not part of it.
         Gate::define('run-solvency-check', fn (User $user) => $user->hasRole(Role::PlatformAdmin) && ! Sandbox::active());

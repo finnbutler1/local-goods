@@ -22,6 +22,7 @@ use RuntimeException;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\RunsDemoActivity;
 use Tests\Concerns\SeedsOnAFixedDate;
+use Tests\Concerns\SetsPaymentLimits;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\TestCase;
@@ -38,13 +39,14 @@ class DemoActivitySafetyTest extends TestCase
     use RefreshDatabase;
     use RunsDemoActivity;
     use SeedsOnAFixedDate;
+    use SetsPaymentLimits;
     use UsesFakeStripe;
 
     /** Tables the generator must never change, whatever happens. */
     private const HANDS_OFF = [
         'users', 'feedback', 'changelog_entries', 'merchant_review_decisions', 'merchant_applications', 'merchant_application_events',
         'adjudication_sets', 'adjudication_cases', 'adjudication_participants', 'adjudication_votes', 'adjudication_assignments',
-        'partnerships', 'partnership_changes', 'merchant_fee_changes', 'districts', 'address_lookups',
+        'partnerships', 'partnership_changes', 'merchant_fee_changes', 'payment_limit_changes', 'districts', 'address_lookups',
     ];
 
     protected function setUp(): void
@@ -252,6 +254,7 @@ class DemoActivitySafetyTest extends TestCase
 
     public function test_more_than_three_open_refund_requests_stop_new_ones(): void
     {
+        $this->highPaymentLimits(); // about refund requests: payments waiting over the limit would stop the day first
         $this->withoutSeededCorrections();
         foreach (range(1, 4) as $i) {
             $this->refundRequest($this->cleared(1234 + $i, Employee::orderBy('id')->skip($i + 10)->firstOrFail()));

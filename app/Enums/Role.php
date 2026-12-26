@@ -83,6 +83,7 @@ enum Role: string
                 // Platform admin only in the menu. The BID admin still opens these pages
                 // by role (Demo Activity from the Home card, Fee Settings by address).
                 'fees' => $platform ? $item('Fee Settings', 'Fees', 'bid-admin.fees', $i['ledger']) : null,
+                'payment-limits' => $platform ? $item('Payment Limits', 'Limits', 'admin.payment-limits', $i['shield']) : null,
                 'demo-activity' => $platform ? $item('Demo Activity', 'Activity', 'bid-admin.demo-activity', $i['trend']) : null,
             ])],
             'program' => ['label' => 'Program', 'items' => array_filter([

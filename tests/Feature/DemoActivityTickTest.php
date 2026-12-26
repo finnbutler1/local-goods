@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\RunsDemoActivity;
 use Tests\Concerns\SeedsOnAFixedDate;
+use Tests\Concerns\SetsPaymentLimits;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\TestCase;
@@ -34,6 +35,7 @@ class DemoActivityTickTest extends TestCase
     use RefreshDatabase;
     use RunsDemoActivity;
     use SeedsOnAFixedDate;
+    use SetsPaymentLimits;
     use UsesFakeStripe;
 
     protected function setUp(): void
@@ -44,6 +46,7 @@ class DemoActivityTickTest extends TestCase
 
     public function test_a_whole_day_goes_through_the_normal_services_and_everything_still_adds_up(): void
     {
+        $this->highPaymentLimits(); // not about the automatic limit (ADR 0053): some of the day's payments are over it
         $this->runDay('2026-10-26');
 
         $day = DemoActivityDay::whereDate('date', '2026-10-26')->firstOrFail();
@@ -159,6 +162,7 @@ class DemoActivityTickTest extends TestCase
 
     public function test_a_weekly_refund_request_is_filed_by_the_merchant_login_and_left_for_a_person(): void
     {
+        $this->highPaymentLimits(); // not about the automatic limit (ADR 0053): some of the day's payments are over it
         // The week of Nov 9: run each day until the refund slot has run.
         foreach (['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13'] as $date) {
             $this->runDay($date);

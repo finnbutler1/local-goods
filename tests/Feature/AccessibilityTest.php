@@ -131,6 +131,7 @@ class AccessibilityTest extends TestCase
             'change password, wrong current one' => [Role::Employee, '/account', 'put', '/user/password', ['current_password' => 'wrong', 'password' => 'x', 'password_confirmation' => 'y']],
             'apply to join, empty' => [null, '/apply', 'post', '/apply', []],
             'merchant fee review, bad' => [Role::PlatformAdmin, '/bid-admin/fees', 'post', '/bid-admin/fees/review', ['percent' => 'abc', 'fixed' => 'x', 'reason' => '']],
+            'payment limits review, bad' => [Role::PlatformAdmin, '/admin/payment-limits', 'post', '/admin/payment-limits/review', ['payment' => 'abc', 'daily' => 'x', 'reason' => '']],
             'partnership review, empty' => [Role::PlatformAdmin, '/bid-admin/partnership', 'post', '/bid-admin/partnership/review', ['reason' => '']],
             'district program settings, empty' => [Role::PlatformAdmin, '/bid-admin/program-fee', 'post', '/bid-admin/program-fee/district', ['reason' => '']],
             'changelog entry, empty' => [Role::PlatformAdmin, '/admin/changelog', 'post', '/admin/changelog', []],

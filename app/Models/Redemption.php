@@ -34,6 +34,7 @@ class Redemption extends Model
         'reviewed_by', 'reviewed_by_user_id', 'reviewed_at', 'channel',
         'tax_basis', 'subtotal_cents', 'tax_cents', 'tax_lines',
         'merchant_fee_bps', 'merchant_fee_fixed_cents', 'merchant_fee_cents',
+        'limit_reason', 'limit_payment_cents', 'limit_daily_cents', 'limit_daily_total_cents',
     ];
 
     protected function casts(): array
@@ -115,6 +116,25 @@ class Redemption extends Model
         return $this->ai_decision === FraudVerdict::CLEAR
             && ! in_array($this->scored_by, ['fallback', 'seed'], true)
             && $this->reviewed_at === null;
+    }
+
+    /** The same as a query, for payments that went through: what the 24-hour total counts (ADR 0053). */
+    public function scopeClearedWithoutAPerson(Builder $query): void
+    {
+        $query->where('status', self::STATUS_APPROVED)->where('ai_decision', FraudVerdict::CLEAR)
+            ->whereNotIn('scored_by', ['fallback', 'seed'])->whereNull('reviewed_at');
+    }
+
+    /**
+     * Inside the automatic limits saved with it (ADR 0053), worked out again
+     * from the amounts rather than trusting limit_reason alone. A payment
+     * made before there were limits has none saved and passes.
+     */
+    public function isWithinItsLimits(): bool
+    {
+        return $this->limit_reason === null
+            && ($this->limit_payment_cents === null || $this->amount_cents <= $this->limit_payment_cents)
+            && ($this->limit_daily_cents === null || $this->limit_daily_total_cents <= $this->limit_daily_cents);
     }
 
     public function isInPerson(): bool

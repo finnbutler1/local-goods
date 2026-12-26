@@ -26,6 +26,7 @@ use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\MakesDashboardRefunds;
 use Tests\Concerns\MakesStripeChanges;
 use Tests\Concerns\SeedsOnAFixedDate;
+use Tests\Concerns\SetsPaymentLimits;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\TestCase;
 
@@ -41,6 +42,7 @@ class SimulatedCreditsTest extends TestCase
     use MakesStripeChanges;
     use RefreshDatabase;
     use SeedsOnAFixedDate;
+    use SetsPaymentLimits;
     use UsesFakeStripe;
 
     protected function setUp(): void
@@ -48,6 +50,7 @@ class SimulatedCreditsTest extends TestCase
         parent::setUp();
         $this->seedOnAFixedDate();
         $this->seed(DatabaseSeeder::class);
+        $this->highPaymentLimits(); // not about the automatic limit (ADR 0053): these payments are over it
         $this->withoutSeededCorrections();
         $this->fakeStripe();
         $this->onboard();

@@ -27,6 +27,7 @@ class RedemptionService
         private StripeFunding $funding,
         private MerchantPayouts $payouts,
         private SolvencyGuard $solvency,
+        private AutomaticPaymentLimit $limit,
     ) {}
 
     /**
@@ -56,6 +57,11 @@ class RedemptionService
      * the setting never changes this redemption. It is charged only when
      * the redemption clears (CreditLedger::creditMerchant) and, like the
      * tax, never reaches the signals or the AI.
+     *
+     * The automatic payment limit (ADR 0053) comes after the AI's answer and
+     * only makes it stricter: a payment over it is held for a person even if
+     * the AI cleared it. The AI's own answer is stored unchanged, and the AI
+     * is never told about the limit.
      *
      * $whenRecorded (ADR 0052) runs last inside the transaction that records the
      * redemption, so what it saves and the redemption are saved together or not
@@ -104,17 +110,22 @@ class RedemptionService
             // Re-check inside the transaction in case another redemption landed meanwhile.
             $this->ensureAffordable($employee, $amountCents);
 
+            // The dollar limit, in the same lock (ADR 0053). It can only turn a clear into a hold.
+            $limit = $this->limit->check($employee->id, $amountCents);
+            $clears = $verdict->isClear() && $limit['limit_reason'] === null;
+
             $redemption = Redemption::create([
                 'employee_id' => $employee->id,
                 'merchant_id' => $merchant->id,
                 'amount_cents' => $amountCents,
-                'status' => $verdict->isClear() ? Redemption::STATUS_APPROVED : Redemption::STATUS_UNDER_REVIEW,
+                'status' => $clears ? Redemption::STATUS_APPROVED : Redemption::STATUS_UNDER_REVIEW,
                 'risk_score' => $verdict->riskScore,
                 'ai_decision' => $verdict->decision,
                 'ai_explanation' => $verdict->explanation,
                 'signals' => $signals,
                 'scored_by' => $verdict->scoredBy,
                 'channel' => $channel,
+                ...$limit,
                 ...$tax->columns(),
                 ...$fee->columns($amountCents),
             ]);

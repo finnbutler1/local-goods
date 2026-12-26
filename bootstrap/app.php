@@ -48,7 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // A pay code is never sent back to the page as old input (ADR 0026).
-        $exceptions->dontFlash(['pay_code', 'token', 'reset_link']);
+        $exceptions->dontFlash(['pay_code', 'token', 'reset_link', 'limits_password']);
         // A public form whose session expired comes back with its answers (ADR 0052), not the "page expired" page.
         $exceptions->render(fn (HttpException $e, Request $request) => $e->getStatusCode() === 419 && ! $request->expectsJson() ? PublicForms::expired($request) : null);
         $exceptions->shouldRenderJsonWhen(

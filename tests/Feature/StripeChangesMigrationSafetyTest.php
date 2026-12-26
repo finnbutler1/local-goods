@@ -37,7 +37,7 @@ class StripeChangesMigrationSafetyTest extends TestCase
         $this->assertFalse(Schema::hasTable('stripe_changes'));
         [$tables, $before, $rows] = [$this->tables(), $this->shape(), $this->allRows()];
 
-        $this->migrateAgain();
+        $this->migrateAgainBeforePaymentLimits();
 
         $this->assertEqualsCanonicalizing([...$tables, ...self::STRIPE_CHANGE_TABLES], $this->tables(), 'Four new tables, none gone');
         $after = $this->shape();
@@ -93,7 +93,7 @@ class StripeChangesMigrationSafetyTest extends TestCase
     /** @return list<string> */
     private function tables(): array
     {
-        return array_values(array_diff(array_column(Schema::getTables(DB::connection()->getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations', 'payout_repayments', 'form_submissions'])); // the second: a later migration (PayoutRepaymentsMigrationSafetyTest)
+        return array_values(array_diff(array_column(Schema::getTables(DB::connection()->getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations', 'payout_repayments', 'form_submissions', 'payment_limit_changes'])); // the second: a later migration (PayoutRepaymentsMigrationSafetyTest)
     }
 
     /** @return array<string, array{columns: array, indexes: array, foreign: array}> */
