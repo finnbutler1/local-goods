@@ -1,6 +1,6 @@
 # 0051. Money changed in the Stripe Dashboard
 
-**Status:** Accepted (Finn, 2026-12-23). Built, not deployed. The run against Stripe's test mode passed on 2026-12-24.
+**Status:** Accepted (Finn, 2026-12-23). Built and deployed (`ea86c3c`, 2026-12-25). The run against Stripe's test mode passed on 2026-12-24.
 
 This replaces "refunds of the BID program fee are never recorded" in
 [0044](0044-bid-program-fee-charged-no-pilot-year.md) and "a reversed sweep is only flagged" in

@@ -2,7 +2,7 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
-**Forms sent twice do their work once (ADR 0052, 2026-12-25) — committed, not deployed.**
+**Forms sent twice do their work once (ADR 0052, 2026-12-25) — deployed in `0f2355c` (2026-12-25).**
 Branch `double-submit-protection`. One-time key per form (`FormKey`, `FormSubmissions::once`, table `form_submissions`),
 27 forms; results in `FormResults` and `RecordResults`; decisions use the record itself (`isRepeat`/`isRepeatOf`);
 `PublicForms` for visitors with no session; `purchases:check-references` (read-only) for older shared references.
@@ -11,7 +11,7 @@ Tests: `DoubleSubmitTest`, `DoubleSubmitRecordsTest`, `FormKeyTest`, `PublicForm
 Parallel requests against a scratch MySQL server: five copies of one form at once made one order, gift or purchase; two
 fresh identical forms made two, with two fraud checks for the two orders. Migration `2026_12_25_000001`.
 
-**Money changed in the Stripe Dashboard (ADR 0051, 2026-12-24) — committed, not deployed.**
+**Money changed in the Stripe Dashboard (ADR 0051, 2026-12-24) — deployed in `ea86c3c` (2026-12-25).**
 Branch `stripe-dashboard-changes`. Refunds, disputes and reversals not made by the app are booked once each by
 Stripe's own movement id (`CardPaymentChanges`, `TransferReversals`); what can't be taken back is an open shortfall
 (Collect or Cover). Pay again, blocked payments without test keys, `StripeCredits` for employers that also have
@@ -21,7 +21,7 @@ Admin Home, `/stripe-changes` with Record from Stripe, `PurchaseStory` for emplo
 Migrations `2026_12_23_000001`, `2026_12_24_000001`. Run against Stripe's test mode on 2026-12-24: all 14 cases passed.
 The deploy check also requires `STRIPE_CONNECT_WEBHOOK_SECRET`.
 
-**CSP enforced (ADR 0050 addendum, 2026-12-21) — committed, not deployed.**
+**CSP enforced (ADR 0050 addendum, 2026-12-21) — deployed in `1f6586d` (2026-12-23).**
 `SecurityHeaders` sends `Content-Security-Policy` (scripts: `'self'`, Stripe, a fresh nonce per response;
 no `'unsafe-inline'` scripts; `upgrade-insecure-requests` over HTTPS) plus a report-only copy with no
 inline styles. Stripe origins from Stripe's security guide (`*.js.stripe.com`, `checkout.stripe.com`

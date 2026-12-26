@@ -1,6 +1,6 @@
 # 0052. A form sent twice does its work once
 
-**Status:** Accepted (Finn, 2026-12-25). Built, not deployed. It extends the one-time key of
+**Status:** Accepted (Finn, 2026-12-25). Built and deployed (`0f2355c`, 2026-12-25). It extends the one-time key of
 [0051](0051-money-changed-in-the-stripe-dashboard.md) (`request_key`) to the forms people use every day.
 
 ## Context

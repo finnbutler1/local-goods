@@ -3,9 +3,10 @@
 Read this first in every session. It is the source of truth for what we are
 building, for whom, and the rules for working in this repo.
 
-## Current state (2026-12-21)
+## Current state (2026-12-26)
 
-- ADR 0052 (forms sent twice do their work once): built on `double-submit-protection`, not deployed. All forms and decisions done. One additive migration. The Privacy page's date is set to the deploy day, 2026-12-25. After the deploy, run `purchases:check-references` on live once (read-only).
+- ADR 0053 step 1 (`payments:limit-preview`, a read-only count): deployed in `2440d07` (2026-12-26, `.deploy-log`). No migration.
+- ADR 0052 (forms sent twice do their work once): deployed in `0f2355c` (2026-12-25, `.deploy-log`). One additive migration. After the deploy, `purchases:check-references` is run on live once (read-only).
 - ADR 0051 (money changed in the Stripe Dashboard): deployed in `ea86c3c` (2026-12-25, `.deploy-log`). The run against Stripe test mode passed (2026-12-24, all 14 cases; ADR 0051). Two additive migrations. The deploy check now needs all three Stripe test keys and `STRIPE_CONNECT_WEBHOOK_SECRET` (no keys on live = nobody can buy, never free credits).
 - CSP enforced (ADR 0050 addendum): deployed in `1f6586d` (2026-12-23), seen on live. Kill switch `CSP_ENFORCE=false` in Beanstalk. No migration.
 - Fortify advisories (2026-12-21): fortify 1.45.0 + passkeys 0.3.1, and the `login` limiter now counts per matched account (5/min, clears within a minute) and per IP (10/min), both applying (`LoginThrottleTest`, MySQL collation case in the MySQL CI job). Deployed in `f34be20` and checked on live (Finn).
