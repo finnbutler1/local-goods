@@ -15,6 +15,7 @@ use App\Models\MerchantPayout;
 use App\Models\Redemption;
 use App\Models\SolvencyCheckRun;
 use App\Models\User;
+use App\Services\AutomaticPaymentLimit;
 use App\Services\Corrections\CorrectionRequests;
 use App\Services\CreditLedger;
 use App\Services\EmployerProgram;
@@ -31,6 +32,7 @@ use App\Support\CurrentOrganization;
 use App\Support\EmployerPlatformFee;
 use App\Support\MerchantFee;
 use App\Support\Money;
+use App\Support\PaymentLimits;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -65,6 +67,7 @@ class ActivityGenerator
         private StripeTestPayments $testPayments,
         private StripeReconciliation $reconciliation,
         private SolvencyCheck $solvency,
+        private AutomaticPaymentLimit $limit,
     ) {}
 
     /** @return list<string> what happened, one line each */
@@ -323,7 +326,7 @@ class ActivityGenerator
             ->where('name', DatabaseSeeder::DEMO_MERCHANTS[$slot['merchant']][0] ?? null)->first();
         $context = ['merchant_id' => $merchant?->id, 'channel' => $slot['channel'], 'unusual' => (bool) $slot['unusual']];
 
-        $this->attempt($day, $slot['slot'], DemoActivityAction::KIND_REDEMPTION, $planned, $context, function (DemoActivityAction $action) use ($day, $employer, $slot, $merchant) {
+        $this->attempt($day, $slot['slot'], DemoActivityAction::KIND_REDEMPTION, $planned, $context, function (DemoActivityAction $action) use ($day, $employer, $slot, $merchant, $held) {
             if ($merchant === null) {
                 return $this->skip($action, 'That demo merchant is not in the database.');
             }
@@ -342,6 +345,14 @@ class ActivityGenerator
             if ($employee === null) {
                 return $this->skip($action, 'Nobody has '.Money::format($total).' of credits left.');
             }
+            if ($this->limit->check($employee->id, $total)['limit_reason'] !== null) {
+                if ($held >= (int) config('demo_activity.queue.over_limit_waiting')) {
+                    return $this->skip($action, "Over the automatic payment limit, and {$held} payments are already waiting for a person.");
+                }
+                if (! $this->mayGoOverTheLimit($day, $slot)) {
+                    return $this->skip($action, 'Over the automatic payment limit. At most one a day is made, so people aren\'t left with a long queue.');
+                }
+            }
             $action->forceFill(['employee_id' => $employee->id, 'amount_cents' => $total])->save();
 
             if ($slot['channel'] === 'in_person') {
@@ -356,8 +367,27 @@ class ActivityGenerator
 
             return $employee->initials().' spent '.Money::format($total).' at '.$merchant->name
                 .($slot['channel'] === 'in_person' ? ' in person' : ' to go')
-                .($redemption->isUnderReview() ? '; Redemption Fraud Detection held it for a person.' : '; cleared.');
+                .match (true) {
+                    ! $redemption->isUnderReview() => '; cleared.',
+                    $redemption->stoppedOnlyByLimit() => '; over the automatic payment limit, so it waits for a person.',
+                    default => '; Redemption Fraud Detection held it for a person.',
+                };
         });
+    }
+
+    /**
+     * One payment a day at most may go over the automatic limit (ADR 0053):
+     * a person has to decide each one. The payment planned as unusual comes
+     * first, since it is there for the AI to question, so an ordinary one
+     * gives way to it even when it is earlier in the day.
+     */
+    private function mayGoOverTheLimit(DemoActivityDay $day, array $slot): bool
+    {
+        $madeToday = $day->actions()->whereHas('redemption', fn ($q) => $q->whereNotNull('limit_reason'))->exists();
+        $limit = PaymentLimits::current()?->paymentCents ?? 0;
+        $unusualToCome = collect($day->plan)->contains(fn ($s) => ($s['unusual'] ?? false) && (int) ($s['amount_cents'] ?? 0) > $limit);
+
+        return ! $madeToday && (($slot['unusual'] ?? false) || ! $unusualToCome);
     }
 
     /** @return array{total_cents: int, items: array, tax: mixed}|null */

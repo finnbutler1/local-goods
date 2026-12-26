@@ -46,6 +46,7 @@ class ActivityStatus
             'holds' => [
                 'redemptions' => $generated->count(),
                 'held' => $generated->filter(fn ($a) => $a->redemption->ai_decision === FraudVerdict::HOLD)->count(),
+                'limit_only' => $generated->filter(fn ($a) => $a->redemption->stoppedOnlyByLimit())->count(),
                 'unusual' => $generated->where('unusual', true)->count(),
                 'unusual_held' => $generated->where('unusual', true)->filter(fn ($a) => $a->redemption->ai_decision === FraudVerdict::HOLD)->count(),
             ],
@@ -87,6 +88,7 @@ class ActivityStatus
             'spend_cents' => (int) $redemptions->sum('amount_cents'),
             'purchase_cents' => (int) $done->where('kind', DemoActivityAction::KIND_PURCHASE)->sum('amount_cents'),
             'held' => $redemptions->filter(fn ($a) => $a->redemption->ai_decision === FraudVerdict::HOLD)->count(),
+            'limit_only' => $redemptions->filter(fn ($a) => $a->redemption->stoppedOnlyByLimit())->count(),
             'transfers' => $redemptions->filter(fn ($a) => $a->redemption->stripePayout?->status === MerchantPayout::STATUS_SENT)->count(),
             'refund_requests' => $done->where('kind', DemoActivityAction::KIND_REFUND_REQUEST)->count(),
             'skipped' => $actions->where('status', DemoActivityAction::STATUS_SKIPPED)->count(),

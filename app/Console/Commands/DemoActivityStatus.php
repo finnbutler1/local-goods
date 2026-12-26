@@ -23,7 +23,7 @@ class DemoActivityStatus extends Command
         $this->line('Right now: '.($s['refusal'] ?? 'it would run.'));
         $this->line('Today: '.$s['today']['done'].' done, '.$s['today']['skipped'].' skipped, '.$s['today']['failed'].' failed of '.$s['today']['planned'].' planned'
             .($s['today']['halted'] ? '. Stopped: '.$s['today']['halted'] : '.'));
-        $this->line('Holds seen: '.$s['holds']['held'].' of '.$s['holds']['redemptions'].' generated redemptions ('.$s['holds']['unusual_held'].' of '.$s['holds']['unusual'].' planned as unusual).');
+        $this->line('Holds seen: '.$s['holds']['held'].' of '.$s['holds']['redemptions'].' generated redemptions ('.$s['holds']['unusual_held'].' of '.$s['holds']['unusual'].' planned as unusual). Held by the automatic limit only: '.$s['holds']['limit_only'].'.');
         $this->line('Waiting for a person: '.$waiting['held'].' held, '.$waiting['refunds'].' refund requests'.($waiting['overdue'] ? ' (something has waited over '.$waiting['overdue_days'].' days)' : '').'.');
 
         $this->table(

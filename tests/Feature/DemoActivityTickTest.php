@@ -13,6 +13,7 @@ use App\Models\MerchantPayout;
 use App\Models\PayCode;
 use App\Models\Redemption;
 use App\Models\RedemptionDecision;
+use App\Services\DemoActivity\ActivityStatus;
 use App\Services\Payments\StripeReconciliation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\MakesCorrections;
@@ -175,6 +176,61 @@ class DemoActivityTickTest extends TestCase
         $this->assertSame('merchant', $correction->requested_by_role);
         $this->assertTrue($correction->redemption->isGeneratedDemoActivity());
         $this->assertSame(1, DemoActivityAction::where('kind', DemoActivityAction::KIND_RECOGNITION)->where('status', DemoActivityAction::STATUS_DONE)->count());
+        $this->assertLedgerInvariant();
+    }
+
+    public function test_at_the_real_limits_at_most_one_payment_a_day_waits_and_the_rest_are_skipped(): void
+    {
+        $limited = $skipped = 0;
+        foreach (['2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29'] as $date) {
+            $this->runDay($date);
+            $day = DemoActivityDay::whereDate('date', $date)->firstOrFail();
+            $this->assertNull($day->halted_reason, (string) $day->halted_reason);
+            $this->assertSame([], $day->actions->where('status', DemoActivityAction::STATUS_FAILED)->pluck('error', 'slot')->all());
+
+            $over = $day->actions->filter(fn ($a) => $a->redemption?->limit_reason !== null);
+            $this->assertLessThanOrEqual(1, $over->count(), $date);
+            $limited += $over->count();
+            $skipped += $day->actions->filter(fn ($a) => str_starts_with((string) $a->note, 'Over the automatic payment limit.'))->count();
+
+            // The payment planned as unusual keeps the day's one place when it is over the limit itself.
+            $unusual = collect($day->plan)->first(fn ($s) => ($s['unusual'] ?? false) && $s['amount_cents'] > 5000);
+            if ($unusual !== null && $over->isNotEmpty()) {
+                $this->assertSame($unusual['slot'], $over->first()->slot);
+            }
+            // A skipped one made no payment and asked the AI nothing.
+            $this->assertSame(0, $day->actions->where('status', DemoActivityAction::STATUS_SKIPPED)->whereNotNull('redemption_id')->count());
+        }
+        $this->assertGreaterThan(0, $limited, 'No generated payment was over the limit, so this test proves nothing.');
+        $this->assertGreaterThan(0, $skipped, 'Nothing was skipped, so this test proves nothing.');
+
+        // The page counts them apart from the AI: it cleared every one of these.
+        $status = app(ActivityStatus::class)->summary();
+        $this->assertSame([0, $limited], [$status['holds']['held'], $status['holds']['limit_only']]);
+        $this->assertSame($limited, $status['days']->sum('limit_only'));
+
+        $this->assertLedgerInvariant();
+        $this->assertSame([], app(StripeReconciliation::class)->report()['mismatches']);
+    }
+
+    public function test_an_over_limit_payment_is_skipped_while_three_payments_wait_so_the_days_never_stall(): void
+    {
+        $waiting = fn () => Redemption::where('status', Redemption::STATUS_UNDER_REVIEW)->count();
+        $most = 0;
+        // Three weeks in which nobody decides anything.
+        foreach (range(0, 20) as $i) {
+            $date = now()->parse('2026-10-26')->addDays($i);
+            if ($date->isWeekend()) {
+                continue;
+            }
+            $this->runDay($date->format('Y-m-d'));
+            $day = DemoActivityDay::whereDate('date', $date->format('Y-m-d'))->firstOrFail();
+            $this->assertStringNotContainsString('held payments are waiting', (string) $day->halted_reason);
+            $this->assertGreaterThan(0, $day->actions->whereNotNull('redemption_id')->count(), $date->format('Y-m-d').' made no payments');
+            $most = max($most, $waiting());
+        }
+        $this->assertSame(3, $most);
+        $this->assertGreaterThan(0, DemoActivityAction::where('note', 'Over the automatic payment limit, and 3 payments are already waiting for a person.')->count());
         $this->assertLedgerInvariant();
     }
 }

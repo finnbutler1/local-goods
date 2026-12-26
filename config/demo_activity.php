@@ -46,6 +46,9 @@ return [
     // refund requests that day.
     'queue' => [
         'held_waiting' => 5,
+        // From this many waiting, a payment over the automatic limit is skipped
+        // (ADR 0053), so those alone never reach the stop above.
+        'over_limit_waiting' => 3,
         'refunds_waiting' => 3,
         // Shown plainly as waiting for a person after this many days.
         'overdue_days' => 3,
