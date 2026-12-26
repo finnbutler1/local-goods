@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Stripe;
 
 use App\Http\Controllers\Controller;
+use App\Services\Alerts\AlertFile;
 use App\Services\Payments\StripeGatewayException;
 use App\Services\Payments\StripeWebhookHandler;
 use App\Support\StripeMode;
@@ -41,6 +42,11 @@ class StripeWebhookController extends Controller
         }
 
         if ($event === null) {
+            // Only a request that claims to be signed: anyone can send junk without one (ADR 0055).
+            if ($request->hasHeader('Stripe-Signature')) {
+                AlertFile::webhook(AlertFile::WRONG_SIGNATURE);
+            }
+
             return response()->json(['error' => 'Invalid signature.'], 400);
         }
 
@@ -51,6 +57,8 @@ class StripeWebhookController extends Controller
         try {
             return response()->json(['received' => true, 'outcome' => $handler->handle($event->toArray())]);
         } catch (StripeGatewayException) {
+            AlertFile::webhook(AlertFile::STRIPE_UNREADABLE);
+
             // Local Goods couldn't read from Stripe what this event is about (ADR 0051). Nothing was saved; Stripe sends it again.
             return response()->json(['error' => 'Stripe could not be read, so nothing was recorded. Send this event again.'], 503);
         }

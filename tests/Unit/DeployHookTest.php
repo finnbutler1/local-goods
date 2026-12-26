@@ -58,6 +58,10 @@ class DeployHookTest extends TestCase
         $this->assertStringContainsString("php artisan ledger:check-solvency --trigger=deploy --no-interaction || true\n", $script);
         $this->assertLessThan(strpos($script, 'ledger:check-solvency'), strpos($script, 'demo:seed-if-empty'), 'checked after seeding');
 
+        // Alerts (ADR 0055): only a note of the time, after the migration that makes its table, and it can never stop the deploy.
+        $this->assertStringContainsString("php artisan alerts:check --deployed --no-interaction || true\n", $script);
+        $this->assertLessThan(strpos($script, 'alerts:check'), strpos($script, 'migrate --force'));
+
         // Memberships come only from invites or an admin since ADR 0047 step 6: the bridge is gone.
         $this->assertStringNotContainsString('memberships:top-up', $script);
     }

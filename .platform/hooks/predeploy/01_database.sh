@@ -85,6 +85,10 @@ php artisan ledger:check-solvency --trigger=deploy --no-interaction || true
 # from now if none has finished, not at once. Never stops a deploy.
 php artisan money:daily-check --expect --no-interaction || true
 
+# Alerts (ADR 0055): note the deploy, so /health gives the scheduler a few
+# minutes to start again before calling it late. Never stops a deploy.
+php artisan alerts:check --deployed --no-interaction || true
+
 # This script runs as root, but the web server runs as "webapp". Artisan may
 # have created root-owned log/cache files, so hand them back. SQLite also
 # needs write access to the file and its folder (for its journal files).

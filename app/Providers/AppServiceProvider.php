@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Enums\Role;
 use App\Models\User;
+use App\Services\Alerts\AlertFile;
+use App\Services\Alerts\AlertProblems;
 use App\Services\Auth\SessionRecords;
 use App\Services\Auth\UserSessions;
 use App\Services\Geo\DcMarGeocoder;
@@ -23,7 +25,9 @@ use App\Support\ProductionConfig;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Http\Request;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\Auth;
@@ -52,6 +56,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // One per run, so the daily summary knows what the look for problems couldn't read (ADR 0055).
+        $this->app->scoped(AlertProblems::class);
         // Only ever reached in Stripe test mode; tests bind a fake (ADR 0015).
         // Wrapped so a Stripe notice can never crash a request (StripeNotices).
         // One per request: it counts nested money operations so each is checked once (ADR 0033).
@@ -83,6 +89,9 @@ class AppServiceProvider extends ServiceProvider
         // No email ever goes to a demo account's fictional domain, in any
         // environment (DemoMailGuard). No switch turns this off.
         Event::listen(MessageSending::class, [DemoMailGuard::class, 'onMessageSending']);
+        // Alerts (ADR 0055): both only add a line to a local file, and never throw.
+        Event::listen(fn (MessageLogged $event) => AlertFile::logged($event->message));
+        Event::listen(fn (ScheduledTaskFailed $event) => AlertFile::scheduled((string) $event->task->command));
         Event::listen(NotificationSending::class, [DemoMailGuard::class, 'onNotificationSending']);
 
         // The sandbox guard's users (ADR 0045): only sandbox logins, only inside a sandbox.
@@ -150,6 +159,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-feedback', fn (User $user) => $user->hasRole(Role::PlatformAdmin));
         Gate::define('manage-contact-messages', fn (User $user) => $user->hasRole(Role::PlatformAdmin));
         Gate::define('send-test-email', fn (User $user) => $user->hasRole(Role::PlatformAdmin) && ! $user->isReadOnly());
+        // A sample alert to the address in ALERT_EMAIL (ADR 0055): a real platform admin only, never a judge, a shared demo login or a sandbox.
+        Gate::define('send-sample-alert', fn (User $user) => $user->hasRole(Role::PlatformAdmin) && ! $user->isReadOnly()
+            && ! DemoLogins::isSharedLogin($user) && ! Sandbox::active());
         Gate::define('manage-changelog', fn (User $user) => $user->hasRole(Role::PlatformAdmin));
         Gate::define('manage-adjudication', fn (User $user) => $user->hasRole(Role::PlatformAdmin));
         // The one write some judges may make: blind votes on eval cases (ADR 0011).

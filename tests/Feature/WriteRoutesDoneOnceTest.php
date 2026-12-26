@@ -63,7 +63,7 @@ class WriteRoutesDoneOnceTest extends TestCase
         'sandbox.employers.sign-in' => 'opens the application\'s own invite', 'invite.open' => 'opens an invite',
         'login.store' => 'signs in', 'two-factor.login.store' => 'signs in', 'judge-access.store' => 'signs in', 'password.confirm.store' => 'asks for the password',
         'logout' => 'signs out', 'account.other-devices' => 'signs out', 'sandbox.exit' => 'closes a sandbox', 'sandbox.start' => 'a throwaway sandbox',
-        'password.email' => 'Laravel sends one a minute', 'verification.send' => 'slowed down, and only a fresh link', 'admin.email.test' => 'a test email to oneself',
+        'password.email' => 'Laravel sends one a minute', 'verification.send' => 'slowed down, and only a fresh link', 'admin.email.test' => 'a test email to oneself', 'admin.alerts.sample' => 'a sample email, marked as one',
         'admin.reviewers.link' => 'replaces the link; the newest works', 'two-factor.regenerate-recovery-codes' => 'replaces the codes; the newest work',
         'admin.solvency.run' => 'another check, which changes nothing', 'bid-admin.applications.check' => 'asks the AI again, on purpose; it only suggests',
         'bid-admin.reset' => 'local demo only; off on the live site',

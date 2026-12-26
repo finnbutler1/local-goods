@@ -66,9 +66,10 @@ enum Role: string
         $item = fn (string $label, string $short, string $route, string $icon) => compact('label', 'short', 'route', 'icon');
 
         $groups = [
-            'home' => ['label' => null, 'items' => [
+            'home' => ['label' => null, 'items' => array_filter([
                 'home' => $item('Home', 'Home', $this->dashboardRoute(), $i['home']),
-            ]],
+                'alerts' => $platform ? $item('Alerts', 'Alerts', 'admin.alerts', $i['shield']) : null,
+            ])],
             'reviews' => ['label' => 'Reviews & Decisions', 'items' => [
                 'fraud-review' => $item('Fraud Review', 'Review', 'bid-admin.dashboard', $i['shield']),
                 'corrections' => $item('Corrections', 'Fixes', 'bid-admin.corrections', $i['scales']),

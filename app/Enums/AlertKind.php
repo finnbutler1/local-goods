@@ -21,7 +21,6 @@ enum AlertKind: string
     case MemoryFull = 'memory_full';
     case AppError = 'app_error';
 
-    /** After "Urgent: " and "Fixed: " in a subject. */
     public function title(): string
     {
         return match ($this) {
@@ -84,6 +83,12 @@ enum AlertKind: string
             self::FraudCheckDown => 'bid-admin.dashboard',
             self::WebhookFailing, self::DiskFull, self::MemoryFull, self::AppError => 'admin.alerts',
         };
+    }
+
+    /** The fixed email's subject for this one alone. */
+    public function fixedSubject(): string
+    {
+        return $this === self::AppError ? 'Stopped: a repeated app error' : 'Fixed: '.lcfirst($this->title());
     }
 
     /** What "clear" means in the fixed email. */

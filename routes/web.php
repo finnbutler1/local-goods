@@ -4,6 +4,7 @@ use App\Enums\EmailCategory;
 use App\Http\Controllers\AdjudicateController;
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\AdjudicationController;
+use App\Http\Controllers\Admin\AlertController;
 use App\Http\Controllers\Admin\ChangelogController;
 use App\Http\Controllers\Admin\ContactInboxController;
 use App\Http\Controllers\Admin\EmailTestController;
@@ -400,6 +401,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin', AdminHomeController::class)->name('admin.dashboard');
         Route::get('/admin/accounts', AccountController::class)->name('admin.accounts');
         // The automatic payment limits (ADR 0053): review, then confirm; raising one asks for the password again.
+        // Alerts (ADR 0055): what is open, and a sample email to the alert address.
+        Route::get('/admin/alerts', [AlertController::class, 'index'])->name('admin.alerts');
+        Route::post('/admin/alerts/sample', [AlertController::class, 'sample'])->middleware('throttle:3,10,admin.alerts.sample')->name('admin.alerts.sample');
         Route::get('/admin/payment-limits', [PaymentLimitController::class, 'index'])->name('admin.payment-limits');
         Route::post('/admin/payment-limits/review', [PaymentLimitController::class, 'review'])->middleware('throttle:20,1,admin.payment-limits.review')->name('admin.payment-limits.review');
         Route::post('/admin/payment-limits', [PaymentLimitController::class, 'store'])->middleware('throttle:10,1,admin.payment-limits.store')->name('admin.payment-limits.store');

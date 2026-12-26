@@ -69,6 +69,7 @@ class XssNamesTest extends TestCase
         'mail/password-reset-text.blade.php' => 'text/plain email',
         'mail/invite-text.blade.php' => 'text/plain email',
         'mail/test-text.blade.php' => 'text/plain email',
+        'mail/alert-text.blade.php' => 'text/plain email',
         'mail/contact-reply-text.blade.php' => 'text/plain email',
         'mail/layout-text.blade.php' => 'text/plain email',
     ];

@@ -139,6 +139,10 @@ Schedule::command('money:daily-check')->dailyAt(DailyMoneyCheck::HOUR_UTC.':00')
 Schedule::command('money:daily-check --if-needed')->hourlyAt(20)->timezone('UTC')
     ->withoutOverlapping(30)->appendOutputTo(storage_path('logs/money-check.log'));
 
+// Alerts (ADR 0055): looks for problems and sends what is due. Also how /health
+// knows the scheduler is alive. After the money check, so it sees its result.
+Schedule::command('alerts:check')->everyFiveMinutes()->withoutOverlapping(10)->appendOutputTo(storage_path('logs/alerts.log'));
+
 // Retention (/privacy "How long we keep things"): each purge deletes only
 // rows past their date and prints counts, never personal data. Every day at
 // 03:30 DC time; scripts/run-scheduler.sh runs the scheduler whatever the

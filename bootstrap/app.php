@@ -12,6 +12,7 @@ use App\Http\Middleware\TrackLastSeen;
 use App\Http\Middleware\TrustCloudFront;
 use App\Http\Middleware\UseAppUrl;
 use App\Http\Middleware\UseSandbox;
+use App\Services\Alerts\AlertFile;
 use App\Services\Forms\PublicForms;
 use App\Services\Sandbox\Sandbox;
 use Illuminate\Foundation\Application;
@@ -29,7 +30,11 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         // Stripe's webhook: outside the web group, so no session, CSRF or user (ADR 0015).
-        then: fn () => Route::middleware('api')->group(base_path('routes/stripe.php')),
+        // /health too, so it answers while the database is down (ADR 0055).
+        then: function () {
+            Route::middleware('api')->group(base_path('routes/stripe.php'));
+            Route::middleware([])->group(base_path('routes/health.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Behind CloudFront: production URLs use APP_URL, and the visitor's
@@ -47,6 +52,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', [UseSandbox::class, EndReviewerSessions::class, ResolveMembership::class, BlockJudgeWrites::class, KeepPersonalContactsToAdjudication::class, TrackLastSeen::class, SecurityHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Alerts (ADR 0055): one line in a local file, as well as the usual log. Never throws.
+        $exceptions->report(function (Throwable $e): void {
+            AlertFile::exception($e);
+        });
         // A pay code is never sent back to the page as old input (ADR 0026).
         $exceptions->dontFlash(['pay_code', 'token', 'reset_link', 'limits_password']);
         // A public form whose session expired comes back with its answers (ADR 0052), not the "page expired" page.
