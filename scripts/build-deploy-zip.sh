@@ -2,6 +2,7 @@
 # Builds deploy.zip for uploading to AWS Elastic Beanstalk.
 # Usage: scripts/build-deploy-zip.sh                              (run from anywhere inside the repo)
 #        scripts/build-deploy-zip.sh --skip-ci-check "reason"     (emergency only)
+#        scripts/build-deploy-zip.sh --snapshot-available NAME    (no one at the keyboard)
 #
 # The zip holds exactly the committed HEAD (git archive), less tests/, plus the
 # two /version markers. Nothing else from the working folder can get in.
@@ -9,6 +10,11 @@
 # Nothing is built unless: the working tree is clean, HEAD is on origin/main,
 # every required CI check for HEAD passed, and the committed public/build is
 # what a clean build of HEAD produces. --skip-ci-check skips only the CI check.
+#
+# With database migrations since the last deployed commit (or when that can't be
+# told), it also stops until the RDS snapshot it names is confirmed: take it, wait
+# until it shows Available, type its name. Recorded in .deploy-log. This script
+# can't look inside AWS, so it trusts the answer.
 set -euo pipefail
 
 # Work from the repo root so paths in the zip start at the app root.
@@ -38,13 +44,23 @@ fail() {
 rm -f deploy.zip
 
 skip_reason=""
-if [ "$#" -gt 0 ]; then
-    [ "$1" = "--skip-ci-check" ] || fail "Unknown option: $1
-       The only option is: --skip-ci-check \"reason\""
-    skip_reason="$(printf '%s' "${2:-}" | tr '\t\r\n' '   ' | sed 's/^ *//; s/ *$//')"
-    [ "$#" -eq 2 ] && [ -n "$skip_reason" ] || fail "--skip-ci-check needs one reason, in quotes:
-       scripts/build-deploy-zip.sh --skip-ci-check \"why CI can't be waited for\""
-fi
+snapshot_given=""
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --skip-ci-check)
+            skip_reason="$(printf '%s' "${2:-}" | tr '\t\r\n' '   ' | sed 's/^ *//; s/ *$//')"
+            case "$skip_reason" in
+                ''|--*) fail "--skip-ci-check needs one reason, in quotes:
+       scripts/build-deploy-zip.sh --skip-ci-check \"why CI can't be waited for\"" ;;
+            esac ;;
+        --snapshot-available)
+            snapshot_given="${2:-}"
+            [ -n "$snapshot_given" ] || fail "--snapshot-available needs the snapshot's name. Run this script without it to see the name." ;;
+        *) fail "Unknown option: $1
+       The options are: --skip-ci-check \"reason\"  and  --snapshot-available NAME" ;;
+    esac
+    shift 2
+done
 
 # One commit for the whole run, so a commit made meanwhile changes nothing.
 commit="$(git rev-parse --verify HEAD)" || fail "This repository has no commit to build."
@@ -96,6 +112,49 @@ if [ -z "$skip_reason" ]; then
     [ -z "$pending" ] || fail "CI still running for $commit. Wait for:$pending"
     [ -z "$missing" ] || fail "CI has no result for $commit (it may not have started yet):$missing"
     echo "CI passed for $commit."
+fi
+
+# --- The database snapshot -------------------------------------------------
+# Before anything is built. --skip-ci-check doesn't skip this.
+snapshot=""
+migration_check=0
+migrations="$(scripts/deploy-migrations.sh "" "$commit")" || migration_check=$?
+if [ "$migration_check" -ne 0 ]; then
+    snapshot="before-deploy-${commit:0:7}"
+    why="This can't tell whether the deploy has new database migrations: no deployed commit is
+ recorded, or it isn't in this copy. To be safe, take a snapshot."
+elif [ -n "$migrations" ]; then
+    # Named after the newest migration and the commit: before-add-payment-limits-1a2b3c4.
+    # Letters, digits and single hyphens only, as RDS wants.
+    what="$(tail -n 1 <<< "$migrations" | sed -E 's#^.*/##; s/\.php$//; s/^[0-9]{4}_[0-9]{2}_[0-9]{2}_[0-9]+_//' \
+        | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//' | cut -c1-60 | sed -E 's/-+$//')"
+    snapshot="before-${what:-deploy}-${commit:0:7}"
+    why="This deploy includes database migrations:
+$(sed 's/^/   /' <<< "$migrations")"
+fi
+
+if [ -n "$snapshot" ]; then
+    if [ -t 1 ]; then bold=$'\033[1;30;43m'; reset=$'\033[0m'; else bold=''; reset=''; fi
+    echo ""
+    echo "${bold} STOP: the database needs a snapshot before this deploy. ${reset}"
+    echo " $why"
+    echo ""
+    echo " 1. In AWS: RDS > local-goods-db > Actions > Take snapshot."
+    echo " 2. Name it exactly:  $snapshot"
+    echo " 3. Wait until it shows Available."
+    echo ""
+    if [ -z "$snapshot_given" ]; then
+        [ -t 0 ] || fail "No one is at the keyboard to confirm the snapshot. Once it shows Available, run:
+       scripts/build-deploy-zip.sh --snapshot-available $snapshot"
+        printf ' Once it shows Available, type its name to continue: '
+        IFS= read -r snapshot_given || true
+        snapshot_given="$(printf '%s' "$snapshot_given" | tr -d '[:space:]')"
+    fi
+    [ "$snapshot_given" = "$snapshot" ] || fail "The snapshot was not confirmed. The name must be exactly: $snapshot"
+    echo "Snapshot confirmed by you: $snapshot (this script can't check it in AWS)."
+else
+    [ -z "$snapshot_given" ] || fail "This deploy has no database migrations, so it needs no snapshot. Run this script without --snapshot-available."
+    echo "No migrations in this deploy."
 fi
 
 # --- The stale-build check -------------------------------------------------
@@ -181,6 +240,10 @@ forbidden="$(grep -E '^(public/hot|storage/app/fraud-eval-cache/.+)$|(^|/)\.env(
 [ -z "$forbidden" ] || fail "The commit holds files that must never ship (secrets, keys, databases, backups):
 $forbidden"
 
+if [ -n "$snapshot" ]; then
+    printf '%s\tsnapshot\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$commit" "$snapshot" >> .deploy-log
+fi
+
 if [ -n "$skip_reason" ]; then
     printf '%s\tskip-ci\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$commit" "$skip_reason" >> .deploy-log
     echo ""
@@ -199,27 +262,4 @@ echo ""
 echo "Done: $(du -h deploy.zip | cut -f1) deploy.zip"
 echo "Upload it in the Elastic Beanstalk console (Upload and deploy)."
 
-# Reminder only, never blocks the build: does this deploy include database
-# migrations since the last deployed commit? If so, take an RDS snapshot first.
-set +e
-migrations="$(scripts/deploy-migrations.sh)"
-migration_check=$?
-set -e
-
-if [ -t 1 ]; then bold=$'\033[1;30;43m'; reset=$'\033[0m'; else bold=''; reset=''; fi
-echo ""
-if [ "$migration_check" -eq 3 ]; then
-    echo "${bold} No deployed commit is recorded, so this can't tell whether there are new migrations. ${reset}"
-    echo "${bold} To be safe, take an RDS snapshot before uploading.                                     ${reset}"
-    echo "After a successful deploy, run: scripts/mark-deployed.sh"
-elif [ -n "$migrations" ]; then
-    echo "${bold}=====================================================================${reset}"
-    echo "${bold} This deploy includes database migrations:                           ${reset}"
-    while IFS= read -r file; do echo "${bold}   ${file}${reset}"; done <<< "$migrations"
-    echo "${bold} Take an RDS snapshot before uploading.                              ${reset}"
-    echo "${bold}=====================================================================${reset}"
-    echo "After a successful deploy, run: scripts/mark-deployed.sh"
-else
-    echo "No migrations in this deploy."
-    echo "After a successful deploy, run: scripts/mark-deployed.sh"
-fi
+echo "After a successful deploy, run: scripts/mark-deployed.sh"

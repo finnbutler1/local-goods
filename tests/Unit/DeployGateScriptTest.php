@@ -31,7 +31,7 @@ class DeployGateScriptTest extends TestCase
         mkdir($this->dir.'/bin', 0777, true);
         mkdir($this->repo.'/scripts', 0777, true);
 
-        foreach (['bash', 'git', 'zip', 'unzip', 'awk', 'sed', 'grep', 'sort', 'diff', 'cat', 'tar', 'gzip', 'mktemp', 'rm', 'mv', 'cp', 'ln', 'mkdir', 'date', 'du', 'cut', 'tr', 'dirname', 'env'] as $tool) {
+        foreach (['bash', 'git', 'zip', 'unzip', 'awk', 'sed', 'grep', 'sort', 'diff', 'cat', 'tar', 'gzip', 'mktemp', 'rm', 'mv', 'cp', 'ln', 'mkdir', 'date', 'du', 'cut', 'tr', 'tail', 'dirname', 'env'] as $tool) {
             $path = trim((string) shell_exec('command -v '.$tool));
             $this->assertNotSame('', $path, "$tool is needed for this test.");
             symlink($path, $this->dir.'/bin/'.$tool);
@@ -71,7 +71,7 @@ class DeployGateScriptTest extends TestCase
         $this->sh('npm run build');
 
         $this->git('init -q -b main');
-        $this->commit('first');
+        $this->write('.last-deploy-commit', $this->commit('first')."\n"); // ignored by git; live runs the first commit
         $this->git('init -q --bare '.escapeshellarg($this->dir.'/origin.git'));
         $this->git('remote add origin '.escapeshellarg($this->dir.'/origin.git'));
         $this->push();
@@ -93,7 +93,7 @@ class DeployGateScriptTest extends TestCase
     private function sh(string $command): array
     {
         $env = 'env -i PATH='.escapeshellarg($this->dir.'/bin').' FAKE='.escapeshellarg($this->dir).' HOME='.escapeshellarg($this->dir).' TMPDIR='.escapeshellarg($this->dir);
-        exec('cd '.escapeshellarg($this->repo).' && '.$env.' bash -c '.escapeshellarg($command).' 2>&1', $out, $code);
+        exec('cd '.escapeshellarg($this->repo).' && '.$env.' bash -c '.escapeshellarg($command).' 2>&1 < /dev/null', $out, $code);
 
         return [$code, implode("\n", $out)];
     }
@@ -293,9 +293,101 @@ class DeployGateScriptTest extends TestCase
         $this->assertSame('', $this->git('status --porcelain'), 'The log is ignored by git.');
     }
 
+    /** A pushed commit with these migrations, so the next build needs a snapshot. */
+    private function migration(string ...$files): string
+    {
+        foreach ($files as $file) {
+            $this->write('database/migrations/'.$file, '<?php');
+        }
+        $commit = $this->commit('migrations');
+        $this->push();
+
+        return $commit;
+    }
+
+    public function test_a_migration_stops_the_build_until_its_snapshot_is_named(): void
+    {
+        $commit = $this->migration('2026_12_26_000001_add_payment_limits.php', '2026_12_20_000001_older_one.php');
+        $name = 'before-add-payment-limits-'.substr($commit, 0, 7);
+
+        foreach (['', '--skip-ci-check "GitHub is down"'] as $args) {
+            $this->assertRefused('Name it exactly:  '.$name, $args);
+            $this->assertRefused('scripts/build-deploy-zip.sh --snapshot-available '.$name, $args);
+            $this->assertRefused('database/migrations/2026_12_20_000001_older_one.php', $args);
+        }
+        foreach (['yes', 'before-add-payment-limits', strtoupper($name), $name.'x'] as $wrong) {
+            $this->assertRefused('The name must be exactly: '.$name, '--snapshot-available '.$wrong);
+        }
+        $this->assertRefused('needs the snapshot\'s name', '--snapshot-available');
+        $this->assertFileDoesNotExist($this->repo.'/.deploy-log', 'Nothing is recorded for a build that stopped.');
+
+        [$code, $out] = $this->build('--snapshot-available '.$name);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertArrayHasKey('database/migrations/2026_12_26_000001_add_payment_limits.php', $this->zipped());
+        $this->assertStringContainsString("\tsnapshot\t$commit\t$name\n", (string) file_get_contents($this->repo.'/.deploy-log'));
+
+        // Once deployed, the next build needs none; an old confirmation isn't accepted for it either.
+        $this->assertSame(0, $this->sh('scripts/mark-deployed.sh')[0]);
+        [$code, $out] = $this->build();
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('No migrations in this deploy.', $out);
+        $this->assertRefused('needs no snapshot', '--snapshot-available '.$name);
+    }
+
+    public function test_both_options_together_work_in_either_order_and_both_are_logged(): void
+    {
+        $name = 'before-one-'.substr($this->migration('2026_12_26_000001_one.php'), 0, 7);
+
+        foreach (['--skip-ci-check "GitHub is down" --snapshot-available '.$name, '--snapshot-available '.$name.' --skip-ci-check "GitHub is down"'] as $args) {
+            [$code, $out] = $this->build($args);
+            $this->assertSame(0, $code, $out);
+        }
+        $log = (string) file_get_contents($this->repo.'/.deploy-log');
+        $this->assertSame([2, 2], [substr_count($log, "\tsnapshot\t"), substr_count($log, "\tskip-ci\t")]);
+        // Never swallows the other option as its reason.
+        $this->assertRefused('needs one reason', '--skip-ci-check --snapshot-available '.$name);
+    }
+
+    public function test_when_it_cannot_tell_it_asks_for_a_snapshot_too(): void
+    {
+        $name = 'before-deploy-'.substr($this->git('rev-parse HEAD'), 0, 7);
+
+        foreach (['', str_repeat('a', 40), 'not a commit'] as $record) {
+            $this->write('.last-deploy-commit', $record);
+            $this->assertRefused("can't tell whether the deploy has new database migrations");
+        }
+        unlink($this->repo.'/.last-deploy-commit');
+        $this->assertRefused('Name it exactly:  '.$name);
+        $this->assertSame(0, $this->build('--snapshot-available '.$name)[0]);
+    }
+
+    public function test_at_the_keyboard_only_the_exact_name_continues(): void
+    {
+        $name = 'before-one-'.substr($this->migration('2026_12_26_000001_one.php'), 0, 7);
+
+        foreach (['y' => 1, '' => 1, $name => 0] as $typed => $expected) {
+            file_put_contents($this->repo.'/deploy.zip', 'old');
+            $build = @proc_open(['env', '-i', 'PATH='.$this->dir.'/bin', 'FAKE='.$this->dir, 'HOME='.$this->dir, 'TMPDIR='.$this->dir, 'bash', 'scripts/build-deploy-zip.sh'],
+                [['pty'], ['file', $this->dir.'/out', 'w'], ['file', $this->dir.'/out', 'a']], $pipes, $this->repo);
+            if (! is_resource($build)) {
+                $this->markTestSkipped('This PHP has no terminal support (pty).');
+            }
+            fwrite($pipes[0], $typed."\n");
+            $code = proc_close($build);
+
+            $this->assertSame($expected, $code, (string) file_get_contents($this->dir.'/out'));
+            $this->assertStringContainsString('type its name to continue', (string) file_get_contents($this->dir.'/out'));
+            $this->assertSame($expected === 0, file_exists($this->repo.'/deploy.zip'));
+        }
+    }
+
     public function test_mark_deployed_records_only_the_commit_in_the_zip(): void
     {
-        $head = $this->git('rev-parse HEAD');
+        $live = $this->git('rev-parse HEAD');
+        $this->write('app/Thing.php', '<?php // two');
+        $head = $this->commit('second');
+        $this->push();
         $this->assertSame(1, $this->sh('scripts/mark-deployed.sh')[0], 'No zip yet.');
         $this->assertSame(0, $this->build()[0]);
 
@@ -306,7 +398,7 @@ class DeployGateScriptTest extends TestCase
 
         $this->write('.deploy-zip-commit', $later."\n");
         $this->assertSame(1, $this->sh('scripts/mark-deployed.sh')[0], 'Marker and zip disagree.');
-        $this->assertFileDoesNotExist($this->repo.'/.last-deploy-commit');
+        $this->assertSame($live."\n", file_get_contents($this->repo.'/.last-deploy-commit'));
 
         $this->write('.deploy-zip-commit', $head."\n");
         [$code, $out] = $this->sh('scripts/mark-deployed.sh');

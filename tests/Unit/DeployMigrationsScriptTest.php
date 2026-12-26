@@ -131,16 +131,24 @@ class DeployMigrationsScriptTest extends TestCase
         $this->assertSame(3, $this->check()[0]);
     }
 
-    public function test_the_build_script_only_reminds_and_never_fails_on_it(): void
+    public function test_between_two_commits_leaves_out_uncommitted_files(): void
     {
-        $script = file_get_contents(__DIR__.'/../../scripts/build-deploy-zip.sh');
-        $reminder = substr($script, strpos($script, 'scripts/deploy-migrations.sh') - 200);
+        $this->markDeployed($this->git('rev-parse HEAD'));
+        $this->write('database/migrations/2026_02_01_000001_second.php');
+        $this->commit('second');
+        $this->write('database/migrations/2026_03_01_000001_not_committed_yet.php');
 
-        $this->assertStringContainsString('set +e', $reminder);
-        $this->assertStringContainsString('This deploy includes database migrations:', $reminder);
-        $this->assertStringContainsString('Take an RDS snapshot before uploading.', $reminder);
-        $this->assertStringContainsString('No migrations in this deploy.', $reminder);
-        $this->assertStringNotContainsString('fail ', $reminder, 'The reminder must never stop the build.');
-        $this->assertStringNotContainsString('exit', $reminder);
+        exec(escapeshellarg($this->repo.'/scripts/deploy-migrations.sh').' "" HEAD', $out, $code);
+        $this->assertSame([0, ['database/migrations/2026_02_01_000001_second.php']], [$code, $out]);
+        exec(escapeshellarg($this->repo.'/scripts/deploy-migrations.sh').' "" no-such-commit 2>/dev/null', $none, $code);
+        $this->assertNotSame(0, $code, 'A check that failed never looks like "no migrations".');
+    }
+
+    /** What the build does with the answer is in DeployGateScriptTest. */
+    public function test_the_build_asks_before_it_builds_anything(): void
+    {
+        $script = (string) file_get_contents(__DIR__.'/../../scripts/build-deploy-zip.sh');
+
+        $this->assertLessThan(strpos($script, 'npm run build)'), strpos($script, 'scripts/deploy-migrations.sh "" "$commit"'));
     }
 }

@@ -3,6 +3,11 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-26: The deploy build waits for the database snapshot
+
+- **`scripts/build-deploy-zip.sh` stops when a deploy has a database migration**, names the snapshot to take, and builds
+  only once that exact name is given. It also stops if it can't tell. Before, it only printed a reminder at the end.
+
 ## 2026-12-25: A dollar limit on automatic payments (ADR 0053, steps 2 and 3)
 
 Not deployed yet. One migration that only adds.
