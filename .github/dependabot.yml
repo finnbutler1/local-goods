@@ -1,4 +1,6 @@
-# Weekly update PRs. Dependabot PRs are NOT merged before the Nov 16, 2026
+# Monthly update PRs, one grouped PR per ecosystem (ADR 0054). Security updates
+# are a GitHub setting (on): they come at once, whatever the schedule here.
+# Dependabot PRs are NOT merged before the Nov 16, 2026
 # feature freeze (CLAUDE.md); they wait until after the contest judging.
 # Composer: patch and minor only. PHP is pinned at 8.4.1 and a major update
 # needs Finn's say-so (CLAUDE.md).
@@ -7,18 +9,30 @@ updates:
   - package-ecosystem: composer
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     open-pull-requests-limit: 3
+    groups:
+      routine:
+        applies-to: version-updates
+        patterns: ["*"]
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     open-pull-requests-limit: 3
+    groups:
+      routine:
+        applies-to: version-updates
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     open-pull-requests-limit: 2
+    groups:
+      routine:
+        applies-to: version-updates
+        patterns: ["*"]
