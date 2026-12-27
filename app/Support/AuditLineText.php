@@ -61,7 +61,11 @@ class AuditLineText
 
     public static function details(AdminAuditEvent $line): string
     {
-        return collect($line->details ?? [])->reject(fn ($value, string $name) => $value === null || $name === 'organization_id')
+        $details = $line->details ?? [];
+        // In the action's own order: MySQL gives a JSON object's keys back in its own.
+        $details = array_replace(array_intersect_key(array_flip($line->action->fields()), $details), $details);
+
+        return collect($details)->reject(fn ($value, string $name) => $value === null || $name === 'organization_id')
             ->map(fn ($value, string $name) => (self::LABELS[$name] ?? str_replace('_', ' ', preg_replace('/_cents$/', '', $name))).': '.self::value($name, $value))
             ->implode('; ');
     }
