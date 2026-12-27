@@ -139,8 +139,9 @@ class MysqlStripeFundingSnapshotTest extends TestCase
         $this->stripePurchase(50000, 'ch_ONE');
         $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(91, 'hold', 'Round number.'));
         $held = app(RedemptionService::class)->redeem($this->funded($this->employee(), 1000), $this->farragut(), 1000);
+        $admin = $this->admin();   // giving platform admin access opens a transaction of its own (ADR 0056)
 
-        $sql = $this->firstTransactionOf(fn () => app(RedemptionReviewService::class)->approve($held, $this->admin(), 'Checked.'));
+        $sql = $this->firstTransactionOf(fn () => app(RedemptionReviewService::class)->approve($held, $admin, 'Checked.'));
 
         $this->assertLocksFirst(['employers', 'employees', 'credit_purchases'], $sql);
     }

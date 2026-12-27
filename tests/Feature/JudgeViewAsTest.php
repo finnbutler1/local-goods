@@ -64,7 +64,7 @@ class JudgeViewAsTest extends TestCase
 
         $page = $this->get('/bid-admin')->assertOk()
             ->assertSee('Under review')
-            ->assertSee("Waiting for a BID admin's decision.", false);
+            ->assertSee('Waiting for a decision by the BID or Local Goods.', false);
 
         foreach (['/approve"', '/reject"', 'bid-admin/reset"'] as $action) {
             $page->assertDontSee($action, false);
