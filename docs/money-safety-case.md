@@ -73,4 +73,4 @@ Run any test with `php -d memory_limit=2G vendor/bin/phpunit --filter <TestName>
 - **A database-level negative-balance guard.** The check is in application code, inside the locked transaction. The database would accept an overdrawing entry.
 - **The uncapped low-level refund.** `CreditLedger::refundRedemption` trusts its caller to have applied `CorrectionLimits`.
 
-These are also listed in [CLAUDE.md](../CLAUDE.md) and on the [Security & Trust](https://uselocalgoods.com/security) page.
+These are also listed under "Still open" in [SECURITY.md](../SECURITY.md#still-open).

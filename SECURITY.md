@@ -55,6 +55,7 @@ reasonable time to fix it before sharing it, I'll credit you if you'd like.
 - **Credits added only on `payment_intent.succeeded`.** Where: `StripeWebhookHandler.php`. Proved by: `StripeWebhookTest`, `StripeCheckoutTest` (pending credits can't be allocated).
 - **Stripe test keys only.** Live keys are refused; with no keys the app simulates. Where: `app/Support/StripeMode.php`. Proved by: `StripeFallbackTest`.
 - **Fees kept apart from customer funds**, and Local Goods' own money moves to the operating account only through recorded sweeps. Where: `app/Services/Solvency/LedgerTranches.php`, `app/Services/Payments/OperatingSweeps.php`. Proved by: `LedgerTranchesTest`, `OperatingSweepTest`.
+- **Card disputes and Stripe Dashboard refunds are recorded automatically**, once each, from Stripe's own records (ADR 0051, live since 2026-12-25). What can't be taken back shows as an open shortfall for the platform admin to settle. A person still answers the dispute itself in Stripe. Where: `app/Services/Payments/CardPaymentChanges.php`, `app/Services/Payments/OpenShortfalls.php`. Proved by: `DisputesTest`, `StripeDashboardChangesTest`.
 - **Reconciliation with Stripe.** Where: `app/Http/Controllers/Admin/ReconciliationController.php`. Proved by: `ReconciliationTest`, `OperatingSweepReconciliationTest`.
 - **BID program fee: price from the tier only, one payment per district per program year** (ADR 0044). The server sets the amount from the district's member-business count, which only the platform admin sets (every change logged with who, when, old → new and why); a unique key per district and program year means double clicks, retries and two tabs reuse one payment; the webhook records it only on a verified success whose amount, currency and details match, once. Off unless `BID_PROGRAM_FEE_ENABLED` is exactly true, Stripe test mode only; judges can't pay. Where: `app/Support/BidProgramFee.php`, `app/Services/Payments/BidProgramFees.php`, `app/Services/Districts/DistrictProgramSettings.php`. Proved by: `BidProgramFeeTest`, `BidProgramFeeChargeTest`, `DistrictProgramSettingsTest`, `MysqlBidProgramFeeLockTest`, `BidProgramFeeBooksTest`.
 - **The BID program fee isn't refunded in the app; never refund it from the Stripe dashboard.** A platform admin can only write a note; reconciliation flags a dashboard refund and nothing is recorded automatically. Where: `app/Services/Payments/StripeReconciliation.php`. Proved by: `BidProgramFeeBooksTest` (`test_reconciliation_flags_a_refund_made_in_the_stripe_dashboard`), `BidProgramFeeChargeTest`.
@@ -110,7 +111,7 @@ Off unless `SANDBOX_ENABLED` is true (and PHP has SQLite). Each visitor gets a p
 
 - **Only CloudFront can reach the server** (origin lock). Where: `app/Http/Middleware/RequireCloudFrontOrigin.php`. Proved by: `BehindCloudFrontTest`.
 - **HTTPS with HSTS**, and the login cookie is Secure, HTTP-only and SameSite=Lax. Where: `app/Http/Middleware/SecurityHeaders.php`, `config/session.php`, `app/Support/ProductionConfig.php`. Proved by: `SecurityHeadersTest`, `BehindCloudFrontTest`, `ProductionConfigTest`. `config/session.php` sets `http_only` to true and `same_site` to `lax` by default, and `.ebextensions/laravel.config` sets `SESSION_SECURE_COOKIE` to true and doesn't override the other two; the deploy stops if secure isn't true (`ProductionConfig`). No test pins HTTP-only or SameSite.
-- **Security headers on web pages**; the Content-Security-Policy is **report-only** (it blocks nothing). Where: `SecurityHeaders.php`. Proved by: `SecurityHeadersTest`.
+- **Security headers on web pages**, and the Content-Security-Policy is **enforced** (live since 2026-12-23): the browser runs only scripts from our own site and Stripe, or ones carrying a one-time code made for that page. Inline styles are still allowed. Where: `SecurityHeaders.php`. Proved by: `SecurityHeadersTest`, `ContentSecurityPolicyTest`.
 - **Production forces debug off and shows generic error pages.** The deploy stops if debug is on. Where: `app/Support/ProductionConfig.php`, `resources/views/errors/`. Proved by: `ProductionConfigTest`, `ErrorPagesTest`.
 - **Errors also go to the system log**, outside the app folder. Where: `config/logging.php`. Proved by: `LoggingChannelConfigTest`. The exact file on the host isn't confirmed.
 - **security.txt and `/version`.** `/version` shows the deployed commit and build time only. Where: `public/.well-known/security.txt`, `app/Http/Controllers/VersionController.php`. Proved by: `SecurityTxtTest`, `VersionEndpointTest`.
@@ -156,7 +157,7 @@ These live in consoles, not in this repository, so no test can check them. Names
 - **Two-step sign-in stays optional.** Staff turn it on themselves; making it mandatory would lock out the shared demo logins judges use.
 - **No email-verification step.** The app sends no email; judges use a link I send them and staff are created by an admin.
 - **No web application firewall (WAF).** Disproportionate for a test-mode prototype.
-- **No automatic card-dispute handling.** Only card, Apple Pay and Google Pay are enabled and all payments are test mode.
+- **Disputes aren't answered automatically.** The money side is recorded by the app; a person sends the reply in Stripe.
 - **Merchant fee set to 0 during the pilot.** Fee logic is built and tested but unused (`MerchantFeeSeedTest`).
 - **`laravel/tinker` update held until after judging**, to avoid a risky change during the freeze (it pulls about 30 packages). The framework update is no longer held: see below.
 
@@ -188,8 +189,8 @@ These live in consoles, not in this repository, so no test can check them. Names
 | Gap | Why | What would trigger a fix | Cost |
 |---|---|---|---|
 | No independent penetration test | Nobody outside the project has tried to break it | Before real money or real users | Cost not checked |
-| CSP not enforced | Enforcing could break pages during judging | After the freeze, once reports show no breakage | No added cost |
-| Card disputes and returned payments not handled | Test mode only | Before live keys or any delayed payment method | No added cost |
+| The content policy still allows inline styles | Pages use them; scripts are the bigger risk and are restricted | A later step | No added cost |
+| Returned bank payments not handled | Bank debits are switched off; test mode only | Before any delayed payment method | No added cost |
 | Rate limits count per server | One server, cache-based; counts restart on deploy | A second server | No added cost |
 | Sandboxes live on one server's disk | One instance; a redeploy deletes them | A second server | No added cost |
 | No real two-connection race test on MySQL for pay codes and redeem | Only lock-wait tests exist (`MysqlRedemptionLockTest`) | Before live money | No added cost |
@@ -203,4 +204,4 @@ These live in consoles, not in this repository, so no test can check them. Names
 
 ## Last updated
 
-2026-12-10 (Laravel 13.46.0; two advisories with wrong Packagist ranges ignored on evidence)
+2026-12-26 (content policy enforced, card disputes recorded, repository public)
