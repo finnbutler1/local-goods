@@ -55,6 +55,8 @@ class AdminBidInvitationsTest extends TestCase
 
         $user = User::where('email', 'second.bid@example.test')->sole();
         $this->assertSame($district->id, OrganizationMembership::where('user_id', $user->id)->sole()->organization_id);
+        $this->get(route('bid-admin.people'))->assertRedirect(route('account.two-step'));   // set up two-step first (ADR 0056)
+        $this->actingAs($user);
         $this->get(route('bid-admin.people'))->assertOk()->assertSee($this->tenants['B']['employer']->name)->assertDontSee('Meridian');
     }
 

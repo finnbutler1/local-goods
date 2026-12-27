@@ -266,6 +266,11 @@ class Invitations
                 throw new InvitationNotValid;
             }
 
+            // A shared demo login only ever opens the demo (ADR 0056): it can't have two-step sign-in.
+            if (! Sandbox::active() && DemoLogins::isSharedEmail($invitation->email) && $class::whereKey($invitation->organization_id)->value('is_demo') != true) {
+                throw new InvitationNotValid;
+            }
+
             $membership = $this->membershipFor($invitation, $user);
 
             if ($invitation->role === Role::Employee) {

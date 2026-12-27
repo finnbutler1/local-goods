@@ -7,8 +7,9 @@
     $isOn = $user->hasEnabledTwoFactorAuthentication();
     // Recovery codes are shown once: only on the page right after they are made.
     $showCodes = $isOn && in_array(session('status'), [Fortify::TWO_FACTOR_AUTHENTICATION_CONFIRMED, Fortify::RECOVERY_CODES_GENERATED], true);
-    $setupKey = $settingUp ? trim(chunk_split(Fortify::currentEncrypter()->decrypt($user->two_factor_secret), 4, ' ')) : null;
-    $codeError = $errors->confirmTwoFactorAuthentication->first('code') ?: null;
+    // Staff can't turn it off, only move it to a new phone (ADR 0056).
+    $required = app(\App\Support\RequiredTwoStep::class)->appliesTo($user);
+    $moveError = $errors->moveTwoStep->first('move_code') ?: null;
 @endphp
 
 <x-app-shell title="Two-Step Sign-In" active="account">
@@ -16,7 +17,7 @@
     <header>
         <x-station-sign as="p">Your account</x-station-sign>
         <h1 class="page-title">Two-Step Sign-In</h1>
-        <p class="page-lede text-muted">Optional. After your password, sign-in also asks for a six-digit code from an authenticator app on your phone.</p>
+        <p class="page-lede text-muted">{{ $required ? 'Required for staff.' : 'Optional.' }} After your password, sign-in also asks for a six-digit code from an authenticator app on your phone.</p>
     </header>
 
     @if ($isOn)
@@ -34,11 +35,12 @@
                         <li class="wrap-anywhere-safe rounded-lg bg-band px-3 py-2">{{ $code }}</li>
                     @endforeach
                 </ul>
+                <x-button :href="route('dashboard')" class="mt-5">I have saved these codes</x-button>
             </x-card>
         @endif
 
         <x-card as="section" aria-labelledby="two-step-manage-heading">
-            <h2 id="two-step-manage-heading" class="text-2xl font-semibold text-primary">Recovery codes and turning it off</h2>
+            <h2 id="two-step-manage-heading" class="text-2xl font-semibold text-primary">{{ $required ? 'New recovery codes' : 'Recovery codes and turning it off' }}</h2>
             <p class="mt-2">New recovery codes replace the old ones, which stop working.</p>
             @php
                 $newCodes = \App\Support\Confirmations::newRecoveryCodes();
@@ -49,49 +51,39 @@
                     @csrf
                     <x-button type="submit" variant="secondary" data-confirm="{{ $newCodes->dialogId() }}">Get new recovery codes</x-button>
                 </form>
+                @unless ($required)
                 <form method="POST" action="{{ route('two-factor.disable') }}" data-busy="Turning off…" id="{{ $turnOff->formId() }}">
                     @csrf
                     @method('DELETE')
                     <x-button type="submit" variant="secondary" data-confirm="{{ $turnOff->dialogId() }}">Turn off two-step sign-in</x-button>
                 </form>
+                @endunless
             </div>
             <x-confirm :confirmation="$newCodes" />
-            <x-confirm :confirmation="$turnOff" />
+            @unless ($required)
+                <x-confirm :confirmation="$turnOff" />
+            @endunless
         </x-card>
+
+        @if ($required)
+            <x-card as="section" aria-labelledby="two-step-move-heading">
+                <h2 id="two-step-move-heading" class="text-2xl font-semibold text-primary">Move to a new phone</h2>
+                <p class="mt-2">Your old phone and your recovery codes stop working, and you set up the new phone straight away. Until that is done, nothing else opens. Your other devices are logged out.</p>
+                <form method="POST" action="{{ route('two-factor.disable') }}" data-busy="Checking…" class="mt-4 max-w-sm space-y-5">
+                    @csrf
+                    @method('DELETE')
+                    <x-error-summary bag="moveTwoStep" :fields="['move_code' => 'Code or recovery code']" />
+                    <x-field name="move_code" label="Code or recovery code" hint="From the phone you use now, or one of your saved recovery codes." :error="$moveError">
+                        <input id="move_code" name="move_code" type="text" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="64" required
+                               class="{{ $input }} {{ $moveError ? 'border-hold' : 'border-muted' }}">
+                    </x-field>
+                    <x-button type="submit" variant="secondary">Move to a new phone</x-button>
+                </form>
+            </x-card>
+        @endif
     @elseif ($settingUp)
         <x-card as="section" aria-labelledby="two-step-setup-heading">
-            <h2 id="two-step-setup-heading" class="text-2xl font-semibold text-primary">Finish setting up</h2>
-            <p class="mt-2">Two-step sign-in is not on yet. It starts only after you enter a code from your app below.</p>
-
-            <h3 class="mt-6 text-lg font-bold">1. Add Local Goods to your authenticator app</h3>
-            <p class="mt-1">Scan this QR code with the app, or type the setup key instead.</p>
-            <div class="mt-4 flex flex-wrap items-start gap-6">
-                <div role="img" aria-label="QR code for your authenticator app. The setup key next to it holds the same information." class="print-hide w-fit rounded-lg bg-white p-4 [&_svg]:size-48">
-                    {!! $user->twoFactorQrCodeSvg() !!}
-                </div>
-                <div class="print-hide">
-                    <p class="font-bold">Setup key</p>
-                    <p class="wrap-anywhere-safe mt-1 font-mono text-lg">{{ $setupKey }}</p>
-                    <p class="mt-1 text-sm text-muted">Keep it to yourself: anyone with it can make your codes.</p>
-                </div>
-            </div>
-
-            <h3 class="mt-6 text-lg font-bold">2. Enter the code the app shows</h3>
-            <form method="POST" action="{{ route('two-factor.confirm') }}" data-busy="Checking…" class="mt-3 max-w-sm space-y-5">
-                @csrf
-                <x-error-summary bag="confirmTwoFactorAuthentication" :fields="['code' => 'Code from your app']" />
-                <x-field name="code" label="Code from your app" hint="Six digits. It changes every 30 seconds." :error="$codeError">
-                    <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus
-                           class="{{ $input }} {{ $codeError ? 'border-hold' : 'border-muted' }}">
-                </x-field>
-                <x-button type="submit">Turn on two-step sign-in</x-button>
-            </form>
-
-            <form method="POST" action="{{ route('two-factor.disable') }}" data-busy="Cancelling…" class="mt-6">
-                @csrf
-                @method('DELETE')
-                <x-button type="submit" variant="ghost">Cancel setup</x-button>
-            </form>
+            @include('account.partials.two-step-setup')
         </x-card>
     @else
         <x-card as="section" aria-labelledby="two-step-start-heading">

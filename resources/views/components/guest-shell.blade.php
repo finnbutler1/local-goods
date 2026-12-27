@@ -1,4 +1,4 @@
-@props(['title'])
+@props(['title', 'back' => true])
 
 {{-- Signed-out pages (log in, password reset): one narrow column on map paper
      under a station-sign top bar (ADR 0038), with the same head, fonts and
@@ -34,11 +34,13 @@
         <div class="border-t-[6px] border-ink pt-6">
             {{ $slot }}
         </div>
+        @if ($back)
         <p class="mt-8 border-t border-line pt-4 text-sm">
             <a href="{{ route('home') }}" class="tap-target font-semibold text-primary underline decoration-line decoration-2 underline-offset-4 hover:decoration-primary">
                 <span aria-hidden="true">←</span> Back to the public site
             </a>
         </p>
+        @endif
     </main>
 
     <footer class="mx-auto w-full max-w-md px-4 pb-8 text-sm text-muted">

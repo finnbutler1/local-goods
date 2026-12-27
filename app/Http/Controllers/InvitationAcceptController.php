@@ -116,6 +116,7 @@ class InvitationAcceptController extends Controller
         $request->session()->forget(self::SESSION_KEY);
         if ($request->user()?->is($user) !== true) {
             Auth::guard(Sandbox::active() ? Sandbox::GUARD : null)->login($user);
+            $request->session()->passwordConfirmed();   // chosen a moment ago: new staff go straight to two-step setup
         }
         $request->session()->regenerate();
         $request->session()->put(CurrentOrganization::SESSION_KEY, $membership->id);

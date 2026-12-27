@@ -23,6 +23,7 @@ use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
 use App\Support\DemoMailGuard;
 use App\Support\ProductionConfig;
+use App\Support\RequiredTwoStep;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -41,6 +42,7 @@ use Illuminate\Support\ServiceProvider;
 use Laravel\Fortify\Events\PasswordUpdatedViaController;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
+use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -112,6 +114,10 @@ class AppServiceProvider extends ServiceProvider
                 app(UserSessions::class)->endOthers($event->user, request());
             }
         });
+
+        // This session gave a code, so staff pages open in it (ADR 0056, RequireTwoStepSignIn). The only two places that say so.
+        Event::listen(fn (ValidTwoFactorAuthenticationCodeProvided $event) => RequiredTwoStep::markGiven(request()->session(), $event->user));
+        Event::listen(fn (TwoFactorAuthenticationConfirmed $event) => RequiredTwoStep::markGiven(request()->session(), $event->user));
 
         // Staff sign-ins, passwords and two-step changes, in the audit log (ADR 0056).
         Event::subscribe(RecordSignIns::class);

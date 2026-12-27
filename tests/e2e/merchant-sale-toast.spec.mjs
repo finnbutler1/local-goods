@@ -6,6 +6,7 @@
 // The scratch app has no AI key, so Redemption Fraud Detection fails closed
 // and every sale here is held for review.
 import { test, expect } from './csp-guard.mjs';
+import { giveCode } from './two-step.mjs';
 
 const GRIND = 'Farragut Grind';
 const NOODLE = 'Connecticut Noodle Bar';
@@ -67,6 +68,7 @@ async function logIn(page, email, password) {
     await page.locator('#password').fill(password);
     await page.getByRole('button', { name: 'Log in' }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+    await giveCode(page);
 }
 
 /** The first menu item, one of it. Returns its name. */

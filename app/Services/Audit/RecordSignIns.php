@@ -5,6 +5,7 @@ namespace App\Services\Audit;
 use App\Enums\AuditAction;
 use App\Models\AdminAuditEvent;
 use App\Models\User;
+use App\Support\RequiredTwoStep;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -34,8 +35,10 @@ class RecordSignIns
     public function subscribe(Dispatcher $events): void
     {
         $events->listen(Login::class, function (Login $e) {
-            if ($e->guard === 'web') {
-                $this->staff(AuditAction::SignedIn, $e->user, ['remembered' => Auth::guard('web')->viaRemember()]);
+            $remembered = Auth::guard('web')->viaRemember();
+            // A "Keep me logged in" cookie opens nothing for staff (RequireTwoStepSignIn): not a sign-in.
+            if ($e->guard === 'web' && ! ($remembered && app(RequiredTwoStep::class)->appliesTo($e->user))) {
+                $this->staff(AuditAction::SignedIn, $e->user, ['remembered' => $remembered]);
             }
         });
         $events->listen(Logout::class, function (Logout $e) {

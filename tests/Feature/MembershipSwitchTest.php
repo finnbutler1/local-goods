@@ -149,10 +149,11 @@ class MembershipSwitchTest extends TestCase
         $this->assertStringNotContainsString('data-switch-membership=', $this->actingAs($solo)->get('/employee')->assertOk()->getContent());
 
         [$user, $hr] = $this->hrAndEmployee();
-        $user->forceFill(['password' => bcrypt('not-a-real-password-123')])->save();
+        $user->forceFill(['password' => bcrypt('not-a-real-password-123'), 'two_factor_recovery_codes' => encrypt('["fake-recovery-code-one"]')])->save();
         $this->post('/logout');
         $this->withSession([CurrentOrganization::SESSION_KEY => $hr->id])
-            ->post('/login', ['email' => $user->email, 'password' => 'not-a-real-password-123'])->assertRedirect('/dashboard');
+            ->post('/login', ['email' => $user->email, 'password' => 'not-a-real-password-123'])->assertRedirect(route('two-factor.login'));
+        $this->post('/two-factor-challenge', ['recovery_code' => 'fake-recovery-code-one'])->assertRedirect('/dashboard');
         $this->assertNull(session(CurrentOrganization::SESSION_KEY));
         $this->get('/dashboard')->assertRedirect(route('choose'));
     }

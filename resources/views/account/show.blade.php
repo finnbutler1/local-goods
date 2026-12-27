@@ -50,7 +50,7 @@
     </x-card>
     @endif
 
-    {{-- Optional two-step sign-in: real password accounts only (User::mayUseTwoStepSignIn). --}}
+    {{-- Two-step sign-in (required for staff, ADR 0056): real password accounts only (User::mayUseTwoStepSignIn). --}}
     @if (\App\Support\DemoLogins::isSharedLogin(auth()->user()))
     <p class="max-w-xl text-muted">This is a shared demo login, so two-step sign-in can't be turned on.</p>
     @elseif (auth()->user()->mayUseTwoStepSignIn())
@@ -60,7 +60,7 @@
             <p class="mt-2"><x-badge tone="ok">On</x-badge> Sign-in asks for a code from your authenticator app after your password.</p>
             <x-button :href="route('account.two-step')" variant="secondary" class="mt-4">Manage two-step sign-in</x-button>
         @else
-            <p class="mt-2"><x-badge>Off</x-badge> Optional: also ask for a code from an authenticator app on your phone when you log in.</p>
+            <p class="mt-2"><x-badge>Off</x-badge> Optional for you: also ask for a code from an authenticator app on your phone when you log in.</p>
             <x-button :href="route('account.two-step')" variant="secondary" class="mt-4">Set up two-step sign-in</x-button>
         @endif
     </x-card>

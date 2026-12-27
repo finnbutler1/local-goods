@@ -250,10 +250,11 @@ class PaymentsBlockedTest extends TestCase
         $employee = Employee::orderBy('id')->firstOrFail();
         $login = $this->signIn(Role::EmployerAdmin);
         auth()->logout();
-        $login->forceFill(['password' => bcrypt('fake-password-123')])->save();
+        $login->forceFill(['password' => bcrypt('fake-password-123'), 'two_factor_recovery_codes' => encrypt('["fake-recovery-code-one"]')])->save();
         $this->blockPayments();
 
-        $this->post('/login', ['email' => $login->email, 'password' => 'fake-password-123'])->assertRedirect();
+        $this->post('/login', ['email' => $login->email, 'password' => 'fake-password-123'])->assertRedirect(route('two-factor.login'));
+        $this->post('/two-factor-challenge', ['recovery_code' => 'fake-recovery-code-one'])->assertRedirect();
         $this->assertAuthenticatedAs($login);
         $before = $employee->balanceCents();
         app(CreditLedger::class)->allocate($employee->employer, $employee, 1000);

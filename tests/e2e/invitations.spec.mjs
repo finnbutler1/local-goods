@@ -3,6 +3,7 @@
 // lands on the new employee's wallet. A revoked invite's link shows the plain "not valid"
 // page. Run with `npm run test:e2e` (scratch SQLite only).
 import { test, expect } from './csp-guard.mjs';
+import { giveCode } from './two-step.mjs';
 
 test.skip(() => !process.env.E2E_HR_PASSWORD, 'Needs the scratch SQLite run (global-setup adds the HR admin).');
 
@@ -12,6 +13,7 @@ async function logInAsHr(page) {
     await page.locator('#password').fill(process.env.E2E_HR_PASSWORD);
     await page.getByRole('button', { name: 'Log in' }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+    await giveCode(page);
 }
 
 async function makeInvite(page, { role, email, rosterLabel }) {

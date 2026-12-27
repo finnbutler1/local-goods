@@ -4,6 +4,7 @@
 // menu sheet is open. FAQ questions open with Enter and Space. Local only:
 // `npm run test:e2e` (build first: `npm run build`).
 import { test, expect } from './csp-guard.mjs';
+import { giveCode } from './two-step.mjs';
 
 const employee = ['jordan.rivera@meridianpolicygroup.com', () => process.env.E2E_EMPLOYEE_PASSWORD];
 
@@ -13,6 +14,7 @@ async function logInAsEmployee(page) {
     await page.locator('#password').fill(employee[1]());
     await page.getByRole('button', { name: 'Log in' }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+    await giveCode(page);
 }
 
 const tall = (page) => page.evaluate(() => (document.body.style.minHeight = '4000px'));

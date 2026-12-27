@@ -59,7 +59,7 @@ class XssNamesTest extends TestCase
         'components/field.blade.php' => 'the slot, already escaped by Blade, with aria attributes added (FieldControl)',
         'components/breakable.blade.php' => 'e($value) first, then <wbr> after punctuation',
         'dashboards/employer.blade.php' => '$invalid() returns one of two fixed attribute strings',
-        'account/two-step.blade.php' => 'the QR code SVG Fortify draws (paths only)',
+        'account/partials/two-step-setup.blade.php' => 'the QR code SVG Fortify draws (paths only)',
         'employee/wallet.blade.php' => 'tab icons written in the view itself',
         // Plain-text email parts (text/plain): a mail program never runs them as HTML.
         'mail/employer-terms-changed-text.blade.php' => 'text/plain email',

@@ -5,6 +5,7 @@
 // markup in dashboards/employer.blade.php, with Stripe.js stubbed: the scratch
 // app has no Stripe keys, so the real Checkout never shows here.
 import { test, expect } from './csp-guard.mjs';
+import { giveCode } from './two-step.mjs';
 import { readFileSync } from 'node:fs';
 
 const logins = {
@@ -23,6 +24,7 @@ async function logIn(page, who) {
     await page.locator('#password').fill(password());
     await page.getByRole('button', { name: 'Log in' }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+    await giveCode(page);
     sessions[who] = { cookies: (await page.context().storageState()).cookies };
 }
 

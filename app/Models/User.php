@@ -209,7 +209,8 @@ class User extends Authenticatable
     }
 
     /**
-     * Optional two-step sign-in (Fortify's two-factor feature) is for real
+     * Two-step sign-in (Fortify's two-factor feature; required for staff, optional
+     * for everyone else, App\Support\RequiredTwoStep) is for real
      * password accounts only: never a judge (they sign in with a magic link)
      * and never one of the four shared demo logins, where one person turning
      * it on would lock out everyone else (DemoLogins).

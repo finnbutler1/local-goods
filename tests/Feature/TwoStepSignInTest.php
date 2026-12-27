@@ -36,11 +36,17 @@ class TwoStepSignInTest extends TestCase
         return User::factory()->role($role)->create(['password' => self::PASSWORD] + $attributes);
     }
 
-    /** A staff account with two-step sign-in already on; returns it and its secret. */
-    private function staffWithTwoStep(): array
+    /** Someone who may use it but doesn't have to (ADR 0056). What staff must do: RequiredTwoStepTest. */
+    private function shopOwner(): User
+    {
+        return $this->staff(Role::Merchant);
+    }
+
+    /** An account with two-step sign-in already on; returns it and its secret. */
+    private function staffWithTwoStep(Role $role = Role::PlatformAdmin): array
     {
         $secret = (new Google2FA)->generateSecretKey();
-        $user = $this->staff();
+        $user = $this->staff($role);
         $user->forceFill([
             'two_factor_secret' => encrypt($secret),
             'two_factor_recovery_codes' => encrypt(json_encode(self::RECOVERY_CODES)),
@@ -75,7 +81,7 @@ class TwoStepSignInTest extends TestCase
 
     public function test_the_setup_page_asks_for_the_password_first(): void
     {
-        $this->actingAs($this->staff());
+        $this->actingAs($this->shopOwner());
 
         $this->get('/account')->assertOk()->assertSee('Two-step sign-in')->assertSee('Set up two-step sign-in');
         $this->get('/account/two-step-sign-in')->assertRedirect(route('password.confirm'));
@@ -86,7 +92,7 @@ class TwoStepSignInTest extends TestCase
 
     public function test_turning_it_on_needs_a_confirmed_code_before_it_is_active(): void
     {
-        $user = $this->staff();
+        $user = $this->shopOwner();
         $this->actingAs($user)->passwordConfirmed();
 
         $this->get('/account/two-step-sign-in')->assertOk()->assertSee('Two-step sign-in is off');
@@ -230,7 +236,7 @@ class TwoStepSignInTest extends TestCase
 
     public function test_turning_it_off_and_new_codes_ask_first_and_never_echo_the_password(): void
     {
-        [$user] = $this->staffWithTwoStep();
+        [$user] = $this->staffWithTwoStep(Role::Merchant);
         $this->actingAs($user);
         $this->passwordConfirmed();
 
@@ -253,7 +259,7 @@ class TwoStepSignInTest extends TestCase
 
     public function test_cancelling_an_unfinished_setup_is_not_asked(): void
     {
-        $user = $this->staff();
+        $user = $this->shopOwner();
         $user->forceFill([
             'two_factor_secret' => encrypt((new Google2FA)->generateSecretKey()),
             'two_factor_recovery_codes' => encrypt(json_encode(self::RECOVERY_CODES)),
@@ -268,7 +274,7 @@ class TwoStepSignInTest extends TestCase
 
     public function test_turning_it_off_and_new_codes_need_the_password(): void
     {
-        [$user] = $this->staffWithTwoStep();
+        [$user] = $this->staffWithTwoStep(Role::Merchant);
         $this->actingAs($user);
 
         $this->delete('/user/two-factor-authentication', ['confirmed' => Confirmations::TURN_OFF_TWO_STEP])->assertRedirect(route('password.confirm'));
@@ -331,7 +337,7 @@ class TwoStepSignInTest extends TestCase
         $admin = $this->staff(Role::PlatformAdmin, ['email' => config('demo.accounts.platform_admin.email')]);
 
         $this->assertTrue($admin->mayUseTwoStepSignIn());
-        $this->actingAs($admin)->get('/account')->assertOk()->assertSee('Set up two-step sign-in');
+        $this->actingAsWithoutTwoStep($admin)->get('/account')->assertRedirect(route('account.two-step'));   // and must (ADR 0056)
     }
 
     public function test_demo_seed_accounts_clears_it_on_shared_logins_and_never_touches_anyone_else(): void

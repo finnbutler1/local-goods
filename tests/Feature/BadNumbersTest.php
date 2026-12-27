@@ -94,7 +94,7 @@ class BadNumbersTest extends TestCase
     {
         $this->fakeStripe();
         $admin = $this->admin();
-        $this->giveMembership($admin);
+        $this->actingAs($admin);   // two-step set up before anything is counted
         $correction = $this->refundRequest($this->cleared(1200));
 
         // A bare-amount refund: dollars, more than zero, at most what was paid (the decision service checks the cap).

@@ -82,6 +82,7 @@ use App\Services\Email\EmailOptOuts;
 use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
 use App\Support\EmailDelivery;
+use App\Support\RequiredTwoStep;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
@@ -201,14 +202,15 @@ Route::middleware('auth')->group(function () {
     // Log out of all other devices (ADR 0049): asks for the password; refused on shared logins.
     Route::post('/account/log-out-other-devices', OtherDevicesController::class)->middleware('throttle:5,1,account.other-devices')->name('account.other-devices');
 
-    // Optional two-step sign-in: set up, new recovery codes, turn off. Asks for
+    // Two-step sign-in (required for staff, ADR 0056): set up, new recovery codes, turn off or move phone. Asks for
     // the password first (password.confirm). Real password accounts only: never
     // a judge or one of the four shared demo logins (GuardTwoStepSignIn refuses
     // the buttons' posts on the server too). The buttons post to Fortify's routes.
     Route::get('/account/two-step-sign-in', function (Request $request) {
         abort_unless($request->user()->mayUseTwoStepSignIn(), 403);
 
-        return view('account.two-step');
+        // Staff who still have to set it up see the setup page on its own, without a menu that opens nothing (ADR 0056).
+        return view($request->user()->hasEnabledTwoFactorAuthentication() || ! app(RequiredTwoStep::class)->appliesTo($request->user()) ? 'account.two-step' : 'auth.two-step-setup');
     })->middleware('password.confirm')->name('account.two-step');
 
     // Plain words about what is stored about the signed-in person (read-only).

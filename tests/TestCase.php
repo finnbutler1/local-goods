@@ -14,10 +14,13 @@ use App\Models\User;
 use App\Services\Forms\FormKey;
 use App\Services\Forms\FormSubmissions;
 use App\Services\ReviewerLinks;
+use App\Support\CurrentOrganization;
+use App\Support\RequiredTwoStep;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use ReflectionClass;
 use ReflectionMethod;
@@ -230,13 +233,42 @@ abstract class TestCase extends BaseTestCase
             // would have. actingAsWithoutMembership() for a login with none.
             $this->giveMembership($user);
         }
+        $this->giveTwoStep($user);
 
         return parent::actingAs($user, $guard);
+    }
+
+    /**
+     * Staff pages need two-step sign-in and a code given in this session (ADR
+     * 0056): a staff test login gets both, as after a real sign-in.
+     * actingAsWithoutTwoStep() to skip; a test that posts to /login gets nothing.
+     */
+    private function giveTwoStep(Authenticatable $user): void
+    {
+        if (! $user instanceof User || ! $user->exists || ! Schema::hasTable('organization_memberships')) {
+            return;
+        }
+        app(CurrentOrganization::class)->forget();
+        if (! app(RequiredTwoStep::class)->appliesTo($user) || ! $user->mayUseTwoStepSignIn()) {
+            return;
+        }
+        if (! $user->hasEnabledTwoFactorAuthentication()) {
+            $user->forceFill(['two_factor_secret' => encrypt('NOTAREALKEYEXAMP'), 'two_factor_recovery_codes' => encrypt('[]'), 'two_factor_confirmed_at' => now()])->saveQuietly();
+        }
+        $this->withSession([RequiredTwoStep::SESSION_KEY => $user->id]);
+    }
+
+    /** Signs in as $user exactly as it is, with no two-step sign-in and no code given (ADR 0056). */
+    protected function actingAsWithoutTwoStep(User $user): static
+    {
+        return parent::actingAs($user);
     }
 
     /** Signs in as $user exactly as it is: no membership is added (the not-linked page). */
     protected function actingAsWithoutMembership(User $user, $guard = null): static
     {
+        $this->giveTwoStep($user);
+
         return parent::actingAs($user, $guard);
     }
 }

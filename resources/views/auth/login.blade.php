@@ -12,6 +12,10 @@
         <p role="status" class="mt-5 rounded-2xl border-2 border-ok bg-ok-bg p-4 font-semibold text-ok">{{ session('status') }}</p>
     @endif
 
+    @if (session('notice'))
+        <p role="status" class="mt-5 rounded-2xl border-2 border-edge bg-band p-4 font-semibold">{{ session('notice') }}</p>
+    @endif
+
     <form method="POST" action="{{ route('login') }}" data-busy="Logging in…" class="mt-8 space-y-5">
         @csrf
         <x-error-summary :fields="['email' => 'Email', 'password' => 'Password']" />

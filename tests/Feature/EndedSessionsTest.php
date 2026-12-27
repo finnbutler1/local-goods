@@ -2,15 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AuditAction;
 use App\Enums\ReviewerType;
 use App\Enums\Role;
 use App\Http\Controllers\OtherDevicesController;
+use App\Http\Middleware\RequireTwoStepSignIn;
+use App\Models\AdminAuditEvent;
 use App\Models\User;
 use App\Services\Auth\UserSessions;
 use App\Services\Memberships\RevokeMembership;
 use App\Services\ReviewerLinks;
 use App\Services\Sandbox\Sandbox;
 use App\Support\Confirmations;
+use App\Support\RequiredTwoStep;
 use Closure;
 use Database\Seeders\DemoAccountSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -48,13 +52,27 @@ class EndedSessionsTest extends TestCase
     {
         $user = User::factory()->role($role)->create(['password' => self::PASSWORD] + $attributes);
         $this->giveMembership($user);
+        if (app(RequiredTwoStep::class)->appliesTo($user)) {
+            $this->turnOnTwoStep($user);
+        }
 
         return $user;
     }
 
+    /** Someone for whom two-step sign-in is optional, so "Keep me logged in" still works alone (ADR 0056). */
+    private function shopOwner(): User
+    {
+        return $this->staff(Role::Merchant);
+    }
+
     private function logIn(User $user, bool $remember = false): TestBrowser
     {
-        return $this->browserFor($user->email, self::PASSWORD, $remember);
+        $browser = $this->browserFor($user->email, self::PASSWORD, $remember);
+        if ($user->fresh()->hasEnabledTwoFactorAuthentication()) {
+            $browser->post('/two-factor-challenge', ['recovery_code' => $user->fresh()->recoveryCodes()[0]])->assertSessionHasNoErrors();
+        }
+
+        return $browser;
     }
 
     private function turnOnTwoStep(User $user): void
@@ -68,7 +86,7 @@ class EndedSessionsTest extends TestCase
 
     public function test_a_cookie_copied_before_logout_no_longer_works(): void
     {
-        $browser = $this->logIn($this->staff(), remember: true);
+        $browser = $this->logIn($this->shopOwner(), remember: true);
         $thief = $browser->copy();
         $thiefRemember = $this->rememberCookieOnly($browser);
         $this->assertTrue($thief->isSignedIn(), 'The copy works while the login is open.');
@@ -78,6 +96,20 @@ class EndedSessionsTest extends TestCase
         $this->assertFalse($browser->isSignedIn());
         $this->assertFalse($thief->isSignedIn());
         $this->assertFalse($thiefRemember->isSignedIn());
+    }
+
+    public function test_for_staff_a_keep_me_logged_in_cookie_opens_nothing_without_a_code(): void
+    {
+        $user = $this->staff();
+        $browser = $this->logIn($user, remember: true);
+        $rememberOnly = $this->rememberCookieOnly($browser);
+        $token = $user->fresh()->remember_token;
+
+        $rememberOnly->get('/account')->assertRedirect(route('login'))->assertSessionHas('notice', RequireTwoStepSignIn::SIGN_IN_AGAIN);
+        $this->assertFalse($rememberOnly->isSignedIn());
+        $this->assertTrue($browser->isSignedIn(), 'The browser that gave a code is untouched.');
+        $this->assertSame($token, $user->fresh()->remember_token);
+        $this->assertSame(1, AdminAuditEvent::where('action', AuditAction::SignedIn)->count(), 'The cookie is not a sign-in');
     }
 
     public function test_logging_out_ends_only_that_browser_so_a_shared_login_stays_open_elsewhere(): void
@@ -122,7 +154,7 @@ class EndedSessionsTest extends TestCase
     #[DataProvider('changes')]
     public function test_a_change_ends_every_other_login_and_every_copied_cookie_but_not_this_browser(Closure $change): void
     {
-        $user = $this->staff();
+        $user = $this->shopOwner();
         $bystander = $this->logIn($this->staff(Role::PlatformAdmin));
         $browser = $this->logIn($user, remember: true);
         $other = $this->logIn($user, remember: true);
@@ -147,7 +179,7 @@ class EndedSessionsTest extends TestCase
 
     public function test_a_browser_that_never_asked_to_be_remembered_is_not_remembered_afterwards(): void
     {
-        $browser = $this->logIn($this->staff());
+        $browser = $this->logIn($this->shopOwner());
 
         $browser->post('/account/log-out-other-devices', ['other_devices_password' => self::PASSWORD])->assertRedirect();
 
@@ -176,7 +208,7 @@ class EndedSessionsTest extends TestCase
 
     public function test_cancelling_an_unfinished_two_step_setup_ends_nothing(): void
     {
-        $user = $this->staff();
+        $user = $this->shopOwner();
         $browser = $this->logIn($user);
         $other = $this->logIn($user);
         $browser->post('/user/confirm-password', ['password' => self::PASSWORD]);
@@ -191,7 +223,6 @@ class EndedSessionsTest extends TestCase
     {
         $user = $this->staff();
         $browser = $this->logIn($user);
-        $this->turnOnTwoStep($user);
 
         $this->artisan('auth:disable-two-step', ['email' => $user->email])->assertSuccessful();
         $this->assertTrue($browser->isSignedIn(), 'A dry run ends nothing.');
@@ -204,7 +235,8 @@ class EndedSessionsTest extends TestCase
     {
         config(['demo.accounts.platform_admin.email' => 'owner@inbox.test', 'demo.accounts.platform_admin.password' => self::PASSWORD]);
         (new DemoAccountSeeder)->run();
-        $browser = $this->browserFor('owner@inbox.test', self::PASSWORD);
+        $this->turnOnTwoStep($owner = User::where('email', 'owner@inbox.test')->firstOrFail());
+        $browser = $this->logIn($owner);
 
         (new DemoAccountSeeder)->run();
         $this->assertTrue($browser->isSignedIn(), 'An ordinary deploy signs nobody out.');
@@ -276,7 +308,7 @@ class EndedSessionsTest extends TestCase
         $before = $browser->cookies[$name];
         $planted = $browser->copy();
 
-        $response = $browser->post('https://localhost/login', ['email' => $this->staff()->email, 'password' => self::PASSWORD]);
+        $response = $browser->post('https://localhost/login', ['email' => $this->shopOwner()->email, 'password' => self::PASSWORD]);
 
         $this->assertNotSame($before, $browser->cookies[$name]);
         $this->assertDatabaseMissing('sessions', ['id' => $before]);

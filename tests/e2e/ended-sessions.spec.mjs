@@ -3,6 +3,7 @@
 // sandbox tab while another tab's sale pop-up keeps polling doesn't end the sandbox's session.
 // Run with `npm run test:e2e`.
 import { test, expect } from './csp-guard.mjs';
+import { giveCode } from './two-step.mjs';
 
 const ADMIN = 'e2e.admin@example.com';
 const HR = 'e2e.hr@example.com';
@@ -15,6 +16,7 @@ async function logIn(browser, email, password) {
     await page.locator('#password').fill(password);
     await page.getByRole('button', { name: 'Log in' }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+    await giveCode(page);
     return { context, page };
 }
 

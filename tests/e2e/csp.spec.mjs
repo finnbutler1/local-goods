@@ -5,6 +5,7 @@
 // Stripe test keys in the shell) Stripe's embedded Checkout inside a sandbox.
 // Run with `npm run test:e2e`.
 import { test, expect } from './csp-guard.mjs';
+import { giveCode } from './two-step.mjs';
 
 const LOGINS = {
     employee: ['jordan.rivera@meridianpolicygroup.com', 'E2E_EMPLOYEE_PASSWORD', ['/employee', '/employee?tab=in-person', '/account', '/account/credits']],
@@ -22,6 +23,7 @@ async function logIn(page, email, passwordVariable) {
     await page.locator('#password').fill(process.env[passwordVariable]);
     await page.getByRole('button', { name: 'Log in' }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+    await giveCode(page);
     // Two memberships (choose-membership.spec): pick the first one.
     if (new URL(page.url()).pathname.startsWith('/choose')) {
         await page.getByRole('button').first().click();

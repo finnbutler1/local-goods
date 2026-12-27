@@ -58,7 +58,11 @@ class EmailVerificationTest extends TestCase
         $this->post(route('invite.accept'), ['name' => 'Casey New', 'email' => 'casey.new@inbox.test', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD])
             ->assertRedirect();
 
-        return User::where('email', 'casey.new@inbox.test')->firstOrFail();
+        $user = User::where('email', 'casey.new@inbox.test')->firstOrFail();
+        $this->assertAuthenticatedAs($user);
+        $this->actingAs($user);   // and has set up two-step sign-in (ADR 0056)
+
+        return $user;
     }
 
     public function test_the_gate_is_on_exactly_the_listed_routes(): void

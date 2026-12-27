@@ -168,6 +168,37 @@ export default async function globalSetup() {
         if (hr.status !== 0) throw new Error(`Adding the scratch HR admin failed:\n${hr.stderr}`);
     }
 
+    // two-step-setup.spec: a staff login that hasn't set up two-step sign-in yet.
+    if (!mysql) {
+        passwords.newStaff = password();
+        const add = spawnSync('php', ['-r', `
+            $pdo = new PDO('sqlite:' . getenv('E2E_DB'));
+            $employer = $pdo->query("select id from employers where is_demo = 1 order by id limit 1")->fetchColumn();
+            $now = date('Y-m-d H:i:s');
+            $pdo->prepare("insert into users (name, email, password, created_at, updated_at) values ('Nia Scratch', 'e2e.new.hr@example.com', ?, ?, ?)")
+                ->execute([password_hash(getenv('E2E_NEW_PASSWORD'), PASSWORD_BCRYPT), $now, $now]);
+            $pdo->prepare("insert into organization_memberships (user_id, organization_type, organization_id, role, created_at, updated_at) values (?, 'employer', ?, 'employer_admin', ?, ?)")
+                ->execute([$pdo->lastInsertId(), $employer, $now, $now]);
+        `], { cwd: ROOT, env: { ...env, E2E_DB: database, E2E_NEW_PASSWORD: passwords.newStaff }, encoding: 'utf8' });
+        if (add.status !== 0) throw new Error(`Adding the login without two-step failed:\n${add.stderr}`);
+        process.env.E2E_NEW_STAFF_PASSWORD = passwords.newStaff;
+    }
+
+    // Staff sign in with a code (ADR 0056): the scratch platform admin and HR admin get two-step
+    // sign-in with many random recovery codes, encrypted with the scratch key (two-step.mjs uses them).
+    const codes = Array.from({ length: 200 }, () => `${randomBytes(5).toString('hex')}-${randomBytes(5).toString('hex')}`);
+    const twoStep = spawnSync('php', ['-r', `
+        require 'vendor/autoload.php';
+        $box = new Illuminate\\Encryption\\Encrypter(base64_decode(substr(getenv('APP_KEY'), 7)), 'AES-256-CBC');
+        $pdo = getenv('DB_CONNECTION') === 'mysql'
+            ? new PDO('mysql:host=127.0.0.1;port='.getenv('DB_PORT').';dbname='.getenv('DB_DATABASE'), getenv('DB_USERNAME'), getenv('DB_PASSWORD'))
+            : new PDO('sqlite:'.getenv('DB_DATABASE'));
+        $pdo->prepare("update users set two_factor_secret = ?, two_factor_recovery_codes = ?, two_factor_confirmed_at = ? where email in ('e2e.admin@example.com', 'e2e.hr@example.com')")
+            ->execute([$box->encrypt((new PragmaRX\\Google2FA\\Google2FA)->generateSecretKey()), $box->encrypt(getenv('E2E_CODES')), gmdate('Y-m-d H:i:s')]);
+    `], { cwd: ROOT, env: { ...env, E2E_CODES: JSON.stringify(codes) }, encoding: 'utf8' });
+    if (twoStep.status !== 0) throw new Error(`Turning on two-step sign-in failed:\n${twoStep.stderr}${twoStep.stdout}`);
+    process.env.E2E_RECOVERY_CODES = JSON.stringify(codes);
+
     if (newest(join(ROOT, 'resources/js')) > newest(join(ROOT, 'public/build'))) {
         const build = spawnSync('npm', ['run', 'build'], { cwd: ROOT, encoding: 'utf8' });
         if (build.status !== 0) throw new Error(`npm run build failed:\n${build.stderr}`);

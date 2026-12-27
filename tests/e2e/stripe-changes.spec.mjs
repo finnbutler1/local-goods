@@ -7,6 +7,7 @@
 // database (synthetic), and Pay again and Record from Stripe, which need
 // Stripe, are covered by StripeChangesPageTest.
 import { test, expect } from './csp-guard.mjs';
+import { giveCode } from './two-step.mjs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
@@ -24,6 +25,7 @@ async function logIn(page, who) {
     await page.locator('#password').fill(password());
     await page.getByRole('button', { name: 'Log in' }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+    await giveCode(page);
 }
 
 /** A $100.00 purchase paid through Stripe and refunded there, with $70.00 of its credits already given out. */

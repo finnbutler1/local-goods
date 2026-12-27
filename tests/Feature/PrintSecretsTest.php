@@ -45,9 +45,9 @@ class PrintSecretsTest extends TestCase
 
     public function test_the_two_step_qr_code_and_setup_key_are_hidden(): void
     {
-        $source = File::get(resource_path('views/account/two-step.blade.php'));
+        $source = File::get(resource_path('views/account/partials/two-step-setup.blade.php'));
         $this->assertStringContainsString('class="print-hide w-fit', $source);
-        $this->assertStringContainsString('<div class="print-hide">'."\n".'                    <p class="font-bold">Setup key</p>', $source);
+        $this->assertStringContainsString('<div class="print-hide">'."\n".'            <p class="font-bold">Setup key</p>', $source);
     }
 
     public function test_the_copy_button_and_pay_code_card_render_hidden(): void

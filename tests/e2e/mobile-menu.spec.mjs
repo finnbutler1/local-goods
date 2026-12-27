@@ -5,6 +5,7 @@
 // Close, backdrop, a link, or growing to desktop width): everything is put back
 // and focus returns to the button. Local only: `npm run test:e2e`.
 import { test, expect } from './csp-guard.mjs';
+import { giveCode } from './two-step.mjs';
 
 const logins = {
     employee: ['jordan.rivera@meridianpolicygroup.com', () => process.env.E2E_EMPLOYEE_PASSWORD],
@@ -27,6 +28,7 @@ async function logIn(page, who) {
     await page.locator('#password').fill(password());
     await page.getByRole('button', { name: 'Log in' }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+    await giveCode(page);
     sessions[who] = { cookies: (await page.context().storageState()).cookies, url: page.url() };
 }
 

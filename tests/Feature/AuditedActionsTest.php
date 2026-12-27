@@ -343,7 +343,7 @@ class AuditedActionsTest extends TestCase
     public function test_passwords_other_devices_and_every_two_step_change(): void
     {
         $admin = $this->newStaff();
-        $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()]);
+        $this->actingAsWithoutTwoStep($admin)->withSession(['auth.password_confirmed_at' => time()]);
 
         $this->post('/user/two-factor-authentication');
         $this->assertNotAudited(AuditAction::TwoStepOn);

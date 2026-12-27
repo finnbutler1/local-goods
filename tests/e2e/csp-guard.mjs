@@ -6,6 +6,21 @@
 // policy blocked anything. The report-only copy (no inline styles, ADR 0050
 // addendum) is expected to report and never fails a test.
 import { test as base, expect } from '@playwright/test';
+import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+/**
+ * The app allows ten sign-in posts a minute, and a staff sign-in is two (password, then code), so
+ * specs run back to back would be refused. Each test starts with empty counters: the scratch
+ * SQLite file's cache table only, never another database. The limits themselves: LoginThrottleTest.
+ */
+function forgetTries() {
+    const database = join(process.env.E2E_SCRATCH_DIR || '', 'db.sqlite');
+    if (process.env.E2E_MYSQL_DATABASE || !process.env.E2E_SCRATCH_DIR || !existsSync(database)) return;
+    const run = spawnSync('php', ['-r', `$db = new PDO('sqlite:'.$argv[1]); $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION); $db->exec('pragma busy_timeout = 5000'); $db->exec('delete from cache');`, database], { encoding: 'utf8' });
+    if (run.status !== 0) throw new Error(`Clearing the scratch cache failed:\n${run.stderr}${run.stdout}`);
+}
 
 async function guard(context, blocked) {
     await context.exposeBinding('__lgCspViolation', (_source, v) => {
@@ -26,6 +41,7 @@ async function guard(context, blocked) {
 
 export const test = base.extend({
     cspGuard: [async ({ browser, context }, use, testInfo) => {
+        forgetTries();
         const blocked = [];
         await guard(context, blocked);
 

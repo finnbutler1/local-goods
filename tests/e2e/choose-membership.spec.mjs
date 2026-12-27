@@ -4,6 +4,7 @@
 // Account menu's "Switch to …" moves between the two, on a phone width and
 // in dark mode too. Run with `npm run test:e2e` (scratch SQLite only).
 import { test, expect } from './csp-guard.mjs';
+import { giveCode } from './two-step.mjs';
 
 const EMAIL = 'e2e.admin@example.com';   // global-setup's PLATFORM_ADMIN_EMAIL
 
@@ -15,6 +16,7 @@ async function logIn(page) {
     await page.locator('#password').fill(process.env.E2E_PLATFORM_PASSWORD);
     await page.getByRole('button', { name: 'Log in' }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+    await giveCode(page);
 }
 
 test.describe('Choose where to go', () => {

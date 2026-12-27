@@ -5,6 +5,7 @@
 // Local only, like the other specs: `npm run test:e2e`. The scratch app has no
 // Stripe keys, so the header says "Simulated payments, no real money".
 import { test, expect } from './csp-guard.mjs';
+import { giveCode } from './two-step.mjs';
 import { join } from 'node:path';
 
 const logins = {
@@ -21,6 +22,7 @@ async function logIn(page, who) {
     await page.locator('#password').fill(password());
     await page.getByRole('button', { name: 'Log in' }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+    await giveCode(page);
 }
 
 const pdfDir = () => process.env.E2E_PDF_DIR || process.env.E2E_SCRATCH_DIR;

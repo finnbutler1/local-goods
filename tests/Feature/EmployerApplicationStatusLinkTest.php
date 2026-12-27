@@ -97,6 +97,7 @@ class EmployerApplicationStatusLinkTest extends TestCase
         $this->assertSame(Role::EmployerAdmin, $user->actingRole());
         $this->assertSame(EmployerApplication::ACTIVE, $application->fresh()->status);
 
+        $this->actingAs($user);   // with two-step set up (ADR 0056)
         $this->post(route('employers.apply.status.sign-in'))->assertSessionHas('error', EmployerApplications::ALREADY_SET_UP);
     }
 }

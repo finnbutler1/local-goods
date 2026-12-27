@@ -6,6 +6,7 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Http\Responses\GenericPasswordResetLinkResponse;
 use App\Models\User;
+use App\Support\RequiredTwoStep;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -57,7 +58,15 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::authenticateUsing(function (Request $request) {
             $user = User::where('email', Str::lower($request->input(Fortify::username())))->first();
 
-            return $user && ! $user->isReadOnly() && ! $user->isRevoked() && Hash::check($request->input('password'), $user->password) ? $user : null;
+            if (! $user || $user->isReadOnly() || $user->isRevoked() || ! Hash::check($request->input('password'), $user->password)) {
+                return null;
+            }
+            // Staff who still have to set up two-step sign-in go straight there: the password isn't asked twice in a row.
+            if (! $user->hasEnabledTwoFactorAuthentication() && app(RequiredTwoStep::class)->appliesTo($user)) {
+                $request->session()->passwordConfirmed();
+            }
+
+            return $user;
         });
 
         // Sign-in tries, two counts that both apply (Fortify advisory PKSA-z1cq-bhzt-f8td):

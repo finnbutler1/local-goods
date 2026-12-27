@@ -64,6 +64,10 @@ class DashboardTest extends TestCase
         $this->post('/login', ['email' => $user->email, 'password' => 'test-only-password'])
             ->assertRedirect('/dashboard');
 
+        if ($user->isStaff()) {   // two-step sign-in first (ADR 0056)
+            $this->get('/dashboard')->assertRedirect(route('account.two-step'));
+            $this->actingAs($user);
+        }
         $this->get('/dashboard')->assertRedirect(route($role->dashboardRoute()));
     }
 

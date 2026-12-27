@@ -284,8 +284,8 @@ class StripeChangesPageTest extends TestCase
         }
         $shared = $this->admin();
         config(['demo.accounts.bid_admin.email' => $shared->email]);
-        $this->actingAs($shared);
         foreach ($posts as [$url, $data]) {
+            $this->actingAs($shared);   // signed out each time it is refused (ADR 0056)
             $this->post($url, $data)->assertForbidden();
         }
 
