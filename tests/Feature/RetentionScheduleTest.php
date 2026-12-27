@@ -37,7 +37,7 @@ class RetentionScheduleTest extends TestCase
         $this->assertFalse($events->contains(fn ($e) => str_contains((string) $e->command, 'reviewers:retire')));
         $purges = RetentionPreview::DAILY_PURGES;
         sort($purges);
-        $this->assertSame(['address-lookups:purge', 'alerts:purge', 'applications:purge', 'cache:purge-expired', 'contact:purge', 'email-sends:purge', 'employer-applications:purge', 'feedback:purge', 'form-submissions:purge', 'invitations:purge', 'memberships:purge', 'password-resets:purge', 'sessions:purge'], $purges);
+        $this->assertSame(['address-lookups:purge', 'alerts:purge', 'applications:purge', 'audit-log:purge', 'cache:purge-expired', 'contact:purge', 'email-sends:purge', 'employer-applications:purge', 'feedback:purge', 'form-submissions:purge', 'invitations:purge', 'memberships:purge', 'password-resets:purge', 'sessions:purge'], $purges);
     }
 
     public function test_the_preview_writes_nothing(): void
@@ -56,7 +56,7 @@ class RetentionScheduleTest extends TestCase
 
     private function rowCounts(): array
     {
-        return collect(['alert_problems', 'alert_emails', 'app_errors', 'form_submissions', 'email_sends', 'password_reset_tokens', 'organization_memberships', 'invitations', 'feedback', 'contact_messages', 'merchant_applications', 'merchant_application_events', 'address_lookups', 'sessions', 'cache', 'users'])
+        return collect(['admin_audit_events', 'alert_problems', 'alert_emails', 'app_errors', 'form_submissions', 'email_sends', 'password_reset_tokens', 'organization_memberships', 'invitations', 'feedback', 'contact_messages', 'merchant_applications', 'merchant_application_events', 'address_lookups', 'sessions', 'cache', 'users'])
             ->filter(fn ($t) => Schema::hasTable($t))
             ->mapWithKeys(fn ($t) => [$t => DB::table($t)->count()])->all();
     }

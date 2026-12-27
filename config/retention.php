@@ -52,6 +52,10 @@ return [
     'alert_months' => 12,
     'app_error_days' => 90,
 
+    // audit-log:purge (ADR 0056): staff sign-ins, failed tries and downloads.
+    // Everything else in the audit log is kept financial_record_years.
+    'audit_sign_in_months' => 12,
+
     // Money records, staff decisions and audit logs are append-only and are
     // not deleted by any command. Stated keep period on /privacy.
     'financial_record_years' => 7,

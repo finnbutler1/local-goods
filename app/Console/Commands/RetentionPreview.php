@@ -28,6 +28,7 @@ class RetentionPreview extends Command
         'password-resets:purge',
         'form-submissions:purge',
         'alerts:purge',
+        'audit-log:purge',
     ];
 
     protected $signature = 'retention:preview';

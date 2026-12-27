@@ -163,6 +163,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-feedback', fn (User $user) => $user->hasRole(Role::PlatformAdmin));
         Gate::define('manage-contact-messages', fn (User $user) => $user->hasRole(Role::PlatformAdmin));
         Gate::define('send-test-email', fn (User $user) => $user->hasRole(Role::PlatformAdmin) && ! $user->isReadOnly());
+        // The audit log (ADR 0056): a real platform admin only, never a shared demo login or a sandbox.
+        Gate::define('see-audit-log', fn (User $user) => $user->hasRole(Role::PlatformAdmin) && ! $user->isReadOnly()
+            && ! DemoLogins::isSharedLogin($user) && ! Sandbox::active());
         // A sample alert to the address in ALERT_EMAIL (ADR 0055): a real platform admin only, never a judge, a shared demo login or a sandbox.
         Gate::define('send-sample-alert', fn (User $user) => $user->hasRole(Role::PlatformAdmin) && ! $user->isReadOnly()
             && ! DemoLogins::isSharedLogin($user) && ! Sandbox::active());

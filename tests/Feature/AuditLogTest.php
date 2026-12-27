@@ -146,7 +146,7 @@ class AuditLogTest extends TestCase
     /** Model hooks don't see a query-builder update, so the code itself is read: who may even name the log. */
     public function test_only_the_writer_the_page_and_the_purge_touch_the_log(): void
     {
-        $may = ['Models/AdminAuditEvent.php', 'Services/Audit/AuditLog.php'];
+        $may = ['Models/AdminAuditEvent.php', 'Services/Audit/AuditLog.php', 'Http/Controllers/Admin/AuditLogController.php', 'Console/Commands/PurgeAuditLog.php'];
         $found = collect(File::allFiles(app_path()))
             ->filter(fn ($f) => preg_match('/admin_audit_events|AdminAuditEvent::(?!COMMAND|DEPLOY|VISITOR|PERSON)|new AdminAuditEvent/', $f->getContents()))
             ->map->getRelativePathname()->sort()->values()->all();
