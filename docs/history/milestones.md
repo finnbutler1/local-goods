@@ -2,6 +2,15 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**Staff security (ADR 0056, 2026-12-27) — built, not deployed.**
+Branch `staff-security`. `RequiredTwoStep`/`RequireTwoStepSignIn` (staff need two-step; a stamp in the session says who
+gave a code), `StaffTimeout`/`EndStaffSessions`/`staff-session.js` (30 minutes, 12 hours, warning, covered page),
+`PasswordAgain` with `Confirmation::withPassword`, `AuditLog` with `AuditAction` (`admin_audit_events`, `/admin/audit-log`,
+`audit-log:purge`), three notice kinds in `AlertKind`. Runbook: `docs/runbooks/staff-lockout.md`. Tests:
+`RequiredTwoStepTest`, `StaffLockoutRecoveryTest`, `StaffTimeoutTest`, `PasswordAgainTest`, `AuditLogTest`,
+`AuditedActionsTest`, `AuditedRoutesTest`, `AuditLogPageTest`, `AlertsTest`, and `tests/e2e/two-step-setup.spec.mjs` and
+`staff-timeout.spec.mjs`. Migration `2026_12_28_000001`.
+
 **Alerts reach the owner's address (ADR 0055 addendum, 2026-12-27) — built, not deployed.**
 On live `ALERT_EMAIL` also belonged to an old reviewer login, so `Outbox` refused every alert. `AlertAddress` is the only
 reader of the setting; `Outbox::isOwnersAlert` lets an `AlertEmail` to exactly that address skip the login rules. New

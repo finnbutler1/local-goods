@@ -227,8 +227,8 @@ class Redemption extends Model
     {
         return match (true) {
             ! $this->stoppedOnlyByLimit() => null,
-            $this->limit_reason === PaymentLimits::NOT_SET => 'Every payment waits for a person at the BID to check it right now.',
-            default => 'Larger payments, or several close together that add up, wait for a person at the BID to check them.',
+            $this->limit_reason === PaymentLimits::NOT_SET => 'Every payment waits for a person at the BID or Local Goods to check it right now.',
+            default => 'Larger payments, or several close together that add up, wait for a person at the BID or Local Goods to check them.',
         };
     }
 
@@ -236,7 +236,7 @@ class Redemption extends Model
     public function finalDecisionLabel(): string
     {
         if ($this->isUnderReview()) {
-            return 'waiting for a BID admin';
+            return 'waiting for the BID or Local Goods';
         }
 
         if ($this->reviewed_by) {
@@ -296,7 +296,7 @@ class Redemption extends Model
                 default => 'denied',
             }.' by '.$decision->deciderLabel().' · '.$when;
         } elseif ($this->isUnderReview()) {
-            $steps[] = 'waiting for a BID admin';
+            $steps[] = 'waiting for the BID or Local Goods';
         }
 
         if ($this->isRejected()) {

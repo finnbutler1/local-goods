@@ -117,7 +117,7 @@ class PayCodeController extends Controller
             $redemption->isApproved() => ['status', "Payment confirmed: {$what}. ".PayoutOutcome::sentence($redemption).$also],
             // Only a late second press can find this: someone has decided or cancelled since.
             $redemption->isRejected() => ['notice', "Not approved: payment of {$what}. You aren't owed it.".$also],
-            default => ['notice', "Waiting for review: payment of {$what}. ".(($why = $redemption->plainWaitingReason()) ? "{$why} You aren't owed it until it's approved." : "It's being held for a quick review, and no money moves until a BID admin decides.").' If they pay another way, press Cancel this payment; otherwise wait for the review.'.$also],
+            default => ['notice', "Waiting for review: payment of {$what}. ".(($why = $redemption->plainWaitingReason()) ? "{$why} You aren't owed it until it's approved." : "It's being held for a quick review, and no money moves until the BID or Local Goods decides.").' If they pay another way, press Cancel this payment; otherwise wait for the review.'.$also],
         });
     }
 

@@ -10,7 +10,7 @@
         <p class="page-lede">
             Every new redemption is scored by AI from anonymous signals (no names) before any merchant is paid.
             Larger payments, or several close together that add up, wait for a person even when the AI cleared them.
-            The AI can be wrong, so a waiting redemption is never approved or denied automatically: a person at the BID decides.
+            The AI can be wrong, so a waiting redemption is never approved or denied automatically: a person at the BID or Local Goods decides.
             If the AI check fails for any reason, the redemption is held, never cleared.
         </p>
         @can('see-payment-limits')
@@ -159,7 +159,7 @@
                         <div class="decision-panel mt-6">
                         <div class="decision-panel-head">
                             <p class="text-sm">
-                                <span class="font-bold">@can('review', $redemption) Waiting for your decision. @else Waiting for a BID admin's decision. @endcan</span>
+                                <span class="font-bold">@can('review', $redemption) Waiting for your decision. @else Waiting for a decision by the BID or Local Goods. @endcan</span>
                                 The {{ Money::format($redemption->amount_cents) }} is reserved from the employee's balance.
                             </p>
                         </div>

@@ -313,7 +313,7 @@ class FormKeyTest extends TestCase
         $this->post(route('employee.redeem'), $form)->assertSessionHas('notice');
 
         $this->post(route('employee.redeem'), $form)->assertSessionMissing('status')
-            ->assertSessionHas('notice', '$6.50 at Farragut Grind held for a quick review: no money moves until a BID admin decides.'.FormResults::SENT_BEFORE);
+            ->assertSessionHas('notice', '$6.50 at Farragut Grind held for a quick review: no money moves until the BID or Local Goods decides.'.FormResults::SENT_BEFORE);
         $this->assertCount(1, $this->ai->calls);
 
         $employee = auth()->user();

@@ -113,7 +113,7 @@
                 <p>
                     Employers inside a Business Improvement District buy the credits, and employees spend them using their phone as the card.
                     Payments and merchant payouts run on Stripe Connect in test mode (real Stripe transactions, no real money). Local Goods tracks every credit in its own append-only ledger and enforces the rules.
-                    Every redemption is checked by an AI, Redemption Fraud Detection, and anything suspicious is held until a person at the BID decides. Larger payments wait for a person too, whatever the AI says.
+                    Every redemption is checked by an AI, Redemption Fraud Detection, and anything suspicious is held until a person at the BID or Local Goods decides. Larger payments wait for a person too, whatever the AI says.
                     Both AI functions, Redemption Fraud Detection and Merchant Eligibility Matching, flag and explain; people decide every held redemption and every new merchant.
                     This demo covers one district, the Golden Triangle in Washington, DC, and every business, person and transaction in it is fictional.
                 </p>

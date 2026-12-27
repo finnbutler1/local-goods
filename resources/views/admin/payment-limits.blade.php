@@ -14,7 +14,7 @@
         <h1 class="page-title">Payment Limits</h1>
         <p class="mt-3 text-2xl font-bold tracking-tight text-ink">The most that can clear without a person</p>
         <p class="page-lede">
-            A payment over either limit waits for a person at the BID, however safe Redemption Fraud Detection says it is.
+            A payment over either limit waits for a person at the BID or Local Goods, however safe Redemption Fraud Detection says it is.
             The limits only make things stricter: they never clear a payment the AI held.
         </p>
         <ul class="mt-4 list-disc space-y-1 pl-5 text-muted">

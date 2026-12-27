@@ -123,7 +123,7 @@ class PaymentLimitWordingTest extends TestCase
     {
         foreach ([Redemption::CHANNEL_TO_GO, Redemption::CHANNEL_IN_PERSON] as $channel) {
             $text = $this->confirmation($this->pay(6000, $channel));
-            $this->assertStringContainsString("Larger payments, or several close together that add up, wait for a person at the BID to check them. It doesn't mean anything is wrong. Your credits are set aside, and come back to you if it isn't approved.", $text, $channel);
+            $this->assertStringContainsString("Larger payments, or several close together that add up, wait for a person at the BID or Local Goods to check them. It doesn't mean anything is wrong. Your credits are set aside, and come back to you if it isn't approved.", $text, $channel);
             $this->assertPlain($text);
         }
     }
@@ -131,7 +131,7 @@ class PaymentLimitWordingTest extends TestCase
     public function test_the_employee_is_told_before_paying_either_way(): void
     {
         $this->actingAs($this->employeeUser);
-        $this->get(route('employee.wallet'))->assertOk()->assertSee('Larger payments, or several close together that add up, also wait for a person at the BID.');
+        $this->get(route('employee.wallet'))->assertOk()->assertSee('Larger payments, or several close together that add up, also wait for a person at the BID or Local Goods.');
         $this->get(route('employee.wallet', ['tab' => 'in-person']))->assertOk()
             ->assertSee('so they may not finish at the counter');
     }
@@ -148,7 +148,7 @@ class PaymentLimitWordingTest extends TestCase
         $this->assertStringNotContainsString('$50.00 automatic limit', $page);
         $this->assertStringNotContainsString('held by Redemption Fraud Detection', $page);
         $this->assertStringContainsString('Larger payments always wait for that check.', $page);
-        $this->assertStringContainsString("Larger payments, or several close together that add up, wait for a person at the BID to check them. You aren't owed it until it's approved.", $page);
+        $this->assertStringContainsString("Larger payments, or several close together that add up, wait for a person at the BID or Local Goods to check them. You aren't owed it until it's approved.", $page);
         $this->assertPlain($over->plainWaitingReason());
     }
 

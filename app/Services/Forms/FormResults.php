@@ -101,7 +101,7 @@ class FormResults
             $redemption->isRejected() => ['notice', "{$at} was held for review and then not approved."],
             default => ['notice', ($why = $redemption->plainWaitingReason())
                 ? "{$at} is waiting for review. {$why} It doesn't mean anything is wrong."
-                : "{$at} held for a quick review: no money moves until a BID admin decides."],
+                : "{$at} held for a quick review: no money moves until the BID or Local Goods decides."],
         }];
     }
 

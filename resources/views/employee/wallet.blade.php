@@ -136,7 +136,7 @@
         <div role="tabpanel" id="panel-to-go" aria-labelledby="tab-to-go" tabindex="0" class="mt-6 space-y-6" @if ($tab !== 'to-go') hidden @endif>
         <x-card as="section" id="redeem" aria-labelledby="redeem-heading" class="scroll-mt-24">
             <x-station-sign heading-id="redeem-heading" class="-mx-5 -mt-5 mb-4 rounded-none rounded-t-[4px] sm:-mx-6 sm:-mt-6 sm:mb-5">Redeem credits</x-station-sign>
-            <p class="mt-2 text-[0.9375rem]">Every redemption is checked by Redemption Fraud Detection before the merchant is paid. Larger payments, or several close together that add up, also wait for a person at the BID.</p>
+            <p class="mt-2 text-[0.9375rem]">Every redemption is checked by Redemption Fraud Detection before the merchant is paid. Larger payments, or several close together that add up, also wait for a person at the BID or Local Goods.</p>
             <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
                 <x-money-mode />
                 {{ \App\Support\StripeMode::active()

@@ -3,6 +3,18 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-27: Staff security (ADR 0056)
+
+Not deployed yet.
+
+- **Two-step sign-in is required for staff.** Those who don't have it yet get a setup page first. Shared demo logins, judge links and sandboxes work as before and reach only fictional organizations.
+- **Staff are signed out** after 30 minutes without activity, and 12 hours after signing in. The page warns two minutes before and keeps a half-filled form.
+- **The password again** before the riskiest actions, and approving a refund request now asks "are you sure?".
+- **An Audit Log page** for the platform admin: who did what and when.
+- **An alert email** when a platform admin's two-step sign-in is turned off, new recovery codes are made for one, or a platform admin is added.
+- **New recovery codes** need the password and a code.
+- **Held payments** are described everywhere as reviewed by "the BID or Local Goods".
+
 ## 2026-12-27: Alerts reach the owner's address (ADR 0055 addendum)
 
 Not deployed yet.

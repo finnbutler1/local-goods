@@ -55,6 +55,6 @@ class BidAdminTest extends TestCase
             ->assertSee('hold (risk 82)')
             ->assertSee('automatic hold (the AI check did not complete)')
             ->assertSee('approved automatically: the AI cleared it')
-            ->assertSee('waiting for a BID admin');
+            ->assertSee('waiting for the BID or Local Goods');
     }
 }

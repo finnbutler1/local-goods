@@ -10,6 +10,15 @@ checks, with no screen reader).
 
 ## What was tested
 
+### Staff security screens, automated (2026-12-27, local)
+
+- **What ran.** `npm run test:e2e` in Chromium: the two-step setup page, the
+  timeout warning and the "You are logged out" cover at 320px (the warning at
+  1280px too): nothing wider than the screen, buttons at least 44px high,
+  Escape doesn't lift the cover, and nothing under it shows on screen or in
+  print. `AccessibilityAudit` checks the markup of the pages.
+- **Not tested** with a screen reader or on a real phone.
+
 ### VoiceOver, by Finn (2026-11-11)
 
 - **Who and what.** Finn, by hand, with VoiceOver on macOS in Safari, on

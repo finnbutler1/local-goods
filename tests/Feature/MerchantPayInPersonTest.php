@@ -114,7 +114,7 @@ class MerchantPayInPersonTest extends TestCase
 
         $card = html_entity_decode((string) str($this->get('/merchant')->assertOk()->getContent())->after('data-pay-result')->before('</section>'), ENT_QUOTES);
         $this->assertStringContainsString('Payment not completed yet', $card);
-        $this->assertStringContainsString("It's being held for a quick review, and no money moves until a BID admin decides.", $card);
+        $this->assertStringContainsString("It's being held for a quick review, and no money moves until the BID or Local Goods decides.", $card);
         $this->assertStringContainsString('Under review', $card);
         foreach (['fraud', 'suspic'] as $word) {
             $this->assertStringNotContainsStringIgnoringCase($word, $card);

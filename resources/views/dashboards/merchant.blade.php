@@ -60,7 +60,7 @@
                     @if ($paidOk)
                         Cleared. You're owed it on Local Goods; hand over the order.
                     @elseif ($payResult->isUnderReview())
-                        @if ($why = $payResult->plainWaitingReason()) {{ $why }} You aren't owed it until it's approved. @else It's being held for a quick review, and no money moves until a BID admin decides. @endif
+                        @if ($why = $payResult->plainWaitingReason()) {{ $why }} You aren't owed it until it's approved. @else It's being held for a quick review, and no money moves until the BID or Local Goods decides. @endif
                         If they pay another way, press Cancel this payment; otherwise wait for the review.
                     @else
                         Cancelled: the credits went back to the customer. You aren't owed it.
@@ -74,7 +74,7 @@
             {{-- Held in-person payments: if the customer paid another way, cancel so the hold can never be approved later. --}}
             <div class="xl:col-span-5 xl:col-start-8">
                 <h3 class="text-lg font-bold tracking-tight text-ink">Held at the counter</h3>
-                <p class="text-sm text-muted">Not completed yet: no money moves until a BID admin decides. If the customer paid another way, cancel it here.</p>
+                <p class="text-sm text-muted">Not completed yet: no money moves until the BID or Local Goods decides. If the customer paid another way, cancel it here.</p>
                 <ul class="ruled-rows mt-3">
                     @foreach ($heldAtCounter as $held)
                         <li id="held-{{ $held->id }}" class="flex flex-wrap items-center justify-between gap-3 scroll-mt-24">
@@ -159,7 +159,7 @@
                         <dt class="text-muted">Customer</dt><dd class="font-semibold text-ink">A.B.</dd>
                     </dl>
                     @include('partials.tax-breakdown', ['tax' => $sampleTax, 'class' => 'mt-3 max-w-xs rounded-xl bg-band p-3 text-sm text-ink'])
-                    <p class="mt-2 text-sm text-muted">Then Confirm payment (checked by Redemption Fraud Detection, like every redemption) or Decline. A larger payment waits for a person at the BID, so it may not finish at the counter.</p>
+                    <p class="mt-2 text-sm text-muted">Then Confirm payment (checked by Redemption Fraud Detection, like every redemption) or Decline. A larger payment waits for a person at the BID or Local Goods, so it may not finish at the counter.</p>
                 </div>
             @endcannot
         @endif
@@ -181,7 +181,7 @@
             <dt class="figure-label text-hold">Waiting for review, not owed yet</dt>
             <dd class="money mt-2 text-5xl text-hold">{{ Money::format($heldCents) }}</dd>
             <dd class="mt-1.5 text-sm text-hold">
-                {{ $heldCount }} {{ Str::plural('redemption', $heldCount) }}. A person at the BID decides; only approved ones are owed. Larger payments always wait for that check.
+                {{ $heldCount }} {{ Str::plural('redemption', $heldCount) }}. A person at the BID or Local Goods decides; only approved ones are owed. Larger payments always wait for that check.
             </dd>
         </div>
         <div class="rule-heavy">
