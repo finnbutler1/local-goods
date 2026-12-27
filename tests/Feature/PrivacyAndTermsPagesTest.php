@@ -60,7 +60,7 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
-    /** The shipped date, 2026-12-26: larger payments wait for a person (ADR 0053, all five pages); alerts and the public repository (ADR 0055, Privacy and Security). */
+    /** The shipped date, 2026-12-26: larger payments wait for a person (ADR 0053, all five pages); alerts and the public repository (ADR 0055, Privacy and Security); Pay again and the BID program fee (Who does what). */
     public function test_the_shipped_date_is_the_last_deploy_that_changed_them(): void
     {
         $this->assertSame('2026-12-26', config('localgoods.policies_updated'));
