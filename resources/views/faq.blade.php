@@ -28,7 +28,7 @@
         ]],
         'employers' => ['For employers', [
             ['What does it cost an employer?', [
-                'The credits you buy are the cost of the perk: every dollar you buy goes to your staff to spend. On top of that there is a platform price per participating employee (staff who received credits the month before), added to the first credit purchase of each month. Today: '.e(EmployerPlatformFee::status()).'. The figures and assumptions are on the <a href="'.e(route('projection')).'" class="'.$link.'">projection page</a> and are projections, not results.',
+                'The credits you buy are the cost of the perk: every dollar you buy goes to your staff to spend. On top of that there is a platform price per participating employee (staff who received credits the month before), added to the first credit purchase of each month. Today: '.e(EmployerPlatformFee::status()).'. You see the exact amount before you pay.',
             ]],
             ['How does an employer join?', [
                 \App\Http\Middleware\EnsureEmployerSignupEnabled::enabled()
@@ -55,7 +55,7 @@
         ]],
         'money' => ['Money and safety', [
             ['How does Local Goods use AI?', [
-                'In two places. Merchant Eligibility Matching suggests whether a business meets the independence rule. Redemption Fraud Detection scores each payment and holds unusual ones; it sees anonymous signals only, no names, and any failure means hold, never approve. Larger payments wait for a person whatever the AI says. In both, a person decides and can override the AI. The AI never moves money by itself.',
+                'In two places. Merchant Eligibility Matching suggests whether a business meets the independence rule. Redemption Fraud Detection scores each payment and holds unusual ones; it sees anonymous signals only, no names, and any failure means hold, never approve. A person decides every shop and every held payment. Small payments go through without a person if the AI finds nothing wrong. Larger ones always wait for one.',
             ]],
             ['Is this real money?', [
                 'No. Local Goods is a working prototype running on Stripe test mode. The public demo\'s businesses, people and transactions are fictional. An organization in a pilot is real, but its payments are tests too: no real money is involved.',

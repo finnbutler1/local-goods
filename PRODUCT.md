@@ -60,7 +60,7 @@ Redesign allowed (ADR 0038, supersedes the visual parts of ADR 0025). The goal i
 ## Product Principles
 
 1. Trust before polish: it should look like a calm, credible benefits product.
-2. A person decides; the AI only recommends and explains.
+2. A person decides every shop and every held payment, and larger payments always wait for one. The AI recommends and explains; small payments it finds nothing wrong with go through without a person.
 3. Show the numbers and how they were counted.
 4. Label demo data and projections honestly.
 5. Restraint over decoration.

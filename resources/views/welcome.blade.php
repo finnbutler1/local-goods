@@ -131,7 +131,7 @@
                 <h2 id="how-heading" class="stop-title">Three steps from payroll perk to a busier block.</h2>
                 <ol class="steps">
                     @foreach ([
-                        ['Your company buys credits', 'Fund a monthly allowance for each employee on one invoice. Staff need nothing beyond the app.'],
+                        ['Your company buys credits', 'Buy credits by card and give each employee a monthly allowance. Staff need nothing beyond the app.'],
                         ['Employees spend them nearby', 'Credits work only at independent shops, salons, gyms, restaurants and services inside the district. Staff spend them from the app on their phone.'],
                         ['The money stays in the neighborhood', 'Every redemption is checked for abuse before a merchant is paid. Payments and merchant payouts run on Stripe in test mode: real Stripe transactions, no real money.'],
                     ] as $i => [$title, $body])
@@ -333,8 +333,7 @@
                 <div class="mt-8 grid gap-8 lg:grid-cols-11 lg:gap-x-6">
                     <p class="max-w-xl text-lg lg:col-span-6">
                         Online demo booking is coming soon. The working product is live: demo logins for an employee
-                        and a BID admin are available on request, and contest judges get a personal sign-in link with
-                        no password. Already have a login? Log in to redeem credits as an employee or review the AI
+                        and a BID admin are available on request. Already have a login? Log in to redeem credits as an employee or review the AI
                         fraud check from the BID's side.
                     </p>
                     <div class="flex flex-col gap-3 sm:flex-row lg:col-span-5 lg:flex-col lg:items-start">

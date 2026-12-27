@@ -60,7 +60,7 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
-    /** The shipped date, 2026-12-26: larger payments wait for a person (ADR 0053, all five pages); alerts and the public repository (ADR 0055, Privacy and Security); Pay again and the BID program fee (Who does what). */
+    /** The shipped date, 2026-12-26: larger payments wait for a person (ADR 0053, all five pages); alerts and the public repository (ADR 0055, Privacy and Security); Pay again and the BID program fee (Who does what); out-of-date lines corrected (all five). */
     public function test_the_shipped_date_is_the_last_deploy_that_changed_them(): void
     {
         $this->assertSame('2026-12-26', config('localgoods.policies_updated'));
@@ -69,6 +69,33 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
         foreach (['/privacy', '/terms', '/faq', '/security', '/who-does-what'] as $uri) {
             $this->get($uri)->assertOk()->assertSee('December 26, 2026');
+        }
+    }
+
+    /** Statements that stopped being true, corrected 2026-12-26. The old wording must not come back. */
+    public function test_the_public_pages_say_how_the_app_works_now(): void
+    {
+        $now = [
+            '/' => ['Buy credits by card and give each employee a monthly allowance.', 'are available on request. Already have a login?'],
+            '/faq' => ['You see the exact amount before you pay.',
+                'A person decides every shop and every held payment. Small payments go through without a person if the AI finds nothing wrong. Larger ones always wait for one.'],
+            '/security' => ['the Where the Money Is page shows the result to signed-in BID and Local Goods admins', 'without keys the live site takes no payments',
+                'the search runs on every push to the main branch and every pull request', 'Small ones go through if it finds nothing wrong.'],
+            '/privacy' => ['a held payment is approved only by a person at the BID or Local Goods'],
+            '/terms' => ['A person at the BID or Local Goods approves or denies every payment waiting for review'],
+            '/who-does-what' => ['real examples visitors can see on the live site'],
+        ];
+        $old = ['The AI never moves money', 'The AI helps. People decide.', 'on one invoice', 'contest judges get', 'a public page shows the result',
+            'simulates payments instead', 'judges can view the demo shop', 'BID admin (judges can view)', 'examples judges can see'];
+
+        foreach ($now as $uri => $phrases) {
+            $text = $this->text($uri);
+            foreach ($phrases as $phrase) {
+                $this->assertStringContainsString($phrase, $text, $uri);
+            }
+            foreach ($old as $phrase) {
+                $this->assertStringNotContainsString($phrase, $text, $uri);
+            }
         }
     }
 
@@ -159,7 +186,7 @@ class PrivacyAndTermsPagesTest extends TestCase
             'Invitations:', 'the email address they typed', 'opening the emailed link confirms the address is yours',
             'Email:', 'Essential emails, which you can\'t turn off', 'Optional emails, which you can turn off', 'no link we send contains your email address', 'latitude and longitude', "the AI's eligibility suggestion", 'Stripe account id',
             'audit logs', 'scheduler.log', 'demo-activity.log', 'laravel.log', "visitor's IP address", 'keyed to your IP address',
-            'addresses typed into the address checker and the Apply form', 'For the Apply form we keep the address as typed'] as $phrase) {
+            'addresses typed into the address checker, the Apply form and, when it\'s open, the employer sign-up form', 'For the Apply form we keep the address as typed'] as $phrase) {
             $this->assertStringContainsString($phrase, $text);
         }
     }
