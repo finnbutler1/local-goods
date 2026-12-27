@@ -72,6 +72,7 @@ use App\Http\Controllers\SandboxApplyController;
 use App\Http\Controllers\SandboxController;
 use App\Http\Controllers\SandboxEmployerApplyController;
 use App\Http\Controllers\SecurityController;
+use App\Http\Controllers\StaffSessionController;
 use App\Http\Controllers\StyleguideController;
 use App\Http\Controllers\VersionController;
 use App\Http\Middleware\EnsureEmailVerified;
@@ -109,6 +110,8 @@ Route::get('/version', VersionController::class)->name('version');
 Route::view('/coming-next', 'coming-next')->name('coming-next');
 // Plain-English questions and answers. Public; "Last updated" is config('localgoods.pages_updated.faq').
 Route::view('/faq', 'faq')->name('faq');
+// The staff timeout's question (ADR 0056): how long is left. Open to all, so a page whose session ended gets an answer, not a login page.
+Route::get('/staff-session', [StaffSessionController::class, 'show'])->name('staff-session.show');
 // Apply to join (ADR 0031): no account needed. Sending is limited per IP and guarded by a honeypot.
 // One-click unsubscribe from an optional email (ADR 0047 step 10): signed, names a hash of the address, never the address.
 Route::get('/email/unsubscribe', [EmailUnsubscribeController::class, 'show'])->middleware(['signed', 'throttle:30,1,email.unsubscribe.show'])->name('email.unsubscribe');
@@ -200,6 +203,8 @@ Route::middleware('auth')->group(function () {
     ]))->name('account');
 
     // Log out of all other devices (ADR 0049): asks for the password; refused on shared logins.
+    // The staff timeout's own questions (ADR 0056): how long is left, and "someone is here". Never for a judge.
+    Route::post('/staff-session/stay', [StaffSessionController::class, 'stay'])->middleware('throttle:60,1,staff-session.stay')->name('staff-session.stay');
     Route::post('/account/log-out-other-devices', OtherDevicesController::class)->middleware('throttle:5,1,account.other-devices')->name('account.other-devices');
 
     // Two-step sign-in (required for staff, ADR 0056): set up, new recovery codes, turn off or move phone. Asks for

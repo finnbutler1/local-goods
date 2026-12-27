@@ -2649,3 +2649,12 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
     position: static !important;
   }
 }
+
+/* A staff page after the timeout (ADR 0056, staff-session.js): nothing of it shows, on screen or
+   on paper, but the "you are logged out" box. The form underneath keeps what was typed. */
+.staff-covered body {
+  visibility: hidden;
+}
+.staff-covered dialog[data-staff-cover] {
+  visibility: visible;
+}

@@ -33,6 +33,7 @@ class LegacyColumnsScanTest extends TestCase
     private const OTHER_ROLE_COLUMNS = [
         'app/Models/User.php' => [1, 'accountType(): the default membership\'s own role.'],
         'app/Http/Controllers/BidAdmin/PeopleController.php' => [1, 'A removed membership\'s own role, in the flash message.'],
+        'app/Support/Confirmations.php' => [1, 'An invitation\'s own role: a BID admin invite asks for the password.'],
         'app/Services/Email/InviteEmails.php' => [1, 'The invitation\'s own role, named in the invite email.'],
         'app/Services/Invitations/Invitations.php' => [9, 'An invitation\'s or removed membership\'s own role.'],
         'app/Services/Memberships/RevokeMembership.php' => [4, 'The locked membership row\'s own role ($row).'],

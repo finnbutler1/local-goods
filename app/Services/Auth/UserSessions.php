@@ -23,6 +23,14 @@ use LogicException;
  */
 class UserSessions
 {
+    /** This browser only: logout() would also change the remember token, and so end "Keep me logged in" elsewhere. */
+    public function endThis(Request $request): void
+    {
+        Auth::guard('web')->logoutCurrentDevice();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+    }
+
     /** Every session of this login, the current one included. */
     public function endAll(User $user): void
     {

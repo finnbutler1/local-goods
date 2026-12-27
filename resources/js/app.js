@@ -1,3 +1,4 @@
+import './staff-session.js';
 import './checkout.js';
 import './toast.js';
 import './sale-alert.js';

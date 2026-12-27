@@ -2,11 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Auth\UserSessions;
 use App\Support\CurrentOrganization;
 use App\Support\RequiredTwoStep;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -27,7 +27,7 @@ class RequireTwoStepSignIn
     public const OPEN_ROUTES = [
         'account.two-step', 'two-factor.enable', 'two-factor.confirm', 'two-factor.disable',
         'password.confirm', 'password.confirm.store', 'password.confirmation',
-        'logout', 'faq', 'privacy', 'terms', 'contact', 'contact.store',
+        'staff-session.show', 'staff-session.stay', 'logout', 'faq', 'privacy', 'terms', 'contact', 'contact.store',
     ];
 
     public const SIGN_IN_AGAIN = 'Please log in again. Staff accounts enter a code each time they log in.';
@@ -36,7 +36,7 @@ class RequireTwoStepSignIn
 
     public const SET_UP_FIRST = 'Set up two-step sign-in first.';
 
-    public function __construct(private RequiredTwoStep $required, private CurrentOrganization $current) {}
+    public function __construct(private RequiredTwoStep $required, private CurrentOrganization $current, private UserSessions $sessions) {}
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -47,7 +47,7 @@ class RequireTwoStepSignIn
         }
 
         if ($this->required->misused($user)) {
-            $this->signOut($request);
+            $this->sessions->endThis($request);
 
             return $request->expectsJson() ? response()->json(['message' => 'This login can\'t be used here.'], 403)
                 : response()->view('auth.shared-login-refused', status: 403);
@@ -59,7 +59,7 @@ class RequireTwoStepSignIn
             if (RequiredTwoStep::wasGiven($request->session(), $user)) {
                 return $next($request);
             }
-            $this->signOut($request);
+            $this->sessions->endThis($request);
 
             return $request->expectsJson() ? response()->json(['message' => self::SIGN_IN_AGAIN.$nothingSent], 401)
                 : redirect()->route('login')->with('notice', self::SIGN_IN_AGAIN.$nothingSent);
@@ -77,13 +77,5 @@ class RequireTwoStepSignIn
 
         return $request->expectsJson() ? response()->json(['message' => self::SET_UP_FIRST.$nothingSent], 403)
             : redirect()->route('account.two-step')->with('notice', self::SET_UP_FIRST.$nothingSent);
-    }
-
-    /** This browser only: logout() would also change the remember token, and so end "Keep me logged in" elsewhere. */
-    private function signOut(Request $request): void
-    {
-        Auth::guard('web')->logoutCurrentDevice();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
     }
 }

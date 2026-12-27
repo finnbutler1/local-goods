@@ -238,6 +238,7 @@ export default async function globalSetup() {
     process.env.E2E_PLATFORM_PASSWORD = passwords.platform;
     if (passwords.hr) process.env.E2E_HR_PASSWORD = passwords.hr;
     process.env.E2E_SCRATCH_DIR = dir;
+    process.env.E2E_APP_KEY = env.APP_KEY;   // this run's own, for age-session.mjs
     console.log(`E2E scratch folder: ${dir}`);
 
     return async () => {

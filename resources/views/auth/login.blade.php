@@ -30,10 +30,13 @@
                    class="block w-full rounded-xl border-2 bg-surface px-3 py-3 focus-visible:border-primary {{ $errors->has('password') ? 'border-hold' : 'border-edge' }}" />
         </x-field>
 
-        <label class="flex items-center gap-2">
-            <input type="checkbox" name="remember" value="1" @checked(old('remember')) class="size-5 accent-primary">
-            Keep me logged in on this device
-        </label>
+        <div>
+            <label class="flex items-center gap-2">
+                <input type="checkbox" name="remember" value="1" @checked(old('remember')) aria-describedby="remember-hint" class="size-5 accent-primary">
+                Keep me logged in on this device
+            </label>
+            <p id="remember-hint" class="mt-1 text-sm text-muted">For employees and shops. Staff accounts log in each time, and are logged out after {{ (int) config('staff_session.idle_minutes') }} minutes without activity or {{ (int) config('staff_session.max_hours') }} hours.</p>
+        </div>
 
         @include('partials.agree-terms')
 

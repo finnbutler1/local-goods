@@ -46,11 +46,22 @@ test('new staff set it up before anything else opens, then move to a new phone',
     await page.goto('/account/two-step-sign-in');
     await expect(page.getByRole('heading', { name: 'Your recovery codes' })).toHaveCount(0);
 
-    await page.locator('#move_code').fill('not-a-real-code');
-    await page.getByRole('button', { name: 'Move to a new phone' }).click();
-    await expect(page.locator('#move_code-error')).toContainText("That code didn't work.");
+    // New recovery codes: the password and one of the old codes, which then all stop working.
+    await page.locator('#codes_password').fill(process.env.E2E_NEW_STAFF_PASSWORD);
+    await page.locator('#codes_code').fill(codes[1].trim());
+    await page.getByRole('button', { name: 'Get new recovery codes' }).click();
+    await expect(page.getByRole('heading', { name: 'Your recovery codes' })).toBeVisible();
+    const newer = await page.getByRole('list', { name: 'Recovery codes' }).getByRole('listitem').allInnerTexts();
+    expect(newer.filter((c) => codes.includes(c))).toEqual([]);
+    await fits(page);
+
+    await page.locator('#move_password').fill(process.env.E2E_NEW_STAFF_PASSWORD);
     await page.locator('#move_code').fill(codes[0].trim());
     await page.getByRole('button', { name: 'Move to a new phone' }).click();
+    await expect(page.locator('#move_code-error')).toContainText("That code didn't work.");
+    await page.locator('#move_password').fill(process.env.E2E_NEW_STAFF_PASSWORD);
+    await page.locator('#move_code').fill(newer[0].trim());
+    await page.getByRole('button', { name: 'Move to a new phone' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Set up two-step sign-in' })).toBeVisible();
-    expect(await addPhone(page)).not.toContain(codes[1]);
+    expect(await addPhone(page)).not.toContain(newer[1]);
 });

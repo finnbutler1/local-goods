@@ -79,5 +79,6 @@
         </div>
     </footer>
     <x-back-to-top />
+    <x-staff-session :quiet="true" />
 </body>
 </html>

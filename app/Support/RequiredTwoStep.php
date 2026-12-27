@@ -52,7 +52,8 @@ class RequiredTwoStep
         return $session->get(self::SESSION_KEY) === $user->id;
     }
 
-    private function hasStaffAccess(User $user): bool
+    /** Any active staff access, shared demo logins included. */
+    public function hasStaffAccess(User $user): bool
     {
         return $this->current->active($user)->contains(fn (OrganizationMembership $m) => in_array($m->role, self::ROLES, true));
     }

@@ -41,11 +41,17 @@ abstract class TestCase extends BaseTestCase
     /** Off in PasswordAgainTest: it sends only what it types. */
     protected bool $addPasswordAgain = true;
 
+    /** On only in tests of the staff timeout (StaffTimeoutTest): others move the clock by days between two pages. */
+    protected bool $staffTimeout = false;
+
     protected function setUp(): void
     {
         UserFactory::$roles = [];
         $this->leaveDemoDataBeforeRebuild();
         parent::setUp();
+        if (! $this->staffTimeout) {
+            config(['staff_session.idle_minutes' => 60 * 24 * 3660, 'staff_session.max_hours' => 24 * 3660]);
+        }
         $this->rememberBootConfig();
         $this->app->afterResolving(FormSubmissions::class, $this->addMissingFormKey(...));
         Event::listen(RouteMatched::class, $this->addMissingPassword(...));

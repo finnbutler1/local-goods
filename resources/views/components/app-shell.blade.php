@@ -358,5 +358,6 @@
         </ul>
     </nav>
     <x-back-to-top />
+    <x-staff-session />
 </body>
 </html>

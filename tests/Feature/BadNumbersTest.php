@@ -8,6 +8,7 @@ use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\MerchantProduct;
 use App\Models\User;
+use App\Support\Confirmations;
 use App\Support\MerchantFee;
 use App\Support\PaymentLimits;
 use Database\Seeders\DatabaseSeeder;
@@ -98,7 +99,7 @@ class BadNumbersTest extends TestCase
         $correction = $this->refundRequest($this->cleared(1200));
 
         // A bare-amount refund: dollars, more than zero, at most what was paid (the decision service checks the cap).
-        $this->check($admin, fn ($in) => ['POST', "/bid-admin/corrections/{$correction->id}/approve", ['reason' => 'Synthetic check of the amount.', ...$in]], 'amount', [...self::BAD_MONEY, '12.01'], '1.00');
+        $this->check($admin, fn ($in) => ['POST', "/bid-admin/corrections/{$correction->id}/approve", ['reason' => 'Synthetic check of the amount.', 'confirmed' => Confirmations::APPROVE_CORRECTION, ...$in]], 'amount', [...self::BAD_MONEY, '12.01'], '1.00');
 
         $fee = MerchantFee::current();
         $this->check($admin, fn ($in) => ['POST', '/bid-admin/fees', ['fixed_cents' => 0, 'reason' => 'Synthetic fee check.', 'reviewed_change_id' => $fee->changeId, 'confirm' => '1', ...$in]], 'bps', [...self::BAD_SETTING, (string) (MerchantFee::MAX_BPS + 1)], '100');

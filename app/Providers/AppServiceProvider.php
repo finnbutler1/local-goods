@@ -24,6 +24,7 @@ use App\Support\DemoLogins;
 use App\Support\DemoMailGuard;
 use App\Support\ProductionConfig;
 use App\Support\RequiredTwoStep;
+use App\Support\StaffTimeout;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -115,6 +116,12 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        // A staff sign-in starts its 30 minutes and 12 hours (StaffTimeout). A "Keep me logged in" visit doesn't: EndStaffSessions ends it.
+        Event::listen(function (Login $event) {
+            if ($event->guard === 'web' && request()->hasSession()) {
+                StaffTimeout::start(request()->session());
+            }
+        });
         // This session gave a code, so staff pages open in it (ADR 0056, RequireTwoStepSignIn). The only two places that say so.
         Event::listen(fn (ValidTwoFactorAuthenticationCodeProvided $event) => RequiredTwoStep::markGiven(request()->session(), $event->user));
         Event::listen(fn (TwoFactorAuthenticationConfirmed $event) => RequiredTwoStep::markGiven(request()->session(), $event->user));

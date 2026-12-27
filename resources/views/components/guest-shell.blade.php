@@ -53,5 +53,6 @@
         <p class="mt-2">@include('partials.legal-links')</p>
     </footer>
     <x-back-to-top />
+    <x-staff-session />
 </body>
 </html>

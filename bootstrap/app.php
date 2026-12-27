@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\BlockJudgeWrites;
 use App\Http\Middleware\EndReviewerSessions;
+use App\Http\Middleware\EndStaffSessions;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\KeepPersonalContactsToAdjudication;
 use App\Http\Middleware\RecordDownload;
@@ -51,7 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn (Request $request) => Sandbox::active() ? route('sandbox.home') : route('login'));
         // A mail app's one-click unsubscribe (RFC 8058) posts with no session: the signature is the check (ADR 0047 step 10).
         $middleware->validateCsrfTokens(except: ['email/unsubscribe']);
-        $middleware->appendToGroup('web', [UseSandbox::class, EndReviewerSessions::class, RequireTwoStepSignIn::class, ResolveMembership::class, BlockJudgeWrites::class, KeepPersonalContactsToAdjudication::class, TrackLastSeen::class, SecurityHeaders::class]);
+        $middleware->appendToGroup('web', [UseSandbox::class, EndReviewerSessions::class, RequireTwoStepSignIn::class, EndStaffSessions::class, ResolveMembership::class, BlockJudgeWrites::class, KeepPersonalContactsToAdjudication::class, TrackLastSeen::class, SecurityHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Alerts (ADR 0055): one line in a local file, as well as the usual log. Never throws.

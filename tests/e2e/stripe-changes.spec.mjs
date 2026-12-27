@@ -150,7 +150,17 @@ test('the platform admin is asked first, "Keep it" changes nothing, and Collect 
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: join(process.env.E2E_SCRATCH_DIR, 'stripe-changes-wide.png'), fullPage: true });
     await collect.click();
+    // The password again (ADR 0056): needed, and a wrong one keeps the reason that was typed.
+    const passwordBox = dialog.getByLabel('Your password', { exact: true });
     await dialog.getByRole('button', { name: 'Collect $70.00' }).click();
+    await expect(dialog).toBeVisible();
+    expect(await passwordBox.evaluate((el) => el.validity.valueMissing)).toBe(true);
+    await passwordBox.fill('wrong-example');
+    await passwordBox.press('Enter');
+    await expect(page.getByRole('heading', { level: 1, name: 'Collect $70.00?' })).toBeVisible();
+    await expect(page.getByText('That is not your current password. Nothing was changed.').first()).toBeVisible();
+    await page.getByLabel('Your password', { exact: true }).fill(process.env.E2E_PLATFORM_PASSWORD);
+    await page.getByRole('button', { name: 'Collect $70.00' }).click();
     await expect(page.getByText('$70.00 collected from the employer\'s unspent credits.').first()).toBeVisible();
     await expect(page.getByText('Nothing is missing.')).toBeVisible();
     await expect(page.getByText('“Example reason (synthetic).”')).toBeVisible();
