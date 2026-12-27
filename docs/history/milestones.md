@@ -2,7 +2,13 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
-**Alerts (ADR 0055, 2026-12-26) — built, not deployed.**
+**Alerts reach the owner's address (ADR 0055 addendum, 2026-12-27) — built, not deployed.**
+On live `ALERT_EMAIL` also belonged to an old reviewer login, so `Outbox` refused every alert. `AlertAddress` is the only
+reader of the setting; `Outbox::isOwnersAlert` lets an `AlertEmail` to exactly that address skip the login rules. New
+results on `alert_emails.status` (`refused`, `service_failed`; `AlertSend::NOT_SENT`). `/health` starts at "not sent yet".
+Tests: `AlertAddressTest`. No migration.
+
+**Alerts (ADR 0055, 2026-12-26) — deployed in `56111fe` (2026-12-26).**
 Branch `alerts`. Requests only write to a size-limited local file (`AlertFile`); `alerts:check` every five minutes saves
 the counts (`ErrorCounts`), looks for problems (`AlertProblems`, 11 kinds in `AlertKind`) and sends (`AlertSender`,
 `AlertWriter`, `DailySummary`). `/health` for UptimeRobot, `/admin/alerts` with a sample button, `alerts:purge`. AWS and

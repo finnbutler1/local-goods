@@ -8,6 +8,7 @@ use App\Models\AlertSend;
 use App\Models\AppError;
 use App\Services\Alerts\AlertFile;
 use App\Services\Alerts\AlertSender;
+use App\Support\AlertAddress;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -26,7 +27,7 @@ class AlertController extends Controller
     public function index(): View
     {
         return view('admin.alerts', [
-            'on' => AlertSender::on(),
+            'whyOff' => AlertAddress::whyOff(),
             'open' => AlertProblem::open()->orderBy('first_seen_at')->orderBy('id')->get(),
             'fixed' => AlertProblem::whereNotNull('fixed_at')->latest('fixed_at')->latest('id')->limit(self::SHOWN)->get(),
             'appErrors' => AppError::whereIn('kind', [AlertFile::APP_ERROR, AlertFile::SCHEDULED, AlertFile::WEBHOOK])->where('period_start', '>=', now()->subWeek())
@@ -40,19 +41,19 @@ class AlertController extends Controller
     {
         Gate::authorize('send-sample-alert');
         $back = redirect()->route('admin.alerts');
-        if (! AlertSender::on()) {
-            return $back->with('error', 'Sample not sent: alert emails are off.');
+        if (($why = AlertAddress::whyOff()) !== null) {
+            return $back->with('error', 'Sample alert not sent. '.$why);
         }
 
         try {
-            $sent = $sender->sendSample();
+            $email = $sender->sendSample();
         } catch (Throwable $e) {
             report($e);
-            $sent = false;
+            $email = new AlertSend(['status' => AlertSend::FAILED]);
         }
 
-        return $sent
+        return $email->status === AlertSend::SENT
             ? $back->with('status', 'Sample alert handed to Amazon SES. Check your inbox (and spam) in a minute.')
-            : $back->with('error', 'Sample alert not sent. The email service refused it or did not answer.');
+            : $back->with('error', 'Sample alert: '.lcfirst($email->outcome()));
     }
 }

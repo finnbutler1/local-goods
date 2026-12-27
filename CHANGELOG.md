@@ -3,9 +3,17 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
-## 2026-12-26: Alerts when something is wrong (ADR 0055)
+## 2026-12-27: Alerts reach the owner's address (ADR 0055 addendum)
 
 Not deployed yet.
+
+- **Alert emails go to the address in `ALERT_EMAIL`** even when a reviewer, shared demo or removed login also uses it. Every other email to those logins is still refused.
+- **The Alerts page says why** an alert was not sent: the app refused the address, or the email service did.
+- **`/health` says "alert email ok"** only after an alert really went.
+
+## 2026-12-26: Alerts when something is wrong (ADR 0055)
+
+Deployed in `56111fe`.
 
 - **One email when a money or outage problem starts, and one when it is fixed.** Everything else is in one summary a day.
 - **An Alerts page** for the platform admin shows what is open, what to do, and the week's errors, with a sample button.

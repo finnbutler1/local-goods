@@ -6,7 +6,6 @@
 
     $emailKinds = [AlertSend::URGENT => 'Urgent', AlertSend::APP_ERRORS => 'App errors', AlertSend::FIXED => 'Fixed', AlertSend::SUMMARY => 'Daily summary', AlertSend::SAMPLE => 'Sample'];
     $errorKinds = [AlertFile::APP_ERROR => 'App error', AlertFile::SCHEDULED => 'Scheduled command', AlertFile::WEBHOOK => 'Message from Stripe'];
-    $outcomes = [AlertSend::SENT => 'Sent', AlertSend::FAILED => 'Not sent', AlertSend::SENDING => 'Sending'];
 @endphp
 
 <x-app-shell title="Alerts" active="alerts">
@@ -40,13 +39,13 @@
 
     <section aria-labelledby="sample-heading">
         <h2 id="sample-heading" class="text-2xl font-semibold text-primary">Alert emails</h2>
-        <p class="mt-2">Alert emails are <strong data-alerts-on>{{ $on ? 'on' : 'off' }}</strong>.</p>
-        @unless ($on)
-            <p class="mt-2 text-sm text-muted">They need two settings in Beanstalk: ALERT_EMAIL, and MAIL_MAILER set to "ses". Problems are still listed here.</p>
-        @endunless
+        <p class="mt-2">Alert emails are <strong data-alerts-on>{{ $whyOff === null ? 'on' : 'off' }}</strong>.</p>
+        @if ($whyOff !== null)
+            <p class="mt-2 text-sm text-muted">{{ $whyOff }} Alert emails need two settings in Beanstalk: ALERT_EMAIL, and MAIL_MAILER set to "ses". Problems are still listed here.</p>
+        @endif
         <form method="POST" action="{{ route('admin.alerts.sample') }}" class="print-hide mt-3" data-busy="Sending the sample alert…">
             @csrf
-            <x-button type="submit" :disabled="! $on">Send a sample alert</x-button>
+            <x-button type="submit" :disabled="$whyOff !== null">Send a sample alert</x-button>
         </form>
         @if ($emails->isNotEmpty())
             <x-rtable label="Alert emails table" class="mt-4">
@@ -60,7 +59,7 @@
                             <tr>
                                 <td data-primary class="px-5 py-3 tabular">{{ AlertWriter::time($email->attempted_at) }}</td>
                                 <td data-label="Email" class="px-5 py-3">{{ $emailKinds[$email->kind] ?? 'Alert' }}</td>
-                                <td data-label="Result" class="px-5 py-3">{{ $outcomes[$email->status] ?? 'Unknown' }}</td>
+                                <td data-label="Result" class="px-5 py-3">{{ $email->outcome() }}</td>
                             </tr>
                         @endforeach
                     </tbody>

@@ -1,6 +1,6 @@
 # 0055. Alerts when something is wrong
 
-**Status:** Accepted (Finn, 2026-12-26). Built on `alerts`, not deployed.
+**Status:** Accepted (Finn, 2026-12-26). Deployed in `56111fe` (2026-12-26). The addendum below is built, not deployed.
 
 ## Context
 
@@ -59,4 +59,18 @@ gives up after 2 seconds. `/up` stays as it was, so a database problem never mak
 ## Rules
 
 - No fraud or eligibility AI prompt, input or code changes.
+- An alert to exactly the address in `ALERT_EMAIL` skips the login rules below; nothing else does.
 - Alerts are on only with `ALERT_EMAIL` set (Beanstalk only) and email on. Never in a sandbox.
+
+## Addendum (Finn, 2026-12-27): the owner's address may also be a login
+
+On live the address in `ALERT_EMAIL` also belonged to an old reviewer login. `Outbox` refuses reviewers, so no alert went,
+and the Alerts page blamed the email service.
+
+- **Alerts to exactly that address skip the reviewer, shared demo and removed-login rules,** because the site owner set it
+  on the server. The format and blocked-domain checks stay. It is for alert emails only (urgent, fixed, summary, sample);
+  every other email to such a login is still refused, and the login itself gains nothing.
+- **The Alerts page gives the real reason:** the app refused the address (and why), or the email service refused it or
+  didn't answer. Never the address. Rows from before this say only that something went wrong in the app.
+- **`/health` says `alert email ok` only when the last alert really went.** Before the first one: `alert email not sent yet`.
+- No migration: the new results (`refused`, `service_failed`) fit the existing column.

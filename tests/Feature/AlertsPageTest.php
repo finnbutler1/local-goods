@@ -60,12 +60,41 @@ class AlertsPageTest extends TestCase
     public function test_off_or_failing_it_says_so(): void
     {
         $this->emailOn();
-        $this->actingAs($this->admin())->post(route('admin.alerts.sample'))->assertSessionHas('error', 'Sample not sent: alert emails are off.');
+        $this->actingAs($this->admin())->post(route('admin.alerts.sample'))->assertSessionHas('error', 'Sample alert not sent. ALERT_EMAIL is not set in Beanstalk.');
         Mail::assertNothingSent();
 
         $this->on();
         $this->mock(Outbox::class)->shouldReceive('send')->andReturn(EmailSendStatus::Failed);
-        $this->post(route('admin.alerts.sample'))->assertRedirect(route('admin.alerts'))->assertSessionHas('error');
+        $this->post(route('admin.alerts.sample'))->assertRedirect(route('admin.alerts'))->assertSessionHas('error', 'Sample alert: not sent. The email service refused it or did not answer.');
+        $this->get(route('admin.alerts'))->assertSee('Not sent. The email service refused it or did not answer.')->assertDontSee('alerts.owner@inbox.test');
+    }
+
+    public function test_it_says_when_the_app_refused_the_address_and_why_and_never_the_address(): void
+    {
+        $this->on();
+        config(['alerts.email' => 'someone@farragutgrind.com']);
+        $this->actingAs($this->admin())->post(route('admin.alerts.sample'));
+        $this->assertStringContainsString('The app refused the address in ALERT_EMAIL: its domain is on the list', session('error'));
+        $this->assertStringNotContainsString('email service', session('error'));
+        $this->assertStringNotContainsString('farragutgrind.com', session('error'));
+        $this->assertSame('refused', AlertSend::sole()->status);
+        $this->get(route('admin.alerts'))->assertSee('The app refused the address in ALERT_EMAIL: its domain')->assertDontSee('someone@farragutgrind.com');
+
+        config(['alerts.email' => 'one@inbox.test, two@inbox.test']);
+        $this->post(route('admin.alerts.sample'))->assertSessionHas('error', 'Sample alert not sent. The app refused the address in ALERT_EMAIL: it is not one plain email address.');
+        $this->get(route('admin.alerts'))->assertSee('it is not one plain email address')->assertDontSee('one@inbox.test');
+
+        config(['alerts.email' => 'alerts.owner@inbox.test', 'mail.default' => 'log']);
+        $this->post(route('admin.alerts.sample'))->assertSessionHas('error', 'Sample alert not sent. Email is off: MAIL_MAILER is not set to "ses" in Beanstalk.');
+        Mail::assertNothingSent();
+    }
+
+    /** A row from before the reasons were saved must not blame the email service. */
+    public function test_an_older_failure_blames_no_one(): void
+    {
+        $this->on();
+        AlertSend::create(['key' => 'old', 'kind' => 'sample', 'status' => 'failed', 'attempted_at' => now()]);
+        $this->actingAs($this->admin())->get(route('admin.alerts'))->assertSee('Not sent. Something went wrong in the app')->assertDontSee('The email service refused');
     }
 
     public function test_no_one_else_can_see_or_send(): void

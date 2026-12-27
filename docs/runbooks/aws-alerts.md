@@ -14,7 +14,8 @@ AWS moves its buttons now and then: if a name differs a little, pick the closest
 5. Name: `ALERT_EMAIL`. Value: the email address where you want alerts.
 6. Check that `MAIL_MAILER` is there with the value `ses`. Change nothing else.
 7. Click **Apply** and wait for green (a few minutes).
-8. Open `https://uselocalgoods.com/health`. After up to ten minutes it should show:
+8. Open `https://uselocalgoods.com/health`. After up to ten minutes the first two lines should be as below. The
+   third says `alert email ok` only after an alert has really been sent, so do step 9 and look again:
    ```
    site ok
    scheduler ok

@@ -1212,7 +1212,8 @@ browser test fails on a blocked item (`tests/e2e/csp-guard.mjs`).
 Email goes out through Amazon SES only when `MAIL_MAILER` is `ses` in Beanstalk; otherwise nothing
 is sent and the copy-a-link pages work as before. All of it goes through one class
 (`app/Services/Email/Outbox.php`), only after the database change it reports is saved, never to a
-demo, sandbox or judge address. We keep a 90-day send log with no addresses or text. Emails carry no
+demo, sandbox or judge address (one exception: alerts about the site go to the one address its
+owner set on the server, even if a login also uses it, ADR 0055). We keep a 90-day send log with no addresses or text. Emails carry no
 tracking, and no link in them contains an email address (`tests/Feature/NoEmailInUrlsTest.php`).
 Bounces and spam complaints are handled by SES's own suppression list; the app can't see them yet,
 which is why the copy link stays. Earlier advisories in Symfony's mailer and mime packages

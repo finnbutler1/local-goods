@@ -594,7 +594,7 @@ class AlertsTest extends TestCase
         });
         $this->server['disk'] = 90;
         $this->runFor(30);
-        $this->assertSame(['failed', 'failed', 'sent'], AlertSend::where('kind', 'urgent')->orderBy('id')->pluck('status')->all());
+        $this->assertSame(['service_failed', 'failed', 'sent'], AlertSend::where('kind', 'urgent')->orderBy('id')->pluck('status')->all());
     }
 
     public function test_when_email_is_down_for_hours_it_tries_every_half_hour(): void
@@ -603,7 +603,7 @@ class AlertsTest extends TestCase
         $outbox->shouldReceive('send')->andReturn(EmailSendStatus::Failed);
         $this->server['disk'] = 90;
         $this->runFor(240);
-        $this->assertLessThan(14, AlertSend::where('status', 'failed')->count());
+        $this->assertLessThan(14, AlertSend::where('status', 'service_failed')->count());
         $this->assertNull(AlertProblem::sole()->start_email_id, 'Still waiting to be sent');
     }
 

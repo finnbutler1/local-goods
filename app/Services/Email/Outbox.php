@@ -3,9 +3,11 @@
 namespace App\Services\Email;
 
 use App\Enums\EmailSendStatus;
+use App\Mail\AlertEmail;
 use App\Mail\LocalGoodsMail;
 use App\Models\EmailSend;
 use App\Models\User;
+use App\Support\AlertAddress;
 use App\Support\DemoLogins;
 use App\Support\DemoMailGuard;
 use App\Support\EmailDelivery;
@@ -26,6 +28,9 @@ use Throwable;
  *   throws (outside production) or refuses and reports (production).
  * - Never to a demo or sandbox address, a shared demo login, a judge or a
  *   removed login. Optional email respects the person's opt-out.
+ * - One exception (ADR 0055): an alert to exactly the address in ALERT_EMAIL
+ *   skips the login rules, because the site owner chose that address on the
+ *   server. It is still refused on a demo or sandbox domain.
  * - A failed send never breaks the page: it is caught, logged without the
  *   address, and the caller still shows its copy-link fallback.
  *
@@ -53,7 +58,7 @@ class Outbox
 
         $user ??= User::where('email', $to)->first();
         $status = match (true) {
-            $this->refuses($to, $user) => EmailSendStatus::Refused,
+            self::isOwnersAlert($mail, $to) ? DemoMailGuard::isBlocked($to) : self::refuses($to, $user) => EmailSendStatus::Refused,
             ($category = $type->category()) !== null && EmailOptOuts::isOptedOut($to, $category) => EmailSendStatus::OptedOut,
             default => $this->deliver($mail, $to),
         };
@@ -68,6 +73,12 @@ class Outbox
         ]);
 
         return $status;
+    }
+
+    /** Only an AlertEmail, only to that address: every other email to the same person follows refuses(). */
+    private static function isOwnersAlert(LocalGoodsMail $mail, string $to): bool
+    {
+        return $mail instanceof AlertEmail && AlertAddress::is($to);
     }
 
     public static function refuses(string $to, ?User $user): bool

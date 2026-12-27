@@ -78,15 +78,16 @@ class HealthController extends Controller
             && ($up === null || $up > 60 * (int) config('alerts.scheduler_late_minutes'));
     }
 
-    /** "off" counts as a problem outside: a lost setting would otherwise be silence. */
+    /** "ok" only when the last alert email really went. Anything else counts as a problem outside: a lost setting would otherwise be silence. */
     private function alertEmail(): string
     {
         $last = AlertSend::where('status', '!=', AlertSend::SENDING)->latest('attempted_at')->latest('id')->value('status');
 
         return match (true) {
             ! AlertSender::on() => 'off',
-            $last === AlertSend::FAILED => 'problem',
-            default => 'ok',
+            $last === null => 'not sent yet',
+            $last === AlertSend::SENT => 'ok',
+            default => 'problem',
         };
     }
 }

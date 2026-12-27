@@ -8,7 +8,7 @@ use App\Mail\AlertEmail;
 use App\Models\AlertProblem;
 use App\Models\AlertSend;
 use App\Services\Email\Outbox;
-use App\Support\EmailDelivery;
+use App\Support\AlertAddress;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -37,7 +37,7 @@ class AlertSender
 
     public static function on(): bool
     {
-        return self::address() !== null && EmailDelivery::active();
+        return AlertAddress::whyOff() === null;
     }
 
     /** Everything that is due now. */
@@ -60,12 +60,14 @@ class AlertSender
         $this->sendSummary();
     }
 
-    /** The sample button: the same way out as a real alert. True when it was handed to Amazon. */
-    public function sendSample(): bool
+    /** The sample button: the same way out as a real alert. The record says how it went. */
+    public function sendSample(): AlertSend
     {
         $email = $this->record(AlertSend::SAMPLE, 'sample:'.Str::uuid());
 
-        return $this->deliver($email, AlertWriter::sample());
+        $this->deliver($email, AlertWriter::sample());
+
+        return $email;
     }
 
     /** Only these have a daily limit, counted in DC days. Past it they are left to the summary. */
@@ -112,7 +114,7 @@ class AlertSender
         $now = now();
         $claimed = AlertSend::insertOrIgnore([['key' => $key, 'kind' => AlertSend::SUMMARY, 'status' => AlertSend::SENDING, 'attempts' => 1, 'attempted_at' => $now, 'created_at' => $now, 'updated_at' => $now]]) === 1
             // Tried and clearly not sent: again. "Sending" is never taken over, so it can't go twice.
-            || AlertSend::where('key', $key)->where('status', AlertSend::FAILED)->update(['status' => AlertSend::SENDING, 'attempts' => DB::raw('attempts + 1'), 'attempted_at' => $now, 'updated_at' => $now]) === 1;
+            || AlertSend::where('key', $key)->whereIn('status', AlertSend::NOT_SENT)->update(['status' => AlertSend::SENDING, 'attempts' => DB::raw('attempts + 1'), 'attempted_at' => $now, 'updated_at' => $now]) === 1;
         if ($claimed) {
             $this->deliver(AlertSend::where('key', $key)->sole(), fn () => $this->summary->write($dc));
         }
@@ -127,14 +129,19 @@ class AlertSender
     private function deliver(AlertSend $email, AlertEmail|callable $mail): bool
     {
         try {
-            $sent = self::on() && $this->outbox->send($mail instanceof AlertEmail ? $mail : $mail(), (string) self::address()) === EmailSendStatus::Sent;
+            $status = self::on() ? match ($this->outbox->send($mail instanceof AlertEmail ? $mail : $mail(), (string) AlertAddress::get())) {
+                EmailSendStatus::Sent => AlertSend::SENT,
+                EmailSendStatus::Refused => AlertSend::REFUSED,
+                EmailSendStatus::Failed => AlertSend::SERVICE_FAILED,
+                default => AlertSend::FAILED,
+            } : AlertSend::FAILED;
         } catch (Throwable $e) {
             report($e);
-            $sent = false;
+            $status = AlertSend::FAILED;
         }
-        $email->update($sent ? ['status' => AlertSend::SENT, 'sent_at' => now()] : ['status' => AlertSend::FAILED]);
+        $email->update(['status' => $status] + ($status === AlertSend::SENT ? ['sent_at' => now()] : []));
 
-        return $sent;
+        return $status === AlertSend::SENT;
     }
 
     private function giveBack(AlertSend $email): void
@@ -158,14 +165,7 @@ class AlertSender
     {
         $last = AlertSend::where('status', '!=', AlertSend::SENDING)->latest('attempted_at')->latest('id')->limit(self::FAILURES_BEFORE_WAITING)->get();
 
-        return $last->count() === self::FAILURES_BEFORE_WAITING && $last->every(fn (AlertSend $e) => $e->status === AlertSend::FAILED)
+        return $last->count() === self::FAILURES_BEFORE_WAITING && $last->every(fn (AlertSend $e) => in_array($e->status, AlertSend::NOT_SENT, true))
             && $last->first()->attempted_at->gt(now()->subMinutes(self::WAIT_MINUTES));
-    }
-
-    private static function address(): ?string
-    {
-        $address = trim((string) config('alerts.email'));
-
-        return filter_var($address, FILTER_VALIDATE_EMAIL) === false ? null : $address;
     }
 }

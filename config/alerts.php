@@ -5,7 +5,8 @@
 return [
 
     // Where alerts go. Beanstalk only, never in a deploy file or seeder
-    // (AlertSettingsTest). Unset = no alert email. Email must be on too.
+    // (AlertsPageTest). Unset = no alert email. Email must be on too. Read only by
+    // App\Support\AlertAddress; alerts reach it even if it is also a reviewer's login.
     'email' => env('ALERT_EMAIL'),
 
     // What requests write to; alerts:check empties it every five minutes.

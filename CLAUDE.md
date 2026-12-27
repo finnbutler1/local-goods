@@ -3,9 +3,10 @@
 Read this first in every session. It is the source of truth for what we are
 building, for whom, and the rules for working in this repo.
 
-## Current state (2026-12-26)
+## Current state (2026-12-27)
 
-- ADR 0055 (alerts): built on `alerts` (from `repeatable-random-tests-and-payroll-dates`), not pushed or deployed. One additive migration (four new tables). After the deploy Finn follows `docs/runbooks/aws-alerts.md`.
+- ADR 0055 addendum (alerts reach `ALERT_EMAIL` even if a reviewer, shared demo or removed login uses it): on `main`, not pushed or deployed. No migration. After the deploy, press "Send a sample alert"; `/health` says "alert email ok" only then.
+- ADR 0055 (alerts): deployed in `56111fe` (2026-12-26, `.deploy-log`). One additive migration (four new tables). Finn follows `docs/runbooks/aws-alerts.md`.
 - ADR 0054 (faster CI, same tests): built on `faster-ci` (from `automatic-payment-limit`), not pushed. No migration, no app code. Two parallel processes only if Tests (MySQL) still takes over 40 minutes on GitHub (Finn).
 - ADR 0053 (a payment over $50, or over $75 for one employee in 24 hours, waits for a person): built on `automatic-payment-limit`, not deployed. One additive migration. Step 1 (`payments:limit-preview`, a read-only count) is deployed in `2440d07` (2026-12-25).
 - ADR 0052 (forms sent twice do their work once): deployed in `0f2355c` (2026-12-25, `.deploy-log`). One additive migration. After the deploy, `purchases:check-references` is run on live once (read-only).
@@ -202,13 +203,14 @@ Use these exact names in code, UI, and docs.
 - Never put an error's message, a name, address, amount, Stripe id or URL in an alert, the file or its tables: fixed sentences, counts, times, class/file/line and route name only (`AlertsTest`).
 - Only repeated app errors count toward the 6 emails a day; money and outage emails are never held back. A new urgent problem = an `AlertKind` case (with what to do) + a look in `AlertProblems` + a case in `AlertsTest`. A look that fails means "not checked", never "fixed".
 - `/health` stays outside the web group, with no session, and says only its three lines. `/up` never reads the database.
+- Only `AlertAddress` reads `ALERT_EMAIL`. An `AlertEmail` to exactly that address skips Outbox's login rules (reviewer, shared demo, removed), never the format or `DemoMailGuard` checks; no other email or address does (`AlertAddressTest`). A new reason an alert isn't sent = an `AlertSend` status in `NOT_SENT` + words in `outcome()`, never the address.
 - `ALERT_EMAIL` is Beanstalk only, never in a deploy file, workflow or seeder (`AlertsPageTest`); never show or log it.
 
 ### Security, email and data
 
 - `RateLimitsTest` fails a write route that can reach Claude without a throttle.
 - ADR 0050 checks, each live over routes, views or files: a new file in `public/` goes in `SensitivePathsTest::PUBLIC_FILES`; a new `{!! !!}` goes in `XssNamesTest::RAW_OUTPUT` with why no one's text reaches it; every CSV row goes through `SpreadsheetCell::safe`; a public write route needs `throttle:N,M,<route name>` (`PublicWriteRateLimitsTest`); an area route needs `auth` and the area's `role:` (`RoleRouteCoverageTest`). Keep `config/filesystems.php` local `serve` off.
-- `App\Services\Email\Outbox` is the only sender. Never inside a DB transaction (throws outside production), never to `DemoMailGuard` domains (now also `sandbox.invalid`, `retired.invalid`; a sandbox refuses all mail), shared demo logins, judges or removed logins. A new email = a `LocalGoodsMail` subclass + `EmailType` case (+ `EmailCategory` if optional) + HTML and `-text` views, sent through Outbox after commit.
+- `App\Services\Email\Outbox` is the only sender. Never inside a DB transaction (throws outside production), never to `DemoMailGuard` domains (now also `sandbox.invalid`, `retired.invalid`; a sandbox refuses all mail), shared demo logins, judges or removed logins (one exception: alerts to `ALERT_EMAIL`, see Alerts). A new email = a `LocalGoodsMail` subclass + `EmailType` case (+ `EmailCategory` if optional) + HTML and `-text` views, sent through Outbox after commit.
 - From `no-reply@uselocalgoods.com` (`mail.from`), Reply-To `mail.local_goods_reply_to` (hello@), set by `App\Mail\LocalGoodsMail` (never Laravel's global `reply_to`).
 - `EmailHash::of()` (HMAC with APP_KEY) for addresses in rows and links: no URL we make may contain an address (`NoEmailInUrlsTest`).
 - `App\Support\DemoMailGuard` (listeners on `MessageSending` and `NotificationSending` in `AppServiceProvider`, every environment, no switch) refuses any mail with a recipient on an exact domain in `config('demo.mail_blocked_domains')`. Never add uselocalgoods.com, a reviewer's domain or a suffix match. Magic links are never emailed.

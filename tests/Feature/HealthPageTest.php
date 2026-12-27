@@ -31,6 +31,7 @@ class HealthPageTest extends TestCase
         config(['alerts.email' => 'alerts.owner@inbox.test']);
         $this->serverUpFor(86400);
         AlertState::set(AlertState::LAST_RUN, CarbonImmutable::now());
+        AlertSend::create(['key' => 'earlier', 'kind' => 'summary', 'status' => 'sent', 'attempted_at' => now()->subHour(), 'sent_at' => now()->subHour()]);
     }
 
     private function serverUpFor(?int $seconds): void
@@ -79,9 +80,21 @@ class HealthPageTest extends TestCase
         $this->get('/health')->assertSee('alert email off');
         config(['alerts.email' => 'alerts.owner@inbox.test']);
 
-        AlertSend::create(['key' => 'a', 'kind' => 'urgent', 'status' => 'failed', 'attempted_at' => now()]);
-        $this->get('/health')->assertSee('alert email problem')->assertSee('site ok');
-        AlertSend::create(['key' => 'b', 'kind' => 'urgent', 'status' => 'sent', 'attempted_at' => now()]);
+        foreach (AlertSend::NOT_SENT as $status) {
+            AlertSend::create(['key' => $status, 'kind' => 'urgent', 'status' => $status, 'attempted_at' => now()]);
+            $this->get('/health')->assertSee('alert email problem')->assertSee('site ok');
+            AlertSend::create(['key' => $status.' then sent', 'kind' => 'urgent', 'status' => 'sent', 'attempted_at' => now()]);
+            $this->get('/health')->assertSee('alert email ok');
+        }
+    }
+
+    public function test_alert_email_is_ok_only_after_one_really_went(): void
+    {
+        AlertSend::query()->delete();
+        $this->get('/health')->assertOk()->assertSee('alert email not sent yet')->assertDontSee('alert email ok');
+        $sending = AlertSend::create(['key' => 'a', 'kind' => 'sample', 'status' => 'sending', 'attempted_at' => now()]);
+        $this->get('/health')->assertSee('alert email not sent yet');
+        $sending->update(['status' => 'sent']);
         $this->get('/health')->assertSee('alert email ok');
     }
 
