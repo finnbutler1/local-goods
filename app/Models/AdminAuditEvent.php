@@ -22,6 +22,9 @@ class AdminAuditEvent extends Model
 
     public const DEPLOY = 'deploy';
 
+    /** Someone not signed in: a failed try, or an applicant using their own status link. */
+    public const VISITOR = 'visitor';
+
     public $timestamps = false;
 
     protected $guarded = [];

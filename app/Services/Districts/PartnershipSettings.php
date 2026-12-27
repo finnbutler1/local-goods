@@ -2,12 +2,14 @@
 
 namespace App\Services\Districts;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Models\Bid;
 use App\Models\District;
 use App\Models\Partnership;
 use App\Models\PartnershipChange;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -57,6 +59,9 @@ class PartnershipSettings
                 'partnership_id' => $partnership->id, 'changed_by_user_id' => $by?->id,
                 'reason' => trim($reason), 'before' => null, 'after' => $partnership->terms(),
             ]);
+            if ($by !== null) {   // null: the demo seed
+                $this->audit($by, $partnership, null);
+            }
 
             return $partnership;
         });
@@ -85,11 +90,23 @@ class PartnershipSettings
             $this->ensureNoOtherExclusive($partnership->district_id, $terms, $partnership->id);
             $this->save(fn () => $partnership->save());
 
-            return PartnershipChange::create([
+            $change = PartnershipChange::create([
                 'partnership_id' => $partnership->id, 'changed_by_user_id' => $by->id,
                 'reason' => trim($reason), 'before' => $before, 'after' => $partnership->terms(),
             ]);
+            $this->audit($by, $partnership, $before);
+
+            return $change;
         });
+    }
+
+    /** The data terms are typed text: they stay in partnership_changes. @param  ?array<string, mixed>  $before */
+    private function audit(User $by, Partnership $partnership, ?array $before): void
+    {
+        AuditLog::record(AuditAction::PartnershipChanged, $by, $partnership, [
+            'status' => $partnership->status, 'previous_status' => $before['status'] ?? null, 'exclusive' => (bool) $partnership->exclusive,
+            'revenue_share_bps' => $partnership->revenue_share_bps, 'previous_revenue_share_bps' => $before['revenue_share_bps'] ?? null,
+        ]);
     }
 
     /**

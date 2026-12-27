@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\AuditAction;
 use App\Models\PaymentLimitChange;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Support\Money;
 use App\Support\PaymentLimits;
 use Illuminate\Support\Facades\DB;
@@ -51,11 +53,14 @@ class PaymentLimitSettings
                 throw new PaymentLimitPasswordNeeded(self::WRONG_PASSWORD);
             }
 
-            return PaymentLimitChange::create([
+            $change = PaymentLimitChange::create([
                 'payment_cents' => $new->paymentCents, 'daily_cents' => $new->dailyCents,
                 'previous_payment_cents' => $newest?->payment_cents, 'previous_daily_cents' => $newest?->daily_cents,
                 'reason' => $reason, 'changed_by_user_id' => $by->id,
             ]);
+            AuditLog::record(AuditAction::PaymentLimitsChanged, $by, $change, $change->only('payment_cents', 'daily_cents', 'previous_payment_cents', 'previous_daily_cents'));
+
+            return $change;
         });
     }
 

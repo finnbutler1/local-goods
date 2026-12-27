@@ -2,8 +2,12 @@
 
 namespace App\Services\Applications;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
+use App\Models\EmployerApplication;
+use App\Models\MerchantApplication;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -75,6 +79,15 @@ trait ApplicationPipeline
             static::eventForeignKey() => $application->getKey(), 'from_status' => $from, 'to_status' => $to,
             'actor' => $actor, 'actor_user_id' => $by?->id, 'reason' => $reason,
         ]);
+        // A person's yes or no goes in the audit log too (ADR 0056); the reason stays in the row above.
+        $decision = $by === null ? null : match ($to) {
+            MerchantApplication::BID_APPROVED, EmployerApplication::APPROVED => AuditAction::ApplicationApproved,
+            MerchantApplication::DECLINED, EmployerApplication::DECLINED => AuditAction::ApplicationDeclined,
+            default => null,
+        };
+        if ($decision !== null) {
+            AuditLog::record($decision, $by, $application);
+        }
     }
 
     /** The same person deciding the same again, word for word: a form sent twice (ADR 0052), not a second decision. */

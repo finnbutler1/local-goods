@@ -2,7 +2,9 @@
 
 namespace App\Services\Invitations;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
+use App\Models\AdminAuditEvent;
 use App\Models\District;
 use App\Models\Employee;
 use App\Models\Employer;
@@ -11,6 +13,7 @@ use App\Models\Invitation;
 use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Services\Employers\EmployerApplications;
 use App\Services\Sandbox\Sandbox;
 use App\Support\CurrentOrganization;
@@ -100,6 +103,7 @@ class Invitations
                 throw new InvalidArgumentException(self::NOT_OPEN);
             }
             $row->forceFill(['revoked_at' => now(), 'revoked_by_user_id' => $by->id, 'token_hash' => null, 'email_proof_hash' => null])->save();
+            AuditLog::record(AuditAction::InviteRevoked, $by, $row, self::auditDetails($row));
 
             return $row;
         });
@@ -118,7 +122,7 @@ class Invitations
             $organization = $class::whereKey($invitation->organization_id)->lockForUpdate()->firstOrFail();
             $old = $this->revoke($invitation, $by);
 
-            $made = $this->make($by, $organization, $old->role, $old->email, $old->employee_id ? Employee::find($old->employee_id) : null);
+            $made = $this->make($by, $organization, $old->role, $old->email, $old->employee_id ? Employee::find($old->employee_id) : null, replaces: $old->id);
             $whenMade && $whenMade($made['invitation']);
 
             return $made;
@@ -272,8 +276,16 @@ class Invitations
                 EmployerApplications::adminSetUp($invitation, $user);   // a signed-up employer's first HR admin: application → active
             }
 
+            AuditLog::record(AuditAction::InviteUsed, $user, $invitation, self::auditDetails($invitation));
+
             return $membership;
         });
+    }
+
+    /** @return array<string, int|string|null> never the address, name or link */
+    private static function auditDetails(Invitation $invitation): array
+    {
+        return ['role' => $invitation->role->value, 'organization_type' => $invitation->organization_type, 'organization_id' => $invitation->organization_id];
     }
 
     public static function hashToken(string $token): string
@@ -298,9 +310,10 @@ class Invitations
             $open = Invitation::where('organization_type', OrganizationMembership::TYPE_EMPLOYER)
                 ->where('organization_id', $employer->id)->where('role', Role::EmployerAdmin->value)->where('email', $email)->open();
             $inviter = $application->invitation?->invitedBy;
+            $replaces = (clone $open)->max('id');
             $open->update(['revoked_at' => now(), 'revoked_by_user_id' => null, 'token_hash' => null, 'email_proof_hash' => null, 'updated_at' => now()]);
 
-            return $this->make($inviter, $employer, Role::EmployerAdmin, $email, null, checkRules: false);
+            return $this->make($inviter, $employer, Role::EmployerAdmin, $email, null, checkRules: false, replaces: $replaces, madeBy: AdminAuditEvent::VISITOR);
         });
     }
 
@@ -311,7 +324,7 @@ class Invitations
      *
      * @return array{invitation: Invitation, link: string, email_link: ?string}
      */
-    private function make(?User $by, Model $organization, Role $role, string $email, ?Employee $employee, bool $checkRules = true): array
+    private function make(?User $by, Model $organization, Role $role, string $email, ?Employee $employee, bool $checkRules = true, ?int $replaces = null, ?string $madeBy = null): array
     {
         if ($checkRules && ($by === null || ($reason = InvitationRules::refusal($by, $organization, $role)))) {
             throw new InvalidArgumentException($reason ?? InvitationRules::NOT_ALLOWED);
@@ -357,6 +370,8 @@ class Invitations
             'invited_by_user_id' => $by?->id,
             'expires_at' => now()->addDays((int) config('invitations.days', 7)),
         ]);
+
+        AuditLog::record(AuditAction::InviteMade, $madeBy ?? $by, $invitation, self::auditDetails($invitation) + ['replaces_invite' => $replaces]);
 
         $link = route('invite').'#'.$invitation->id.'.'.$token;
 

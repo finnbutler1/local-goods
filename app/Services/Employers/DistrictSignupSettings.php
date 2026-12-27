@@ -2,10 +2,12 @@
 
 namespace App\Services\Employers;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Models\District;
 use App\Models\DistrictSignupChange;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use LogicException;
@@ -50,6 +52,8 @@ class DistrictSignupSettings
                 throw new InvalidArgumentException(sprintf(self::ALREADY, $open ? 'open' : 'closed'));
             }
             $row->forceFill([$column => $open ? now() : null])->save();
+
+            AuditLog::record(AuditAction::DistrictSignupChanged, $by, $row, ['kind' => $kind, 'change' => $open ? DistrictSignupChange::OPENED : DistrictSignupChange::CLOSED]);
 
             return DistrictSignupChange::create([
                 'district_id' => $district->id, 'kind' => $kind, 'action' => $open ? DistrictSignupChange::OPENED : DistrictSignupChange::CLOSED,

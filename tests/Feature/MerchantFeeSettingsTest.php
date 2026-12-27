@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Models\MerchantFeeChange;
 use App\Models\User;
@@ -70,6 +71,7 @@ class MerchantFeeSettingsTest extends TestCase
         $this->assertSame([250, 0, 0, 0, 'Trying a fee for the demo.', $admin->id],
             [$change->fee_bps, $change->fixed_cents, $change->previous_bps, $change->previous_fixed_cents, $change->reason, $change->changed_by_user_id]);
         $this->assertSame(250, MerchantFee::current()->bps);
+        $this->assertAudited(AuditAction::MerchantFeeChanged, $admin, $change, ['fee_bps' => 250, 'fixed_cents' => 0, 'previous_bps' => 0, 'previous_fixed_cents' => 0]);
 
         // The audit log: when, who by initials, old → new, why. Then back to 0.
         $this->get(route('bid-admin.fees'))->assertOk()

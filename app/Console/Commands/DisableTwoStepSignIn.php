@@ -2,7 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\AuditAction;
+use App\Models\AdminAuditEvent;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Services\Auth\UserSessions;
 use App\Support\DemoLogins;
 use Illuminate\Console\Command;
@@ -66,6 +69,7 @@ class DisableTwoStepSignIn extends Command
 
         $user->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null])->save();
         app(UserSessions::class)->endAll($user);
+        AuditLog::record(AuditAction::TwoStepOff, AdminAuditEvent::COMMAND, $user, ['platform_admin' => $user->isPlatformAdmin()]);
 
         Log::warning(self::LOG_MESSAGE, ['user_id' => $user->id, 'account_type' => $user->accountType()?->value]);
 

@@ -2,9 +2,12 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
+use App\Models\AdminAuditEvent;
 use App\Models\OrganizationMembership;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Support\DemoLogins;
 use App\Support\DemoMailGuard;
 use Illuminate\Console\Command;
@@ -58,6 +61,7 @@ class ChangePlatformAdminEmail extends Command
             }
             $user->timestamps = false;
             $user->forceFill(['email' => $to, 'email_verified_at' => null])->save();
+            AuditLog::record(AuditAction::PlatformAdminEmailMoved, AdminAuditEvent::COMMAND, $user);
             DB::table((string) config('auth.passwords.users.table', 'password_reset_tokens'))->where('email', $from)->delete();
 
             return $user->id;

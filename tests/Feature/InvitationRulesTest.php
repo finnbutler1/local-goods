@@ -212,7 +212,7 @@ class InvitationRulesTest extends TestCase
         $source = file_get_contents(app_path('Services/Invitations/Invitations.php'));
         // The link, the session fingerprint and the emailed proof (ADR 0047 step 10).
         $this->assertSame(3, substr_count($source, 'hash_equals('));
-        $this->assertStringNotContainsString('Log::', $source);
+        $this->assertDoesNotMatchRegularExpression('/(?<!Audit)Log::/', $source);
     }
 
     public function test_sandbox_addresses_only_in_a_sandbox_and_never_a_demo_email(): void

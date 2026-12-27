@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Enums\AuditAction;
 use App\Enums\ReviewerType;
 use App\Enums\Role;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -32,18 +34,20 @@ class ReviewerLinks
     /** @return array{0: User, 1: string} The new reviewer and their magic link. */
     public function invite(string $name, string $email, ReviewerType $type): array
     {
-        $user = new User;
-        $user->forceFill([
-            'name' => $name,
-            'email' => Str::lower($email),
-            'is_reviewer' => true,
-            'reviewer_type' => $type,
-            'invited_at' => now(),
-            // Nobody knows this password, and judges can't log in with one anyway.
-            'password' => Str::random(64),
-        ])->save();
+        return DB::transaction(function () use ($name, $email, $type) {
+            $user = new User;
+            $user->forceFill([
+                'name' => $name,
+                'email' => Str::lower($email),
+                'is_reviewer' => true,
+                'reviewer_type' => $type,
+                'invited_at' => now(),
+                // Nobody knows this password, and judges can't log in with one anyway.
+                'password' => Str::random(64),
+            ])->save();
 
-        return [$user, $this->newLink($user)];
+            return [$user, $this->newLink($user)];
+        });
     }
 
     /**
@@ -59,11 +63,15 @@ class ReviewerLinks
 
         $token = Str::random(48);
 
-        $user->forceFill([
-            'invite_token_hash' => hash('sha256', $token),
-            'revoked_at' => null,
-            'invited_at' => $user->invited_at ?? now(),
-        ])->save();
+        DB::transaction(function () use ($user, $token) {
+            $first = $user->invite_token_hash === null && $user->revoked_at === null;
+            $user->forceFill([
+                'invite_token_hash' => hash('sha256', $token),
+                'revoked_at' => null,
+                'invited_at' => $user->invited_at ?? now(),
+            ])->save();
+            AuditLog::record(AuditAction::JudgeLinkMade, AuditLog::whoeverIsHere(), $user, ['first' => $first, 'public' => $user->isPublicReviewer()]);
+        });
 
         return route('judge-access.show').'#'.$user->id.'.'.$token;
     }
@@ -118,7 +126,10 @@ class ReviewerLinks
     /** Ends the reviewer's access now: no link, and any open session is closed on its next request. */
     public function revoke(User $user): void
     {
-        $user->forceFill(['revoked_at' => now(), 'invite_token_hash' => null, 'remember_token' => Str::random(60)])->save();
+        DB::transaction(function () use ($user) {
+            $user->forceFill(['revoked_at' => now(), 'invite_token_hash' => null, 'remember_token' => Str::random(60)])->save();
+            AuditLog::record(AuditAction::JudgeLinkRevoked, AuditLog::whoeverIsHere(), $user, ['public' => $user->isPublicReviewer()]);
+        });
 
         if (config('session.driver') === 'database') {
             DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();

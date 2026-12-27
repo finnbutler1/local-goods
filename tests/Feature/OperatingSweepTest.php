@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Models\CreditLedgerEntry;
 use App\Models\CreditPurchase;
@@ -59,6 +60,7 @@ class OperatingSweepTest extends TestCase
         $this->assertSame(OperatingSweep::STATUS_SENT, $sweep->status);
         $this->assertNull($sweep->open_key);
         $this->assertNotNull($sweep->swept_at);
+        $this->assertAudited(AuditAction::MoneySwept, $this->admin(), $sweep, ['amount_cents' => self::EARNED]);
         [$transfer] = $this->stripe->callsOf('transfer');
         $this->assertSame($account->stripe_account_id, $transfer['destination']);
         $this->assertSame(self::EARNED, $transfer['amount']);

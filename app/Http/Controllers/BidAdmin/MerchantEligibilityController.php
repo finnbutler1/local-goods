@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\BidAdmin;
 
+use App\Enums\AuditAction;
 use App\Http\Controllers\Controller;
 use App\Models\MerchantReviewDecision;
+use App\Services\Audit\AuditLog;
 use App\Services\Eligibility\MerchantCandidates;
 use App\Services\Eligibility\MerchantReviewQueue;
 use App\Services\Forms\FormAttempt;
@@ -67,6 +69,7 @@ class MerchantEligibilityController extends Controller
                     'ai_classification' => $assessment['classification'],
                     'ai_prompt_version' => $assessment['prompt_version'],
                 ]);
+                AuditLog::record(AuditAction::EligibilityDecided, $request->user(), $decision, $decision->only('decision', 'ai_classification'));
                 $attempt->finish(['id' => $decision->id]);
             });
 

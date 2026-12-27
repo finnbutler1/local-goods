@@ -2,11 +2,13 @@
 
 namespace App\Services\Memberships;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Services\Invitations\Invitations;
 use App\Services\Sandbox\Sandbox;
 use App\Support\CurrentOrganization;
@@ -89,9 +91,13 @@ class RevokeMembership
             }
 
             $row->forceFill(['revoked_at' => now(), 'revoked_by_user_id' => $by->id, 'revoke_reason' => trim($reason)])->save();
+            $invites = 0;
             if (in_array($row->role, [Role::EmployerAdmin, Role::BidAdmin], true)) {
-                app(Invitations::class)->revokeAllMadeBy($row->user, $row, $by);
+                $invites = app(Invitations::class)->revokeAllMadeBy($row->user, $row, $by);
             }
+            // Before the memberships are read again: someone removing their own access is still written with the role they had.
+            AuditLog::record(AuditAction::AccessRemoved, $by, $row, ['role' => $row->role->value, 'organization_type' => $row->organization_type,
+                'organization_id' => $row->organization_id, 'user_id' => $row->user_id, 'invites_revoked' => $invites]);
             app(CurrentOrganization::class)->forget();
 
             return $row;

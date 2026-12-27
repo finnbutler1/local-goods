@@ -2,6 +2,7 @@
 
 namespace App\Services\Corrections;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Models\Correction;
 use App\Models\CorrectionAction;
@@ -12,6 +13,7 @@ use App\Models\Merchant;
 use App\Models\MerchantPayout;
 use App\Models\Redemption;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Services\CreditLedger;
 use App\Services\Payments\OpenShortfalls;
 use App\Services\Sandbox\Sandbox;
@@ -51,16 +53,18 @@ class CorrectionDecisions
     {
         $reason = $this->checkDecider($by, $reason);
 
-        $changed = Correction::whereKey($correction->id)->where('status', Correction::STATUS_REQUESTED)->update([
-            'status' => Correction::STATUS_REJECTED, 'open_key' => null,
-            'decided_by_user_id' => $by->id, 'decided_at' => now(), 'decision_reason' => $reason,
-        ]);
+        return DB::transaction(function () use ($correction, $by, $reason) {
+            $changed = Correction::whereKey($correction->id)->where('status', Correction::STATUS_REQUESTED)->update([
+                'status' => Correction::STATUS_REJECTED, 'open_key' => null,
+                'decided_by_user_id' => $by->id, 'decided_at' => now(), 'decision_reason' => $reason,
+            ]);
 
-        if ($changed === 0) {
-            throw new InvalidArgumentException('This request was already decided.');
-        }
+            if ($changed === 0) {
+                throw new InvalidArgumentException('This request was already decided.');
+            }
 
-        return $correction->refresh();
+            return $this->audited(AuditAction::CorrectionRejected, $correction->refresh(), $by);
+        });
     }
 
     /**
@@ -150,7 +154,7 @@ class CorrectionDecisions
                 $correction->update(['status' => Correction::STATUS_PROCESSING]);
             }
 
-            return $correction;
+            return $this->audited(AuditAction::CorrectionApproved, $correction, $by);
         });
 
         // After the commit: a Stripe problem never undoes the decision; it is written on the correction.
@@ -224,7 +228,7 @@ class CorrectionDecisions
                 $correction->update(['status' => Correction::STATUS_PROCESSING]);
             }
 
-            return $correction;
+            return $this->audited(AuditAction::CorrectionApproved, $correction, $by);
         });
 
         $this->processor->run($correction->refresh());
@@ -271,7 +275,7 @@ class CorrectionDecisions
             $correction->actions()->create(['kind' => CorrectionAction::KIND_ADJUSTMENT_TRANSFER, 'merchant_payout_id' => $payout->id,
                 'amount_cents' => $payout->amount_cents, 'status' => CorrectionAction::STATUS_PENDING]);
 
-            return $correction;
+            return $this->audited(AuditAction::CorrectionApproved, $correction, $by);
         });
 
         $this->processor->run($correction->refresh());
@@ -307,7 +311,7 @@ class CorrectionDecisions
                 $this->ledger->releaseEmployerRefund($correction, $unsent);
             }
 
-            return $correction;
+            return $this->audited(AuditAction::CorrectionClosed, $correction, $by);
         });
     }
 
@@ -329,9 +333,19 @@ class CorrectionDecisions
             OpenShortfalls::refuseRefund($correction->employer_id);
         }
 
+        // On record before Stripe is asked for anything.
+        DB::transaction(fn () => $this->audited(AuditAction::CorrectionRetried, $correction, $by));
         $this->processor->run($correction);
 
         return $correction->refresh();
+    }
+
+    /** The audit log's line, saved with the decision or not at all (ADR 0056). */
+    private function audited(AuditAction $action, Correction $correction, User $by): Correction
+    {
+        AuditLog::record($action, $by, $correction, ['kind' => $correction->type, 'amount_cents' => $correction->amount_cents]);
+
+        return $correction;
     }
 
     /** Marks a correction completed once every action has succeeded. Call inside the transaction that finished the last one. */

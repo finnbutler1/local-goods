@@ -15,7 +15,9 @@ use App\Models\OrganizationMembership;
 use App\Models\Redemption;
 use App\Models\User;
 use App\Services\Sandbox\Sandbox;
+use App\Services\Solvency\SolvencyGuard;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use LogicException;
 use Throwable;
@@ -37,13 +39,16 @@ class AuditLog
     /** A short code word (a role, a kind, a date): no spaces, @, # or slashes, so no text, address or link fits. */
     private const WORD = '/^[a-z0-9][a-z0-9_-]{0,31}$/';
 
+    private static bool $deploying = false;
+
     /**
-     * @param  User|string  $by  who did it, or AdminAuditEvent::COMMAND or DEPLOY
+     * @param  User|string  $by  who did it, or AdminAuditEvent::COMMAND, DEPLOY or VISITOR
      * @param  array<string, int|bool|string|null>  $details
      */
     public static function record(AuditAction $action, User|string $by, ?Model $about = null, array $details = [], ?int $districtId = null): void
     {
-        if (Sandbox::active()) {
+        // The demo seed's made-up history is nobody's action, but a platform admin is always written down.
+        if (Sandbox::active() || ($action !== AuditAction::PlatformAdminAdded && app(SolvencyGuard::class)->isSeeding())) {
             return;
         }
         $line = self::line($action, $by, $about, $details, $districtId);   // a mistake in our own code shows in tests, whatever the action
@@ -62,6 +67,30 @@ class AuditLog
         AdminAuditEvent::create($line);
     }
 
+    /** Whether this account already has such a line from the last few minutes. */
+    public static function hasRecent(AuditAction $action, Model $about, int $minutes): bool
+    {
+        return AdminAuditEvent::where('action', $action)->where('occurred_at', '>', now()->subMinutes($minutes))
+            ->where('subject_type', Str::snake(class_basename($about)))->where('subject_id', $about->getKey())->exists();
+    }
+
+    /** For code a page and a command share: the person signed in, or else the deploy or a command. */
+    public static function whoeverIsHere(): User|string
+    {
+        return Auth::user() ?? (self::$deploying ? AdminAuditEvent::DEPLOY : AdminAuditEvent::COMMAND);
+    }
+
+    /** demo:seed-accounts, the deploy's own step, runs in here. */
+    public static function duringDeploy(callable $work): mixed
+    {
+        self::$deploying = true;
+        try {
+            return $work();
+        } finally {
+            self::$deploying = false;
+        }
+    }
+
     /** A file is about to be sent (RecordDownload). If the line can't be saved, the file isn't sent. */
     public static function download(User $by, string $report, ?Model $about): void
     {
@@ -73,7 +102,7 @@ class AuditLog
     /** @return array<string, mixed> */
     private static function line(AuditAction $action, User|string $by, ?Model $about, array $details, ?int $districtId): array
     {
-        if (is_string($by) && ! in_array($by, [AdminAuditEvent::COMMAND, AdminAuditEvent::DEPLOY], true)) {
+        if (is_string($by) && ! in_array($by, [AdminAuditEvent::COMMAND, AdminAuditEvent::DEPLOY, AdminAuditEvent::VISITOR], true)) {
             throw new LogicException('Say who did it: a login, a command or the deploy.');
         }
         self::check($action, $details);

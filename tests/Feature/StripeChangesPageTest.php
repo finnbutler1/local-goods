@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Http\Middleware\BlockJudgeWrites;
 use App\Models\CreditLedgerEntry;
@@ -88,6 +89,7 @@ class StripeChangesPageTest extends TestCase
 
         $this->assertSame(1, StripeShortfallSettlement::count());
         $this->assertSame([3000, 0], [$this->acme->balanceCents(), $this->openCents()]);
+        $this->assertAudited(AuditAction::ShortfallSettled, $this->admin(), $change, ['method' => 'collect', 'amount_cents' => 7000]);
         $this->get(route('stripe-changes'))->assertSee('Nothing is missing.')->assertSee('Collected from Example Employer (synthetic)')->assertSee(self::REASON)
             ->assertDontSee($this->admin()->name.' ');
     }
@@ -101,6 +103,7 @@ class StripeChangesPageTest extends TestCase
         $form = ['confirmed' => Confirmations::COVER_SHORTFALL] + $this->fields($page, 'cover', $change->id);
         $this->post(route('admin.stripe-changes.cover', $change), $form)->assertSessionHas('status', '$70.00 covered from fees Local Goods has earned. Nothing is missing for it any more.');
         $this->assertSame(['cover', 7000], [StripeShortfallSettlement::sole()->method, StripeShortfallSettlement::sole()->amount_cents]);
+        $this->assertAudited(AuditAction::ShortfallSettled, $this->admin(), $change, ['method' => 'cover', 'amount_cents' => 7000]);
         $this->get(route('stripe-changes'))->assertSee('Covered by Local Goods');
 
         foreach ([Role::BidAdmin, Role::Judge] as $role) {
@@ -123,6 +126,7 @@ class StripeChangesPageTest extends TestCase
         $this->post(route('admin.stripe-changes.pay-again', $payout), $form)->assertSessionHas('status');
 
         $this->assertSame([10000, 3000], array_column($this->stripe->transfers, 'amount'));
+        $this->assertAudited(AuditAction::PaidAgain, $this->admin(), $payout, ['amount_cents' => 3000]);
         $this->assertSame(1, PayoutRepayment::count());
         $this->get(route('stripe-changes'))->assertSee('No merchant is owed a reversed payment.')->assertSee('Paid '.$payout->merchant->name.' again');
     }
@@ -157,6 +161,7 @@ class StripeChangesPageTest extends TestCase
         $this->assertNotSame([], $booked);
         $this->assertSame(['admin', $this->admin()->id], [StripeMovement::latest('id')->first()->recorded_via, StripeMovement::latest('id')->first()->recorded_by_user_id]);
         $this->assertSame($sent, $this->stripe->transfers, 'Nothing is sent');
+        $this->assertAudited(AuditAction::RecordedFromStripe, $this->admin());
         $this->assertSame([], app(StripeReconciliation::class)->report()['mismatches']);
 
         // Again, and then the webhook after all: nothing twice.

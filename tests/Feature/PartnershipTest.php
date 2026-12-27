@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Models\Bid;
 use App\Models\District;
@@ -154,6 +155,7 @@ class PartnershipTest extends TestCase
         $this->assertSame(['status', 'ends_on'], $change->changedTerms());
         $this->assertSame('active', $change->before['status']);
         $this->assertSame($admin->id, $change->changed_by_user_id);
+        $this->assertAudited(AuditAction::PartnershipChanged, $admin, $this->demo());
 
         foreach ([Partnership::STATUS_ACTIVE, Partnership::STATUS_DRAFT] as $back) {
             try {

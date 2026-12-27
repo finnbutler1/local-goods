@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Employer;
 
+use App\Enums\AuditAction;
 use App\Enums\Occasion;
 use App\Enums\Role;
 use App\Exceptions\EmployeeOptedOut;
@@ -11,6 +12,8 @@ use App\Models\CreditLedgerEntry;
 use App\Models\CreditPurchase;
 use App\Models\Employer;
 use App\Models\OrganizationMembership;
+use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Services\CreditLedger;
 use App\Services\EmployerMetrics;
 use App\Services\EmployerProgram;
@@ -329,7 +332,17 @@ class EmployerDashboardController extends Controller
             return redirect()->to(route('employer.dashboard').'#terms')->with('error', EmployerTerms::message($employer));
         }
 
-        $employer->update($update);
+        DB::transaction(function () use ($request, $employer, $update) {
+            $before = $employer->only(array_keys($update));
+            $employer->update($update);
+            if (($changed = $employer->getChanges()) !== []) {
+                AuditLog::record(AuditAction::EmployerProgramChanged, $request->user(), $employer, [
+                    'monthly_budget_cents' => $update['monthly_budget_cents'], 'previous_monthly_budget_cents' => $before['monthly_budget_cents'],
+                    'monthly_allowance_cents' => $update['monthly_allowance_cents'], 'previous_monthly_allowance_cents' => $before['monthly_allowance_cents'],
+                    'occasions_changed' => array_intersect(array_map(fn (Occasion $o) => $o->column(), Occasion::optional()), array_keys($changed)) !== [],
+                ]);
+            }
+        });
 
         return redirect()->to(route('employer.dashboard').'#program')->with('status',
             'Program saved. These amounts now fill in the Give credits form, and the monthly budget is checked on every gift from now on. Credits already given don\'t change.');
@@ -365,7 +378,7 @@ class EmployerDashboardController extends Controller
         }
 
         return $forms->once($request, FormSubmissions::BUY, ['employer' => $employer->id, 'cents' => $cents],
-            fn (FormAttempt $attempt) => $this->buy($ledger, $employer, $cents, $attempt));
+            fn (FormAttempt $attempt) => $this->buy($request->user(), $ledger, $employer, $cents, $attempt));
     }
 
     /**
@@ -373,15 +386,16 @@ class EmployerDashboardController extends Controller
      * (ADR 0052), so an attempt that was given up on never reaches Stripe.
      * Null: the usual answer (FormResults).
      */
-    private function buy(CreditLedger $ledger, Employer $employer, int $cents, FormAttempt $attempt): ?RedirectResponse
+    private function buy(User $by, CreditLedger $ledger, Employer $employer, int $cents, FormAttempt $attempt): ?RedirectResponse
     {
         $sandboxCheckout = ! StripeMode::active() && SandboxCheckout::applies();
 
-        $purchase = DB::transaction(function () use ($ledger, $employer, $cents, $attempt, $sandboxCheckout) {
+        $purchase = DB::transaction(function () use ($by, $ledger, $employer, $cents, $attempt, $sandboxCheckout) {
             $purchase = $ledger->requestPurchase($employer, $cents);
             if (! StripeMode::active() && ! $sandboxCheckout) {
                 $ledger->payPurchase($purchase);   // simulated: bought and paid together, or neither
             }
+            AuditLog::record(AuditAction::CreditsBought, $by, $purchase, ['amount_cents' => $cents]);
             $attempt->finish(['credit_purchase_id' => $purchase->id]);
 
             return $purchase;
@@ -491,6 +505,9 @@ class EmployerDashboardController extends Controller
     public function payPurchase(Request $request, CreditPurchase $purchase, CreditLedger $ledger, StripeCheckout $checkout): RedirectResponse
     {
         $this->authorizeOwn($purchase);
+        if ($purchase->isPending()) {
+            DB::transaction(fn () => AuditLog::record(AuditAction::PurchasePaymentStarted, $request->user(), $purchase, ['amount_cents' => $purchase->amount_cents]));
+        }
 
         if (StripeMode::active()) {
             if (! $purchase->isPending()) {
@@ -595,7 +612,11 @@ class EmployerDashboardController extends Controller
             }
         }
 
-        CreditPurchase::cancelIfPending($purchase->id);
+        DB::transaction(function () use ($request, $purchase) {
+            if (CreditPurchase::cancelIfPending($purchase->id) === 1) {
+                AuditLog::record(AuditAction::PurchaseCancelled, $request->user(), $purchase, ['amount_cents' => $purchase->amount_cents]);
+            }
+        });
 
         return redirect()->to(route('employer.dashboard', ['cancelled' => $purchase->reference]).'#buy')->with('notice',
             'Payment cancelled. Nothing was charged for '.$purchase->reference.' ('.Money::format($purchase->amount_cents).' in credits).');
@@ -633,11 +654,11 @@ class EmployerDashboardController extends Controller
             default => collect($data['employee_ids'])->map(fn ($id) => (int) $id)->unique()->sort()->values()->all(),
         }];
 
-        return $forms->once($request, FormSubmissions::GIVE, $asked, fn (FormAttempt $attempt) => $this->give($ledger, $employer, $data, $attempt));
+        return $forms->once($request, FormSubmissions::GIVE, $asked, fn (FormAttempt $attempt) => $this->give($request->user(), $ledger, $employer, $data, $attempt));
     }
 
     /** @param  array<string, mixed>  $data */
-    private function give(CreditLedger $ledger, Employer $employer, array $data, FormAttempt $attempt): ?RedirectResponse
+    private function give(User $by, CreditLedger $ledger, Employer $employer, array $data, FormAttempt $attempt): ?RedirectResponse
     {
         $employees = match (true) {
             $data['mode'] === 'individual' => $employer->employees()->whereKey($data['employee_id'])->get(),
@@ -652,8 +673,11 @@ class EmployerDashboardController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($ledger, $employer, $employees, $data, $attempt) {
+            DB::transaction(function () use ($by, $ledger, $employer, $employees, $data, $attempt) {
                 $gifts = $ledger->allocateMany($employer, $employees, Money::toCents($data['amount']), Occasion::from($data['occasion']));
+                $each = Money::toCents($data['amount']);
+                AuditLog::record(AuditAction::CreditsGiven, $by, $employer, ['employees' => count($gifts), 'each_cents' => $each,
+                    'total_cents' => $each * count($gifts), 'occasion' => $data['occasion']]);
                 $attempt->finish(['allocation_ids' => array_map(fn (CreditAllocation $gift) => $gift->id, $gifts)]);
             });
         } catch (EmployeeOptedOut $e) {

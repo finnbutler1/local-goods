@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Http\Controllers\JudgeController;
 use App\Models\Correction;
@@ -45,6 +46,7 @@ class CorrectionQueueTest extends TestCase
         $this->post(route('bid-admin.corrections.approve', $request), ['amount' => '4.50', 'reason' => 'Charged for a large, served a small.'])
             ->assertRedirect(route('bid-admin.corrections').'#correction-'.$request->id)
             ->assertSessionHas('status', 'Redemption refund of $4.50 for '.$redemption->employee->initials().' at Farragut Grind completed (simulated, no real money).');
+        $this->assertAudited(AuditAction::CorrectionApproved, $this->admin(), $request, ['kind' => 'redemption_refund', 'amount_cents' => 450]);
 
         $this->assertSame([Correction::STATUS_COMPLETED, 450], [$request->fresh()->status, $request->fresh()->amount_cents]);
         $this->get(route('bid-admin.corrections'))->assertSee('“Charged for a large, served a small.”', false);
@@ -77,6 +79,8 @@ class CorrectionQueueTest extends TestCase
         $this->post(route('bid-admin.corrections.reject', $request), ['reason' => 'The receipt matches what was charged.', 'confirmed' => Confirmations::REJECT_CORRECTION])
             ->assertSessionHas('status', fn ($s) => str_starts_with($s, 'Not approved:'));
         $this->assertSame(Correction::STATUS_REJECTED, $request->fresh()->status);
+        $this->assertAudited(AuditAction::CorrectionRejected, $this->admin(), $request);
+        $this->assertNotAudited(AuditAction::CorrectionApproved);   // the refused approvals above
     }
 
     public function test_reject_and_close_ask_first(): void
@@ -105,6 +109,7 @@ class CorrectionQueueTest extends TestCase
         $this->post(route('bid-admin.corrections.close', $request), ['reason' => 'Paid another way.', 'confirmed' => Confirmations::CLOSE_CORRECTION])
             ->assertSessionHas('status');
         $this->assertSame(Correction::STATUS_CLOSED, $request->fresh()->status);
+        $this->assertAudited(AuditAction::CorrectionClosed, $this->admin(), $request);
     }
 
     public function test_the_bid_admin_and_judges_see_the_queue_read_only(): void

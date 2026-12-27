@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\BidAdmin;
 
+use App\Enums\AuditAction;
 use App\Http\Controllers\Controller;
 use App\Models\BidProgramFeePayment;
+use App\Services\Audit\AuditLog;
 use App\Services\Districts\DistrictProgramSettings;
 use App\Services\Payments\BidProgramFeeCheckout;
 use App\Services\Payments\BidProgramFees;
@@ -14,6 +16,7 @@ use App\Support\CurrentOrganization;
 use App\Support\MerchantFee;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use InvalidArgumentException;
@@ -66,7 +69,12 @@ class ProgramFeeController extends Controller
         abort_unless(BidProgramFee::charges(), 404);
 
         try {
-            $payment = $fees->request($this->organization->pageDistrict(), $request->user());
+            $payment = DB::transaction(function () use ($fees, $request) {
+                $payment = $fees->request($this->organization->pageDistrict(), $request->user());
+                AuditLog::record(AuditAction::ProgramFeeRequested, $request->user(), $payment, ['amount_cents' => $payment->amount_cents, 'program_year' => $payment->program_year]);
+
+                return $payment;
+            });
 
             return redirect()->away($checkout->start($payment));
         } catch (ProgramFeeAlreadyPaid $e) {
@@ -102,7 +110,10 @@ class ProgramFeeController extends Controller
         Gate::authorize('note-bid-program-fee');
         $data = $request->validate(['note' => ['required', 'string', 'min:2', 'max:2000']]);
 
-        $fees->note($payment, $request->user(), $data['note']);
+        DB::transaction(function () use ($fees, $payment, $request, $data) {
+            $fees->note($payment, $request->user(), $data['note']);
+            AuditLog::record(AuditAction::ProgramFeeNoted, $request->user(), $payment);
+        });
 
         return redirect()->route('bid-admin.program-fee')->with('status', 'Note saved on program year '.$payment->program_year.'. No money moved.');
     }

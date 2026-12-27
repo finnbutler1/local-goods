@@ -2,6 +2,7 @@
 
 namespace App\Services\Payments;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Models\BidProgramFeePayment;
 use App\Models\CreditPurchase;
@@ -10,6 +11,7 @@ use App\Models\OperatingSweep;
 use App\Models\StripeChange;
 use App\Models\StripeMovement;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Services\Corrections\CorrectionProcessor;
 use App\Services\Solvency\SolvencyGuard;
 use App\Support\StripeMode;
@@ -88,7 +90,9 @@ class RecordFromStripe
             $this->reversals->lock($read);
             $this->assertAsSeen($seen, self::newReversals($read['reversals']));
 
-            return $this->reversals->record($transfer->refresh(), $read, now(), $by);
+            AuditLog::record(AuditAction::RecordedFromStripe, $by, $transfer->refresh());
+
+            return $this->reversals->record($transfer, $read, now(), $by);
         });
         $this->solvency->recordFullCheck('recording a reversal of '.$parent.' from Stripe');
 
@@ -107,9 +111,11 @@ class RecordFromStripe
             }
         }
 
-        $write = fn () => DB::transaction(function () use ($read, $seen, $by) {
+        $write = fn () => DB::transaction(function () use ($payment, $read, $seen, $by) {
             $this->payments->lock($read);
             $this->assertAsSeen($seen, self::newMoves($read['changes']));
+
+            AuditLog::record(AuditAction::RecordedFromStripe, $by, $payment);
 
             return $this->payments->record($read, StripeMovement::VIA_ADMIN, $by);
         });

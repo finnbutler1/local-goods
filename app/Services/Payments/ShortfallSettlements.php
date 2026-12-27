@@ -2,11 +2,13 @@
 
 namespace App\Services\Payments;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Models\Employer;
 use App\Models\StripeChange;
 use App\Models\StripeShortfallSettlement;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Services\CreditLedger;
 use App\Services\Solvency\SolvencyGuard;
 use App\Support\Money;
@@ -105,6 +107,7 @@ class ShortfallSettlements
             $settlement = StripeShortfallSettlement::create(['stripe_change_id' => $change->id, 'method' => $method, 'amount_cents' => $cents,
                 'reviewed_against_cents' => $reviewedAgainst, 'reason' => $reason, 'decided_by_user_id' => $by->id, 'request_key' => $requestKey]);
             $this->ledger->recordShortfallSettlement($settlement);
+            AuditLog::record(AuditAction::ShortfallSettled, $by, $change, ['method' => $method, 'amount_cents' => $cents]);
 
             return $settlement;
         });

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Models\CreditPurchase;
 use App\Models\Employee;
@@ -182,6 +183,7 @@ class ReconciliationTest extends TestCase
         $this->post('/admin/reconciliation/retry')->assertRedirect('/admin/reconciliation');
 
         $this->assertSame(MerchantPayout::STATUS_SENT, MerchantPayout::latest('id')->value('status'));
+        $this->assertAudited(AuditAction::OwedTransfersRetried, auth()->user());
     }
 
     public function test_only_the_platform_admin_can_open_it(): void

@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Models\MerchantFeeChange;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Support\MerchantFee;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -42,11 +44,14 @@ class MerchantFeeSettings
                 throw new InvalidArgumentException('That is already the fee, so nothing was saved.');
             }
 
-            return MerchantFeeChange::create([
+            $change = MerchantFeeChange::create([
                 'fee_bps' => $bps, 'fixed_cents' => $fixedCents,
                 'previous_bps' => $current->bps, 'previous_fixed_cents' => $current->fixedCents,
                 'reason' => $reason, 'changed_by_user_id' => $by->id,
             ]);
+            AuditLog::record(AuditAction::MerchantFeeChanged, $by, $change, $change->only('fee_bps', 'fixed_cents', 'previous_bps', 'previous_fixed_cents'));
+
+            return $change;
         });
     }
 

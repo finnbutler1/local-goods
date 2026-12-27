@@ -34,7 +34,7 @@ class AuditLogTest extends TestCase
 
         DB::transaction(fn () => AuditLog::record(AuditAction::PaymentApproved, $by, $payment, ['amount_cents' => 1250]));
 
-        $line = AdminAuditEvent::sole();
+        $line = AdminAuditEvent::where('subject_type', 'redemption')->sole();
         $this->assertSame([AuditAction::PaymentApproved, 'person', $by->id, Role::PlatformAdmin, 'redemption', $payment->id, $payment->merchant->district_id, ['amount_cents' => 1250]],
             [$line->action, $line->actor_kind, $line->actor_user_id, $line->actor_role, $line->subject_type, $line->subject_id, $line->district_id, $line->details]);
         $this->assertEqualsWithDelta(now()->timestamp, $line->occurred_at->timestamp, 2);
@@ -148,7 +148,7 @@ class AuditLogTest extends TestCase
     {
         $may = ['Models/AdminAuditEvent.php', 'Services/Audit/AuditLog.php'];
         $found = collect(File::allFiles(app_path()))
-            ->filter(fn ($f) => preg_match('/admin_audit_events|AdminAuditEvent::(?!COMMAND|DEPLOY|PERSON)|new AdminAuditEvent/', $f->getContents()))
+            ->filter(fn ($f) => preg_match('/admin_audit_events|AdminAuditEvent::(?!COMMAND|DEPLOY|VISITOR|PERSON)|new AdminAuditEvent/', $f->getContents()))
             ->map->getRelativePathname()->sort()->values()->all();
 
         $this->assertSame([], array_values(array_diff($found, $may)));

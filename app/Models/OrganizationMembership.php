@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
+use App\Services\Audit\AuditLog;
 use App\Support\CurrentOrganization;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
@@ -66,6 +69,18 @@ class OrganizationMembership extends Model
         static::deleting(fn () => throw new LogicException('Memberships are revoked, never deleted.'));
         // CurrentOrganization keeps each login's rows for the request: a change counts at once.
         static::saved(fn () => app(CurrentOrganization::class)->forget());
+        // A new platform admin, however it was made, or one given back their access (ADR 0056).
+        static::saved(function (self $m) {
+            if ($m->role === Role::PlatformAdmin && $m->isActive() && ($m->wasRecentlyCreated || $m->wasChanged('revoked_at'))) {
+                AuditLog::record(AuditAction::PlatformAdminAdded, AuditLog::whoeverIsHere(), $m->user);
+            }
+        });
+    }
+
+    /** A platform admin's access and its line in the audit log are saved together, whoever calls this. */
+    public function save(array $options = []): bool
+    {
+        return $this->organization_type === self::TYPE_PLATFORM ? DB::transaction(fn () => parent::save($options)) : parent::save($options);
     }
 
     /**

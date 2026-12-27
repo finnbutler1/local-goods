@@ -2,7 +2,9 @@
 
 namespace Tests;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
+use App\Models\AdminAuditEvent;
 use App\Models\District;
 use App\Models\Employee;
 use App\Models\Employer;
@@ -14,7 +16,9 @@ use App\Services\Forms\FormSubmissions;
 use App\Services\ReviewerLinks;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Str;
 use ReflectionClass;
 use ReflectionMethod;
 use Tests\Attributes\OnlyOnMysql;
@@ -138,6 +142,31 @@ abstract class TestCase extends BaseTestCase
             $user->merchant()->exists() => Role::Merchant,
             default => Role::Employee,
         };
+    }
+
+    /**
+     * The audit log has exactly one line for $action (ADR 0056), by $by (a login,
+     * or AdminAuditEvent::COMMAND, DEPLOY or VISITOR), about $about, with these details.
+     */
+    protected function assertAudited(AuditAction $action, User|string $by, ?Model $about = null, array $details = []): AdminAuditEvent
+    {
+        $lines = AdminAuditEvent::where('action', $action)->when($about, fn ($q) => $q->where('subject_id', $about->getKey()))->get();
+        $this->assertCount(1, $lines, $action->value);
+        $line = $lines->sole();
+        $this->assertSame(is_string($by) ? [$by, null] : ['person', $by->id], [$line->actor_kind, $line->actor_user_id]);
+        if ($about !== null) {
+            $this->assertSame(Str::snake(class_basename($about)), $line->subject_type);
+        }
+        foreach ($details as $name => $value) {
+            $this->assertSame($value, $line->details[$name] ?? null, $name);
+        }
+
+        return $line;
+    }
+
+    protected function assertNotAudited(AuditAction $action): void
+    {
+        $this->assertSame(0, AdminAuditEvent::where('action', $action)->count(), $action->value);
     }
 
     /** The lowest-id login in this test for $role: made by the factory for it, or holding an active membership with it. */

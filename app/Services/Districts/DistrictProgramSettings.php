@@ -2,11 +2,13 @@
 
 namespace App\Services\Districts;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Models\BidProgramFeePayment;
 use App\Models\District;
 use App\Models\DistrictProgramChange;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -71,6 +73,10 @@ class DistrictProgramSettings
 
             $current->forceFill(['member_businesses' => $memberBusinesses, 'program_starts_on' => $startsOn])->save();
             $district->refresh();
+            AuditLog::record(AuditAction::DistrictProgramChanged, $by, $district, [
+                'member_businesses' => $memberBusinesses, 'previous_member_businesses' => $change->previous_member_businesses,
+                'program_starts_on' => $startsOn, 'previous_program_starts_on' => $previousStart,
+            ]);
 
             return $change;
         });

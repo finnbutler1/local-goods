@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Services\Auth\UserSessions;
 use App\Support\DemoLogins;
 use Illuminate\Http\RedirectResponse;
@@ -32,6 +34,9 @@ class OtherDevicesController extends Controller
         ]);
 
         $sessions->endOthers($request->user(), $request);
+        if ($request->user()->isStaff()) {
+            AuditLog::record(AuditAction::OtherDevicesSignedOut, $request->user(), $request->user());
+        }
 
         return redirect()->route('account')->with('status', 'Logged out of all other devices. You are still logged in here.');
     }

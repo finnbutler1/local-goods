@@ -88,6 +88,21 @@ class User extends Authenticatable
     }
 
     /**
+     * Has any active staff access: platform admin, BID admin or HR admin
+     * (ADR 0056), whichever organization they are acting for now.
+     */
+    public function isStaff(): bool
+    {
+        return ! $this->isReadOnly() && $this->memberships()->active()
+            ->whereIn('role', [Role::PlatformAdmin->value, Role::BidAdmin->value, Role::EmployerAdmin->value])->exists();
+    }
+
+    public function isPlatformAdmin(): bool
+    {
+        return ! $this->isReadOnly() && $this->memberships()->active()->where('role', Role::PlatformAdmin->value)->exists();
+    }
+
+    /**
      * Judges (every invited reviewer) can look at everything but change
      * nothing. Known by users.is_reviewer (ADR 0047 step 11), set only by
      * ReviewerLinks::invite and the public judge seed; they never have a

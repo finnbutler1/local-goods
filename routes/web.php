@@ -249,7 +249,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/participation', ParticipationController::class)->name('participation');
         Route::get('/impact', ImpactController::class)->name('impact');
         // The district's aggregate data, any time (ADR 0031: the partnership's data terms).
-        Route::get('/impact.csv', ImpactExportController::class)->middleware('throttle:30,1,bid-admin.impact.csv')->name('impact.csv');
+        Route::get('/impact.csv', ImpactExportController::class)->middleware(['throttle:30,1,bid-admin.impact.csv', 'record-download:impact'])->name('impact.csv');
         Route::post('/redemptions/{redemption}/approve', [ReviewRedemptionController::class, 'approve'])->middleware('throttle:30,1,bid-admin.approve')->name('approve');
         Route::post('/redemptions/{redemption}/deny', [ReviewRedemptionController::class, 'deny'])->middleware('throttle:30,1,bid-admin.deny')->name('deny');
         // Admins only, never judges: a fresh synthetic collusion example through the real AI check (ADR 0016).
@@ -327,7 +327,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/purchases/{purchase}/sandbox-return', [EmployerDashboardController::class, 'sandboxReturn'])->middleware(['throttle:30,1,employer.purchases.sandbox-return', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('purchases.sandbox-return');
         Route::post('/allocations', [EmployerDashboardController::class, 'allocate'])->middleware([EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('allocations.store');
         // Payroll report: credits given to each employee in a date range, as a CSV. Reads only.
-        Route::get('/payroll.csv', PayrollReportController::class)->middleware('throttle:30,1,employer.payroll.csv')->name('payroll.csv');
+        Route::get('/payroll.csv', PayrollReportController::class)->middleware(['throttle:30,1,employer.payroll.csv', 'record-download:payroll'])->name('payroll.csv');
         // Refund of unspent credits (ADR 0028): a request only; a platform admin decides.
         Route::post('/corrections', [CorrectionRequestController::class, 'employerCredits'])->middleware('throttle:5,1,employer.correction.store')->name('correction.store');
 
@@ -350,7 +350,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:merchant')->group(function () {
         Route::get('/merchant', MerchantDashboardController::class)->name('merchant.dashboard');
         // Redemptions with subtotal, DC sales tax and total, for the merchant's records (ADR 0027). Reads only.
-        Route::get('/merchant/redemptions.csv', RedemptionsExportController::class)->middleware('throttle:30,1,merchant.redemptions.csv')->name('merchant.redemptions.csv');
+        Route::get('/merchant/redemptions.csv', RedemptionsExportController::class)->middleware(['throttle:30,1,merchant.redemptions.csv', 'record-download:redemptions'])->name('merchant.redemptions.csv');
         // The merchant's own product menu (ADR 0023). Display only; never sent to the fraud AI.
         Route::get('/merchant/menu', [MenuController::class, 'show'])->name('merchant.menu');
         Route::post('/merchant/menu', [MenuController::class, 'store'])->middleware('throttle:20,1,merchant.menu.store')->name('merchant.menu.store');
@@ -391,7 +391,7 @@ Route::middleware('auth')->group(function () {
     // Personal contacts are kept to adjudication by KeepPersonalContactsToAdjudication.
     Route::middleware('role:judge,bid_admin,platform_admin')->group(function () {
         Route::get('/business-model', [BusinessModelController::class, 'show'])->name('business-model');
-        Route::get('/business-model.csv', [BusinessModelController::class, 'csv'])->middleware('throttle:30,1,business-model.csv')->name('business-model.csv');
+        Route::get('/business-model.csv', [BusinessModelController::class, 'csv'])->middleware(['throttle:30,1,business-model.csv', 'record-download:business-model'])->name('business-model.csv');
         // Customer funds, operating funds and the solvency check (ADR 0033). Read-only for judges and the BID admin.
         Route::get('/where-the-money-is', [WhereTheMoneyIsController::class, 'show'])->name('money');
         // Money Stripe moved without the app (ADR 0051). Read-only for judges and the BID admin.

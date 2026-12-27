@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\AuditAction;
 use App\Enums\ReviewerType;
 use App\Enums\Role;
 use App\Models\District;
@@ -10,6 +11,7 @@ use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Services\Auth\UserSessions;
 use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
@@ -82,6 +84,9 @@ class DemoAccountSeeder extends Seeder
             // A password replaced from the environment ends that login's sessions, like any password change (ADR 0049).
             if ($passwordChanged) {
                 app(UserSessions::class)->endAll($user);
+                if ($user->isStaff()) {
+                    AuditLog::record(AuditAction::PasswordChanged, AuditLog::whoeverIsHere(), $user, ['how' => 'beanstalk']);
+                }
             }
             $saved[] = $role;
         }

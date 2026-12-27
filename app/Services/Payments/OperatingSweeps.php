@@ -2,6 +2,7 @@
 
 namespace App\Services\Payments;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Models\CreditLedgerEntry;
 use App\Models\CreditPurchase;
@@ -10,6 +11,7 @@ use App\Models\MerchantPayout;
 use App\Models\OperatingAccount;
 use App\Models\OperatingSweep;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Services\Solvency\LedgerTranches;
 use App\Services\Solvency\SolvencyCheck;
 use App\Services\Solvency\SolvencyGuard;
@@ -159,6 +161,7 @@ class OperatingSweeps
                     'operating_sweep_id' => $sweep->id, 'decided_by' => $by->id,
                     'description' => 'Swept to Local Goods Operating ('.($stripe ? 'Stripe test mode' : 'simulated, no real money').'): '.$reason,
                 ]);
+                AuditLog::record(AuditAction::MoneySwept, $by, $sweep, ['amount_cents' => $cents]);
                 $whenReserved && $whenReserved($sweep);
 
                 return $sweep;

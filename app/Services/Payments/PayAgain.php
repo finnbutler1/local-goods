@@ -2,10 +2,12 @@
 
 namespace App\Services\Payments;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Models\MerchantPayout;
 use App\Models\PayoutRepayment;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Support\Money;
 use App\Support\StripeMode;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -132,6 +134,9 @@ class PayAgain
         $again = MerchantPayout::create(['merchant_id' => $payout->merchant_id, 'amount_cents' => $owed, 'fee_cents' => 0, 'status' => MerchantPayout::STATUS_OWED]);
         $again->update(['transfer_group' => 'pay-again-'.$again->id]);
 
-        return PayoutRepayment::create(['reversed_payout_id' => $payout->id, 'payout_id' => $again->id, 'reason' => $reason, 'decided_by_user_id' => $by->id, 'request_key' => $requestKey]);
+        $repayment = PayoutRepayment::create(['reversed_payout_id' => $payout->id, 'payout_id' => $again->id, 'reason' => $reason, 'decided_by_user_id' => $by->id, 'request_key' => $requestKey]);
+        AuditLog::record(AuditAction::PaidAgain, $by, $payout, ['amount_cents' => $owed]);
+
+        return $repayment;
     }
 }

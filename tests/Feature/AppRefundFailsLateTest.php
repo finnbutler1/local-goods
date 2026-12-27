@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Models\Correction;
 use App\Models\CorrectionAction;
@@ -76,6 +77,7 @@ class AppRefundFailsLateTest extends TestCase
         // Stripe refused a second refund to the same card in the trial.
         $this->stripe->refundFailures = [['This card cannot be refunded.', true]];
         $this->assertSame(Correction::STATUS_FAILED, $decisions->retry($correction, $this->admin())->status);
+        $this->assertAudited(AuditAction::CorrectionRetried, $this->admin(), $correction);
         $this->assertBooksMatch(refunded: 0);
 
         $decisions->retry($correction->fresh(), $this->admin());

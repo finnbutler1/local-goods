@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AuditAction;
 use App\Enums\ReviewerType;
 use App\Enums\Role;
 use App\Models\User;
@@ -182,6 +183,7 @@ class ReviewerMagicLinkTest extends TestCase
         $this->post("/admin/reviewers/{$user->id}/revoke", ['confirmed' => Confirmations::REVOKE_REVIEWER])->assertSessionHas('status');
         $this->assertNotNull($user->fresh()->revoked_at);
         $this->assertNull($user->fresh()->invite_token_hash);
+        $this->assertAudited(AuditAction::JudgeLinkRevoked, $this->loginFor(Role::PlatformAdmin), $user, ['public' => false]);
         $this->get('/admin/reviewers')->assertSee('Revoked');
 
         // A session opened before the revoke ends on its next request...

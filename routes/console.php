@@ -5,6 +5,7 @@ use App\Console\Commands\RetentionPreview;
 use App\Models\Bid;
 use App\Models\District;
 use App\Models\Merchant;
+use App\Services\Audit\AuditLog;
 use App\Services\DemoResetter;
 use App\Services\Sandbox\Sandbox;
 use App\Services\Sandbox\SandboxFiles;
@@ -68,7 +69,7 @@ Artisan::command('demo:seed-if-empty', function () {
 // Passwords come from DEMO_PASSWORD_* and are never printed. The judge is
 // the shared Public judge access reviewer, which has no password.
 Artisan::command('demo:seed-accounts', function () {
-    $result = (new DemoAccountSeeder)->run();
+    $result = AuditLog::duringDeploy(fn () => (new DemoAccountSeeder)->run());
 
     if ($result['saved'] !== []) {
         $this->info('Demo logins ready for: '.implode(', ', $result['saved']).'.');

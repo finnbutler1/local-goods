@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AuditAction;
 use App\Enums\DenialReason;
 use App\Enums\Role;
 use App\Exceptions\RedemptionAlreadyReviewed;
@@ -10,6 +11,7 @@ use App\Models\Employee;
 use App\Models\Redemption;
 use App\Models\RedemptionDecision;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Services\Payments\MerchantPayouts;
 use App\Services\Payments\StripeFunding;
 use App\Services\Solvency\SolvencyGuard;
@@ -149,6 +151,11 @@ class RedemptionReviewService
                 $this->ledger->creditMerchant($redemption, $now);
                 $this->funding->claim($redemption);
             }
+            AuditLog::record(match ($kind) {
+                RedemptionDecision::APPROVE => AuditAction::PaymentApproved,
+                RedemptionDecision::DENY => AuditAction::PaymentDenied,
+                RedemptionDecision::CANCEL => AuditAction::PaymentCancelled,
+            }, $reviewer, $redemption, ['amount_cents' => $redemption->amount_cents, 'returned_to' => $returnsTo]);
 
             return $redemption;
         });

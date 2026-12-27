@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AuditAction;
 use App\Http\Controllers\Controller;
 use App\Models\Merchant;
 use App\Models\MerchantPayout;
 use App\Models\OperatingAccount;
 use App\Models\OperatingSweep;
+use App\Services\Audit\AuditLog;
 use App\Services\Payments\DemoMerchantStripeSetup;
 use App\Services\Payments\MerchantPayouts;
 use App\Services\Payments\OperatingAccountSetup;
@@ -18,6 +20,7 @@ use App\Services\Payments\StripeReconciliation;
 use App\Support\StripeMode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -58,6 +61,10 @@ class ReconciliationController extends Controller
      */
     public function connectDemoMerchants(Request $request, DemoMerchantStripeSetup $setup): RedirectResponse
     {
+        $progress = $setup->progress();
+        if ($progress['done'] < $progress['total']) {
+            $this->audit($request, AuditAction::DemoMerchantsConnected, $progress);
+        }
         try {
             $step = $setup->step((string) $request->ip());
         } catch (StripeGatewayException $e) {
@@ -79,6 +86,10 @@ class ReconciliationController extends Controller
 
     public function createOperatingAccount(Request $request, OperatingAccountSetup $setup): RedirectResponse
     {
+        // Pressed again it only asks Stripe how the account is doing: nothing to record.
+        if (StripeMode::active() && OperatingAccount::current()?->stripe_account_id === null) {
+            $this->audit($request, AuditAction::OperatingAccountCreated);
+        }
         try {
             $account = $setup->create((string) $request->ip());
         } catch (StripeGatewayException $e) {
@@ -91,12 +102,13 @@ class ReconciliationController extends Controller
             : 'Local Goods Operating is set up in Stripe (test mode). Stripe is still turning on transfers; press the button again in a minute to check.');
     }
 
-    public function retry(MerchantPayouts $payouts, OperatingSweeps $sweeps): RedirectResponse
+    public function retry(Request $request, MerchantPayouts $payouts, OperatingSweeps $sweeps): RedirectResponse
     {
         if (! StripeMode::active()) {
             return redirect()->route('admin.reconciliation')->with('error', StripeMode::blocked() ? PaymentsBlocked::MESSAGE.' What is owed stays owed.' : 'Stripe test mode is off on this server, so there is nothing to send.');
         }
 
+        $this->audit($request, AuditAction::OwedTransfersRetried);
         // Sales cleared while payments were blocked (ADR 0051): matched to Stripe money first, if there is any for them now.
         foreach (StripeFunding::employersWaiting() as $employerId) {
             $payouts->sendWaitingFor($employerId);
@@ -119,5 +131,11 @@ class ReconciliationController extends Controller
 
         return redirect()->route('admin.reconciliation')->with('status',
             "Sent {$totals['sent']}. Still not sent: {$totals['failed']} refused or unreachable, {$totals['waiting']} waiting (onboarding not finished, or being sent right now).".$swept);
+    }
+
+    /** Written before Stripe is asked for anything: no line, nothing sent (ADR 0056). */
+    private function audit(Request $request, AuditAction $action, array $details = []): void
+    {
+        DB::transaction(fn () => AuditLog::record($action, $request->user(), null, $details));
     }
 }

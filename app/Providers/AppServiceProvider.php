@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\User;
 use App\Services\Alerts\AlertFile;
 use App\Services\Alerts\AlertProblems;
+use App\Services\Audit\RecordSignIns;
 use App\Services\Auth\SessionRecords;
 use App\Services\Auth\UserSessions;
 use App\Services\Geo\DcMarGeocoder;
@@ -111,6 +112,9 @@ class AppServiceProvider extends ServiceProvider
                 app(UserSessions::class)->endOthers($event->user, request());
             }
         });
+
+        // Staff sign-ins, passwords and two-step changes, in the audit log (ADR 0056).
+        Event::subscribe(RecordSignIns::class);
 
         // Who may change what. Judges pass none of these; BlockJudgeWrites
         // also stops them at the door, so both layers must agree.
