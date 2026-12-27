@@ -60,16 +60,17 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
-    /** The shipped date, 2026-12-26: larger payments wait for a person (ADR 0053, all five pages); alerts and the public repository (ADR 0055, Privacy and Security); Pay again and the BID program fee (Who does what); out-of-date lines corrected (all five). */
+    /** Shipped 2026-12-27: staff security (ADR 0056) on Privacy (Terms shares its date) and Security, and who reviews held payments on the FAQ. Who does what last changed on 2026-12-26. */
     public function test_the_shipped_date_is_the_last_deploy_that_changed_them(): void
     {
-        $this->assertSame('2026-12-26', config('localgoods.policies_updated'));
-        foreach (['faq', 'security', 'who-does-what'] as $page) {
-            $this->assertSame('2026-12-26', config("localgoods.pages_updated.{$page}"), $page);
+        $this->assertSame('2026-12-27', config('localgoods.policies_updated'));
+        foreach (['faq' => '2026-12-27', 'security' => '2026-12-27', 'who-does-what' => '2026-12-26'] as $page => $date) {
+            $this->assertSame($date, config("localgoods.pages_updated.{$page}"), $page);
         }
-        foreach (['/privacy', '/terms', '/faq', '/security', '/who-does-what'] as $uri) {
-            $this->get($uri)->assertOk()->assertSee('December 26, 2026');
+        foreach (['/privacy', '/terms', '/faq', '/security'] as $uri) {
+            $this->get($uri)->assertOk()->assertSee('December 27, 2026');
         }
+        $this->get('/who-does-what')->assertOk()->assertSee('December 26, 2026');
     }
 
     /** Statements that stopped being true, corrected 2026-12-26. The old wording must not come back. */
@@ -147,7 +148,7 @@ class PrivacyAndTermsPagesTest extends TestCase
 
         $this->assertStringNotContainsString('TODO', $text);
         foreach ([
-            'Sign-in sessions (an encrypted cookie in your browser) Until the sign-in expires: '.config('session.lifetime').' minutes without a visit Nothing is kept on our server',
+            'Sign-in sessions (an encrypted cookie in your browser) Until the sign-in expires: '.config('session.lifetime').' minutes without a visit. Staff: '.config('staff_session.idle_minutes').' minutes without activity, and at most '.config('staff_session.max_hours').' hours Nothing is kept on our server',
             'Your sign-in session: kept in an encrypted cookie in your browser, not on our server. It holds who you are signed in as and the page\'s working state, not your IP address or browser string.',
             'Feedback 12 months Deleted automatically every day.',
             'Address lookups (checker and Apply form) 30 days Deleted automatically every day.',
@@ -171,11 +172,11 @@ class PrivacyAndTermsPagesTest extends TestCase
 
     public function test_with_database_sessions_the_page_says_what_the_record_holds_and_when_it_goes(): void
     {
-        config(['session.driver' => 'database', 'session.encrypt' => true]);   // as live
+        config(['session.driver' => 'database', 'session.encrypt' => true, 'staff_session' => require config_path('staff_session.php')]);   // as live
         $text = $this->text('/privacy');
 
-        $this->assertStringContainsString('a record on our server, deleted when you log out. It holds who you are signed in as, when you were last active and the page\'s working state (stored encrypted), not your IP address or browser string', $text);
-        $this->assertStringContainsString('Sign-in session records on our server Until the sign-in expires: '.config('session.lifetime').' minutes without a visit Deleted at once when you log out. Expired records: deleted automatically every day. Automatic database backups keep a copy for 7 days.', $text);
+        $this->assertStringContainsString('a record on our server, deleted when you log out. It holds who you are signed in as, when you signed in, when you were last active and the page\'s working state (stored encrypted), not your IP address or browser string', $text);
+        $this->assertStringContainsString('Sign-in session records on our server Until the sign-in expires: '.config('session.lifetime').' minutes without a visit. Staff: 30 minutes without activity, and at most 12 hours Deleted at once when you log out. Expired records: deleted automatically every day. Automatic database backups keep a copy for 7 days.', $text);
     }
 
     public function test_the_privacy_page_covers_the_audit_list(): void
@@ -187,6 +188,20 @@ class PrivacyAndTermsPagesTest extends TestCase
             'Email:', 'Essential emails, which you can\'t turn off', 'Optional emails, which you can turn off', 'no link we send contains your email address', 'latitude and longitude', "the AI's eligibility suggestion", 'Stripe account id',
             'audit logs', 'scheduler.log', 'demo-activity.log', 'laravel.log', "visitor's IP address", 'keyed to your IP address',
             'addresses typed into the address checker, the Apply form and, when it\'s open, the employer sign-up form', 'For the Apply form we keep the address as typed'] as $phrase) {
+            $this->assertStringContainsString($phrase, $text);
+        }
+    }
+
+    /** ADR 0056: required two-step, the staff times, and what the audit log holds and for how long. */
+    public function test_the_privacy_page_covers_staff_security(): void
+    {
+        config(['session.driver' => 'database', 'staff_session' => require config_path('staff_session.php')]);
+        $text = $this->text('/privacy');
+        foreach (['Staff accounts (HR admins, BID admins and Local Goods) must use it; for employees and shops it is optional.',
+            'Staff are signed out after 30 minutes without activity, and 12 hours after signing in.', "A form not yet sent stays in your browser's page only",
+            'Admin audit log:', 'It never holds a password, code, key, link, card or bank detail, name, email address, IP address or message someone typed.', 'Only Local Goods can open it',
+            'Admin audit log: staff sign-ins, sign-outs and failed tries, and downloads 12 months Deleted automatically every day.',
+            'Admin audit log: everything else in it (money, settings, access, passwords and two-step sign-in) Kept for 7 years'] as $phrase) {
             $this->assertStringContainsString($phrase, $text);
         }
     }

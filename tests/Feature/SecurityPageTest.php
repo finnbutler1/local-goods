@@ -38,10 +38,12 @@ class SecurityPageTest extends TestCase
     {
         $this->assertNotContains('No two-factor sign-in.', SecurityController::NOT_DONE);
         $access = array_column(SecurityController::GROUPS['access']['items'], 0);
-        $this->assertNotEmpty(array_filter($access, fn (string $item) => str_starts_with($item, 'Optional two-step sign-in for staff accounts')));
+        $this->assertNotEmpty(array_filter($access, fn (string $item) => str_starts_with($item, 'Two-step sign-in is required for staff accounts')));
 
         $this->get('/security')->assertOk()
-            ->assertSee('Optional two-step sign-in for staff accounts')
+            ->assertSee('Two-step sign-in is required for staff accounts')
+            ->assertSee('Lines are never edited, and only Local Goods can read it.')
+            ->assertSee('Sign-ins and downloads are deleted after 12 months.')
             ->assertDontSee('No two-factor sign-in.');
     }
 

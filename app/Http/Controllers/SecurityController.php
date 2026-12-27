@@ -45,7 +45,10 @@ class SecurityController extends Controller
                 ['Every page and action in an area (employee, employer, merchant, BID admin, admin) needs a sign-in and that area\'s role, apart from a short list of tested exceptions. A test tries every route signed out and as every other role.', 'Route coverage test', 'tests/Feature/RoleRouteCoverageTest.php'],
                 ['Every form that works without signing in has a rate limit. Tests send one request too many.', 'Public form limits', 'tests/Feature/PublicWriteRateLimitsTest.php'],
                 ['Judge sign-in links are stored only as a hash, so a database copy doesn\'t reveal a working link.', 'Reviewer links', 'app/Services/ReviewerLinks.php'],
-                ['Optional two-step sign-in for staff accounts: after the password, a code from an authenticator app or a one-time recovery code. The key and recovery codes are stored encrypted, and wrong codes are rate limited. The shared demo logins can\'t turn it on, and judge links don\'t use it.', 'Two-step sign-in', ['app/Http/Middleware/GuardTwoStepSignIn.php', 'tests/Feature/TwoStepSignInTest.php']],
+                ['Two-step sign-in is required for staff accounts (HR admins, BID admins and Local Goods): after the password, a code from an authenticator app or a one-time recovery code. Until it is set up, only the setup page opens. It is optional for employees and shops. The key and recovery codes are stored encrypted, and wrong codes are rate limited. The shared demo logins and judge links don\'t use it, and they can\'t reach a real organization or a Local Goods admin page.', 'Two-step sign-in', ['app/Http/Middleware/RequireTwoStepSignIn.php', 'tests/Feature/RequiredTwoStepTest.php']],
+                ['Staff are signed out after 30 minutes without activity, and 12 hours after signing in. The page warns two minutes before, and keeps a half-filled form in the browser, never on our server.', 'Staff timeout', ['app/Support/StaffTimeout.php', 'tests/Feature/StaffTimeoutTest.php']],
+                ['The riskiest actions ask for the password again, such as moving money, raising the dollar limit, and giving or removing admin access.', 'Password again', ['app/Support/PasswordAgain.php', 'tests/Feature/PasswordAgainTest.php']],
+                ['An audit log records who did what and when: money decisions, settings, access, sign-ins and downloads. Lines are never edited, and only Local Goods can read it. It holds no passwords, codes, keys or card details. Sign-ins and downloads are deleted after 12 months.', 'Audit log', ['app/Services/Audit/AuditLog.php', 'tests/Feature/AuditLogTest.php']],
             ],
         ],
         'data' => [
@@ -81,7 +84,7 @@ class SecurityController extends Controller
                 ['A deploy stops if debug mode is on or the HTTPS and origin settings are missing.', 'Deploy check', 'app/Support/ProductionConfig.php'],
                 ['Every push to the main branch and every pull request checks the PHP and JavaScript packages for known problems, and a new one fails the build.', 'CI', '.github/workflows/ci.yml'],
                 ['Browser security headers are on every page, and the content policy is enforced: the browser runs only scripts from our own site and Stripe, or a script carrying a one-time code made for that page. A script slipped into a page would not run. Inline styles are still allowed. A test opens every page as every role and checks it.', 'Content policy', ['app/Http/Middleware/SecurityHeaders.php', 'tests/Feature/ContentSecurityPolicyTest.php']],
-                ['The site watches itself: a check every five minutes looks for money and outage problems and emails the person who runs the site. An alert never includes a name, an address or an error\'s message.', 'Alert tests', ['app/Services/Alerts/AlertProblems.php', 'tests/Feature/AlertsTest.php']],
+                ['The site watches itself: a check every five minutes looks for money and outage problems, and for a change to a Local Goods admin\'s two-step sign-in, recovery codes or access, and emails the person who runs the site. An alert never includes a name, an address or an error\'s message.', 'Alert tests', ['app/Services/Alerts/AlertProblems.php', 'tests/Feature/AlertsTest.php']],
                 ['There is a way to report a problem: email security@uselocalgoods.com, listed in a security.txt file and a short policy.', 'Policy', 'SECURITY.md'],
                 ['The code repository is public. Our own build scans every commit for secrets and audits the PHP and JavaScript packages, and GitHub blocks a push that holds a known kind of secret. GitHub\'s CodeQL checks the JavaScript, not the PHP; the PHP code is covered by our tests and a package audit.', 'Repository protections', 'SECURITY.md'],
             ],
@@ -90,6 +93,7 @@ class SecurityController extends Controller
 
     /** @var list<string> */
     public const NOT_DONE = [
+        'The app never edits the audit log, but someone with direct access to the database could.',
         'No independent security review or penetration test.',
         'This is a prototype in Stripe test mode; the public demo\'s people and businesses are fictional.',
         'The browser content policy still allows inline styles; removing them is a later step.',

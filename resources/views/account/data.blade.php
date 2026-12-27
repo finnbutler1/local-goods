@@ -28,6 +28,13 @@
                     <li>For two-step sign-in: the key your authenticator app uses and your recovery codes, both stored encrypted, and when you turned it on.</li>
                 @endif
             @endif
+            <li>Lines in the Admin Audit Log, which only Local Goods can open: when, your account number and role, and what was done.
+                @if ($user->isStaff())
+                    It lists the decisions and changes you make as staff, your sign-ins and sign-outs, two-step changes and spreadsheet downloads.
+                @else
+                    For your account it lists only two-step changes, invites you used, held payments your shop cancelled and spreadsheet downloads, if any.
+                @endif
+                Never a password, code, name or email. Sign-ins and downloads are deleted after {{ config('retention.audit_sign_in_months') }} months; the rest is kept {{ config('retention.financial_record_years') }} years.</li>
             <li>When you last visited, and the visit before that, so pages can say what is new since you were here. The app does not record which pages you open.</li>
             @if ($isJudge)
                 <li>When you first opened your link.</li>
@@ -205,7 +212,7 @@
         <h2 id="data-session-heading" class="text-2xl font-semibold text-primary">Your visits and your browser</h2>
         <ul class="mt-3 list-disc space-y-1.5 pl-5">
             @if (config('session.driver') === 'database')
-                <li>Your sign-in session: a record on our server of which account is signed in, when it was last active and the page's working state{{ config('session.encrypt') ? ' (stored encrypted)' : '' }}. Your browser's cookie holds only its reference number. It holds no IP address or browser string. It stops working after {{ config('session.lifetime') }} minutes without a visit, and at once when you log out. Expired records are deleted every day.</li>
+                <li>Your sign-in session: a record on our server of which account is signed in, when it signed in, when it was last active and the page's working state{{ config('session.encrypt') ? ' (stored encrypted)' : '' }}. Your browser's cookie holds only its reference number. It holds no IP address or browser string. It stops working after {{ config('session.lifetime') }} minutes without a visit (a staff account: {{ config('staff_session.idle_minutes') }} minutes without activity, and at most {{ config('staff_session.max_hours') }} hours), and at once when you log out. Expired records are deleted every day.</li>
             @else
                 <li>Your sign-in session is kept {{ config('session.driver') === 'file' ? 'as a file on our server' : 'in an encrypted cookie in your browser, not on our server' }}. It holds no IP address or browser string.</li>
             @endif

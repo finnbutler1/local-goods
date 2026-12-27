@@ -67,10 +67,13 @@ reasonable time to fix it before sharing it, I'll credit you if you'd like.
 - **Judges are read-only.** Only GET, HEAD and OPTIONS pass; QUERY and TRACE are blocked. Where: `app/Http/Middleware/BlockJudgeWrites.php`. Proved by: `BlockJudgeWritesMethodsTest`, `JudgeReadOnlyTest`.
 - **Magic links are stored hashed** and end at `JUDGING_ENDS_AT`. Where: `app/Services/ReviewerLinks.php`, `app/Http/Middleware/EndReviewerSessions.php`. Proved by: `ReviewerMagicLinkTest`.
 - **A new account confirms its email address** before it can buy or give credits, invite people, accept the employer terms or set up shop payouts. Stopping and removing always work. Where: `app/Http/Middleware/EnsureEmailVerified.php`. Proved by: `EmailVerificationTest`.
-- **Optional two-step sign-in for staff.** A code must be confirmed before it turns on; the password is needed to turn it on or off or to get new recovery codes; recovery codes are shown once; wrong codes are rate limited. Where: `config/fortify.php`, `app/Http/Middleware/GuardTwoStepSignIn.php`. Proved by: `TwoStepSignInTest`.
+- **Two-step sign-in is required for staff** (platform, BID and HR admins; ADR 0056). Until it is set up only the setup page opens, and every staff session must have given a code. Optional for employees and merchants. New recovery codes and a move to a new phone need the password and a code; recovery codes are shown once; wrong codes are rate limited. No setting turns the rule off. Where: `app/Support/RequiredTwoStep.php`, `app/Http/Middleware/RequireTwoStepSignIn.php`, `app/Http/Middleware/GuardTwoStepSignIn.php`. Proved by: `RequiredTwoStepTest`, `TwoStepSignInTest`, `StaffLockoutRecoveryTest`.
+- **Staff are signed out** after 30 minutes without activity and 12 hours after signing in. A half-filled form stays in the browser's page, never on the server. Where: `app/Support/StaffTimeout.php`, `app/Http/Middleware/EndStaffSessions.php`, `resources/js/staff-session.js`. Proved by: `StaffTimeoutTest`, `tests/e2e/staff-timeout.spec.mjs`.
+- **The password again before the riskiest actions** (moving money, approving a correction, fees and limits, admin access, the public judge link), 5 wrong tries a minute per account. Where: `app/Support/PasswordAgain.php`. Proved by: `PasswordAgainTest`.
+- **An audit log of what staff do** (ADR 0056): money, settings, access, sign-ins and downloads. Lines are never edited, and only Local Goods can read it. No password, code, key, link, card detail, name, email, IP address or typed text. Sign-ins and downloads are deleted after 12 months; the rest is kept 7 years. Where: `app/Services/Audit/AuditLog.php`, `app/Enums/AuditAction.php`. Proved by: `AuditLogTest`, `AuditedActionsTest`, `AuditedRoutesTest`, `AuditLogPageTest`.
 - **Two-step secrets are encrypted** (with `APP_KEY`). Where: Fortify's storage of `two_factor_secret` and recovery codes. Proved by: `TwoStepSignInTest` (checks the stored value is not the key itself).
 - **Emergency off for one account**, only through the server allowlist script. Where: `scripts/artisan-as-webapp.sh`. Proved by: `DisableTwoStepCommandTest`, `ArtisanAsWebappScriptTest`.
-- **Shared demo logins** can't change their password or turn on two-step. Where: `app/Support/DemoLogins.php`. Proved by: `AccountPasswordTest`, `TwoStepSignInTest`.
+- **Shared demo logins** can't change their password or turn on two-step, and can't be used for a real organization or a platform admin page. Where: `app/Support/DemoLogins.php`, `app/Support/RequiredTwoStep.php`. Proved by: `AccountPasswordTest`, `TwoStepSignInTest`, `RequiredTwoStepTest`.
 - **Reset demo is blocked in production**, whatever the setting. Where: `app/Providers/AppServiceProvider.php`, `config/demo.php`. Proved by: `ResetDemoTest`.
 - **The demo employer's purchases are capped** per purchase. Where: `config/demo.php`. Proved by: `DemoPurchaseCapTest`.
 - **Rate limits** on sign-in (5 a minute), other auth forms, redemptions, feedback and magic links. Where: `app/Providers/FortifyServiceProvider.php`, `app/Providers/AppServiceProvider.php`. Proved by: `RateLimitsTest`.
@@ -140,7 +143,7 @@ These live in consoles, not in this repository, so no test can check them. Names
 
 ## Keys that must never change
 
-**`APP_KEY` must never be rotated.** Changing it signs everyone out and makes the stored two-step secrets and recovery codes unreadable. If someone is locked out, confirm who they are outside the app first, then run `auth:disable-two-step <email>` through `scripts/artisan-as-webapp.sh` (a dry run first, then `--apply`). It clears that one account only; they can set two-step up again from Your account.
+**`APP_KEY` must never be rotated.** Changing it signs everyone out and makes the stored two-step secrets and recovery codes unreadable. If someone is locked out, confirm who they are outside the app first, then run `auth:disable-two-step <email>` through `scripts/artisan-as-webapp.sh` (a dry run first, then `--apply`). It clears that one account only; staff set two-step up again at their next sign-in. Every step: `docs/runbooks/staff-lockout.md`.
 
 ## Check it yourself
 
@@ -156,7 +159,7 @@ These live in consoles, not in this repository, so no test can check them. Names
 
 ## Decided: not now
 
-- **Two-step sign-in stays optional.** Staff turn it on themselves; making it mandatory would lock out the shared demo logins judges use.
+- ~~Two-step sign-in stays optional.~~ Replaced by ADR 0056 (2026-12-27): required for staff; shared demo logins stay without it and can reach only fictional demo organizations.
 - **No web application firewall (WAF).** Disproportionate for a test-mode prototype.
 - **Disputes aren't answered automatically.** The money side is recorded by the app; a person sends the reply in Stripe.
 - **Merchant fee set to 0 during the pilot.** Fee logic is built and tested but unused (`MerchantFeeSeedTest`).
@@ -198,11 +201,14 @@ These live in consoles, not in this repository, so no test can check them. Names
 | No real two-connection race test on MySQL for pay codes and redeem | Only lock-wait tests exist (`MysqlRedemptionLockTest`) | Before live money | No added cost |
 | No database-level guard on negative balances | The check is in application code, inside the locked transaction | Before live money | No added cost |
 | Low-level refund function relies on the cap one layer up | `CreditLedger::refundRedemption` checks only a positive amount; the cap is in `CorrectionLimits` (`EmployeeBalanceSafetyTest` documents it) | Next change to refunds | No added cost |
-| Two-step is optional | See "Decided" | Before real staff accounts | No added cost |
+| Two-step is optional for employees and merchants | They can't change money or access for anyone else | Before live money, for merchants | No added cost |
+| The audit log can be changed by someone with direct database access | The app itself never edits a line | More than one person with database access | Not checked |
 | No edge firewall (WAF) | See "Decided" | Real traffic or abuse | Cost not checked; AWS lists WAF pricing at https://aws.amazon.com/waf/pricing/ |
 | Changes go straight to `main`; CI passing isn't a required check in the ruleset | One-person project | More contributors, or before live money | Free (a ruleset setting) |
 | Not probed | Email routing, SPF, DMARC and GitHub settings rest on manual checks | Any DNS or settings change | Free |
 
 ## Last updated
+
+2026-12-27 (staff security, ADR 0056)
 
 2026-12-26 (content policy enforced, card disputes recorded, repository public; email, sessions and `laravel/tinker` brought up to date)

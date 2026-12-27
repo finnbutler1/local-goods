@@ -5,7 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-27)
 
-- ADR 0056 (staff security: required two-step sign-in, 30-minute and 12-hour timeouts, password again, audit log, three alerts): built on `staff-security`, not pushed or deployed. One additive migration. Page dates still to set (Finn gives the deploy day). At the deploy staff log in once more; anyone without two-step lands on the setup page.
+- ADR 0056 (staff security: required two-step sign-in, 30-minute and 12-hour timeouts, password again, audit log, three alerts): on `main`, deploy planned 2026-12-27, not pushed. One additive migration. At the deploy staff log in once more; anyone without two-step lands on the setup page.
 - ADR 0055 addendum (alerts reach `ALERT_EMAIL` even if a reviewer, shared demo or removed login uses it): on `main`, not pushed or deployed. No migration. After the deploy, press "Send a sample alert"; `/health` says "alert email ok" only then.
 - ADR 0055 (alerts): deployed in `56111fe` (2026-12-26, `.deploy-log`). One additive migration (four new tables). Finn follows `docs/runbooks/aws-alerts.md`.
 - ADR 0054 (faster CI, same tests): built on `faster-ci` (from `automatic-payment-limit`), not pushed. No migration, no app code. Two parallel processes only if Tests (MySQL) still takes over 40 minutes on GitHub (Finn).
@@ -316,7 +316,7 @@ Use these exact names in code, UI, and docs.
 
 ### Release notes
 
-- `policies_updated` and `pages_updated.security`, `.faq` and `.who-does-what` are 2026-12-26 (ADR 0053 on all five; alerts, ADR 0055, and the public repository on Privacy and Security); change `PrivacyAndTermsPagesTest` with them. Before building the zip, set a page's date (`policies_updated` for Privacy and Terms, `pages_updated.*` for the others) to the deploy day (ask Finn) only for pages whose wording changed in that deploy; leave every other page's date as it is (Finn, 2026-12-23).
+- `policies_updated` (Privacy and Terms share it) and `pages_updated.security` and `.faq` are 2026-12-27 (ADR 0056); `.who-does-what` is 2026-12-26; change `PrivacyAndTermsPagesTest` with them. Before building the zip, set a page's date (`policies_updated` for Privacy and Terms, `pages_updated.*` for the others) to the deploy day (ask Finn) only for pages whose wording changed in that deploy; leave every other page's date as it is (Finn, 2026-12-23).
 - `scripts/check-advisories.sh` (both package audits; run it before each push) also runs in the CI Composer job, and both test jobs `needs` that job (never add an `if:` to them; a skipped job blocks a deploy). A new advisory fails the build: patch/minor within PHP 8.4.1, ask Finn before a major.
 - Platform admin's real inbox: `admin:change-email <from> <to> [--apply]`. Then set `PLATFORM_ADMIN_EMAIL` to the same address at once, or the next deploy seeds a second platform admin at the old one.
 
