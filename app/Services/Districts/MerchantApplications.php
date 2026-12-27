@@ -56,6 +56,9 @@ class MerchantApplications
 
     public const EMAIL_TAKEN = 'That contact email already has a Local Goods login. Ask the BID to sort it out; nothing changed.';
 
+    /** The status link signs in a login that only runs this shop, nothing more. */
+    public const SIGN_IN_WITH_PASSWORD = 'This login needs its password. Log in with your email and password to carry on. If you never chose one, use "Forgot password?" on the login page.';
+
     /** The form's district isn't open to merchant applications (ADR 0047 step 9). */
     public const DISTRICT_CLOSED = 'That district isn\'t taking applications from shops right now. Nothing was saved.';
 
@@ -227,6 +230,10 @@ class MerchantApplications
     public function startOnboarding(Application $application): User
     {
         if ($application->status === Application::STRIPE_ONBOARDING && $application->user !== null) {
+            if (! self::linkMaySignIn($application->user, $application)) {
+                throw new InvalidArgumentException(self::SIGN_IN_WITH_PASSWORD);
+            }
+
             return $application->user;   // pressed again: carry on
         }
         if ($application->status !== Application::BID_APPROVED) {
@@ -261,6 +268,16 @@ class MerchantApplications
 
             return $user;
         });
+    }
+
+    /** Only a login whose one access is this shop, with no two-step sign-in and not removed. */
+    private static function linkMaySignIn(User $user, Application $application): bool
+    {
+        $active = OrganizationMembership::where('user_id', $user->id)->active()->get();
+
+        return ! $user->isReadOnly() && ! $user->isRevoked() && $user->two_factor_confirmed_at === null
+            && $active->isNotEmpty() && $active->every(fn (OrganizationMembership $m) => $m->role === Role::Merchant
+                && (int) $m->organization_id === (int) $application->merchant_id);
     }
 
     /**

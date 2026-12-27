@@ -4,14 +4,19 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Http\Controllers\Districts\ApplyController;
+use App\Models\District;
 use App\Models\Employee;
+use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\MerchantApplication;
+use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
+use App\Services\Districts\MerchantApplications;
 use App\Services\RedemptionService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\FakesDcAddresses;
 use Tests\Concerns\MakesApplications;
 use Tests\Concerns\UsesFakeStripe;
@@ -84,6 +89,50 @@ class MerchantJoinOnboardingTest extends TestCase
         $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(5, 'clear'));
         $redemption = app(RedemptionService::class)->redeem(Employee::orderBy('id')->firstOrFail(), $merchant->fresh(), 500);
         $this->assertTrue($redemption->isApproved());
+    }
+
+    /** @return array{0: MerchantApplication, 1: User} an application at step 4, its login signed in once from the link and out again */
+    private function onboardingApplication(): array
+    {
+        $this->eligibilityReply();
+        [$application, $token] = $this->apply();
+        $applications = app(MerchantApplications::class);
+        $applications->approve($applications->runCheck($application, $this->staff()), $this->staff(), 'Independent, inside the district.');
+        $this->post('/apply/status', ['link' => $application->id.'.'.$token]);
+        $this->post('/apply/status/sign-in')->assertRedirect('/merchant');
+        $user = $application->fresh()->user;
+        auth()->logout();
+
+        return [$application->fresh(), $user];
+    }
+
+    public function test_the_status_link_carries_on_for_a_login_that_only_runs_this_shop(): void
+    {
+        [, $user] = $this->onboardingApplication();
+
+        $this->post('/apply/status/sign-in')->assertRedirect('/merchant');
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public static function loginsThatNeedTheirPassword(): array
+    {
+        return [
+            'also an HR admin' => [fn (User $user) => OrganizationMembership::ensure($user, Role::EmployerAdmin, Employer::orderBy('id')->first())],
+            'also a BID admin' => [fn (User $user) => OrganizationMembership::ensure($user, Role::BidAdmin, District::default())],
+            'also a platform admin' => [fn (User $user) => OrganizationMembership::ensure($user, Role::PlatformAdmin, null)],
+            'two-step sign-in is on' => [fn (User $user) => $user->forceFill(['two_factor_secret' => encrypt('fake-example'), 'two_factor_confirmed_at' => now()])->save()],
+            'no access left' => [fn (User $user) => $user->memberships()->update(['revoked_at' => now()])],
+        ];
+    }
+
+    #[DataProvider('loginsThatNeedTheirPassword')]
+    public function test_the_status_link_never_signs_in_a_login_with_anything_more(callable $change): void
+    {
+        [, $user] = $this->onboardingApplication();
+        $change($user);
+
+        $this->post('/apply/status/sign-in')->assertRedirect('/apply/status')->assertSessionHas('error', MerchantApplications::SIGN_IN_WITH_PASSWORD);
+        $this->assertGuest();
     }
 
     /** @return list<string> */
