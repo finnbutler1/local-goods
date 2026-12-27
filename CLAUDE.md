@@ -310,6 +310,7 @@ Use these exact names in code, UI, and docs.
 
 ## Notes for later
 
+- Readiness step 9 (Finn, 2026-12-26): add "or Local Goods" where the home page (two lines under Trust and AI) and the FAQ ("What does 'Waiting for review' mean?") say only the BID reviews held payments. Privacy and Terms already say it.
 - Dependabot alerts and security updates are on (GitHub settings, Finn, 2026-12-21).
 - Handle returned or failed bank payments (disputes are handled, ADR 0051), and show a clear pending or failed state for employers, before enabling any bank debit or other delayed payment method. Stripe payment methods are limited to cards, Apple Pay and Google Pay on purpose (a Dashboard setting, not code; the webhook credits only on `payment_intent.succeeded`).
 - `TrustCloudFront` trusts X-Forwarded-For only (`$headers`; `BehindCloudFrontTest` checks Prefix/Host/Proto/Port are ignored): never widen it. Two audit ignores in `composer.json` `config.policy.advisories.ignore-id` Check monthly whether Packagist has fixed the ranges (`composer audit --locked` with the entries removed); remove the entries once it has. Never add another ignore without Finn's say-so.
