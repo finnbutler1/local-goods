@@ -19,6 +19,19 @@ class AlertState
 
     public const MEMORY_HIGH_SINCE = 'memory_high_since';
 
+    /** Set once the platform admins there were at the first look are known (ADR 0056). */
+    public const ADMINS_KNOWN = 'admins_known';
+
+    /** With an access row's number: known since, or empty once it was seen removed. */
+    public const ADMIN = 'admin_access:';
+
+    public static function changedAt(string $name): ?CarbonImmutable
+    {
+        $at = DB::table('alert_state')->where('name', $name)->value('updated_at');
+
+        return $at === null ? null : CarbonImmutable::parse($at, 'UTC');
+    }
+
     public static function get(string $name): ?CarbonImmutable
     {
         $at = DB::table('alert_state')->where('name', $name)->value('at');

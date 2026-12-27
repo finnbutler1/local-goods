@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\AlertKind;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One problem worth an urgent email (ADR 0055), from its start until it is
@@ -27,6 +28,12 @@ class AlertProblem extends Model
             'kind' => AlertKind::class,
             'first_seen_at' => 'datetime', 'last_seen_at' => 'datetime', 'clear_since' => 'datetime', 'fixed_at' => 'datetime',
         ];
+    }
+
+    /** The email that told about its start, once claimed. */
+    public function startEmail(): BelongsTo
+    {
+        return $this->belongsTo(AlertSend::class, 'start_email_id');
     }
 
     public function scopeOpen(Builder $query): void

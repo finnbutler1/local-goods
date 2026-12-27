@@ -27,12 +27,25 @@ class AlertWriter
             'link' => route($p->kind->routeName()),
         ])->all();
         $sections[] = ['heading' => null, 'link' => null, 'lines' => [
-            ($n === 1 ? 'You will get one more email about this, when it is fixed.' : 'You will get one more email about each, when it is fixed.').' Until then it is in the daily summary.',
+            self::whatComesNext($problems),
             ...($limit > 0 ? ["This is the last of today's {$limit} emails about app errors. More of them will be in the daily summary. Emails about money or outages have no limit."] : []),
         ]];
 
         return new AlertEmail($n === 1 ? 'Urgent: '.lcfirst($problems->first()->kind->title()) : "Urgent: {$n} problems",
             'Local Goods found '.$n.' urgent '.Str::plural('problem', $n).'.', $sections);
+    }
+
+    /** @param  Collection<int, AlertProblem>  $problems */
+    private static function whatComesNext(Collection $problems): string
+    {
+        $notices = $problems->filter(fn (AlertProblem $p) => $p->kind->isNotice())->count();
+        $rest = $problems->count() - $notices;
+
+        return match (true) {
+            $rest === 0 => 'This is the only email about '.($notices === 1 ? 'this' : 'these').'. It stays in the daily summary for a day.',
+            $notices > 0 => 'You will get one more email about each problem, when it is fixed, but none about the account changes. Until then it is in the daily summary.',
+            default => ($rest === 1 ? 'You will get one more email about this, when it is fixed.' : 'You will get one more email about each, when it is fixed.').' Until then it is in the daily summary.',
+        };
     }
 
     /** @param  Collection<int, AlertProblem>  $problems */

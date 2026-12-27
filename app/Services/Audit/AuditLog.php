@@ -16,7 +16,9 @@ use App\Models\Redemption;
 use App\Models\User;
 use App\Services\Sandbox\Sandbox;
 use App\Services\Solvency\SolvencyGuard;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use LogicException;
@@ -70,8 +72,19 @@ class AuditLog
     /** Whether this account already has such a line from the last few minutes. */
     public static function hasRecent(AuditAction $action, Model $about, int $minutes): bool
     {
-        return AdminAuditEvent::where('action', $action)->where('occurred_at', '>', now()->subMinutes($minutes))
+        return self::hasSince($action, $about, now()->subMinutes($minutes));
+    }
+
+    public static function hasSince(AuditAction $action, Model $about, ?CarbonInterface $since): bool
+    {
+        return AdminAuditEvent::where('action', $action)->when($since, fn ($q) => $q->where('occurred_at', '>=', $since))
             ->where('subject_type', Str::snake(class_basename($about)))->where('subject_id', $about->getKey())->exists();
+    }
+
+    /** @return Collection<int, AdminAuditEvent> to read only, oldest first */
+    public static function linesSince(AuditAction $action, CarbonInterface $since): Collection
+    {
+        return AdminAuditEvent::where('action', $action)->where('occurred_at', '>=', $since)->orderBy('id')->get();
     }
 
     /** For code a page and a command share: the person signed in, or else the deploy or a command. */

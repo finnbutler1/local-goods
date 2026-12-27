@@ -14,7 +14,7 @@
         <x-station-sign as="p">Alerts</x-station-sign>
         <h1 class="page-title">Alerts</h1>
         <p class="mt-3 text-2xl font-bold tracking-tight text-ink">What is wrong now, and what was emailed</p>
-        <p class="page-lede">Checked every five minutes. Urgent problems are emailed once when they start and once when they are fixed. Everything else is in one summary a day, from 8:00 AM in DC.</p>
+        <p class="page-lede">Checked every five minutes. Urgent problems are emailed once when they start and once when they are fixed. A change to a platform admin's sign-in or access is emailed once. Everything else is in one summary a day, from 8:00 AM in DC.</p>
     </header>
 
     <section aria-labelledby="open-heading" class="space-y-4">
@@ -27,7 +27,7 @@
                     <p class="mt-2 wrap-anywhere">Where: {{ $problem->place }}</p>
                 @endif
                 <p class="mt-2"><strong>What to do:</strong> {{ $problem->kind->whatToDo() }}</p>
-                <p class="mt-2 text-sm text-muted">Started {{ AlertWriter::time($problem->first_seen_at) }}.{{ $problem->clear_since ? ' Clear since '.AlertWriter::time($problem->clear_since).'; fixed once it stays clear for 30 minutes.' : '' }}</p>
+                <p class="mt-2 text-sm text-muted">Started {{ AlertWriter::time($problem->first_seen_at) }}.{{ $problem->kind->isNotice() ? ' Shown here for a day.' : '' }}{{ $problem->clear_since && ! $problem->kind->isNotice() ? ' Clear since '.AlertWriter::time($problem->clear_since).'; fixed once it stays clear for 30 minutes.' : '' }}</p>
                 @if ($problem->kind->routeName() !== 'admin.alerts')
                     <p class="mt-2"><a href="{{ route($problem->kind->routeName()) }}" class="tap-target font-semibold text-primary underline decoration-accent decoration-2 underline-offset-4">Open the page for this<span class="sr-only">: {{ $problem->kind->title() }}</span></a></p>
                 @endif

@@ -3,12 +3,18 @@
 namespace App\Services\Alerts;
 
 use App\Enums\AlertKind;
+use App\Enums\AuditAction;
+use App\Enums\Role;
+use App\Models\AdminAuditEvent;
 use App\Models\AlertProblem;
+use App\Models\AlertSend;
 use App\Models\AppError;
 use App\Models\MoneyCheck;
+use App\Models\OrganizationMembership;
 use App\Models\Redemption;
 use App\Models\SolvencyCheckRun;
 use App\Models\StripeEvent;
+use App\Services\Audit\AuditLog;
 use App\Services\Payments\OpenShortfalls;
 use App\Support\StripeMode;
 use Carbon\CarbonImmutable;
@@ -64,6 +70,9 @@ class AlertProblems
             AlertKind::DiskFull->value => fn () => $one(AlertKind::DiskFull, ($this->server->diskPercent() ?? 0) > (int) config('alerts.disk_percent')),
             AlertKind::MemoryFull->value => fn () => $one(AlertKind::MemoryFull, $this->memoryFull()),
             AlertKind::AppError->value => fn () => $this->repeatedErrors(),
+            AlertKind::AdminTwoStepOff->value => fn () => $this->auditLines(AlertKind::AdminTwoStepOff, AuditAction::TwoStepOff),
+            AlertKind::AdminNewRecoveryCodes->value => fn () => $this->auditLines(AlertKind::AdminNewRecoveryCodes, AuditAction::RecoveryCodesMade),
+            AlertKind::AdminAdded->value => fn () => $this->auditLines(AlertKind::AdminAdded, AuditAction::PlatformAdminAdded) + $this->accessWithoutALine(),
         ];
     }
 
@@ -163,6 +172,77 @@ class AlertProblems
             'count' => (int) $same->sum('count'),
             'place' => mb_strcut($same->first()->place.($same->first()->route === null ? '' : ', page '.$same->first()->route), 0, 191),
         ]])->filter(fn ($found, $key) => $found['count'] >= (int) config('alerts.repeated_error_count') || in_array($key, $open, true))->all();
+    }
+
+    /**
+     * Lines of the audit log about a platform admin (ADR 0056), one problem each.
+     * Shown for a day, and longer if its email has not gone out yet.
+     */
+    private function auditLines(AlertKind $kind, AuditAction $action): array
+    {
+        $lines = AuditLog::linesSince($action, now()->subDays(30))
+            ->filter(fn (AdminAuditEvent $e) => $action === AuditAction::PlatformAdminAdded || ($e->details['platform_admin'] ?? false) === true);
+        if ($lines->isEmpty()) {
+            return [];
+        }
+        $known = AlertProblem::where('kind', $kind)->with('startEmail')->get()->keyBy('place');
+
+        return $lines->filter(function (AdminAuditEvent $e) use ($known) {
+            $problem = $known->get(self::auditPlace($e));
+
+            return $problem === null || ($problem->fixed_at === null && self::stillShown($problem));
+        })->mapWithKeys(fn (AdminAuditEvent $e) => ['audit:'.$e->id => ['place' => self::auditPlace($e), 'since' => $e->occurred_at]])->all();
+    }
+
+    /** For a day, and until its email is out. */
+    private static function stillShown(AlertProblem $problem): bool
+    {
+        return $problem->first_seen_at->gt(now()->subDay()) || $problem->startEmail?->status !== AlertSend::SENT;
+    }
+
+    /**
+     * Platform admin access that appeared in the access table with no line in
+     * the audit log: not given by the app. The access that is there at the
+     * first look counts as known.
+     */
+    private function accessWithoutALine(): array
+    {
+        $all = OrganizationMembership::where('role', Role::PlatformAdmin)->with('user')->orderBy('id')->get();
+        if (AlertState::get(AlertState::ADMINS_KNOWN) === null) {
+            $all->filter->isActive()->each(fn ($m) => AlertState::set(AlertState::ADMIN.$m->id, CarbonImmutable::now()));
+            AlertState::set(AlertState::ADMINS_KNOWN, CarbonImmutable::now());
+
+            return [];
+        }
+
+        $found = [];
+        foreach ($all as $m) {
+            $name = AlertState::ADMIN.$m->id;
+            $known = AlertState::get($name) !== null;
+            if (! $m->isActive() || $known) {
+                if (! $m->isActive() && $known) {
+                    AlertState::set($name, null);   // given back later, it is new again
+                }
+
+                continue;
+            }
+            $key = 'access:'.$m->id;
+            $open = AlertProblem::where('open_key', $key)->with('startEmail')->first();
+            $told = AuditLog::hasSince(AuditAction::PlatformAdminAdded, $m->user, AlertState::changedAt($name));
+            if ($open === null ? $told : ! self::stillShown($open)) {
+                AlertState::set($name, CarbonImmutable::now());
+
+                continue;
+            }
+            $found[$key] = ['place' => 'Accounts, account number '.$m->user_id.', with no line in the Audit Log'];
+        }
+
+        return $found;
+    }
+
+    private static function auditPlace(AdminAuditEvent $e): string
+    {
+        return 'Audit Log line '.$e->id;
     }
 
     /** @param  array<string, array{place?: string, count?: int, since?: CarbonImmutable}>  $found */

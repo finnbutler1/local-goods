@@ -20,6 +20,11 @@ enum AlertKind: string
     case DiskFull = 'disk_full';
     case MemoryFull = 'memory_full';
     case AppError = 'app_error';
+    case AdminTwoStepOff = 'admin_two_step_off';
+    case AdminNewRecoveryCodes = 'admin_new_recovery_codes';
+    case AdminAdded = 'admin_added';
+
+    private const NOT_YOU = 'If not, change your password and log out your other devices on Your account, get new recovery codes, then look at the Audit Log.';
 
     public function title(): string
     {
@@ -35,6 +40,9 @@ enum AlertKind: string
             self::DiskFull => 'The server\'s disk is nearly full',
             self::MemoryFull => 'The server is short of memory',
             self::AppError => 'An app error keeps happening',
+            self::AdminTwoStepOff => 'A platform admin\'s two-step sign-in was turned off',
+            self::AdminNewRecoveryCodes => 'New recovery codes were made for a platform admin',
+            self::AdminAdded => 'A new platform admin was added',
         };
     }
 
@@ -52,6 +60,9 @@ enum AlertKind: string
             self::DiskFull => 'When the disk is full, pages and uploads stop working.',
             self::MemoryFull => 'Memory has been nearly used up for at least 15 minutes. Pages may become slow or fail.',
             self::AppError => 'The same error has happened at least 5 times in 15 minutes.',
+            self::AdminTwoStepOff => 'It was turned off on the account page, for a move to a new phone, or with the server\'s emergency command.',
+            self::AdminNewRecoveryCodes => 'The old codes stopped working. The new ones can be used in place of a code from the phone.',
+            self::AdminAdded => 'An account was given platform admin access, which opens everything, or was given it back.',
         };
     }
 
@@ -69,6 +80,9 @@ enum AlertKind: string
             self::DiskFull => 'in Beanstalk, request the full logs, then deploy again or replace the server to clear old files.',
             self::MemoryFull => 'restart the app server in Beanstalk. If it comes back, the server needs more memory.',
             self::AppError => 'open Alerts for where it happens, then find the time in the Beanstalk logs.',
+            self::AdminTwoStepOff => 'nothing if this was you, but finish the setup on your new phone. '.self::NOT_YOU,
+            self::AdminNewRecoveryCodes => 'nothing if this was you. '.self::NOT_YOU,
+            self::AdminAdded => 'nothing if this was you. If not, open Accounts and remove that access. Then change your own password and look at the Audit Log.',
         };
     }
 
@@ -81,6 +95,7 @@ enum AlertKind: string
             self::LedgerCheckFailed => 'money',
             self::OpenShortfall => 'stripe-changes',
             self::FraudCheckDown => 'bid-admin.dashboard',
+            self::AdminTwoStepOff, self::AdminNewRecoveryCodes, self::AdminAdded => 'admin.audit-log',
             self::WebhookFailing, self::DiskFull, self::MemoryFull, self::AppError => 'admin.alerts',
         };
     }
@@ -99,6 +114,18 @@ enum AlertKind: string
             self::AppError => 'It has not happened for 30 minutes or more, but nobody may have fixed the cause. If it comes back, you will get a new email.',
             default => 'It has stayed clear for 30 minutes. If it comes back, you will get a new email.',
         };
+    }
+
+    /** Something that happened once (ADR 0056): one email, and nothing to fix, so no second one. */
+    public function isNotice(): bool
+    {
+        return in_array($this, self::notices(), true);
+    }
+
+    /** @return list<self> */
+    public static function notices(): array
+    {
+        return [self::AdminTwoStepOff, self::AdminNewRecoveryCodes, self::AdminAdded];
     }
 
     /** Money and outage problems are always emailed. Only repeated app errors have a daily limit. */

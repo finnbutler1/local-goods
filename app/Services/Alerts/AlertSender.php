@@ -55,7 +55,7 @@ class AlertSender
         // Money and outages first, and never limited.
         $this->sendAbout(AlertSend::URGENT, 'start_email_id', fn () => $new()->where('kind', '!=', AlertKind::AppError), fn ($problems) => AlertWriter::started($problems));
         $this->sendAppErrors($new);
-        $this->sendAbout(AlertSend::FIXED, 'fixed_email_id', fn () => AlertProblem::whereNotNull('fixed_at')->where('fixed_at', '>=', now()->subDays(2))->whereNotNull('start_email_id')->whereNull('fixed_email_id'),
+        $this->sendAbout(AlertSend::FIXED, 'fixed_email_id', fn () => AlertProblem::whereNotIn('kind', AlertKind::notices())->whereNotNull('fixed_at')->where('fixed_at', '>=', now()->subDays(2))->whereNotNull('start_email_id')->whereNull('fixed_email_id'),
             fn ($problems) => AlertWriter::fixed($problems));
         $this->sendSummary();
     }

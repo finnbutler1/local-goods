@@ -3,17 +3,22 @@
 namespace Tests\Feature;
 
 use App\Enums\AlertKind;
+use App\Enums\AuditAction;
 use App\Enums\EmailSendStatus;
+use App\Enums\Role;
 use App\Mail\AlertEmail;
+use App\Models\AdminAuditEvent;
 use App\Models\AlertProblem;
 use App\Models\AlertSend;
 use App\Models\AppError;
 use App\Models\CreditLedgerEntry;
 use App\Models\EmailSend;
 use App\Models\MoneyCheck;
+use App\Models\OrganizationMembership;
 use App\Models\Redemption;
 use App\Models\SolvencyCheckRun;
 use App\Models\StripeEvent;
+use App\Models\User;
 use App\Services\Alerts\AlertFile;
 use App\Services\Alerts\AlertProblems;
 use App\Services\Alerts\AlertSender;
@@ -21,6 +26,7 @@ use App\Services\Alerts\AlertState;
 use App\Services\Alerts\DailySummary;
 use App\Services\Alerts\ErrorCounts;
 use App\Services\Alerts\ServerHealth;
+use App\Services\Audit\AuditLog;
 use App\Services\Email\Outbox;
 use App\Services\Payments\OpenShortfalls;
 use App\Services\Solvency\SolvencyCheck;
@@ -62,6 +68,8 @@ class AlertsTest extends TestCase
     use UsesFakeStripe;
 
     private const TO = 'alerts.owner@inbox.test';
+
+    private ?User $someone = null;
 
     /** @var array{disk: int, memory: int} */
     private array $server = ['disk' => 40, 'memory' => 50];
@@ -213,6 +221,9 @@ class AlertsTest extends TestCase
             AlertKind::DiskFull => $this->server['disk'] = 86,
             AlertKind::MemoryFull => $this->highMemory(),
             AlertKind::AppError => $this->errors(5),
+            AlertKind::AdminTwoStepOff => $this->audited(AuditAction::TwoStepOff, ['platform_admin' => true]),
+            AlertKind::AdminNewRecoveryCodes => $this->audited(AuditAction::RecoveryCodesMade, ['platform_admin' => true]),
+            AlertKind::AdminAdded => $this->audited(AuditAction::PlatformAdminAdded),
         };
         $this->check();
 
@@ -222,6 +233,111 @@ class AlertsTest extends TestCase
         $this->assertStringContainsString($kind->explanation(), $text);
         $this->assertStringContainsString('What to do: '.$kind->whatToDo(), $text);
         $this->assertStringContainsString(route($kind->routeName()), $text);
+    }
+
+    private function audited(AuditAction $action, array $details = []): void
+    {
+        $this->someone ??= User::factory()->role(Role::Employee)->create();
+        DB::transaction(fn () => AuditLog::record($action, AdminAuditEvent::COMMAND, $this->someone, $details));
+    }
+
+    // --- A platform admin's sign-in and access (ADR 0056) ---
+
+    /** One email, no "fixed" one, never told twice, and off the open list after a day. */
+    public function test_a_change_to_a_platform_admin_is_told_once_and_leaves_the_list_after_a_day(): void
+    {
+        $this->audited(AuditAction::TwoStepOff, ['platform_admin' => true]);
+        $this->check();
+        $this->assertSame(['Urgent: a platform admin\'s two-step sign-in was turned off'], $this->subjects());
+        $text = $this->text($this->mails()->sole());
+        $this->assertStringContainsString('Where: Audit Log line '.AdminAuditEvent::max('id').'.', $text);
+        $this->assertStringContainsString('This is the only email about this.', $text);
+        $this->assertStringContainsString('If not, change your password', $text);
+        $this->assertStringNotContainsString($this->someone->email, $text);
+
+        $this->runFor(60);
+        $this->assertSame(1, AlertProblem::open()->count());
+        $this->later();
+        $this->runFor(90);
+        $this->assertSame(0, AlertProblem::open()->count());
+        $this->assertCount(1, $this->subjects(), 'No "fixed" email, and never found again');
+        $this->assertSame(1, AlertProblem::count());
+    }
+
+    public function test_each_change_has_its_own_line_and_other_accounts_have_none(): void
+    {
+        $this->audited(AuditAction::TwoStepOff, ['platform_admin' => false]);
+        $this->audited(AuditAction::RecoveryCodesMade, ['platform_admin' => false]);
+        $this->audited(AuditAction::TwoStepOn, ['platform_admin' => true]);
+        $this->check();
+        $this->assertSame([], $this->subjects());
+
+        $this->audited(AuditAction::RecoveryCodesMade, ['platform_admin' => true]);
+        $this->check(5);
+        $this->audited(AuditAction::RecoveryCodesMade, ['platform_admin' => true]);
+        $this->check(5);
+        $this->assertSame(array_fill(0, 2, 'Urgent: new recovery codes were made for a platform admin'), $this->subjects());
+    }
+
+    /** With alert emails off for days, it waits and is sent once they are on. */
+    public function test_a_change_that_could_not_be_emailed_waits(): void
+    {
+        config(['alerts.email' => null]);
+        $this->audited(AuditAction::PlatformAdminAdded);
+        $this->check();
+        $this->later(3);
+        $this->runFor(40);
+        config(['alerts.email' => self::TO]);
+        $this->check(5);
+        $this->assertSame(['Urgent: a new platform admin was added'], $this->subjects());
+    }
+
+    /** Written straight into the access table, around the app: no line in the log, and still an email. */
+    public function test_access_given_outside_the_app_is_told_too(): void
+    {
+        $known = User::factory()->role(Role::PlatformAdmin)->create();
+        DB::table('admin_audit_events')->delete();
+        $this->check();
+        $this->assertSame([], $this->subjects(), 'Those there at the first look are known');
+
+        $new = User::factory()->role(Role::Employee)->create();
+        $row = ['organization_type' => 'platform', 'organization_id' => null, 'role' => 'platform_admin', 'created_at' => now(), 'updated_at' => now()];
+        $id = DB::table('organization_memberships')->insertGetId(['user_id' => $new->id] + $row);
+        $this->runFor(30);
+        $this->assertSame(['Urgent: a new platform admin was added'], $this->subjects());
+        $this->assertStringContainsString("account number {$new->id}, with no line in the Audit Log", $this->text($this->mails()->sole()));
+
+        // Off the list after a day, and told again only if it is removed and comes back.
+        $this->later();
+        $this->runFor(45);
+        $this->assertSame([1, 0], [count($this->subjects()), AlertProblem::open()->count()]);
+        DB::table('organization_memberships')->where('id', $id)->update(['revoked_at' => now()]);
+        $this->check(5);
+        DB::table('organization_memberships')->where('id', $id)->update(['revoked_at' => null]);
+        $this->check(5);
+        $this->assertCount(2, $this->subjects());
+        $this->assertTrue($known->fresh()->isPlatformAdmin());
+    }
+
+    /** The next day, with nothing else due. */
+    private function later(int $days = 1): void
+    {
+        $this->travel($days)->days();
+        $this->summarySent();
+        $this->dailyCheck(MoneyCheck::STATUS_PASSED);
+        AlertState::set(AlertState::LAST_RUN, CarbonImmutable::now());
+    }
+
+    /** The real ways, not lines written by the test: the emergency command, and access given by the app. */
+    public function test_the_real_ways_reach_the_alert(): void
+    {
+        $user = User::factory()->role(Role::Employee)->create();
+        $user->forceFill(['two_factor_secret' => encrypt('NOTAREALKEYEXAMP'), 'two_factor_recovery_codes' => encrypt('[]'), 'two_factor_confirmed_at' => now()])->save();
+        OrganizationMembership::ensure($user, Role::PlatformAdmin, null);
+        $this->check();
+        $this->artisan('auth:disable-two-step', ['email' => $user->email, '--apply' => true])->assertSuccessful();
+        $this->check(5);
+        $this->assertSame(['Urgent: a new platform admin was added', 'Urgent: a platform admin\'s two-step sign-in was turned off'], $this->subjects());
     }
 
     private function failedLedgerCheck(): void
