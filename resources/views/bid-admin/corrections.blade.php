@@ -140,7 +140,10 @@
                         @endif
 
                         @if ($decide && $c->status === Correction::STATUS_REQUESTED)
-                            @php $rejectThis = \App\Support\Confirmations::rejectCorrection($c); @endphp
+                            @php
+                                $rejectThis = \App\Support\Confirmations::rejectCorrection($c);
+                                $approveThis = \App\Support\Confirmations::approveCorrection($c);
+                            @endphp
                             <form method="POST" action="{{ route('bid-admin.corrections.approve', $c) }}" data-busy="Saving your decision…" class="decision-panel mt-5 space-y-4 p-4 sm:p-5" id="{{ $rejectThis->formId() }}">
                                 @csrf
                                 <x-error-summary :bag="'correction'.$c->id" :fields="['items' => ['Items to refund', $id.'-items'], 'amount' => ['Amount to refund', $id.'-amount'], 'reason' => ['Reason', $id.'-reason']]" />
@@ -168,10 +171,11 @@
                                               class="{{ $input }} {{ $bag->has('reason') ? 'border-hold' : 'border-edge' }}">{{ $bag->any() ? old('reason') : '' }}</textarea>
                                 </x-field>
                                 <div class="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:gap-2">
-                                    <x-button type="submit" size="sm" aria-label="Approve correction {{ $c->id }}">Approve</x-button>
+                                    <x-button type="submit" size="sm" aria-label="Approve correction {{ $c->id }}" data-confirm="{{ $approveThis->dialogId() }}">Approve</x-button>
                                     <x-button type="submit" size="sm" variant="danger" class="bg-surface" formaction="{{ route('bid-admin.corrections.reject', $c) }}" aria-label="Reject correction {{ $c->id }}" data-confirm="{{ $rejectThis->dialogId() }}">Reject</x-button>
                                 </div>
                             </form>
+                            <x-confirm :confirmation="$approveThis" :form="$rejectThis->formId()" />
                             <x-confirm :confirmation="$rejectThis" :formaction="route('bid-admin.corrections.reject', $c)" />
                         @elseif ($decide && in_array($c->status, [Correction::STATUS_FAILED, Correction::STATUS_PROCESSING], true))
                             <div class="mt-4 flex flex-wrap items-start gap-3">

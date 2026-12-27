@@ -233,7 +233,7 @@ class MysqlDoubleSubmitRaceTest extends TestCase
         $correction = $this->refundRequest($this->cleared(650));
         $admin = $this->admin();
         $this->actingAs($admin);
-        $approve = fn () => $this->post(route('bid-admin.corrections.approve', $correction), ['amount' => '4.00', 'reason' => 'Example reason (synthetic).']);
+        $approve = fn () => $this->post(route('bid-admin.corrections.approve', $correction), ['amount' => '4.00', 'reason' => 'Example reason (synthetic).', 'confirmed' => 'approve-correction']);
         $ran = $this->justBefore(fn (string $sql) => str_contains($sql, 'for update'), function () use ($approve) {
             $request = request();
             DB::setDefaultConnection('mysql_other');

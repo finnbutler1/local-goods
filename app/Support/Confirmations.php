@@ -8,6 +8,7 @@ use App\Models\AdjudicationSet;
 use App\Models\ContactMessage;
 use App\Models\Correction;
 use App\Models\CreditPurchase;
+use App\Models\District;
 use App\Models\Employee;
 use App\Models\EmployerApplication;
 use App\Models\Invitation;
@@ -40,7 +41,13 @@ final class Confirmations
 
     public const TURN_OFF_TWO_STEP = 'turn-off-two-step';
 
-    public const NEW_RECOVERY_CODES = 'new-recovery-codes';
+    public const APPROVE_CORRECTION = 'approve-correction';
+
+    public const SWEEP = 'sweep';
+
+    public const CHANGE_MERCHANT_FEE = 'change-merchant-fee';
+
+    public const INVITE_BID_ADMIN = 'invite-bid-admin';
 
     public const REMOVE_ADJUDICATION_CASE = 'remove-adjudication-case';
 
@@ -132,6 +139,17 @@ final class Confirmations
         );
     }
 
+    public static function approveCorrection(Correction $correction): Confirmation
+    {
+        return (new Confirmation(
+            self::APPROVE_CORRECTION,
+            "Approve correction #{$correction->id}?",
+            "Approve correction #{$correction->id} ({$correction->typeLabel()}, {$correction->amountLabel()}), for what you chose above? The money goes back as shown, and the person who asked sees your reason. ".self::CANT_UNDO,
+            'Approve correction',
+            $correction->id,
+        ))->withPassword();
+    }
+
     public static function rejectCorrection(Correction $correction): Confirmation
     {
         return new Confirmation(
@@ -164,14 +182,30 @@ final class Confirmations
         );
     }
 
-    public static function newRecoveryCodes(): Confirmation
+    /** Its form is a review already; this is the page when the password is missing or wrong. */
+    public static function sweep(int $cents): Confirmation
     {
-        return new Confirmation(
-            self::NEW_RECOVERY_CODES,
-            'Make new recovery codes?',
-            'Make new recovery codes? Your current recovery codes stop working at once. '.self::CANT_UNDO,
-            'Make new codes',
-        );
+        $amount = Money::format($cents);
+
+        return (new Confirmation(self::SWEEP, "Sweep {$amount}?", "Move {$amount} from the customer funds account to Local Goods Operating? ".self::CANT_UNDO, 'Confirm the sweep'))->withPassword();
+    }
+
+    /** Its form is a review already; this is the page when the password is missing or wrong. */
+    public static function changeMerchantFee(MerchantFee $new): Confirmation
+    {
+        return (new Confirmation(self::CHANGE_MERCHANT_FEE, 'Change the Local Goods fee?', 'Change the Local Goods fee to '.($new->isNone() ? 'none' : $new->label()).' for new redemptions?', 'Confirm the change'))->withPassword();
+    }
+
+    /** Asked in the invite form itself; this is the page when the password is missing or wrong. */
+    public static function inviteBidAdmin(?District $district = null): Confirmation
+    {
+        return (new Confirmation(self::INVITE_BID_ADMIN, 'Invite a BID admin?', 'Make an invite link for a BID admin'.($district ? ' of '.$district->name : '').'? Whoever accepts it sees and acts for that district.', 'Make BID admin invite link'))->withPassword();
+    }
+
+    /** The platform admin's removals of staff ask for the password; an employer's or BID's own don't, nor a merchant's or employee's login. */
+    private static function removesStaffAsPlatformAdmin(OrganizationMembership $membership): bool
+    {
+        return in_array($membership->role, RequiredTwoStep::ROLES, true) && request()->user()?->hasRole(Role::PlatformAdmin) === true;
     }
 
     public static function removeAdjudicationCase(AdjudicationCase $case): Confirmation
@@ -220,23 +254,23 @@ final class Confirmations
         if ($reviewer->isRevoked()) {
             $who = $reviewer->isPublicReviewer() ? 'public judge access' : $reviewer->adminLabel();
 
-            return new Confirmation(
+            return (new Confirmation(
                 self::NEW_REVIEWER_LINK,
                 "Restore {$who}?",
                 "Restore {$who} with a new link? Old links stay switched off; only the new link works.",
                 'Restore with a new link',
                 $reviewer->id,
-            );
+            ))->withPassword($reviewer->isPublicReviewer());
         }
 
         return $reviewer->isPublicReviewer()
-            ? new Confirmation(
+            ? (new Confirmation(
                 self::NEW_REVIEWER_LINK,
                 'Make a new public link?',
                 'Make a new public link? The current one, including the link in the README, stops working at once. '.self::CANT_UNDO,
                 'Make a new public link',
                 $reviewer->id,
-            )
+            ))->withPassword()
             : new Confirmation(
                 self::NEW_REVIEWER_LINK,
                 "Make a new link for {$reviewer->adminLabel()}?",
@@ -270,13 +304,13 @@ final class Confirmations
         $who = $membership->user?->adminLabel() ?? 'this login';
         $what = $membership->role->label().' at '.$membership->organizationName();
 
-        return new Confirmation(
+        return (new Confirmation(
             self::REMOVE_MEMBERSHIP,
             "Remove {$who}'s access as {$what}?",
             "Remove {$who}'s access as {$what}? It ends on their next page; with no other access they are signed out. They see your reason on What We Store About You. ".self::CANT_UNDO,
             'Remove access',
             $membership->id,
-        );
+        ))->withPassword(self::removesStaffAsPlatformAdmin($membership));
     }
 
     /**
@@ -291,13 +325,13 @@ final class Confirmations
             ? ' Their wallet, credits and history stay: credits already given stay theirs, and you can stop giving them more in Give credits.'
             : '';
 
-        return new Confirmation(
+        return (new Confirmation(
             self::REMOVE_MEMBERSHIP,
             "Remove {$who}'s access as {$what}?",
             "Remove {$who}'s access as {$what}? It ends on their next page; with no other access they are signed out.{$money} They see your reason on What We Store About You. Inviting them again restores it.",
             'Remove access',
             $membership->id,
-        );
+        ))->withPassword(self::removesStaffAsPlatformAdmin($membership));
     }
 
     /** Replying from the contact inbox emails the sender at once (ADR 0047 step 10). */
@@ -325,13 +359,13 @@ final class Confirmations
 
     public static function newInvitationLink(Invitation $invitation): Confirmation
     {
-        return new Confirmation(
+        return (new Confirmation(
             self::NEW_INVITATION_LINK,
             "Make a new link for {$invitation->email}?",
             "Make a new invite link for {$invitation->email}? The old link stops working at once, and the new one works for ".(int) config('invitations.days', 7).' days.',
             'Make a new link',
             $invitation->id,
-        );
+        ))->withPassword($invitation->role === Role::BidAdmin);
     }
 
     public static function approveEmployerApplication(EmployerApplication $application): Confirmation
@@ -397,22 +431,24 @@ final class Confirmations
         $what = $change->creditPurchase?->reference ?? 'the BID program fee';
         $from = $change->creditPurchase?->employer->name ?? 'the payer';
 
-        return $method === StripeShortfallSettlement::COLLECT
+        $confirmation = $method === StripeShortfallSettlement::COLLECT
             ? new Confirmation(self::COLLECT_SHORTFALL, "Collect {$amount}?",
                 "Collect {$amount} from {$from}? It comes off their unspent credits for {$what}. Credits their team already has are not touched, and no money moves in Stripe. ".self::CANT_UNDO,
                 "Collect {$amount}", $change->id)
             : new Confirmation(self::COVER_SHORTFALL, "Cover {$amount}?",
                 "Cover {$amount} for {$what}? Local Goods pays it from fees it has earned, and {$from} owes nothing for it. No money moves in Stripe. ".self::CANT_UNDO,
                 "Cover {$amount}", $change->id);
+
+        return $confirmation->withPassword();
     }
 
     public static function payAgain(MerchantPayout $payout, int $cents): Confirmation
     {
         $amount = Money::format($cents);
 
-        return new Confirmation(self::PAY_AGAIN, "Pay {$amount} again?",
+        return (new Confirmation(self::PAY_AGAIN, "Pay {$amount} again?",
             "Pay {$payout->merchant->name} {$amount} again? A new transfer goes to them in Stripe (test mode). The one that was reversed stays as it is. ".self::CANT_UNDO,
-            "Pay {$amount}", $payout->id);
+            "Pay {$amount}", $payout->id))->withPassword();
     }
 
     /** @param  string  $shown  each Stripe id and amount the page showed (RecordFromStripe::groups) */

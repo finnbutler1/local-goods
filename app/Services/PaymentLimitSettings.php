@@ -7,10 +7,10 @@ use App\Models\PaymentLimitChange;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
 use App\Support\Money;
+use App\Support\PasswordAgain;
 use App\Support\PaymentLimits;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Hash;
 use InvalidArgumentException;
 use LogicException;
 
@@ -23,7 +23,7 @@ use LogicException;
  */
 class PaymentLimitSettings
 {
-    public const WRONG_PASSWORD = 'That is not your current password. Nothing was changed.';
+    public const WRONG_PASSWORD = PasswordAgain::WRONG;
 
     public function change(User $by, PaymentLimits $new, string $reason, int $reviewedChangeId, ?string $password = null): PaymentLimitChange
     {
@@ -37,7 +37,10 @@ class PaymentLimitSettings
             throw new InvalidArgumentException('Write a reason for the change.');
         }
 
-        return DB::transaction(function () use ($by, $new, $reason, $reviewedChangeId, $password) {
+        // Before the transaction, so a wrong try still counts after it rolls back.
+        $passwordProblem = PasswordAgain::problem($by, $password);
+
+        return DB::transaction(function () use ($by, $new, $reason, $reviewedChangeId, $passwordProblem) {
             // One change at a time: everyone queues on the first row, before anything is read.
             PaymentLimitChange::orderBy('id')->lockForUpdate()->first();
             $newest = PaymentLimitChange::orderByDesc('id')->first();
@@ -49,8 +52,8 @@ class PaymentLimitSettings
             if (($newest->id ?? 0) !== $reviewedChangeId) {
                 throw new InvalidArgumentException('The limits were changed since you reviewed this, so nothing was saved. Review the change again.');
             }
-            if (self::needsPassword($current, $new) && ($password === null || ! Hash::check($password, $by->password))) {
-                throw new PaymentLimitPasswordNeeded(self::WRONG_PASSWORD);
+            if (self::needsPassword($current, $new) && $passwordProblem !== null) {
+                throw new PaymentLimitPasswordNeeded($passwordProblem);
             }
 
             $change = PaymentLimitChange::create([

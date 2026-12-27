@@ -1,4 +1,5 @@
 @php
+    use App\Http\Middleware\GuardTwoStepSignIn;
     use Laravel\Fortify\Fortify;
 
     $user = auth()->user();
@@ -9,7 +10,9 @@
     $showCodes = $isOn && in_array(session('status'), [Fortify::TWO_FACTOR_AUTHENTICATION_CONFIRMED, Fortify::RECOVERY_CODES_GENERATED], true);
     // Staff can't turn it off, only move it to a new phone (ADR 0056).
     $required = app(\App\Support\RequiredTwoStep::class)->appliesTo($user);
-    $moveError = $errors->moveTwoStep->first('move_code') ?: null;
+    $moveErrors = $errors->getBag(GuardTwoStepSignIn::MOVE_BAG);
+    $codesErrors = $errors->getBag(GuardTwoStepSignIn::NEW_CODES_BAG);
+    $password = 'block w-full rounded-xl border-2 border-muted bg-surface px-3 py-3 focus-visible:border-primary';
 @endphp
 
 <x-app-shell title="Two-Step Sign-In" active="account">
@@ -39,30 +42,21 @@
             </x-card>
         @endif
 
-        <x-card as="section" aria-labelledby="two-step-manage-heading">
-            <h2 id="two-step-manage-heading" class="text-2xl font-semibold text-primary">{{ $required ? 'New recovery codes' : 'Recovery codes and turning it off' }}</h2>
-            <p class="mt-2">New recovery codes replace the old ones, which stop working.</p>
-            @php
-                $newCodes = \App\Support\Confirmations::newRecoveryCodes();
-                $turnOff = \App\Support\Confirmations::turnOffTwoStep();
-            @endphp
-            <div class="mt-4 flex flex-wrap gap-3">
-                <form method="POST" action="{{ route('two-factor.regenerate-recovery-codes') }}" data-busy="Making new codes…" id="{{ $newCodes->formId() }}">
+        <x-card as="section" aria-labelledby="two-step-codes-heading">
+            <h2 id="two-step-codes-heading" class="text-2xl font-semibold text-primary">New recovery codes</h2>
+            <p class="mt-2">New recovery codes replace the old ones, which stop working at once. This can't be undone.</p>
+                <form method="POST" action="{{ route('two-factor.regenerate-recovery-codes') }}" data-busy="Checking…" class="mt-4 max-w-sm space-y-5">
                     @csrf
-                    <x-button type="submit" variant="secondary" data-confirm="{{ $newCodes->dialogId() }}">Get new recovery codes</x-button>
+                    <x-error-summary :bag="GuardTwoStepSignIn::NEW_CODES_BAG" :fields="['codes_password' => 'Your password', 'codes_code' => 'Code or recovery code']" />
+                    <x-field name="codes_password" label="Your password" :error="$codesErrors->first('codes_password') ?: null">
+                        <x-password-input id="codes_password" autocomplete="current-password" required class="{{ $password }}" />
+                    </x-field>
+                    <x-field name="codes_code" label="Code or recovery code" hint="From the phone you use now, or a recovery code you haven't used." :error="$codesErrors->first('codes_code') ?: null">
+                        <input id="codes_code" name="codes_code" type="text" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="64" required
+                               class="{{ $input }} {{ $codesErrors->has('codes_code') ? 'border-hold' : 'border-muted' }}">
+                    </x-field>
+                    <x-button type="submit" variant="secondary">Get new recovery codes</x-button>
                 </form>
-                @unless ($required)
-                <form method="POST" action="{{ route('two-factor.disable') }}" data-busy="Turning off…" id="{{ $turnOff->formId() }}">
-                    @csrf
-                    @method('DELETE')
-                    <x-button type="submit" variant="secondary" data-confirm="{{ $turnOff->dialogId() }}">Turn off two-step sign-in</x-button>
-                </form>
-                @endunless
-            </div>
-            <x-confirm :confirmation="$newCodes" />
-            @unless ($required)
-                <x-confirm :confirmation="$turnOff" />
-            @endunless
         </x-card>
 
         @if ($required)
@@ -72,13 +66,28 @@
                 <form method="POST" action="{{ route('two-factor.disable') }}" data-busy="Checking…" class="mt-4 max-w-sm space-y-5">
                     @csrf
                     @method('DELETE')
-                    <x-error-summary bag="moveTwoStep" :fields="['move_code' => 'Code or recovery code']" />
-                    <x-field name="move_code" label="Code or recovery code" hint="From the phone you use now, or one of your saved recovery codes." :error="$moveError">
+                    <x-error-summary :bag="GuardTwoStepSignIn::MOVE_BAG" :fields="['move_password' => 'Your password', 'move_code' => 'Code or recovery code']" />
+                    <x-field name="move_password" label="Your password" :error="$moveErrors->first('move_password') ?: null">
+                        <x-password-input id="move_password" autocomplete="current-password" required class="{{ $password }}" />
+                    </x-field>
+                    <x-field name="move_code" label="Code or recovery code" hint="From the phone you use now, or a recovery code you haven't used." :error="$moveErrors->first('move_code') ?: null">
                         <input id="move_code" name="move_code" type="text" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="64" required
-                               class="{{ $input }} {{ $moveError ? 'border-hold' : 'border-muted' }}">
+                               class="{{ $input }} {{ $moveErrors->has('move_code') ? 'border-hold' : 'border-muted' }}">
                     </x-field>
                     <x-button type="submit" variant="secondary">Move to a new phone</x-button>
                 </form>
+            </x-card>
+        @else
+            @php $turnOff = \App\Support\Confirmations::turnOffTwoStep(); @endphp
+            <x-card as="section" aria-labelledby="two-step-off-heading">
+                <h2 id="two-step-off-heading" class="text-2xl font-semibold text-primary">Turn it off</h2>
+                <p class="mt-2">You will sign in with your password alone.</p>
+                <form method="POST" action="{{ route('two-factor.disable') }}" data-busy="Turning off…" id="{{ $turnOff->formId() }}" class="mt-4">
+                    @csrf
+                    @method('DELETE')
+                    <x-button type="submit" variant="secondary" data-confirm="{{ $turnOff->dialogId() }}">Turn off two-step sign-in</x-button>
+                </form>
+                <x-confirm :confirmation="$turnOff" />
             </x-card>
         @endif
     @elseif ($settingUp)

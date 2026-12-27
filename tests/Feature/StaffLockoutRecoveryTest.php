@@ -198,10 +198,10 @@ class StaffLockoutRecoveryTest extends TestCase
 
         $browser->post('/user/confirm-password', ['password' => self::PASSWORD])->assertSessionHasNoErrors();
         $browser->get('/account/two-step-sign-in')->assertOk()->assertSee('Move to a new phone')->assertDontSee('Turn off two-step sign-in');
-        $browser->request('DELETE', '/user/two-factor-authentication', ['move_code' => self::OLD_CODES[0]])->assertSessionHasErrorsIn('moveTwoStep', 'move_code');
+        $browser->request('DELETE', '/user/two-factor-authentication', ['move_password' => self::PASSWORD, 'move_code' => self::OLD_CODES[0]])->assertSessionHasErrorsIn('moveTwoStep', 'move_code');
         $browser->get('/account/two-step-sign-in')->assertOk()->assertSee('That code didn\'t work.');
         $this->assertGetsIn($browser);
-        $browser->request('DELETE', '/user/two-factor-authentication', ['move_code' => self::OLD_CODES[2]])->assertSessionHasNoErrors();
+        $browser->request('DELETE', '/user/two-factor-authentication', ['move_password' => self::PASSWORD, 'move_code' => self::OLD_CODES[2]])->assertSessionHasNoErrors();
 
         $elsewhere->get('/admin')->assertRedirect(route('login'));
         $this->setUpAgain($browser);

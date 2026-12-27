@@ -254,6 +254,7 @@
                     <input type="hidden" name="reason" value="{{ $sweepReview['reason'] }}">
                     <input type="hidden" name="reviewed_against_cents" value="{{ $sweepReview['reviewed'] }}">
                     <label class="flex items-center gap-3"><input type="checkbox" name="confirm" value="1" required class="size-5"> I have checked the amount and the reason.</label>
+                    <x-password-again :confirmation="\App\Support\Confirmations::sweep($sweepReview['cents'])" />
                     <div class="flex flex-wrap gap-3">
                         <x-button type="submit" variant="accent">Confirm the sweep</x-button>
                         <a class="tap-target underline" href="{{ route('money') }}#sweep">Cancel</a>

@@ -214,13 +214,15 @@ class RequiredTwoStepTest extends TestCase
         $user = $this->staff(Role::PlatformAdmin);
         $key = $user->two_factor_secret;
         $this->actingAs($user);
-        $this->delete('/user/two-factor-authentication', ['move_code' => 'fake-recovery-code-one'])->assertRedirect(route('password.confirm'));
-
-        $this->withSession(['auth.password_confirmed_at' => time()]);
-        foreach ([[], ['confirmed' => 'turn-off-two-step'], ['move_code' => ['x']], ['move_code' => 'fake-guess'], ['move_code' => '123456']] as $data) {
-            $this->delete('/user/two-factor-authentication', $data)->assertSessionHasErrorsIn('moveTwoStep', 'move_code');
+        $this->withSession(['auth.password_confirmed_at' => time()]);   // a password given a moment ago isn't enough
+        foreach ([[], ['move_password' => 'wrong-example']] as $data) {
+            $this->delete('/user/two-factor-authentication', ['move_code' => 'fake-recovery-code-one'] + $data)->assertSessionHasErrorsIn('moveTwoStep', 'move_password');
         }
-        $this->delete('/user/two-factor-authentication', ['move_code' => 'fake-recovery-code-one'])->assertSessionHasErrorsIn('moveTwoStep', 'move_code');
+
+        foreach ([[], ['confirmed' => 'turn-off-two-step'], ['move_code' => ['x']], ['move_code' => 'fake-guess'], ['move_code' => '123456']] as $data) {
+            $this->delete('/user/two-factor-authentication', ['move_password' => self::PASSWORD] + $data)->assertSessionHasErrorsIn('moveTwoStep', 'move_code');
+        }
+        $this->delete('/user/two-factor-authentication', ['move_password' => self::PASSWORD, 'move_code' => 'fake-recovery-code-one'])->assertSessionHasErrorsIn('moveTwoStep', 'move_code');
         $this->assertSame('Too many tries. Wait a minute, then try again.', session('errors')->getBag('moveTwoStep')->first('move_code'));
         $this->post('/user/two-factor-authentication', ['force' => '1'])->assertSessionHas('error');
         $this->assertSame($key, $user->fresh()->two_factor_secret);
@@ -228,7 +230,7 @@ class RequiredTwoStepTest extends TestCase
         $this->travel(61)->seconds();
         $this->withSession(['auth.password_confirmed_at' => now()->unix()]);
         $this->assertSame([], AccessibilityAudit::problems($this->get('/account/two-step-sign-in')->assertOk()->getContent()));
-        $this->delete('/user/two-factor-authentication', ['move_code' => 'fake-recovery-code-one'])->assertSessionHasNoErrors();
+        $this->delete('/user/two-factor-authentication', ['move_password' => self::PASSWORD, 'move_code' => 'fake-recovery-code-one'])->assertSessionHasNoErrors();
         $this->assertNull($user->fresh()->two_factor_secret);
         $this->get('/admin')->assertRedirect(route('account.two-step'));
     }

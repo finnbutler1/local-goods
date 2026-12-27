@@ -20,6 +20,7 @@
     <div class="space-y-4 p-6">
         <h2 id="{{ $dialogId }}-title" class="text-2xl font-extrabold tracking-tight text-ink">{{ $confirmation->title }}</h2>
         <p id="{{ $dialogId }}-sentence">{{ $confirmation->sentence }}</p>
+        <x-password-again :confirmation="$confirmation" :form="$formId" :required="false" />
         <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <x-button type="button" variant="secondary" data-dialog-close autofocus>{{ \App\Support\Confirmation::KEEP_LABEL }}</x-button>
             <x-button type="submit" variant="danger" form="{{ $formId }}" name="{{ \App\Support\Confirmation::FIELD }}" value="{{ $confirmation->key }}"

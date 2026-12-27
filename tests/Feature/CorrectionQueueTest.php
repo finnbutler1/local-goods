@@ -43,7 +43,7 @@ class CorrectionQueueTest extends TestCase
             ->assertSee('No Stripe transfer behind it (simulated)')
             ->assertSee('action="'.route('bid-admin.corrections.approve', $request).'"', false);
 
-        $this->post(route('bid-admin.corrections.approve', $request), ['amount' => '4.50', 'reason' => 'Charged for a large, served a small.'])
+        $this->post(route('bid-admin.corrections.approve', $request), ['amount' => '4.50', 'reason' => 'Charged for a large, served a small.', 'confirmed' => Confirmations::APPROVE_CORRECTION])
             ->assertRedirect(route('bid-admin.corrections').'#correction-'.$request->id)
             ->assertSessionHas('status', 'Redemption refund of $4.50 for '.$redemption->employee->initials().' at Farragut Grind completed (simulated, no real money).');
         $this->assertAudited(AuditAction::CorrectionApproved, $this->admin(), $request, ['kind' => 'redemption_refund', 'amount_cents' => 450]);
@@ -60,7 +60,7 @@ class CorrectionQueueTest extends TestCase
         $this->actingAs($this->admin());
 
         $this->get(route('bid-admin.corrections'))->assertSee('name="items['.$latte->id.']"', false)->assertSee('(2 left)');
-        $this->post(route('bid-admin.corrections.approve', $request), ['items' => [$latte->id => 1], 'reason' => 'One latte was wrong.'])
+        $this->post(route('bid-admin.corrections.approve', $request), ['items' => [$latte->id => 1], 'reason' => 'One latte was wrong.', 'confirmed' => Confirmations::APPROVE_CORRECTION])
             ->assertSessionHas('status', fn ($s) => str_contains($s, '$6.33'));
         $this->assertSame([575, 58], [$request->fresh()->subtotal_cents, $request->fresh()->tax_cents]);
     }
@@ -72,7 +72,7 @@ class CorrectionQueueTest extends TestCase
 
         $this->post(route('bid-admin.corrections.approve', $request), ['amount' => '4.50', 'reason' => 'ok'])
             ->assertSessionHasErrorsIn('correction'.$request->id, ['reason']);
-        $this->post(route('bid-admin.corrections.approve', $request), ['amount' => '99.00', 'reason' => 'Refund everything.'])
+        $this->post(route('bid-admin.corrections.approve', $request), ['amount' => '99.00', 'reason' => 'Refund everything.', 'confirmed' => Confirmations::APPROVE_CORRECTION])
             ->assertSessionHas('error', 'Nothing changed: Only $12.50 of this redemption can still be refunded.');
         $this->assertSame(Correction::STATUS_REQUESTED, $request->fresh()->status);
 

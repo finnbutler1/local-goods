@@ -247,7 +247,7 @@ class DoubleSubmitRecordsTest extends TestCase
     {
         $this->actingAs($this->admin());
         $calls = count($this->stripe->calls);
-        $response = $this->post(route("bid-admin.corrections.{$step}", $correction), $with + ['reason' => self::WHY])->assertSessionHasNoErrors();
+        $response = $this->post(route("bid-admin.corrections.{$step}", $correction), $with + ['reason' => self::WHY, 'confirmed' => $step.'-correction'])->assertSessionHasNoErrors();
 
         return [$this->messageAfter($response), count($this->stripe->calls) - $calls];
     }

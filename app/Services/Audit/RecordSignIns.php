@@ -61,7 +61,7 @@ class RecordSignIns
                 $this->write(AuditAction::TwoStepOff, $e->user, ['platform_admin' => $e->user->isPlatformAdmin()]);
             }
         });
-        $events->listen(RecoveryCodesGenerated::class, fn (RecoveryCodesGenerated $e) => $this->write(AuditAction::RecoveryCodesMade, $e->user));
+        $events->listen(RecoveryCodesGenerated::class, fn (RecoveryCodesGenerated $e) => $this->write(AuditAction::RecoveryCodesMade, $e->user, ['platform_admin' => $e->user->isPlatformAdmin()]));
         $events->listen(RecoveryCodeReplaced::class, fn (RecoveryCodeReplaced $e) => $this->write(AuditAction::RecoveryCodeUsed, $e->user));
     }
 

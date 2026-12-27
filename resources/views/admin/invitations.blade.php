@@ -58,6 +58,7 @@
                 <x-field name="email" id="invite-bid-email" label="Their email" :error="$bidErrors->first('email') ?: null">
                     <input id="invite-bid-email" name="email" type="email" required maxlength="254" autocomplete="off" value="{{ old('kind') === 'bid_admin' ? old('email') : '' }}" class="{{ $input }}">
                 </x-field>
+                <x-password-again :confirmation="\App\Support\Confirmations::inviteBidAdmin()" />
                 <x-button type="submit">Make BID admin invite link</x-button>
             </form>
         @endif

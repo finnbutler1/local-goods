@@ -5,14 +5,15 @@ namespace App\Http\Controllers\BidAdmin;
 use App\Http\Controllers\Controller;
 use App\Models\MerchantFeeChange;
 use App\Services\MerchantFeeSettings;
+use App\Support\Confirmations;
 use App\Support\MerchantFee;
 use App\Support\Money;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Fee settings (ADR 0029): the merchant transaction fee and every change to
@@ -41,7 +42,7 @@ class MerchantFeeController extends Controller
     }
 
     /** Step 2: the confirmed change, against the setting that was reviewed. */
-    public function store(Request $request, MerchantFeeSettings $settings): RedirectResponse
+    public function store(Request $request, MerchantFeeSettings $settings): Response
     {
         Gate::authorize('change-merchant-fee');
         $data = $request->validate([
@@ -51,6 +52,10 @@ class MerchantFeeController extends Controller
             'reviewed_change_id' => ['required', 'integer', 'min:0'],
             'confirm' => ['accepted'],
         ], ['confirm.accepted' => 'Tick the box to confirm the change.']);
+
+        if ($ask = Confirmations::changeMerchantFee(new MerchantFee((int) $data['bps'], (int) $data['fixed_cents']))->withoutPassword($request)) {
+            return $ask;
+        }
 
         $old = MerchantFee::current();
 

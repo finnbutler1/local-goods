@@ -74,7 +74,7 @@ class CorrectionsController extends Controller
         return ['left_cents' => $correction->payout->amount_cents];
     }
 
-    public function approve(Request $request, Correction $correction): RedirectResponse
+    public function approve(Request $request, Correction $correction): Response
     {
         $bag = 'correction'.$correction->id;
         $rules = ['reason' => ['required', 'string', 'min:5', 'max:500']];
@@ -85,6 +85,11 @@ class CorrectionsController extends Controller
             $correction->type === Correction::TYPE_MERCHANT_ADJUSTMENT => [],
             default => ['amount' => $dollars],
         }, ['amount.regex' => 'Enter an amount in dollars, like 4.50.', 'items.required' => 'Choose at least one item to refund.']);
+
+        Gate::authorize('decide-corrections');
+        if ($correction->status === Correction::STATUS_REQUESTED && ($ask = Confirmations::approveCorrection($correction)->unconfirmed($request))) {
+            return $ask;
+        }
 
         $items = array_map('intval', $data['items'] ?? []);
         $cents = isset($data['amount']) ? Money::toCents($data['amount']) : null;

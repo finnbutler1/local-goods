@@ -5,10 +5,10 @@ namespace App\Http\Middleware;
 use App\Models\User;
 use App\Providers\FortifyServiceProvider;
 use App\Support\Confirmations;
+use App\Support\PasswordAgain;
 use App\Support\RequiredTwoStep;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Fortify;
@@ -26,13 +26,15 @@ use Symfony\Component\HttpFoundation\Response;
  *   while setup isn't finished, and recovery codes only once, right after
  *   they are made, so neither can be read back later.
  *
- * - New recovery codes, and turning it off once it is on: the request must
+ * - New recovery codes: the password and a current code or an unused recovery
+ *   code in the same request, for everyone.
+ * - Turning it off once it is on: the request must
  *   carry its confirmation (App\Support\Confirmation), or it gets the page
  *   that asks and nothing changes. Fortify's own checks (password confirmation)
  *   still run after this.
  *
  * - Staff (App\Support\RequiredTwoStep) can't simply turn it off: they move to
- *   a new phone, which also needs a code from the old one or a recovery code.
+ *   a new phone, which needs the same.
  *
  * The sign-in code page (two-factor.login) is untouched.
  */
@@ -44,6 +46,10 @@ class GuardTwoStepSignIn
         'two-factor.disable',
         'two-factor.regenerate-recovery-codes',
     ];
+
+    public const MOVE_BAG = 'moveTwoStep';
+
+    public const NEW_CODES_BAG = 'newRecoveryCodes';
 
     public const READ_BACK_ROUTES = [
         'two-factor.qr-code',
@@ -71,25 +77,32 @@ class GuardTwoStepSignIn
             return redirect()->route('account.two-step')->with('error', 'Nothing changed: two-step sign-in is already on.');
         }
 
-        // Staff must have it (ADR 0056), so for them turning it off is "Move to a new phone":
-        // a code from the old phone or a recovery code, then straight back to setup.
-        $moving = $route === 'two-factor.disable' && $user?->two_factor_confirmed_at !== null && app(RequiredTwoStep::class)->appliesTo($user);
-        if ($moving && Date::now()->unix() - (int) $request->session()->get('auth.password_confirmed_at', 0) > (int) config('auth.password_timeout')) {
-            return redirect()->guest(route('password.confirm'));   // the password first, so a code can't be tried without it
-        }
-        if ($moving && ($problem = $this->codeProblem($request, $user)) !== null) {
-            return redirect()->route('account.two-step')->withErrors(['move_code' => $problem], 'moveTwoStep');
+        // The password and a code, typed in the form itself, every time (ADR 0056): new recovery codes for everyone,
+        // because one of them could then move the account to another phone; and "Move to a new phone", which is what
+        // turning it off means for staff. Then straight back to setup.
+        $on = $user !== null && $user->two_factor_confirmed_at !== null;
+        $moving = $on && $route === 'two-factor.disable' && app(RequiredTwoStep::class)->appliesTo($user);
+        if ($moving || ($on && $route === 'two-factor.regenerate-recovery-codes')) {
+            [$prefix, $bag] = $moving ? ['move', self::MOVE_BAG] : ['codes', self::NEW_CODES_BAG];
+            // The password first, so a code can't be tried without it.
+            $problem = ($p = PasswordAgain::problem($user, $request->input($prefix.'_password'))) !== null ? [$prefix.'_password' => $p]
+                : (($c = $this->codeProblem($request, $user, $prefix.'_code')) !== null ? [$prefix.'_code' => $c] : null);
+            if ($problem !== null) {
+                return redirect()->route('account.two-step')->withErrors($problem, $bag);
+            }
+            $request->session()->passwordConfirmed();
+
+            return $next($request);
         }
 
-        // Asked first (Confirmations): new recovery codes, and turning it off once it is on.
+        // New recovery codes when it isn't on: there are none to replace.
+        if ($user && $route === 'two-factor.regenerate-recovery-codes') {
+            return redirect()->route('account.two-step')->with('error', 'Nothing changed: two-step sign-in is not on.');
+        }
+
+        // Asked first (Confirmations): turning it off once it is on.
         // Cancelling an unfinished setup loses nothing, so it stays one click.
-        $confirmation = match (true) {
-            $user === null => null,
-            $route === 'two-factor.regenerate-recovery-codes' => Confirmations::newRecoveryCodes(),
-            $route === 'two-factor.disable' && ! $moving && $user->two_factor_confirmed_at !== null => Confirmations::turnOffTwoStep(),
-            default => null,
-        };
-        if ($confirmation && ($ask = $confirmation->unconfirmed($request))) {
+        if ($on && $route === 'two-factor.disable' && ($ask = Confirmations::turnOffTwoStep()->unconfirmed($request))) {
             return $ask;
         }
 
@@ -97,15 +110,15 @@ class GuardTwoStepSignIn
     }
 
     /** Null when the request carries a current code from the app or an unused recovery code; the password was already confirmed. */
-    private function codeProblem(Request $request, User $user): ?string
+    private function codeProblem(Request $request, User $user, string $field): ?string
     {
-        $key = 'move-two-step|'.$user->id;
+        $key = 'two-step-code-again|'.$user->id;
         if (RateLimiter::tooManyAttempts($key, FortifyServiceProvider::TWO_STEP_CODES_PER_MINUTE)) {
             return 'Too many tries. Wait a minute, then try again.';
         }
         RateLimiter::hit($key);
 
-        $typed = $request->input('move_code');
+        $typed = $request->input($field);
         $typed = is_string($typed) ? trim($typed) : '';
         $valid = $typed !== '' && rescue(fn () => collect($user->recoveryCodes())->contains(fn ($code) => hash_equals($code, $typed))
             || (preg_match('/^\d{6}$/', $typed) === 1 && app(TwoFactorAuthenticationProvider::class)->verify(Fortify::currentEncrypter()->decrypt($user->two_factor_secret), $typed)), false, false);

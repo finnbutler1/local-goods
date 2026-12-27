@@ -42,7 +42,19 @@ final readonly class Confirmation
         public string $sentence,
         public string $confirmLabel,
         public string|int|null $subject = null,
+        public bool $askPassword = false,
     ) {}
+
+    /** Also asks for the person's password, every time (ADR 0056, PasswordAgain). Never in a sandbox, whose logins have none. */
+    public function withPassword(bool $ask = true): self
+    {
+        return new self($this->key, $this->title, $this->sentence, $this->confirmLabel, $this->subject, $ask && PasswordAgain::asks());
+    }
+
+    public function passwordName(): string
+    {
+        return PasswordAgain::FIELD.'['.$this->key.']';
+    }
 
     /** The dialog's id on a page: unique per action and subject. */
     public function dialogId(): string
@@ -61,13 +73,22 @@ final readonly class Confirmation
         return $request->input(self::FIELD) === $this->key;
     }
 
-    /** Null when the request is confirmed; otherwise the page that asks, and nothing has changed. */
+    /** Null when the request is confirmed, with the password if this action asks for it; otherwise the page that asks, and nothing has changed. */
     public function unconfirmed(Request $request): ?Response
     {
-        return $this->isConfirmedBy($request) ? null : $this->page($request);
+        return $this->isConfirmedBy($request) ? $this->withoutPassword($request) : $this->page($request);
     }
 
-    public function page(Request $request): Response
+    /** The password alone, for a form that is its own confirmation (a reviewed sweep or fee, an invite). Null when it is right or not asked. */
+    public function withoutPassword(Request $request): ?Response
+    {
+        $problem = $this->askPassword ? PasswordAgain::problem($request->user(), $request->input(PasswordAgain::FIELD.'.'.$this->key)) : null;
+
+        return $problem === null ? null : $this->page($request, $problem);
+    }
+
+    /** Everything already sent comes along hidden, so only the password is typed again. */
+    public function page(Request $request, ?string $passwordProblem = null): Response
     {
         return response()->view('confirm', [
             'confirmation' => $this,
@@ -76,7 +97,8 @@ final readonly class Confirmation
             'method' => strtoupper($request->method()),
             'fields' => self::repostable(Arr::except($request->post(), ['_method'])),
             'back' => url()->previous() !== $request->url() ? url()->previous() : url('/'),
-        ]);
+            'passwordProblem' => $passwordProblem,
+        ], $passwordProblem === null ? 200 : 422);
     }
 
     /**

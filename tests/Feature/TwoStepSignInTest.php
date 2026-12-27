@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AuditAction;
 use App\Enums\ReviewerType;
 use App\Enums\Role;
+use App\Http\Middleware\GuardTwoStepSignIn;
 use App\Models\User;
 use App\Providers\FortifyServiceProvider;
 use App\Services\ReviewerLinks;
@@ -234,24 +236,20 @@ class TwoStepSignInTest extends TestCase
 
     // Turning it off and new recovery codes
 
-    public function test_turning_it_off_and_new_codes_ask_first_and_never_echo_the_password(): void
+    public function test_turning_it_off_asks_first_and_never_echoes_the_password(): void
     {
         [$user] = $this->staffWithTwoStep(Role::Merchant);
         $this->actingAs($user);
         $this->passwordConfirmed();
 
         $page = $this->get('/account/two-step-sign-in')->assertOk()->getContent();
-        foreach ([Confirmations::turnOffTwoStep(), Confirmations::newRecoveryCodes()] as $confirmation) {
-            $this->assertStringContainsString('data-confirm="'.$confirmation->dialogId().'"', $page);
-        }
+        $this->assertStringContainsString('data-confirm="'.Confirmations::turnOffTwoStep()->dialogId().'"', $page);
         $this->assertSame([], AccessibilityAudit::problems($page));
 
         $this->from('/account/two-step-sign-in')->delete('/user/two-factor-authentication', ['password' => self::PASSWORD])
             ->assertOk()->assertSee('data-confirm-page', false)->assertSee('Turn off two-step sign-in?')
             ->assertSee('name="_method" value="DELETE"', false)
             ->assertDontSee(self::PASSWORD)->assertDontSee('name="password"', false);
-        $this->from('/account/two-step-sign-in')->post('/user/two-factor-recovery-codes', ['confirmed' => Confirmations::TURN_OFF_TWO_STEP])
-            ->assertOk()->assertSee('data-confirm-page', false)->assertSee('Make new recovery codes?');
 
         $this->assertTrue($user->fresh()->hasEnabledTwoFactorAuthentication());
         $this->assertSame(self::RECOVERY_CODES, $user->fresh()->recoveryCodes());
@@ -272,20 +270,16 @@ class TwoStepSignInTest extends TestCase
         $this->assertNull($user->fresh()->two_factor_secret);
     }
 
-    public function test_turning_it_off_and_new_codes_need_the_password(): void
+    public function test_turning_it_off_needs_the_password(): void
     {
         [$user] = $this->staffWithTwoStep(Role::Merchant);
         $this->actingAs($user);
 
         $this->delete('/user/two-factor-authentication', ['confirmed' => Confirmations::TURN_OFF_TWO_STEP])->assertRedirect(route('password.confirm'));
-        $this->post('/user/two-factor-recovery-codes', ['confirmed' => Confirmations::NEW_RECOVERY_CODES])->assertRedirect(route('password.confirm'));
         $this->assertTrue($user->fresh()->hasEnabledTwoFactorAuthentication());
         $this->assertSame(self::RECOVERY_CODES, $user->fresh()->recoveryCodes());
 
         $this->passwordConfirmed();
-        $this->from('/account/two-step-sign-in')->post('/user/two-factor-recovery-codes', ['confirmed' => Confirmations::NEW_RECOVERY_CODES])->assertSessionHas('status', 'recovery-codes-generated');
-        $this->assertNotSame(self::RECOVERY_CODES, $user->fresh()->recoveryCodes());
-
         $this->from('/account/two-step-sign-in')->delete('/user/two-factor-authentication', ['confirmed' => Confirmations::TURN_OFF_TWO_STEP])->assertSessionHas('status', 'two-factor-authentication-disabled');
         $user->refresh();
         $this->assertNull($user->two_factor_secret);
@@ -294,6 +288,50 @@ class TwoStepSignInTest extends TestCase
         $this->signOut();
         $this->logIn($user)->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($user);
+    }
+
+    /** Staff or not (ADR 0056): the password and a current code or an unused recovery code, in the same form. */
+    #[DataProvider('everyone')]
+    public function test_new_recovery_codes_need_the_password_and_a_code(Role $role): void
+    {
+        [$user, $key] = $this->staffWithTwoStep($role);
+        $this->actingAs($user);
+        $this->passwordConfirmed();   // a password given a moment ago isn't enough
+        $send = fn (array $data) => $this->from('/account/two-step-sign-in')->post('/user/two-factor-recovery-codes', $data);
+        $bag = GuardTwoStepSignIn::NEW_CODES_BAG;
+
+        $page = $this->get('/account/two-step-sign-in')->assertOk()->assertSee('name="codes_password"', false)->assertSee('name="codes_code"', false)->getContent();
+        $this->assertSame([], AccessibilityAudit::problems($page));
+
+        foreach ([[], ['confirmed' => 'new-recovery-codes'], ['codes_code' => self::RECOVERY_CODES[0]], ['codes_code' => self::RECOVERY_CODES[0], 'codes_password' => 'wrong-example']] as $data) {
+            $send($data)->assertSessionHasErrorsIn($bag, 'codes_password');
+        }
+        foreach ([[], ['codes_code' => 'fake-guess'], ['codes_code' => ['x']], ['codes_code' => '123456']] as $data) {
+            $send(['codes_password' => self::PASSWORD] + $data)->assertSessionHasErrorsIn($bag, 'codes_code');
+        }
+        $this->assertSame(self::RECOVERY_CODES, $user->fresh()->recoveryCodes());
+        $this->assertNotAudited(AuditAction::RecoveryCodesMade);
+
+        // A recovery code works, and every old one stops working, the ones never used too.
+        $this->travel(61)->seconds();
+        $send(['codes_password' => self::PASSWORD, 'codes_code' => self::RECOVERY_CODES[0]])->assertSessionHas('status', 'recovery-codes-generated');
+        $new = $user->fresh()->recoveryCodes();
+        $this->assertCount(8, $new);
+        $this->assertSame([], array_intersect(self::RECOVERY_CODES, $new));
+        $this->assertAudited(AuditAction::RecoveryCodesMade, $user, $user, ['platform_admin' => $role === Role::PlatformAdmin]);
+        $send(['codes_password' => self::PASSWORD, 'codes_code' => self::RECOVERY_CODES[1]])->assertSessionHasErrorsIn($bag, 'codes_code');
+
+        // So does the code the app shows now, once.
+        $code = (new Google2FA)->getCurrentOtp($key);
+        $send(['codes_password' => self::PASSWORD, 'codes_code' => $code])->assertSessionHas('status', 'recovery-codes-generated');
+        $this->assertSame([], array_intersect($new, $user->fresh()->recoveryCodes()));
+        $send(['codes_password' => self::PASSWORD, 'codes_code' => $code])->assertSessionHasErrorsIn($bag, 'codes_code');
+    }
+
+    /** @return array<string, array{Role}> */
+    public static function everyone(): array
+    {
+        return ['platform admin' => [Role::PlatformAdmin], 'BID admin' => [Role::BidAdmin], 'HR admin' => [Role::EmployerAdmin], 'merchant' => [Role::Merchant], 'employee' => [Role::Employee]];
     }
 
     // Shared demo logins

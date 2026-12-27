@@ -11,6 +11,7 @@ use App\Models\Invitation;
 use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Services\Invitations\Invitations;
+use App\Support\Confirmations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -47,9 +48,12 @@ class InvitationController extends Controller
         if ($kind === 'bid_admin') {
             $district = District::find((int) $request->input('district_id'));
 
-            return $district === null
-                ? $this->missing('invite-bid', 'district_id', 'Choose a district.')
-                : $this->createInvitationFor($request, $district, Role::BidAdmin, $invitations, 'invite-bid');
+            if ($district === null) {
+                return $this->missing('invite-bid', 'district_id', 'Choose a district.');
+            }
+
+            return Confirmations::inviteBidAdmin($district)->withoutPassword($request)
+                ?? $this->createInvitationFor($request, $district, Role::BidAdmin, $invitations, 'invite-bid');
         }
         if ($kind === 'merchant') {
             $merchant = Merchant::find((int) $request->input('merchant_id'));

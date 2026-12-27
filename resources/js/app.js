@@ -146,6 +146,15 @@ document.addEventListener('click', (event) => {
 // capture phase so the data-busy handler below never sees the stopped submit.
 // Without JavaScript the form is sent as it is and the server asks on a page.
 let confirmOpener = null;
+// Some ask for the password too (<x-password-again>). It is required only while its dialog is
+// open: a required field in a closed one would stop the form without saying why.
+const passwordAgain = (dialog) => dialog.querySelectorAll('[data-password-field] input');
+document.addEventListener('keydown', (event) => {
+    const dialog = event.key === 'Enter' && event.target.matches?.('[data-password-field] input') ? event.target.closest('dialog[data-confirm-dialog]') : null;
+    if (!dialog) return;
+    event.preventDefault();   // Enter would press the form's first button, not this dialog's
+    dialog.querySelector('[data-confirm-button]')?.click();
+});
 document.addEventListener('submit', (event) => {
     const trigger = event.submitter;
     const dialog = trigger?.dataset.confirm ? document.getElementById(trigger.dataset.confirm) : null;
@@ -153,6 +162,7 @@ document.addEventListener('submit', (event) => {
     event.preventDefault();
     event.stopImmediatePropagation();
     confirmOpener = trigger;
+    passwordAgain(dialog).forEach((input) => { input.required = true; });
     dialog.showModal();
 }, true);
 // Escape or "Keep it": focus goes back to the button that opened it, or to
@@ -161,6 +171,7 @@ document.querySelectorAll('dialog[data-confirm-dialog]').forEach((dialog) => {
     dialog.addEventListener('close', () => {
         const opener = confirmOpener;
         confirmOpener = null;
+        if (!opener?.form?.hasAttribute('aria-busy')) passwordAgain(dialog).forEach((input) => { input.required = false; input.value = ''; });
         if (!opener || opener.form?.hasAttribute('aria-busy')) return;
         const visible = opener.getClientRects().length > 0;
         (visible ? opener : opener.closest('[data-menu]')?.querySelector('[data-menu-button]'))?.focus();

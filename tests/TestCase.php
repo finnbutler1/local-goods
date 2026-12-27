@@ -14,12 +14,16 @@ use App\Models\User;
 use App\Services\Forms\FormKey;
 use App\Services\Forms\FormSubmissions;
 use App\Services\ReviewerLinks;
+use App\Support\Confirmations;
 use App\Support\CurrentOrganization;
+use App\Support\PasswordAgain;
 use App\Support\RequiredTwoStep;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Routing\Events\RouteMatched;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use ReflectionClass;
@@ -34,6 +38,9 @@ abstract class TestCase extends BaseTestCase
     /** Off in tests of the one-time keys themselves (Tests\Concerns\SubmitsRealForms): they send only what is on the page. */
     protected bool $addFormKeys = true;
 
+    /** Off in PasswordAgainTest: it sends only what it types. */
+    protected bool $addPasswordAgain = true;
+
     protected function setUp(): void
     {
         UserFactory::$roles = [];
@@ -41,6 +48,7 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
         $this->rememberBootConfig();
         $this->app->afterResolving(FormSubmissions::class, $this->addMissingFormKey(...));
+        Event::listen(RouteMatched::class, $this->addMissingPassword(...));
     }
 
     /** Runs once the app exists and before any database is built. */
@@ -74,6 +82,34 @@ abstract class TestCase extends BaseTestCase
             request()->merge([FormKey::FIELD => FormKey::make($action)]);
         }
     }
+
+    /**
+     * The riskiest actions ask for the password in their form (ADR 0056). A test that posts
+     * straight to one gets the factory's password added. PasswordAgainTest checks each
+     * action really asks, with this turned off.
+     */
+    private function addMissingPassword(RouteMatched $e): void
+    {
+        $key = self::PASSWORD_AGAIN[$e->route->getName()] ?? null;
+        if ($this->addPasswordAgain && $key !== null && ! $e->request->has(PasswordAgain::FIELD)) {
+            $e->request->merge([PasswordAgain::FIELD => [$key => 'password']]);
+        }
+    }
+
+    /** Every route that asks for the password with a confirmation => its key. */
+    protected const PASSWORD_AGAIN = [
+        'admin.operating.sweep' => Confirmations::SWEEP,
+        'admin.stripe-changes.collect' => Confirmations::COLLECT_SHORTFALL,
+        'admin.stripe-changes.cover' => Confirmations::COVER_SHORTFALL,
+        'admin.stripe-changes.pay-again' => Confirmations::PAY_AGAIN,
+        'bid-admin.corrections.approve' => Confirmations::APPROVE_CORRECTION,
+        'bid-admin.fees.store' => Confirmations::CHANGE_MERCHANT_FEE,
+        'admin.invitations.store' => Confirmations::INVITE_BID_ADMIN,
+        'admin.invitations.renew' => Confirmations::NEW_INVITATION_LINK,
+        'admin.memberships.revoke' => Confirmations::REMOVE_MEMBERSHIP,
+        'bid-admin.memberships.revoke' => Confirmations::REMOVE_MEMBERSHIP,
+        'admin.reviewers.link' => Confirmations::NEW_REVIEWER_LINK,
+    ];
 
     /**
      * Logs in as a user with $role, reusing one already created in this test

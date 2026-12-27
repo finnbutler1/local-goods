@@ -16,6 +16,7 @@ use App\Services\Solvency\DistrictFunds;
 use App\Services\Solvency\SolvencyCheck;
 use App\Services\Solvency\SolvencyHistory;
 use App\Services\Solvency\SolvencyRefused;
+use App\Support\Confirmations;
 use App\Support\CurrentOrganization;
 use App\Support\MerchantFee;
 use App\Support\Money;
@@ -93,6 +94,10 @@ class WhereTheMoneyIsController extends Controller
             'reviewed_against_cents' => ['required', 'integer', 'min:0'],
             'confirm' => ['accepted'],
         ], ['confirm.accepted' => 'Tick the box to confirm the sweep.']);
+
+        if ($ask = Confirmations::sweep((int) $data['amount_cents'])->withoutPassword($request)) {
+            return $ask;
+        }
 
         $asked = ['cents' => (int) $data['amount_cents'], 'reviewed' => (int) $data['reviewed_against_cents'], 'reason' => trim($data['reason'])];
 

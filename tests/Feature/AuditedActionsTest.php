@@ -351,8 +351,8 @@ class AuditedActionsTest extends TestCase
         $this->post('/user/confirmed-two-factor-authentication', ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertSessionHasNoErrors();
         $this->assertAudited(AuditAction::TwoStepOn, $admin, $admin, ['platform_admin' => true]);
 
-        $this->withSession(['auth.password_confirmed_at' => time()])->post('/user/two-factor-recovery-codes', ['confirmed' => Confirmations::NEW_RECOVERY_CODES]);
-        $this->assertAudited(AuditAction::RecoveryCodesMade, $admin, $admin);
+        $this->withSession(['auth.password_confirmed_at' => time()])->post('/user/two-factor-recovery-codes', ['codes_password' => self::PASSWORD, 'codes_code' => $admin->fresh()->recoveryCodes()[0]]);
+        $this->assertAudited(AuditAction::RecoveryCodesMade, $admin, $admin, ['platform_admin' => true]);
 
         $this->post(route('account.other-devices'), ['other_devices_password' => self::PASSWORD])->assertSessionHasNoErrors();
         $this->assertAudited(AuditAction::OtherDevicesSignedOut, $admin, $admin);

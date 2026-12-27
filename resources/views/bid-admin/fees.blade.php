@@ -68,6 +68,7 @@
                         <input type="checkbox" name="confirm" value="1" required class="size-5 accent-primary">
                         Change the Local Goods fee to {{ $new->isNone() ? 'none' : $new->label() }} for new redemptions
                     </label>
+                    <x-password-again :confirmation="\App\Support\Confirmations::changeMerchantFee($new)" />
                     <div class="flex flex-wrap gap-3">
                         <x-button type="submit">Confirm the change</x-button>
                         <a href="{{ route('bid-admin.fees') }}" class="tap-target self-center font-semibold text-primary underline decoration-accent decoration-2 underline-offset-4 hover:decoration-primary">Cancel</a>

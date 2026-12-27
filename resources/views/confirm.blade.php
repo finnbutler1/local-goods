@@ -17,14 +17,17 @@
         <p class="mt-2 text-sm text-muted">Nothing has changed yet.</p>
 
         <form method="POST" action="{{ $action }}" rel="noreferrer" data-busy="Working…" aria-describedby="confirm-page-sentence"
-              class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              class="mt-6 space-y-5">
             @csrf
             @unless ($method === 'POST') @method($method) @endunless
             @foreach ($fields as $name => $value)
                 <input type="hidden" name="{{ $name }}" value="{{ $value }}">
             @endforeach
+            <x-password-again :confirmation="$confirmation" :error="$passwordProblem" />
+            <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <x-button :href="$back" variant="secondary">{{ \App\Support\Confirmation::KEEP_LABEL }}</x-button>
             <x-button type="submit" variant="danger" name="{{ \App\Support\Confirmation::FIELD }}" value="{{ $confirmation->key }}">{{ $confirmation->confirmLabel }}</x-button>
+            </div>
         </form>
     </x-card>
 </div>
