@@ -1,0 +1,197 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * Everything the admin audit log records (ADR 0056): what it is called, how
+ * long it is kept, and the only details it may carry. A detail is a number,
+ * yes/no, a date or a short code word, never typed text.
+ */
+enum AuditAction: string
+{
+    // Money
+    case PaymentApproved = 'payment_approved';
+    case PaymentDenied = 'payment_denied';
+    case PaymentCancelled = 'payment_cancelled';
+    case CorrectionApproved = 'correction_approved';
+    case CorrectionRejected = 'correction_rejected';
+    case CorrectionRetried = 'correction_retried';
+    case CorrectionClosed = 'correction_closed';
+    case MoneySwept = 'money_swept';
+    case ShortfallSettled = 'shortfall_settled';
+    case PaidAgain = 'paid_again';
+    case RecordedFromStripe = 'recorded_from_stripe';
+    case OwedTransfersRetried = 'owed_transfers_retried';
+    case CreditsBought = 'credits_bought';
+    case PurchasePaymentStarted = 'purchase_payment_started';
+    case PurchaseCancelled = 'purchase_cancelled';
+    case CreditsGiven = 'credits_given';
+    case ProgramFeeRequested = 'program_fee_requested';
+    case ProgramFeeNoted = 'program_fee_noted';
+
+    // Settings
+    case PaymentLimitsChanged = 'payment_limits_changed';
+    case MerchantFeeChanged = 'merchant_fee_changed';
+    case EmployerProgramChanged = 'employer_program_changed';
+    case PartnershipChanged = 'partnership_changed';
+    case DistrictProgramChanged = 'district_program_changed';
+    case DistrictSignupChanged = 'district_signup_changed';
+    case ApplicationApproved = 'application_approved';
+    case ApplicationDeclined = 'application_declined';
+    case EligibilityDecided = 'eligibility_decided';
+    case DemoMerchantsConnected = 'demo_merchants_connected';
+    case OperatingAccountCreated = 'operating_account_created';
+
+    // Access
+    case InviteMade = 'invite_made';
+    case InviteRevoked = 'invite_revoked';
+    case InviteUsed = 'invite_used';
+    case AccessRemoved = 'access_removed';
+    case JudgeLinkMade = 'judge_link_made';
+    case JudgeLinkRevoked = 'judge_link_revoked';
+    case PlatformAdminAdded = 'platform_admin_added';
+    case PlatformAdminEmailMoved = 'platform_admin_email_moved';
+
+    // Passwords and two-step sign-in
+    case PasswordChanged = 'password_changed';
+    case OtherDevicesSignedOut = 'other_devices_signed_out';
+    case TwoStepOn = 'two_step_on';
+    case TwoStepOff = 'two_step_off';
+    case RecoveryCodesMade = 'recovery_codes_made';
+    case RecoveryCodeUsed = 'recovery_code_used';
+
+    // Signing in
+    case SignedIn = 'signed_in';
+    case SignedOut = 'signed_out';
+    case SignInFailed = 'sign_in_failed';
+
+    // Downloads
+    case Downloaded = 'downloaded';
+
+    public const GROUPS = ['money' => 'Money', 'settings' => 'Settings', 'access' => 'Access', 'security' => 'Passwords and two-step sign-in', 'sign-in' => 'Signing in', 'downloads' => 'Downloads'];
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::PaymentApproved => 'Approved a held payment',
+            self::PaymentDenied => 'Denied a held payment',
+            self::PaymentCancelled => 'Cancelled a held payment',
+            self::CorrectionApproved => 'Approved a correction',
+            self::CorrectionRejected => 'Rejected a correction',
+            self::CorrectionRetried => 'Retried a correction',
+            self::CorrectionClosed => 'Closed a failed correction',
+            self::MoneySwept => 'Swept money to Local Goods Operating',
+            self::ShortfallSettled => 'Settled a shortfall',
+            self::PaidAgain => 'Paid a merchant again',
+            self::RecordedFromStripe => 'Recorded a change from Stripe',
+            self::OwedTransfersRetried => 'Retried owed transfers',
+            self::CreditsBought => 'Asked to buy credits',
+            self::PurchasePaymentStarted => 'Started paying for a purchase again',
+            self::PurchaseCancelled => 'Cancelled a purchase',
+            self::CreditsGiven => 'Gave credits',
+            self::ProgramFeeRequested => 'Started paying the BID program fee',
+            self::ProgramFeeNoted => 'Wrote a note on a program fee',
+            self::PaymentLimitsChanged => 'Changed the payment limits',
+            self::MerchantFeeChanged => 'Changed the merchant fee',
+            self::EmployerProgramChanged => 'Changed the employer\'s program amounts',
+            self::PartnershipChanged => 'Changed a BID partnership',
+            self::DistrictProgramChanged => 'Changed a district\'s program details',
+            self::DistrictSignupChanged => 'Opened or closed a district\'s sign-up',
+            self::ApplicationApproved => 'Approved an application',
+            self::ApplicationDeclined => 'Declined an application',
+            self::EligibilityDecided => 'Decided on a merchant candidate',
+            self::DemoMerchantsConnected => 'Connected demo merchants to Stripe',
+            self::OperatingAccountCreated => 'Set up Local Goods Operating in Stripe',
+            self::InviteMade => 'Made an invite',
+            self::InviteRevoked => 'Revoked an invite',
+            self::InviteUsed => 'Used an invite',
+            self::AccessRemoved => 'Removed someone\'s access',
+            self::JudgeLinkMade => 'Made a judge link',
+            self::JudgeLinkRevoked => 'Revoked a judge link',
+            self::PlatformAdminAdded => 'Added a platform admin',
+            self::PlatformAdminEmailMoved => 'Moved the platform admin to a new email',
+            self::PasswordChanged => 'Changed a password',
+            self::OtherDevicesSignedOut => 'Signed out their other devices',
+            self::TwoStepOn => 'Turned on two-step sign-in',
+            self::TwoStepOff => 'Turned off two-step sign-in',
+            self::RecoveryCodesMade => 'Made new recovery codes',
+            self::RecoveryCodeUsed => 'Used a recovery code',
+            self::SignedIn => 'Signed in',
+            self::SignedOut => 'Signed out',
+            self::SignInFailed => 'Failed to sign in',
+            self::Downloaded => 'Downloaded a file',
+        };
+    }
+
+    /** A key of GROUPS. */
+    public function group(): string
+    {
+        return match ($this) {
+            self::PaymentApproved, self::PaymentDenied, self::PaymentCancelled, self::CorrectionApproved, self::CorrectionRejected,
+            self::CorrectionRetried, self::CorrectionClosed, self::MoneySwept, self::ShortfallSettled, self::PaidAgain,
+            self::RecordedFromStripe, self::OwedTransfersRetried, self::CreditsBought, self::PurchasePaymentStarted,
+            self::PurchaseCancelled, self::CreditsGiven, self::ProgramFeeRequested, self::ProgramFeeNoted => 'money',
+            self::PaymentLimitsChanged, self::MerchantFeeChanged, self::EmployerProgramChanged, self::PartnershipChanged,
+            self::DistrictProgramChanged, self::DistrictSignupChanged, self::ApplicationApproved, self::ApplicationDeclined,
+            self::EligibilityDecided, self::DemoMerchantsConnected, self::OperatingAccountCreated => 'settings',
+            self::InviteMade, self::InviteRevoked, self::InviteUsed, self::AccessRemoved, self::JudgeLinkMade, self::JudgeLinkRevoked,
+            self::PlatformAdminAdded, self::PlatformAdminEmailMoved => 'access',
+            self::PasswordChanged, self::OtherDevicesSignedOut, self::TwoStepOn, self::TwoStepOff, self::RecoveryCodesMade, self::RecoveryCodeUsed => 'security',
+            self::SignedIn, self::SignedOut, self::SignInFailed => 'sign-in',
+            self::Downloaded => 'downloads',
+        };
+    }
+
+    /**
+     * Sign-ins and downloads are deleted after retention.audit_sign_in_months.
+     * Everything else is kept 7 years, and no command deletes it.
+     */
+    public function isShortLived(): bool
+    {
+        return in_array($this->group(), ['sign-in', 'downloads'], true);
+    }
+
+    /**
+     * Money, settings and access: saved in the same transaction as the change,
+     * so there is never one without the other. The rest never stops a sign-in
+     * or a recovery if the log can't be written.
+     */
+    public function mustBeSaved(): bool
+    {
+        return in_array($this->group(), ['money', 'settings', 'access'], true);
+    }
+
+    /** @return list<string> the only details this action may carry */
+    public function fields(): array
+    {
+        return match ($this) {
+            self::PaymentApproved, self::PaymentDenied, self::PaymentCancelled => ['amount_cents', 'returned_to'],
+            self::CorrectionApproved, self::CorrectionRejected, self::CorrectionRetried, self::CorrectionClosed => ['kind', 'amount_cents'],
+            self::MoneySwept, self::PaidAgain, self::CreditsBought, self::PurchasePaymentStarted, self::PurchaseCancelled => ['amount_cents'],
+            self::ShortfallSettled => ['method', 'amount_cents'],
+            self::RecordedFromStripe => ['about'],
+            self::OwedTransfersRetried, self::ProgramFeeNoted, self::OperatingAccountCreated, self::OtherDevicesSignedOut,
+            self::RecoveryCodesMade, self::RecoveryCodeUsed, self::SignedOut, self::PlatformAdminAdded, self::PlatformAdminEmailMoved => [],
+            self::CreditsGiven => ['employees', 'each_cents', 'total_cents', 'occasion'],
+            self::ProgramFeeRequested => ['amount_cents', 'program_year'],
+            self::PaymentLimitsChanged => ['payment_cents', 'daily_cents', 'previous_payment_cents', 'previous_daily_cents'],
+            self::MerchantFeeChanged => ['fee_bps', 'fixed_cents', 'previous_bps', 'previous_fixed_cents'],
+            self::EmployerProgramChanged => ['monthly_budget_cents', 'monthly_allowance_cents', 'previous_monthly_budget_cents', 'previous_monthly_allowance_cents', 'occasions_changed'],
+            self::PartnershipChanged => ['status', 'previous_status', 'exclusive', 'revenue_share_bps', 'previous_revenue_share_bps'],
+            self::DistrictProgramChanged => ['member_businesses', 'previous_member_businesses', 'program_starts_on', 'previous_program_starts_on'],
+            self::DistrictSignupChanged => ['kind', 'change'],
+            self::ApplicationApproved, self::ApplicationDeclined => [],
+            self::EligibilityDecided => ['decision', 'ai_classification'],
+            self::DemoMerchantsConnected => ['done', 'total'],
+            self::InviteMade, self::InviteUsed, self::InviteRevoked => ['role', 'organization_type', 'organization_id', 'replaces_invite', 'also_revoked'],
+            self::AccessRemoved => ['role', 'organization_type', 'organization_id', 'user_id'],
+            self::JudgeLinkMade => ['first', 'public'],
+            self::JudgeLinkRevoked => ['public'],
+            self::PasswordChanged => ['how'],
+            self::TwoStepOn, self::TwoStepOff => ['platform_admin'],
+            self::SignedIn => ['remembered'],
+            self::SignInFailed => ['step'],
+            self::Downloaded => ['report'],
+        };
+    }
+}

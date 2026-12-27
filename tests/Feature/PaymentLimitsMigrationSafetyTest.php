@@ -62,7 +62,7 @@ class PaymentLimitsMigrationSafetyTest extends TestCase
     /** @return array<string, list<array<string, mixed>>> */
     private function allRows(): array
     {
-        $tables = array_diff(array_column(Schema::getTables(DB::getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations', 'alert_emails', 'alert_problems', 'app_errors', 'alert_state']);
+        $tables = array_diff(array_column(Schema::getTables(DB::getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations', 'alert_emails', 'alert_problems', 'app_errors', 'alert_state', 'admin_audit_events']);
 
         return collect($tables)->mapWithKeys(fn ($t) => [$t => DB::table($t)->when(Schema::hasColumn($t, 'id'), fn ($q) => $q->orderBy('id'))->get()->map(fn ($r) => (array) $r)->all()])->all();
     }

@@ -10,6 +10,7 @@
         </testsuite>
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
+            <exclude>tests/Feature/AdminAuditMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/AlertsMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/BidDistrictMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/BidProgramFeeMigrationSafetyTest.php</exclude>
@@ -69,6 +70,7 @@
         <!-- Tests that rebuild the database themselves (DatabaseMigrations). Together and last, so
              the others never have to rebuild after them (ADR 0054). TestSuitesTest keeps both lists right. -->
         <testsuite name="OwnDatabase">
+            <file>tests/Feature/AdminAuditMigrationSafetyTest.php</file>
             <file>tests/Feature/AlertsMigrationSafetyTest.php</file>
             <file>tests/Feature/BidDistrictMigrationSafetyTest.php</file>
             <file>tests/Feature/BidProgramFeeMigrationSafetyTest.php</file>

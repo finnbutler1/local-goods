@@ -62,7 +62,7 @@ class AlertsMigrationSafetyTest extends TestCase
     /** @return array<string, array{columns: list<string>, rows: list<array<string, mixed>>}> */
     private function everything(): array
     {
-        $tables = array_diff(array_column(Schema::getTables(DB::getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations']);
+        $tables = array_diff(array_column(Schema::getTables(DB::getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations', 'admin_audit_events']);
 
         return collect($tables)->sort()->mapWithKeys(fn ($t) => [$t => [
             'columns' => Schema::getColumnListing($t),
