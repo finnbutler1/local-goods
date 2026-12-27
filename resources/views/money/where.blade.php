@@ -428,7 +428,7 @@
             </div>
         </div>
         <p class="text-sm text-muted">How it works: decision record 0033 and the two accounts:
-            decision record 0034 (source available on request).</p>
+            decision record 0034 (in the public code repository).</p>
     </section>
 </div>
 </x-app-shell>

@@ -55,7 +55,7 @@
                     <div class="md:col-span-7">
                         <h3 class="text-lg font-bold">What it would take</h3>
                         <ul class="mt-2 max-w-[42rem]">
-                            <li class="border-b border-line py-3">A card program through Stripe Issuing, which needs approval and a verified business account (why we haven't built it: ADR 0036, source available on request).</li>
+                            <li class="border-b border-line py-3">A card program through Stripe Issuing, which needs approval and a verified business account (why we haven't built it: ADR 0036, in the public code repository).</li>
                             <li class="border-b border-line py-3">Approval to add the cards to Apple Pay and Google Pay. Employers can already pay for credits with Apple Pay today; adding the employee's card to Apple Pay is the next step.</li>
                             <li class="border-b border-line py-3">A card that works only at approved local shops, so staff keep paying locally.</li>
                         </ul>

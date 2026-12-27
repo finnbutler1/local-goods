@@ -58,7 +58,7 @@
                         the {{ $lock['case_count'] }} cases were labeled by hand in commit
                         <code class="font-mono">{{ substr($lock['labeling_commit'], 0, 7) }}</code>
                         and locked on {{ Carbon::parse($lock['locked_at'])->format('M j, Y') }} with a SHA-256 of every row
-                        (combined <code class="whitespace-nowrap">{{ substr($lock['combined_sha256'], 0, 12) }}</code>; the lock file is source available on request).
+                        (combined <code class="whitespace-nowrap">{{ substr($lock['combined_sha256'], 0, 12) }}</code>; the lock file is in the public code repository).
                         The eval refuses to run if any of them changes.
                     </p>
                 @endif

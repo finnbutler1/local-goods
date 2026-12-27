@@ -51,7 +51,7 @@
         <p class="max-w-[42rem] pb-12 text-sm text-muted">
             Found a problem? Email <a href="mailto:security@uselocalgoods.com" class="{{ $link }}"><x-breakable value="security@uselocalgoods.com" /></a>.
             See our <a href="{{ url('/.well-known/security.txt') }}" class="{{ $link }}">security.txt</a>.
-            The code repository is private; the files named above, the security policy, the verification steps and the money safety case are source available on request.
+            The code repository is public on GitHub, with the files named above, the security policy, the verification steps and the money safety case.
         </p>
     </div>
 @endsection

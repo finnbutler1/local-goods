@@ -2,7 +2,7 @@
 
 **Start with Try it yourself.** On [uselocalgoods.com](https://uselocalgoods.com), press **Try it yourself** for a private copy of the demo where you move money between the employer, employee, merchant and BID admin, and pay with Stripe test mode (see below). No account or password.
 
-**Judging closed on November 30, 2026**, and the judge links and the read-only reviewer view ended with it. Local Goods won the 2026 CUA AI Vibe Coding Competition. The repository is private; access on request. Everything is Stripe test mode with fictional people and businesses.
+**Judging closed on November 30, 2026**, and the judge links and the read-only reviewer view ended with it. Local Goods is the winner of the 2026 CUA AI Vibe Coding Competition. The repository is public. Everything is Stripe test mode with fictional people and businesses.
 
 The 8 stops of the guided tour that judges followed on the read-only live demo (no longer open; kept to show what it covered):
 

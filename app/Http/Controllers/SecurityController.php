@@ -83,7 +83,7 @@ class SecurityController extends Controller
                 ['Browser security headers are on every page, and the content policy is enforced: the browser runs only scripts from our own site and Stripe, or a script carrying a one-time code made for that page. A script slipped into a page would not run. Inline styles are still allowed. A test opens every page as every role and checks it.', 'Content policy', ['app/Http/Middleware/SecurityHeaders.php', 'tests/Feature/ContentSecurityPolicyTest.php']],
                 ['The site watches itself: a check every five minutes looks for money and outage problems and emails the person who runs the site. An alert never includes a name, an address or an error\'s message.', 'Alert tests', ['app/Services/Alerts/AlertProblems.php', 'tests/Feature/AlertsTest.php']],
                 ['There is a way to report a problem: email security@uselocalgoods.com, listed in a security.txt file and a short policy.', 'Policy', 'SECURITY.md'],
-                ['The code repository is private. Our own build scans every commit for secrets and audits the PHP and JavaScript packages. GitHub\'s CodeQL and secret-scanning push protection were on while the repository was public and may stop on a private one without a paid plan. CodeQL never covered PHP; the PHP code is covered by our tests and a package audit.', 'Repository protections', 'SECURITY.md'],
+                ['The code repository is public. Our own build scans every commit for secrets and audits the PHP and JavaScript packages, and GitHub blocks a push that holds a known kind of secret. GitHub\'s CodeQL checks the JavaScript, not the PHP; the PHP code is covered by our tests and a package audit.', 'Repository protections', 'SECURITY.md'],
             ],
         ],
     ];

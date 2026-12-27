@@ -24,7 +24,7 @@
             credit purchase, on top of the credits. In the base case it is {{ $fee('base') }} (range {{ $fee('low') }} to {{ $fee('high') }}).
             The credits themselves all go to local merchants.
             <span data-employer-fee-status>The employer platform fee is {{ EmployerPlatformFee::status() }}</span>
-            (ADR 0042, source available on request).
+            (ADR 0042, in the public code repository).
         </li>
         <li>
             <span class="font-semibold">The fee is Local Goods' own operating money.</span>
@@ -43,7 +43,7 @@
             Every district pays from its program start date, with no free pilot year. The Golden Triangle, with nearly 6,000 businesses,
             is Large; the model has no size for other districts, so it uses Medium for each of them, paid from the month they launch.
             <span data-bid-program-fee-status>The BID program fee is {{ BidProgramFee::status() }}</span>
-            (ADR 0044, source available on request).
+            (ADR 0044, in the public code repository).
             The business improvement district (BID) would receive a share of the employer fee
             (planned; no money goes to a BID today).
         </li>

@@ -337,7 +337,7 @@
     <section aria-labelledby="more-heading" class="rule-heavy flex flex-wrap items-center gap-4 pt-6">
         <h2 id="more-heading" class="sr-only">Download and method</h2>
         <x-button variant="secondary" :href="route('business-model.csv')">Download the yearly figures (CSV)</x-button>
-        <span class="text-sm text-muted">The method is in docs/finance/MODEL.md (source available on request).</span>
+        <span class="text-sm text-muted">The method is in docs/finance/MODEL.md (in the public code repository).</span>
     </section>
 </div>
 </x-app-shell>

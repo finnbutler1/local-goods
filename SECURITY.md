@@ -15,8 +15,9 @@ How to read this file: each control names **Where** it lives (a file) and
 
 Email **security@uselocalgoods.com** (it forwards to me) and say what you found
 and how to reproduce it. The same address is in
-https://uselocalgoods.com/.well-known/security.txt. The repository is private,
-so there is no GitHub reporting button or public issue tracker for this.
+https://uselocalgoods.com/.well-known/security.txt. You can also use
+**Report a vulnerability** on this repository's Security tab. Please don't open a
+public issue for a security problem.
 I'll reply within about **5 business days**. If you give me a
 reasonable time to fix it before sharing it, I'll credit you if you'd like.
 
@@ -31,7 +32,7 @@ reasonable time to fix it before sharing it, I'll credit you if you'd like.
 **In scope**
 
 - The live site at https://uselocalgoods.com
-- The code in this repository (private; access on request)
+- The code in this repository
 
 **Out of scope**
 
@@ -116,11 +117,11 @@ Off unless `SANDBOX_ENABLED` is true (and PHP has SQLite). Each visitor gets a p
 
 ### Repository and supply chain
 
-- **The repository is private (from December 2026).** On a private repository, CodeQL and secret-scanning push protection need a paid GitHub plan, so they may stop. The checks that run in our own workflow are unaffected: the secret scan of every commit, `composer audit` and `npm audit`. Before it went private, these GitHub settings were switched on by hand (no test checks them): private vulnerability reporting (replaced by the security email above); dependency graph and Dependabot alerts; secret scanning with push protection; CodeQL default setup (JavaScript and workflows; it doesn't cover PHP); a ruleset ("Protect Main") that blocks force pushes and deletion on `main`. Check what is still active in Settings → Code security and Settings → Rules.
+- **The repository is public again (2026-12-26).** It was private for part of December 2026. Checked on GitHub that day (no test checks these settings): secret scanning with push protection, Dependabot alerts, private vulnerability reporting and the "Protect Main" ruleset (blocks force pushes and deletion on `main`) are on. CodeQL's default setup covers JavaScript and workflows, not PHP: it is switched on, and its newest scan was 2026-12-07. Our own workflow also scans every commit for secrets and runs `composer audit` and `npm audit`.
 - **CodeQL's first scan (2026-11-11, while the repository was public) found 5 alerts**, all fixed in `1635c34` (CI permissions made read-only; a design mockup no longer builds HTML from strings). **Confirmed closed on GitHub on 2026-11-12** (checked by hand).
 - **`composer audit` and `npm audit` in CI.** A new PHP advisory fails the build; the npm check covers production packages at "high" and is skipped with a warning if npm's audit endpoint doesn't answer. Both run in the Composer job, and the test jobs wait for it (since 2026-12-26). Where: `scripts/check-advisories.sh`, `.github/workflows/ci.yml`. Proved by: `CheckAdvisoriesScriptTest` and the CI run itself.
 - **Every commit is scanned for secrets** on every push. Where: `scripts/scan-history-for-secrets.sh`. Proved by: `SecretScanScriptTest`.
-- **Dependabot updates are weekly.** The Nov 16 freeze has ended; security updates were applied on 2026-12-06 (below). Where: `.github/dependabot.yml`. Proved by: `DependabotConfigTest` (the config only). Whether Dependabot still runs on a private repository depends on the GitHub plan and settings; not checked.
+- **Dependabot updates are weekly.** The Nov 16 freeze has ended; security updates were applied on 2026-12-06 (below). Where: `.github/dependabot.yml`. Proved by: `DependabotConfigTest` (the config only). It still opens pull requests (checked 2026-12-26).
 
 ## Set outside the code
 
@@ -147,7 +148,7 @@ These live in consoles, not in this repository, so no test can check them. Names
 | `composer audit --locked` | "No security vulnerability advisories found". |
 | `scripts/check-advisories.sh` | "Both audits passed." (the PHP and the JavaScript packages). |
 | `php -d memory_limit=2G vendor/bin/phpunit --filter 'SecurityTxtTest\|SecurityHeadersTest\|StripeWebhookTest\|FraudGateTest\|TwoStepSignInTest\|JudgeReadOnlyTest\|BlockJudgeWritesMethodsTest\|RateLimitsTest'` | All tests pass. |
-| GitHub → Settings → Rules → "Protect Main" | Active, with force pushes and deletion blocked (may need a paid plan on a private repository). |
+| GitHub → Settings → Rules → "Protect Main" | Active, with force pushes and deletion blocked (checked 2026-12-26). |
 | `dig +short MX uselocalgoods.com` | Cloudflare mail servers (the security address forwards through them). |
 
 ## Decided: not now
@@ -198,10 +199,6 @@ These live in consoles, not in this repository, so no test can check them. Names
 | Two-step is optional | See "Decided" | Before real staff accounts | No added cost |
 | No edge firewall (WAF) | See "Decided" | Real traffic or abuse | Cost not checked; AWS lists WAF pricing at https://aws.amazon.com/waf/pricing/ |
 | Changes go straight to `main`; CI passing isn't a required check in the ruleset | One-person project | More contributors, or before live money | Free (a ruleset setting) |
-| CodeQL and secret-scanning push protection may stop | The repository is private and they need a paid GitHub plan; our own CI secret scan, `composer audit` and `npm audit` remain | Moving to a paid plan, or a public repository | Paid plan; cost not checked |
-| No GitHub private vulnerability reporting | Replaced by `security@uselocalgoods.com`, a forwarding address | A dedicated mailbox or a reporting form | Free |
-| Dependabot alerts, the dependency graph and the "Protect Main" ruleset may not apply to a private repository | Plan-dependent; not checked | Check Settings after the change | Free to check |
-| Source is available on request only | Public pages no longer link to the repository; they name the file and say so | Making it public again | Free |
 | Not probed | Email routing, SPF, DMARC and GitHub settings rest on manual checks | Any DNS or settings change | Free |
 
 ## Last updated

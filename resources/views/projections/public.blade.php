@@ -108,7 +108,7 @@
                     How it is worked out: each BID launches in a month set by its scenario, then enrolls its employers and merchants in a straight line.
                     Spending is participating employees × monthly credit × the share of credits spent; visits are spending ÷ the average purchase.
                     Credits employees don't spend are never Local Goods revenue. The full method is in
-                    the model's documentation (source available on request).
+                    the model's documentation (in the public code repository).
                 </p>
             </section>
         </div>

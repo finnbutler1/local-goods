@@ -1,6 +1,6 @@
 # Local Goods
 
-**Winner, 2026 CUA AI Vibe Coding Competition.** The repository is private; access on request.
+**Winner of the 2026 CUA AI Vibe Coding Competition.**
 
 Local Goods lets employers in a Business Improvement District give staff credits that can only be spent at independent local shops, so office spending stays in the neighborhood.
 
@@ -477,14 +477,14 @@ in [TRANSPARENCY.md](TRANSPARENCY.md).
 
 **You don't need to install anything to look around.** The live site (Try it
 yourself) is the way to see Local Goods; this section is for running it on your
-own computer, once you have access to the repository. Checked from a fresh clone: the install and build took about 15
+own computer. Checked from a fresh clone: the install and build took about 15
 seconds with warm caches, and the whole thing is a few minutes on a first run.
 
 You need PHP 8.4.1 or later, Composer, and Node 20.19+ or 22.12+ (CI uses 8.4
 and 22). SQLite is the local database, so there is nothing else to install.
 
 ```sh
-# The repository is private; access on request. Once you have it:
+git clone https://github.com/finnbutler1/local-goods.git
 cd local-goods
 composer setup          # installs packages, creates .env and a SQLite database, migrates, builds the assets
 php artisan db:seed     # loads the synthetic demo data (a fraction of a second)
