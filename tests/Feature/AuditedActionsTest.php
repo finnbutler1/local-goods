@@ -76,6 +76,7 @@ class AuditedActionsTest extends TestCase
         $this->seedOnAFixedDate();
         $this->seed(DatabaseSeeder::class);
         $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(5, 'clear'));
+        $this->fakeDcAddresses();
     }
 
     private function newStaff(Role $role = Role::PlatformAdmin): User
