@@ -30,6 +30,7 @@ use ReflectionClass;
 use ReflectionMethod;
 use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\LoadsDemoDataOnce;
+use Tests\Support\OutsideServices;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -73,6 +74,15 @@ abstract class TestCase extends BaseTestCase
     {
         $this->checkDemoTransaction();
         parent::tearDown();
+        $this->failIfAnOutsideServiceWasCalled();
+    }
+
+    /** No test may contact a real outside service, even when the app copes with its silence (ADR 0057). */
+    protected function failIfAnOutsideServiceWasCalled(): void
+    {
+        if (($hosts = OutsideServices::taken()) !== []) {
+            self::fail(OutsideServices::sentence($hosts));
+        }
     }
 
     /**
