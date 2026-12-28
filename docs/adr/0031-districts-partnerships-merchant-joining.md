@@ -202,6 +202,15 @@ No step is skipped and two presses can't both win.
   checker lookups older than 30 days. It is run by hand on 2027-01-01, or
   on request.
 
+### Addendum (2026-12-28): finishing after the application is deleted
+
+Applications sent in 2026 are deleted on 2027-01-01, as promised. Going live used to need the application's row,
+so a shop still in Stripe's form that day could never have finished. The BID's approval is also on the merchant
+(`district_approved_at`), so `goLiveIfReady` now goes by the merchant: approved, not live yet, and Stripe says it can be
+paid. When the application is still there, its status and steps are written as before. The status link stops working with
+the application; the shop logs in with its email, and "Forgot password?" sets a first password.
+`applications:check-unfinished` counts the shops concerned and writes nothing.
+
 ### Pages
 
 - **`/district`.** An inline SVG drawn from the stored polygon (no tiles),

@@ -5,7 +5,8 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-28)
 
-- ADR 0057 (money rules in more places, the deploy check on the AI model, no inline styles): on `main`, not pushed or deployed. One additive migration, which stops the deploy, changing nothing, if live already holds a repeated one-time line: then tell Finn, never fix it alone. `ANTHROPIC_MODEL` must be unset or the tested model. What waits for real money: `docs/before-real-money.md`.
+- A shop finishes joining after its application is deleted (ADR 0031 addendum): on branch `shops-finish-after-deletion`, not merged, pushed or deployed. Must be live before 2027-01-01 03:30 DC time. No migration. `applications:check-unfinished` is read-only and must stay so.
+- ADR 0057 (money rules in more places, the deploy check on the AI model, no inline styles): deployed in `04566e2` (2026-12-28, `.deploy-log`). One additive migration, which stops the deploy, changing nothing, if live already holds a repeated one-time line: then tell Finn, never fix it alone. `ANTHROPIC_MODEL` must be unset or the tested model. What waits for real money: `docs/before-real-money.md`.
 - ADR 0056 (staff security: required two-step sign-in, 30-minute and 12-hour timeouts, password again, audit log, three alerts): deployed in `5edd24f` (2026-12-28, `.deploy-log`). One additive migration.
 - ADR 0055 addendum (alerts reach `ALERT_EMAIL` even if a reviewer, shared demo or removed login uses it): deployed in `19d5bba` (2026-12-27, `.deploy-log`). No migration. After the deploy, press "Send a sample alert"; `/health` says "alert email ok" only then.
 - ADR 0055 (alerts): deployed in `56111fe` (2026-12-26, `.deploy-log`). One additive migration (four new tables). Finn follows `docs/runbooks/aws-alerts.md`.

@@ -3,9 +3,18 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
-## 2026-12-28: Money rules in more places, and no inline styles (ADR 0057)
+## 2026-12-28: A shop can finish joining after its application is deleted
 
 Not deployed yet.
+
+- **Applications sent in 2026 are still deleted** on January 1, 2027, as Privacy promises.
+- **A shop still setting up Stripe payouts** keeps its shop and login, and goes live when Stripe confirms, even with no application left.
+- **The status page** says how to get back in when a link has stopped working.
+- **`applications:check-unfinished`** counts the shops this affects. It only reads.
+
+## 2026-12-28: Money rules in more places, and no inline styles (ADR 0057)
+
+Deployed 2026-12-28.
 
 - **Messages from Stripe** count as handled only when they were saved. One that can't be saved is sent again by Stripe, and an alert email goes out at once.
 - **A page waits for Stripe** at most 20 seconds a try.

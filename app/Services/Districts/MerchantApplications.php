@@ -317,22 +317,34 @@ class MerchantApplications
         });
     }
 
-    /** Step 5: once Stripe says the merchant can receive transfers, it goes live. Safe to call any time. */
+    /**
+     * Step 5: once Stripe says the merchant can receive transfers, it goes
+     * live. Safe to call any time. The BID's approval is on the merchant
+     * itself, so a shop whose application was deleted meanwhile
+     * (applications:purge, as /privacy promises) still finishes.
+     */
     public function goLiveIfReady(Merchant $merchant): bool
     {
-        $application = Application::where('merchant_id', $merchant->id)->where('status', Application::STRIPE_ONBOARDING)->first();
-        if ($application === null || ! $merchant->isStripeOnboarded()) {
+        if (! $merchant->isStripeOnboarded() || ! $merchant->isSettingUp()) {
             return false;
         }
 
-        return DB::transaction(function () use ($application, $merchant) {
-            if (Application::whereKey($application->id)->where('status', Application::STRIPE_ONBOARDING)
-                ->update(['status' => Application::LIVE, 'updated_at' => now()]) !== 1) {
+        return DB::transaction(function () use ($merchant) {
+            // Read again under a lock: two messages from Stripe at once make it live once.
+            if (Merchant::whereKey($merchant->id)->lockForUpdate()->first()?->isSettingUp() !== true) {
                 return false;
             }
+
+            $application = Application::where('merchant_id', $merchant->id)->lockForUpdate()->first();
+            if ($application !== null) {
+                if ($application->status !== Application::STRIPE_ONBOARDING) {
+                    return false;
+                }
+                $this->claim($application, Application::STRIPE_ONBOARDING, Application::LIVE);
+                $this->log($application, Application::STRIPE_ONBOARDING, Application::LIVE, Event::ACTOR_STRIPE, null,
+                    'Stripe confirmed the account can receive transfers. Employees can now spend credits here.');
+            }
             $merchant->forceFill(['live_at' => now()])->save();
-            $this->log($application, Application::STRIPE_ONBOARDING, Application::LIVE, Event::ACTOR_STRIPE, null,
-                'Stripe confirmed the account can receive transfers. Employees can now spend credits here.');
 
             return true;
         });

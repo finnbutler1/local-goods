@@ -21,6 +21,16 @@
                     Open the private link you saved after applying. If it doesn't open by itself, paste the whole link here.
                 </p>
                 @include('apply.partials.status-link-form')
+                <p class="mt-6 text-sm text-muted" data-application-deleted-help>
+                    Applications are deleted after a while (see <a href="{{ route('privacy') }}" class="{{ $link }}">Privacy</a>), and then their link stops working.
+                    If you had already signed in to set up payouts, your shop is still here:
+                    <a href="{{ route('login') }}" class="{{ $link }}">log in</a> with the email you applied with.
+                    @if (\App\Support\EmailDelivery::active())
+                        If you never chose a password, use "Forgot password?" on that page.
+                    @else
+                        If you never chose a password, <a href="{{ route('contact') }}" class="{{ $link }}">contact us</a>.
+                    @endif
+                </p>
             </x-card>
         @else
             <header>

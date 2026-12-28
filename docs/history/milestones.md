@@ -2,7 +2,12 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
-**Money rules in more places, and no inline styles (ADR 0057, 2026-12-28) — built, not deployed.**
+**A shop finishes joining after its application is deleted (ADR 0031 addendum, 2026-12-28) — built, not deployed.**
+Branch `shops-finish-after-deletion`. `MerchantApplications::goLiveIfReady` goes by the merchant (`Merchant::isSettingUp()`),
+not the application's row; the merchant page and `/apply/status` match. `applications:check-unfinished` (read-only counts).
+Tests: `ShopFinishesAfterDeletionTest`. No migration.
+
+**Money rules in more places, and no inline styles (ADR 0057, 2026-12-28) — deployed in `04566e2` (2026-12-28).**
 `StripeWebhookHandler` (a clash that isn't the same event answers 503, `StripeMessageStuck` alert), Stripe limits 20 s / 5 s,
 `once_ref` and three unique rules (migration `2026_12_29_000001`, adds only, stops if it finds a repeat), the refund cap in
 `CreditLedger::refundRedemption`, the deploy check on `ANTHROPIC_MODEL`, strict styles (`CSP_STRICT_STYLES`). Tests:

@@ -69,6 +69,18 @@ class Merchant extends Model
         return $this->district_id !== null && $this->district_approved_at !== null && $this->live_at !== null;
     }
 
+    /** Approved for its district and not live yet: still setting up Stripe payouts. True with or without its application, which is deleted after a while. */
+    public function isSettingUp(): bool
+    {
+        return $this->district_id !== null && $this->district_approved_at !== null && $this->live_at === null;
+    }
+
+    /** The shops isSettingUp() is true for. */
+    public function scopeSettingUp(Builder $query): void
+    {
+        $query->whereNotNull('district_id')->whereNotNull('district_approved_at')->whereNull('live_at');
+    }
+
     /**
      * True when a login that still has access runs this shop: merchants.user_id
      * names a login with an active merchant membership for it. One login per
