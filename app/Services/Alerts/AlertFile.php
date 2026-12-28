@@ -52,6 +52,7 @@ class AlertFile
         'Stripe has a second transfer for one payout; a person must check' => 'second transfer for a payout',
         'A card refund failed after it had gone through; a platform admin must retry or close it' => 'refund failed later',
         'Stripe has a second refund for one correction step; a person must check' => 'second refund',
+        'Refunds of one sale add up to more than the sale; a person must check' => 'refunds past the sale',
     ];
 
     private const LINE_MAX = 500;

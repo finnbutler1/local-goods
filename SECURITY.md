@@ -200,7 +200,6 @@ These live in consoles, not in this repository, so no test can check them. Names
 | Sandboxes live on one server's disk | One instance; a redeploy deletes them | A second server | No added cost |
 | No real two-connection race test on MySQL for pay codes and redeem | Only lock-wait tests exist (`MysqlRedemptionLockTest`) | Before live money | No added cost |
 | No database-level guard on negative balances | The check is in application code, inside the locked transaction | Before live money | No added cost |
-| Low-level refund function relies on the cap one layer up | `CreditLedger::refundRedemption` checks only a positive amount; the cap is in `CorrectionLimits` (`EmployeeBalanceSafetyTest` documents it) | Next change to refunds | No added cost |
 | Two-step is optional for employees and merchants | They can't change money or access for anyone else | Before live money, for merchants | No added cost |
 | The audit log can be changed by someone with direct database access | The app itself never edits a line | More than one person with database access | Not checked |
 | No edge firewall (WAF) | See "Decided" | Real traffic or abuse | Cost not checked; AWS lists WAF pricing at https://aws.amazon.com/waf/pricing/ |

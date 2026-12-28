@@ -176,7 +176,7 @@ class EmployeeBalanceSafetyTest extends TestCase
 
     // Gap 6: the refund at the ledger layer.
 
-    public function test_the_ledger_refund_writes_what_it_is_told_and_the_cap_is_enforced_by_correction_limits(): void
+    public function test_refunds_of_one_sale_never_add_up_to_more_than_the_sale(): void
     {
         // The real path first: it refuses an over-refund before anything is written.
         $redemption = $this->cleared(1250);
@@ -194,13 +194,22 @@ class EmployeeBalanceSafetyTest extends TestCase
         $this->assertSame($balance, $redemption->employee->fresh()->balanceCents());
         $this->assertSame($entries, CreditLedgerEntry::count());
 
-        // Documented as it is: CreditLedger::refundRedemption only requires a positive amount.
-        // It does not compare with what was spent, so a caller that skips CorrectionLimits could over-refund.
-        // Last, because it deliberately leaves this test's ledger out of balance.
-        $second = $this->cleared(1250);
-        $before = $second->employee->fresh()->balanceCents();
-        app(CreditLedger::class)->refundRedemption($this->refundRequest($second), 5000);
-        $this->assertSame($before + 5000, $second->employee->fresh()->balanceCents());
+        // And the ledger itself: refunds of one sale never add up to more than the sale, whoever asks (ADR 0057).
+        $ledger = app(CreditLedger::class);
+        $ledger->refundRedemption($request, 1000);
+        foreach ([5000, 251] as $tooMuch) {
+            try {
+                $ledger->refundRedemption($request, $tooMuch);
+                $this->fail('The ledger must refuse more than the sale has left.');
+            } catch (InvalidArgumentException $e) {
+                $this->assertSame('That would refund more than this redemption was for.', $e->getMessage());
+            }
+        }
+        $this->assertSame($balance + 1000, $redemption->employee->fresh()->balanceCents());
+        $this->assertSame($entries + 2, CreditLedgerEntry::count());
+
+        $ledger->refundRedemption($request, 250);
+        $this->assertSame($balance + 1250, $redemption->employee->fresh()->balanceCents(), 'All of it can be refunded, in parts');
     }
 
     // Gap 2: a busy demo.

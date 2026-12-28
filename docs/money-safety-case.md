@@ -31,8 +31,8 @@ Run any test with `php -d memory_limit=2G vendor/bin/phpunit --filter <TestName>
 ## 5. A refund is bigger than the sale
 
 - **What stops it:** `CorrectionLimits` counts every earlier refund (amounts, item quantities, the tax snapshot) and `CorrectionDecisions` re-checks them at approval ([`CorrectionLimits.php`](../app/Services/Corrections/CorrectionLimits.php), [`CorrectionDecisions.php`](../app/Services/Corrections/CorrectionDecisions.php)). Only a platform admin decides, with a reason.
-- **Test that proves it:** [`RedemptionRefundTest`](../tests/Feature/RedemptionRefundTest.php) (`test_never_more_than_was_paid_across_every_refund`, `test_items_can_only_be_refunded_as_many_times_as_they_were_bought`, `test_two_admins_approving_the_same_request_refund_it_once`); [`EmployeeBalanceSafetyTest`](../tests/Feature/EmployeeBalanceSafetyTest.php) (`test_the_ledger_refund_writes_what_it_is_told_and_the_cap_is_enforced_by_correction_limits`).
-- **Still open:** `CreditLedger::refundRedemption` only requires a positive amount. The cap lives one layer up, so new code that skipped `CorrectionLimits` could over-refund. The test above documents this on purpose.
+- **Test that proves it:** [`RedemptionRefundTest`](../tests/Feature/RedemptionRefundTest.php) (`test_never_more_than_was_paid_across_every_refund`, `test_items_can_only_be_refunded_as_many_times_as_they_were_bought`, `test_two_admins_approving_the_same_request_refund_it_once`); [`EmployeeBalanceSafetyTest`](../tests/Feature/EmployeeBalanceSafetyTest.php) (`test_refunds_of_one_sale_never_add_up_to_more_than_the_sale`).
+- **In the ledger too (ADR 0057):** `CreditLedger::refundRedemption` adds up the refunds already written for that sale and refuses one that would go past it. A refund Stripe has already made is written as it happened, and a person is alerted.
 
 ## 6. A forged Stripe webhook adds credits
 
@@ -71,6 +71,5 @@ Run any test with `php -d memory_limit=2G vendor/bin/phpunit --filter <TestName>
 - **Returned payments.** Nothing handles a bank payment that is returned after it succeeded. Test mode only, and a reason bank debits stay off. (Card disputes are recorded by [`CardPaymentChanges.php`](../app/Services/Payments/CardPaymentChanges.php), ADR 0051.)
 - **A real two-connection race test on MySQL.** Pay-code issue and confirm, and `redeem`, have not been tested with two connections arriving at the balance check at the same moment.
 - **A database-level negative-balance guard.** The check is in application code, inside the locked transaction. The database would accept an overdrawing entry.
-- **The uncapped low-level refund.** `CreditLedger::refundRedemption` trusts its caller to have applied `CorrectionLimits`.
 
 These are also listed under "Still open" in [SECURITY.md](../SECURITY.md#still-open).

@@ -7,11 +7,13 @@ use App\Models\Correction;
 use App\Models\CreditLedgerEntry;
 use App\Models\Employer;
 use App\Models\MerchantPayout;
+use App\Models\Redemption;
 use App\Models\StripeEvent;
 use App\Services\Corrections\CorrectionDecisions;
 use App\Support\StripeEnvironment;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\TestCase;
@@ -119,5 +121,23 @@ class CorrectionWebhookTest extends TestCase
 
         $this->assertSame(Correction::STATUS_PROCESSING, $request->fresh()->status);
         $this->assertSame(0, CreditLedgerEntry::where('correction_id', $request->id)->where('type', CreditLedgerEntry::TYPE_EMPLOYER_REFUNDED)->count());
+    }
+
+    /** Stripe has already moved the money, so the ledger says so, and a person is told (ADR 0057). */
+    public function test_a_confirmed_refund_past_the_sale_is_recorded_and_flagged_never_refused(): void
+    {
+        $this->stripePurchase();
+        $this->onboard();
+        $payout = MerchantPayout::where('redemption_id', $this->cleared(1250)->id)->sole();
+        $correction = app(CorrectionDecisions::class)->approveRedemptionRefund($this->refundRequest($payout->redemption), $this->admin(), 'Refund.', amountCents: 500);
+        // Made up: the app never approves this.
+        Redemption::whereKey($payout->redemption_id)->toBase()->update(['amount_cents' => 400]);
+        Log::spy();
+
+        $this->postWebhook($this->reversedEvent($payout))->assertOk();
+
+        $this->assertSame(500, (int) CreditLedgerEntry::where('correction_id', $correction->id)->where('type', CreditLedgerEntry::TYPE_REFUND)->sum('amount_cents'));
+        $this->assertSame(Correction::STATUS_COMPLETED, $correction->fresh()->status);
+        Log::shouldHaveReceived('critical')->with('Refunds of one sale add up to more than the sale; a person must check', ['redemption' => $payout->redemption_id, 'correction' => $correction->id])->once();
     }
 }

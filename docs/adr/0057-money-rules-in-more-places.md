@@ -41,3 +41,9 @@ The money rules were checked in the app's main paths. This decision adds a secon
 - The migration only adds. It looks for repeats first and stops, changing nothing, if it finds one; a person decides.
 - **Rolling back** is redeploying the version before: it never reads or writes the new column, and writes each of these
   lines once, so the rules can stay. A new one-time type needs its own migration.
+
+### Refunds of one sale never add up to more than the sale, in the ledger itself
+
+- `CreditLedger::refundRedemption` adds up the refunds already written for the sale and refuses one that would go past
+  it. `CorrectionLimits` still says so first, with a clearer sentence.
+- When Stripe has already moved the money, the line is written as it happened and a person gets an urgent alert.

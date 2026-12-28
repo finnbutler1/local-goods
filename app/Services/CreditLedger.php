@@ -27,6 +27,7 @@ use App\Support\ParticipatingEmployees;
 use App\Support\PlatformFee;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
 /**
@@ -557,6 +558,18 @@ class CreditLedger
         $at ??= now();
         $fee = min($amountCents, (int) $correction->fee_cents);
         $simulatedPullBack = $reversedFrom !== null && $reversalId === null;
+
+        // Refunds of one sale never add up to more than the sale (ADR 0057). CorrectionLimits
+        // says it first, with the redemption locked by the caller. Money Stripe has already
+        // moved is recorded whatever it adds up to, and a person is told.
+        $refunded = (int) CreditLedgerEntry::where('redemption_id', $redemption->id)->where('type', CreditLedgerEntry::TYPE_REFUND)->sum('amount_cents');
+        if ($refunded + $amountCents > $redemption->amount_cents) {
+            if ($reversalId === null) {
+                throw new InvalidArgumentException('That would refund more than this redemption was for.');
+            }
+            Log::critical('Refunds of one sale add up to more than the sale; a person must check', ['redemption' => $redemption->id, 'correction' => $correction->id]);
+        }
+
         if ($simulatedPullBack && ($pulledBackCents === null || $pulledBackCents <= 0 || $pulledBackCents > $amountCents - $fee)) {
             throw new InvalidArgumentException('A simulated pull-back is more than zero and at most what the merchant received for this part.');
         }
