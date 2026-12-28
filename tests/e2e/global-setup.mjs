@@ -6,7 +6,8 @@
 // passwords are random per run and never printed.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdtempSync, openSync, statSync, writeFileSync, readdirSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdtempSync, openSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { PORT } from '../../playwright.config.mjs';
@@ -100,6 +101,21 @@ export default async function globalSetup() {
         Object.assign(env, { SANDBOX_STRIPE_ENABLED: 'true', SANDBOX_STRIPE_SECRET: sandboxSecret, SANDBOX_STRIPE_PUBLISHABLE: sandboxPublishable });
         process.env.E2E_SANDBOX_STRIPE = '1';
     }
+
+    // No outside service (ADR 0057): the scratch app's calls go to a stand-in that refuses each one
+    // and writes down the host, and the run fails at the end. Stripe only in the opt-in run above.
+    const called = join(dir, 'outside-services');
+    const outside = createServer((request, response) => {
+        appendFileSync(called, `${new URL(request.url, 'http://unknown').hostname}\n`);
+        response.writeHead(403).end();
+    }).on('connect', (request, socket) => {
+        appendFileSync(called, `${request.url}\n`);
+        socket.on('error', () => {}).end('HTTP/1.1 403 Forbidden\r\n\r\n');
+    });
+    await new Promise((listening) => outside.listen(0, '127.0.0.1', listening));
+    outside.unref();
+    for (const name of ['http_proxy', 'https_proxy', 'all_proxy']) env[name] = env[name.toUpperCase()] = `http://127.0.0.1:${outside.address().port}`;
+    env.no_proxy = env.NO_PROXY = ['127.0.0.1', 'localhost', ...(process.env.E2E_SANDBOX_STRIPE ? ['api.stripe.com'] : [])].join(',');
 
     // Live-like run (opt-in): MySQL, as on Beanstalk (.ebextensions/laravel.config;
     // the app and MySQL are on UTC in config). Only a local server and an empty database whose name
@@ -243,5 +259,8 @@ export default async function globalSetup() {
 
     return async () => {
         stop();
+        if (existsSync(called)) {
+            throw new Error(`The app tried to contact a real outside service during the browser tests: ${[...new Set(readFileSync(called, 'utf8').trim().split('\n'))].join(', ')}`);
+        }
     };
 }

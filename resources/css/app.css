@@ -20,6 +20,12 @@
 @source '../js';
 @source '../../app';
 
+/* Classes whose number or color is only known when the page is made. Pages have
+   no inline styles (the content policy blocks them, ADR 0057), so the bars in
+   the charts take their size, and the styleguide its colors, from these. */
+@source inline("{h,w}-[{2..100}%]");
+@source inline("{bg,text}-{page,surface,band,ink,muted,line,frame,edge,primary,primary-hover,primary-pressed,on-primary,primary-tint,accent,accent-hover,on-accent,accent-ink,route-2,ok,ok-bg,hold,hold-bg,danger,danger-bg,focus,disabled-ink,disabled-bg,night,night-soft,night-line,on-night,night-muted,night-primary,night-accent,night-focus,map-district,map-street,map-street-case,map-label,sign}");
+
 @theme {
     --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
         'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';

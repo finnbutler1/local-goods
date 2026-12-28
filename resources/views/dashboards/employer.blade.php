@@ -114,8 +114,7 @@
                     <div class="mt-6 flex h-44 items-end gap-1.5 border-b border-muted/40 sm:gap-3" aria-hidden="true">
                         @foreach ($weeks as $week)
                             <div class="group relative flex h-full flex-1 items-end justify-center" data-bar>
-                                <div class="w-full max-w-12 rounded-t-[3px] bg-primary transition-colors group-hover:bg-primary-hover group-data-open:bg-primary-hover"
-                                     style="height: {{ max(2, round(100 * $week['visits'] / $max)) }}%"></div>
+                                <div class="h-[{{ max(2, (int) round(100 * $week['visits'] / $max)) }}%] w-full max-w-12 rounded-t-[3px] bg-primary transition-colors group-hover:bg-primary-hover group-data-open:bg-primary-hover"></div>
                                 <div @class(['pointer-events-none absolute bottom-full z-10 mb-2 hidden w-max rounded-lg bg-night px-2.5 py-1.5 text-xs text-on-night shadow group-hover:block group-data-open:block', 'left-0' => $loop->first, 'right-0' => $loop->last, 'left-1/2 -translate-x-1/2' => ! $loop->first && ! $loop->last])>
                                     <span class="font-semibold">Week of {{ $week['start']->format('M j') }}</span><br>
                                     {{ $week['visits'] }} {{ Str::plural('visit', $week['visits']) }} · {{ Money::format($week['cents']) }}{{ $week['refunded_cents'] > 0 ? ' net of refunds' : '' }}
@@ -164,7 +163,7 @@
                                     <span class="tabular text-sm">{{ Money::format($category['cents']) }}{{ ($metrics['refunded_by_category'][$category['category']] ?? 0) > 0 ? ' net of refunds' : '' }} · {{ $category['visits'] }} {{ Str::plural('visit', $category['visits']) }}</span>
                                 </div>
                                 <div class="mt-1.5 h-2 rounded-[2px] bg-band" aria-hidden="true">
-                                    <div class="h-2 rounded-[2px] bg-primary" style="width: {{ max(2, round(100 * $category['cents'] / $top)) }}%"></div>
+                                    <div class="h-2 w-[{{ max(2, (int) round(100 * $category['cents'] / $top)) }}%] rounded-[2px] bg-primary"></div>
                                 </div>
                             </li>
                         @endforeach
@@ -268,7 +267,7 @@
                          data-secret-url="{{ route('employer.purchases.checkout', $buying) }}"
                          data-csrf="{{ csrf_token() }}" data-timeout-ms="15000">
                         {{-- With JS: a skeleton the height of Stripe's card form (resources/js/skeleton.js). Without JS: the noscript note below. --}}
-                        <x-skeleton lines="6" height="22rem" />
+                        <x-skeleton lines="6" class="[--skeleton-h:22rem]" />
                     </div>
                     {{-- Sandbox only: if Stripe's card form can't load or mount, Stripe's hosted page instead (resources/js/checkout.js). --}}
                     <noscript>

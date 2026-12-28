@@ -88,6 +88,8 @@ test('sandbox: Stripe embedded Checkout loads its card form', async ({ page }) =
     // Fill the test card where Stripe's form allows it (its fields can change; the CSP check above is what matters).
     const checkout = page.frameLocator('[data-embedded-checkout] iframe').first();
     const card = checkout.locator('#cardNumber');
+    // With several ways to pay, the card fields open from their own row.
+    await checkout.getByTestId('card-accordion-item-button').dispatchEvent('click', {}, { timeout: 15_000 }).catch(() => {});
     if (await card.isVisible({ timeout: 10_000 }).catch(() => false)) {
         await checkout.locator('#email').fill('e2e.buyer@example.com').catch(() => {});
         await card.fill('4242424242424242');

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Support\ColorContrast;
 use App\Support\ViewAs;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,8 +16,8 @@ use Tests\TestCase;
 /**
  * The enforced Content-Security-Policy (ADR 0050 addendum): every page sends it
  * with a fresh nonce, every inline script carries that nonce, and nothing in
- * our pages relies on what the policy blocks (inline event handlers,
- * javascript: links). The browser side is tests/e2e/csp.spec.mjs.
+ * our pages relies on what the policy blocks (inline event handlers, inline
+ * styles, javascript: links). The browser side is tests/e2e/csp.spec.mjs.
  */
 class ContentSecurityPolicyTest extends TestCase
 {
@@ -57,6 +58,13 @@ class ContentSecurityPolicyTest extends TestCase
         }
         if (preg_match('/<[a-z][^>]*\son[a-z]+\s*=/i', $html, $m)) {
             $problems[] = 'inline event handler: '.substr($m[0], -40);
+        }
+        // Icons drawn by a library (the QR code) included. Emails are not pages: they keep theirs.
+        if (preg_match('/<[a-z][^>]*\sstyle\s*=/i', $html, $m)) {
+            $problems[] = 'inline style: '.substr($m[0], -60);
+        }
+        if (preg_match('/<style\b(?![^>]*nonce="'.preg_quote($nonce, '/').'")/i', $html)) {
+            $problems[] = '<style> without this response\'s nonce';
         }
         if (preg_match('/(href|src|action)\s*=\s*["\']\s*javascript:/i', $html)) {
             $problems[] = 'javascript: URL';
@@ -104,7 +112,6 @@ class ContentSecurityPolicyTest extends TestCase
         $this->assertStringContainsString('nonce="'.$a.'"', $first->getContent());
         $this->assertStringNotContainsString($b, $first->getContent());
         $this->assertSame($a, $this->headerNonce($first));
-        $this->assertStringContainsString("'nonce-{$a}'", (string) $first->headers->get('Content-Security-Policy-Report-Only'));
     }
 
     public function test_error_pages_send_the_policy_and_their_script_has_the_nonce(): void
@@ -126,6 +133,9 @@ class ContentSecurityPolicyTest extends TestCase
 
             $this->assertDoesNotMatchRegularExpression('/<[a-z][^>]*\son[a-z]+\s*=\s*["\']/i', $text, "{$where}: inline event handler (use a data- attribute and resources/js)");
             $this->assertStringNotContainsString('javascript:', $text, "{$where}: javascript: URL");
+            if (! str_starts_with($where, 'mail/')) {
+                $this->assertDoesNotMatchRegularExpression('/\sstyle\s*=\s*["\']|<style\b|setAttribute\(\s*["\']style|cssText/i', $text, "{$where}: inline style (use a class; a number known only at run time goes in app.css's @source inline list)");
+            }
             $this->assertDoesNotMatchRegularExpression('/\beval\(|new Function\(/', $text, "{$where}: eval");
 
             if (str_ends_with($where, '.blade.php')) {
@@ -134,6 +144,20 @@ class ContentSecurityPolicyTest extends TestCase
                     $this->assertTrue(str_contains($attributes, 'src=') || str_contains($attributes, 'cspNonce()'), "{$where}: inline <script> without the nonce");
                 }
             }
+        }
+    }
+
+    /** The sizes and colors a page picks at run time are in the built CSS: a missing one would be an empty chart. */
+    public function test_the_built_css_has_every_bar_size_and_styleguide_color(): void
+    {
+        $css = implode('', array_map(File::get(...), File::glob(public_path('build/assets/app-*.css'))));
+        foreach (range(2, 100) as $percent) {
+            $this->assertStringContainsString(".h-\\[{$percent}\\%\\]{height:{$percent}%}", $css);
+            $this->assertStringContainsString(".w-\\[{$percent}\\%\\]{width:{$percent}%}", $css);
+        }
+        foreach (array_keys(ColorContrast::tokens()) as $token) {
+            $this->assertMatchesRegularExpression('/\.bg-'.$token.'\{/', $css);
+            $this->assertMatchesRegularExpression('/\.text-'.$token.'\{/', $css);
         }
     }
 }

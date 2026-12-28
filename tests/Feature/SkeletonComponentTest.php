@@ -18,12 +18,12 @@ class SkeletonComponentTest extends TestCase
 
     public function test_the_skeleton_is_hidden_from_screen_readers_and_reserves_its_height(): void
     {
-        $html = Blade::render('<x-skeleton lines="4" height="22rem" />');
+        $html = Blade::render('<x-skeleton lines="4" class="[--skeleton-h:22rem]" />');
 
         $this->assertStringContainsString('aria-hidden="true"', $html);
         $this->assertStringContainsString('data-skeleton', $html);
         $this->assertSame(4, substr_count($html, 'skeleton-line'));
-        $this->assertStringContainsString('--skeleton-h: 22rem', $html);
+        $this->assertStringContainsString('[--skeleton-h:22rem]', $html);
         $this->assertStringNotContainsString('role=', $html);
     }
 

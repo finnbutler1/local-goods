@@ -22,14 +22,14 @@
         <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($tokens as $name => $hex)
                 <li class="overflow-hidden rounded-2xl bg-surface ring-1 ring-line/70">
-                    <div class="h-24 border-b border-line/70" style="background-color: var(--color-{{ $name }})"></div>
+                    <div class="h-24 border-b border-line/70 bg-{{ $name }}"></div>
                     <div class="p-4">
                         <p class="font-semibold"><code>--color-{{ $name }}</code></p>
                         <p class="text-sm text-muted"><code>{{ $hex }}</code> · <code>bg-{{ $name }}</code> / <code>text-{{ $name }}</code></p>
                         @if (isset($pairs[$name]))
                             <ul class="mt-3 space-y-1.5" aria-label="Approved text colors on {{ $name }}">
                                 @foreach ($pairs[$name] as $pair)
-                                    <li class="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-sm font-semibold" style="background-color: var(--color-{{ $name }}); color: var(--color-{{ $pair['text'] }})">
+                                    <li class="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-sm font-semibold bg-{{ $name }} text-{{ $pair['text'] }}">
                                         <span>{{ $pair['text'] }} text</span>
                                         <span class="tabular">{{ number_format($pair['ratio'], 2) }}:1 {{ $pair['ratio'] >= 7 ? 'AAA' : 'AA' }}</span>
                                     </li>
@@ -58,7 +58,7 @@
                 <div class="grid gap-2 border-b border-line/70 pb-6 sm:grid-cols-[10rem_1fr]">
                     <p class="text-sm text-muted">{{ $label }} <code>&lt;{{ $tag }}&gt;</code><br><code>{{ $size }}</code></p>
                     {{-- Rendered as <p> so this page keeps a sensible heading outline. --}}
-                    <p class="font-display font-semibold text-primary {{ $size }}" style="text-wrap: balance">{{ $sample }}</p>
+                    <p class="font-display font-semibold text-balance text-primary {{ $size }}">{{ $sample }}</p>
                 </div>
             @endforeach
             <div class="grid gap-2 border-b border-line/70 pb-6 sm:grid-cols-[10rem_1fr]">

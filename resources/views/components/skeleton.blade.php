@@ -4,12 +4,12 @@
   Hidden from screen readers; the container carries aria-busy and a polite
   "Loading…" line (resources/js/skeleton.js). Shown only when JavaScript runs
   (`.js` on <html>), so nobody waits on a skeleton that can never be replaced.
-  Static grey unless motion is allowed; hidden in print.
+  Static grey unless motion is allowed; hidden in print. For a set height, pass
+  a class such as [--skeleton-h:22rem].
 --}}
-@props(['lines' => 3, 'height' => null])
+@props(['lines' => 3])
 
-<div {{ $attributes->class(['skeleton']) }} aria-hidden="true" data-skeleton
-     @if ($height) style="--skeleton-h: {{ $height }}" @endif>
+<div {{ $attributes->class(['skeleton']) }} aria-hidden="true" data-skeleton>
     @for ($i = 0; $i < max(1, (int) $lines); $i++)
         <span class="skeleton-line"></span>
     @endfor

@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\DuringJudging;
 use Tests\TestCase;
 
@@ -23,9 +24,10 @@ class SecurityHeadersTest extends TestCase
         $this->assertStringContainsString('microphone=()', $r->headers->get('Permissions-Policy'));
         $this->assertStringContainsString('geolocation=()', $r->headers->get('Permissions-Policy'));
         $this->assertStringNotContainsString('payment', $r->headers->get('Permissions-Policy'));
-        // Enforced (ADR 0050 addendum), plus a stricter report-only copy with no inline styles.
+        // Enforced (ADR 0050 addendum), inline styles included (ADR 0057): nothing left to only report.
         $this->assertMatchesRegularExpression("/script-src 'self' 'nonce-[^']+'/", (string) $r->headers->get('Content-Security-Policy'));
-        $this->assertStringNotContainsString("'unsafe-inline'", (string) $r->headers->get('Content-Security-Policy-Report-Only'));
+        $this->assertStringNotContainsString("'unsafe-inline'", (string) $r->headers->get('Content-Security-Policy'));
+        $this->assertNull($r->headers->get('Content-Security-Policy-Report-Only'));
     }
 
     public function test_public_pages_have_the_headers(): void
@@ -51,8 +53,20 @@ class SecurityHeadersTest extends TestCase
         foreach (["frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'", "default-src 'self'"] as $rule) {
             $this->assertStringContainsString($rule, $csp);
         }
-        // Inline styles stay allowed for now; the report-only copy lists what removing them would block.
+        // Our own style files, and a <style> tag only with this response's nonce.
+        $this->assertMatchesRegularExpression("/style-src 'self' 'nonce-[^' ]+'(;|$)/", $csp);
+    }
+
+    /** The off switch for inline styles alone: they work again and are only reported; scripts stay as strict. */
+    public function test_the_styles_switch_allows_inline_styles_again_and_nothing_else(): void
+    {
+        config(['security.csp_strict_styles' => false]);
+        $r = $this->get('/');
+
+        $csp = (string) $r->headers->get('Content-Security-Policy');
         $this->assertStringContainsString("style-src 'self' 'unsafe-inline'", $csp);
+        $this->assertMatchesRegularExpression("/script-src (?![^;]*'unsafe-inline')'self' 'nonce-[^']+'/", $csp);
+        $this->assertStringNotContainsString("'unsafe-inline'", (string) $r->headers->get('Content-Security-Policy-Report-Only'));
     }
 
     public function test_upgrade_insecure_requests_only_over_https(): void
@@ -69,19 +83,21 @@ class SecurityHeadersTest extends TestCase
         $this->assertNull($r->headers->get('Content-Security-Policy'));
         $reportOnly = (string) $r->headers->get('Content-Security-Policy-Report-Only');
         $this->assertMatchesRegularExpression("/script-src 'self' 'nonce-[^']+'/", $reportOnly);
-        $this->assertStringContainsString("style-src 'self' 'unsafe-inline'", $reportOnly);
+        $this->assertStringNotContainsString("'unsafe-inline'", $reportOnly);
     }
 
-    public function test_only_exactly_false_turns_enforcement_off(): void
+    #[TestWith(['CSP_ENFORCE', 'csp_enforce'])]
+    #[TestWith(['CSP_STRICT_STYLES', 'csp_strict_styles'])]
+    public function test_only_exactly_false_turns_a_switch_off(string $setting, string $key): void
     {
-        $read = function (?string $value): bool {
-            $value === null ? putenv('CSP_ENFORCE') : putenv("CSP_ENFORCE={$value}");
-            $_ENV['CSP_ENFORCE'] = $_SERVER['CSP_ENFORCE'] = $value;
+        $read = function (?string $value) use ($setting, $key): bool {
+            $value === null ? putenv($setting) : putenv("{$setting}={$value}");
+            $_ENV[$setting] = $_SERVER[$setting] = $value;
             if ($value === null) {
-                unset($_ENV['CSP_ENFORCE'], $_SERVER['CSP_ENFORCE']);
+                unset($_ENV[$setting], $_SERVER[$setting]);
             }
 
-            return (require config_path('security.php'))['csp_enforce'];
+            return (require config_path('security.php'))[$key];
         };
 
         try {
@@ -95,12 +111,12 @@ class SecurityHeadersTest extends TestCase
         }
     }
 
-    public function test_no_deploy_file_or_seeder_sets_the_switch(): void
+    public function test_no_deploy_file_or_seeder_sets_a_switch(): void
     {
         $files = collect([...File::allFiles(base_path('.ebextensions')), ...File::allFiles(base_path('.platform')), ...File::allFiles(base_path('scripts')), ...File::allFiles(database_path('seeders'))])
             ->merge(File::glob(base_path('.github/workflows/*')))->merge([base_path('.env.example'), base_path('phpunit.xml')]);
         foreach ($files as $file) {
-            $this->assertDoesNotMatchRegularExpression('/CSP_ENFORCE\s*[:=]/', File::get((string) $file), (string) $file);
+            $this->assertDoesNotMatchRegularExpression('/CSP_(ENFORCE|STRICT_STYLES)\s*[:=]/', File::get((string) $file), (string) $file);
         }
     }
 

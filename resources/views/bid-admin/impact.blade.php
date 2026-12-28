@@ -127,8 +127,7 @@
                 <div class="mt-6 flex h-52 items-end gap-1.5 border-b border-muted/40 sm:gap-3" aria-hidden="true">
                     @foreach ($weeks as $week)
                         <div class="group relative flex h-full flex-1 items-end justify-center" data-bar>
-                            <div class="w-full max-w-14 bg-primary transition-colors group-hover:bg-primary-hover group-data-open:bg-primary-hover"
-                                 style="height: {{ max(2, round(100 * $week['cents'] / $max)) }}%"></div>
+                            <div class="h-[{{ max(2, (int) round(100 * $week['cents'] / $max)) }}%] w-full max-w-14 bg-primary transition-colors group-hover:bg-primary-hover group-data-open:bg-primary-hover"></div>
                             <div @class(['pointer-events-none absolute bottom-full z-10 mb-2 hidden w-max rounded-lg bg-night px-2.5 py-1.5 text-xs text-on-night group-hover:block group-data-open:block', 'left-0' => $loop->first, 'right-0' => $loop->last, 'left-1/2 -translate-x-1/2' => ! $loop->first && ! $loop->last])>
                                 <span class="font-semibold">Week of {{ $week['start']->format('M j') }}</span><br>
                                 {{ Money::format($week['cents']) }}{{ $week['refunded_cents'] > 0 ? ' net of refunds' : '' }} · {{ $week['visits'] }} {{ Str::plural('visit', $week['visits']) }}

@@ -53,3 +53,12 @@ The money rules were checked in the app's main paths. This decision adds a secon
 - The published results of both AI functions are for one model, `fraud.evaluated_model`. The deploy check passes when
   `ANTHROPIC_MODEL` is missing (the default is that model) and refuses any other value, including a blank one.
 - Another model needs its own test on unseen cases first.
+
+## No inline styles on web pages
+
+The enforced content policy no longer allows inline styles. A style comes from our own CSS files, or from a `<style>` tag with the page's one-time code (none is used today). A script may still change `element.style`, as the feedback button does.
+
+- **What moved:** the logo's colors, the bars in the charts (employer, impact, projection, business model), the height of the card form's loading skeleton, and the styleguide's color squares are classes now. The bar sizes (2% to 100%) and the colors are listed in `app.css`, because a page picks them only when it is made.
+- **Emails keep theirs:** mail apps ignore CSS files.
+- **Off switch:** `CSP_STRICT_STYLES=false` in Beanstalk allows inline styles again and only reports them; everything else stays enforced. `CSP_ENFORCE=false` still switches the whole policy to report-only. Beanstalk only, never in a deploy file or seeder.
+- **Tests:** `ContentSecurityPolicyTest` opens every page as every role and reads every view; `SecurityHeadersTest` covers the header and both switches; every browser test fails if the policy blocks anything.

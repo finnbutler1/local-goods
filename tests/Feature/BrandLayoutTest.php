@@ -44,7 +44,7 @@ class BrandLayoutTest extends TestCase
         $this->assertStringContainsString(self::LOGO, $header);
         $footer = substr($rest, strrpos($rest, '<footer'));
         $this->assertStringContainsString(self::LOGO, $footer);
-        $this->assertStringContainsString('var(--color-night-primary)', $footer, 'The footer is a night panel, so it uses the on-dark logo.');
+        $this->assertStringContainsString('stroke-night-primary', $footer, 'The footer is a night panel, so it uses the on-dark logo.');
         $this->assertStringContainsString(config('localgoods.tagline'), $footer);
         $this->assertStringContainsString('Not affiliated with the Golden Triangle BID.', $footer);
     }

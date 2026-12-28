@@ -15,10 +15,11 @@ use Symfony\Component\HttpFoundation\Response;
  * only from our own origin, Stripe, or an inline <script> carrying this
  * response's nonce (a fresh random value per request; Vite's tags and the
  * theme script in components/brand-head use it). Inline event handlers
- * (onclick="" …) never run. A stricter copy, with no inline styles, is sent
- * report-only so what it would block shows in the console without breaking
- * anything. Kill switch: CSP_ENFORCE=false (config security.csp_enforce)
- * sends the policy report-only instead.
+ * (onclick="" …) never run, and styles come only from our own files, never
+ * from a style="" attribute or a <style> tag without the nonce (ADR 0057;
+ * a script changing element.style still works). Two switches in Beanstalk:
+ * CSP_STRICT_STYLES=false allows inline styles again and only reports them;
+ * CSP_ENFORCE=false sends the whole policy report-only instead.
  */
 class SecurityHeaders
 {
@@ -41,11 +42,12 @@ class SecurityHeaders
         $response->headers->set('X-Frame-Options', 'DENY');
         // "payment" is left alone: Stripe's embedded Checkout uses it.
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        $strict = (bool) config('security.csp_strict_styles');
         if (config('security.csp_enforce')) {
-            $response->headers->set('Content-Security-Policy', $this->policy($nonce, $request->isSecure()));
+            $response->headers->set('Content-Security-Policy', $this->policy($nonce, $request->isSecure(), $strict));
+        }
+        if (! config('security.csp_enforce') || ! $strict) {
             $response->headers->set('Content-Security-Policy-Report-Only', $this->policy($nonce, false, strictStyles: true));
-        } else {
-            $response->headers->set('Content-Security-Policy-Report-Only', $this->policy($nonce, false));
         }
 
         if ($request->isSecure()) {
@@ -57,8 +59,8 @@ class SecurityHeaders
 
     /**
      * $upgrade adds upgrade-insecure-requests (HTTPS only: on a local http
-     * address it would send every request to https). $strictStyles drops
-     * 'unsafe-inline' from style-src, for the report-only copy.
+     * address it would send every request to https). $strictStyles leaves
+     * 'unsafe-inline' out of style-src.
      */
     public function policy(string $nonce, bool $upgrade = false, bool $strictStyles = false): string
     {

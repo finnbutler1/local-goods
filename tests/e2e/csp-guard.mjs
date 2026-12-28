@@ -3,8 +3,8 @@
 // it opens with browser.newContext) records Content-Security-Policy
 // violations: the browser's securitypolicyviolation event in every page, plus
 // "Refused to …" console lines. The test fails at the end if the ENFORCED
-// policy blocked anything. The report-only copy (no inline styles, ADR 0050
-// addendum) is expected to report and never fails a test.
+// policy blocked anything, inline styles included (ADR 0057). It also fails
+// if a page asked anything outside this computer (Stripe in the opt-in run).
 import { test as base, expect } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -26,6 +26,13 @@ async function guard(context, blocked) {
     await context.exposeBinding('__lgCspViolation', (_source, v) => {
         if (v.disposition === 'enforce') blocked.push(`${v.directive} blocked ${v.blocked || '(inline)'} on ${v.url}${v.sample ? ` — ${v.sample}` : ''}`);
     });
+    // Reached only when the test itself doesn't answer the request (its own page.route comes first).
+    if (!process.env.E2E_SANDBOX_STRIPE) {
+        await context.route((url) => /^https?:$/.test(url.protocol) && !['127.0.0.1', 'localhost'].includes(url.hostname), (route) => {
+            blocked.push(`a request to ${new URL(route.request().url()).hostname}`);
+            return route.abort();
+        });
+    }
     await context.addInitScript(() => {
         document.addEventListener('securitypolicyviolation', (e) => {
             window.__lgCspViolation?.({ disposition: e.disposition, directive: e.effectiveDirective, blocked: e.blockedURI, url: e.documentURI, sample: e.sample });
@@ -59,7 +66,7 @@ export const test = base.extend({
         }
 
         if (blocked.length) testInfo.annotations.push({ type: 'csp', description: blocked.join('\n') });
-        expect([...new Set(blocked)], 'The enforced Content-Security-Policy blocked something').toEqual([]);
+        expect([...new Set(blocked)], 'The enforced Content-Security-Policy blocked something, or a page asked an outside service').toEqual([]);
     }, { auto: true }],
 });
 
