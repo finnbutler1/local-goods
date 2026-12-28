@@ -241,6 +241,7 @@ class StripeTrialBusinessNameTest extends TestCase
 
         $this->assertCount(1, $this->made('post', '/v2/core/accounts'));
         $this->assertStringContainsString('Connect may not be set up', $this->output);
+        $this->assertStringContainsString('choose "separate charges and transfers"', $this->output);
         $this->assertStringContainsString("=== WHAT THIS TRIAL MADE ===\nNothing.", $this->output);
         $this->assertStringNotContainsString('NOT CONFIRMED', $this->output);
     }

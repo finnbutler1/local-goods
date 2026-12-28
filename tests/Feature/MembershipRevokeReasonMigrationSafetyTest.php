@@ -63,7 +63,7 @@ class MembershipRevokeReasonMigrationSafetyTest extends TestCase
 
         // invitations (ADR 0047 step 6), the employer sign-up tables (step 8) and the email tables (step 10)
         // come from later migrations and roll back with this one, empty.
-        return array_values(array_diff($names, ['migrations', 'invitations', 'district_signup_changes', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances', 'contact_replies', 'email_opt_outs', 'email_sends', 'money_checks', 'payout_repayments', 'form_submissions', 'payment_limit_changes', 'alert_emails', 'alert_problems', 'app_errors', 'alert_state', 'admin_audit_events', 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements']));
+        return array_values(array_diff($names, ['migrations', 'invitations', 'district_signup_changes', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances', 'contact_replies', 'email_opt_outs', 'email_sends', 'money_checks', 'payout_repayments', 'form_submissions', 'payment_limit_changes', 'alert_emails', 'alert_problems', 'app_errors', 'alert_state', 'admin_audit_events', ...self::MERCHANT_CHECK_TABLES, 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements']));
     }
 
     /** @return array<string, list<string>> */

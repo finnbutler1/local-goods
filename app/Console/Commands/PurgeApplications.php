@@ -55,6 +55,9 @@ class PurgeApplications extends Command
 
         if (! $this->option('dry-run') && $counts[0] > 0) {
             DB::transaction(function () use ($events, $ids) {
+                foreach (['merchant_application_checks', 'merchant_application_statements'] as $table) {
+                    DB::table($table)->whereIn('merchant_application_id', $ids)->delete();
+                }
                 $events->delete();
                 DB::table('merchant_applications')->whereIn('id', $ids)->delete();
             });

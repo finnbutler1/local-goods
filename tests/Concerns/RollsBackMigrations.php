@@ -15,6 +15,23 @@ namespace Tests\Concerns;
  */
 trait RollsBackMigrations
 {
+    /** The merchant checks (ADR 0058): a later migration than every other safety test's, checked by MerchantChecksMigrationSafetyTest. */
+    protected const MERCHANT_CHECK_TABLES = ['merchant_application_checks', 'merchant_application_statements', 'merchant_change_requests', 'merchant_status_changes'];
+
+    protected const MERCHANT_CHECK_COLUMNS = [
+        'merchant_applications' => ['legal_name', 'licence_number', 'applicant_name', 'applicant_role', 'phone', 'location_count', 'is_franchise', 'outside_control',
+            'dc_area_based', 'email_confirmed_at', 'previous_application_id', 'correction_requested_at', 'correction_note'],
+        'merchant_application_events' => ['checklist'],
+        'merchants' => ['legal_name', 'licence_number', 'confirmation_needed_at', 'confirmed_at', 'suspended_at', 'payouts_paused_at', 'left_at'],
+    ];
+
+    /** Every column a later migration than the payment limits adds to an older table, for tests that compare whole rows. */
+    protected const LATER_COLUMNS = [
+        'once_ref' => 1, 'legal_name' => 1, 'licence_number' => 1, 'applicant_name' => 1, 'applicant_role' => 1, 'phone' => 1, 'location_count' => 1, 'is_franchise' => 1,
+        'outside_control' => 1, 'dc_area_based' => 1, 'email_confirmed_at' => 1, 'previous_application_id' => 1, 'correction_requested_at' => 1, 'correction_note' => 1,
+        'checklist' => 1, 'confirmation_needed_at' => 1, 'confirmed_at' => 1, 'suspended_at' => 1, 'payouts_paused_at' => 1, 'left_at' => 1,
+    ];
+
     /** Rolls back $migration and every migration after it, newest first. */
     protected function rollBackSince(string $migration): void
     {
@@ -60,6 +77,12 @@ trait RollsBackMigrations
         // The same for the payment limit's four (ADR 0053), checked by PaymentLimitsMigrationSafetyTest.
         if (isset($columns['redemptions'])) {
             $columns['redemptions'] = array_values(array_diff($columns['redemptions'], ['limit_reason', 'limit_payment_cents', 'limit_daily_cents', 'limit_daily_total_cents']));
+        }
+
+        foreach (self::MERCHANT_CHECK_COLUMNS as $table => $later) {
+            if (isset($columns[$table])) {
+                $columns[$table] = array_values(array_diff($columns[$table], $later));
+            }
         }
 
         return $columns;

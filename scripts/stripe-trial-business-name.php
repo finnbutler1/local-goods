@@ -6,6 +6,12 @@
  *
  *   php scripts/stripe-trial-business-name.php
  *
+ * First, once: in the sandbox's Dashboard open Connect and finish its platform
+ * profile, choosing "separate charges and transfers". Without it Stripe refuses
+ * to make the accounts.
+ *
+ * Result (Finn, 2026-12-28): NO for both; both accounts deleted. See ADR 0058.
+ *
  * The question: after a shop fills in Stripe's own form, can Local Goods read
  * the business name it registered there? Asked once for a company and once for
  * a sole trader. The answer is yes or no; the name itself is never shown.
@@ -166,7 +172,8 @@ final class StripeTrialBusinessName
             // A clear refusal means nothing was made. Anything else may have made it, so it stays on the list.
             if (in_array($e->getHttpStatus(), [400, 401, 403, 404], true)) {
                 unset($this->accounts[$kind]);
-                $this->say('Stripe refused to make the account. If this is the sandbox account, Connect may not be set up in it yet: see the steps.');
+                $this->say('Stripe refused to make the account. If this is the sandbox account, Connect may not be set up in it yet.');
+                $this->say('In that sandbox open Connect, finish its platform profile, and choose "separate charges and transfers". Then run this again.');
             }
             throw $e;
         }

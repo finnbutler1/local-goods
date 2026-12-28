@@ -97,7 +97,7 @@ class OneTimeRulesMigrationSafetyTest extends TestCase
         $tables = array_column(Schema::getTables(DB::getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name');
         sort($tables);
 
-        return array_values(array_diff($tables, ['migrations']));
+        return array_values(array_diff($tables, ['migrations', ...self::MERCHANT_CHECK_TABLES]));
     }
 
     /** @return array<string, array{columns: list<string>, indexes: list<string>}> */
@@ -113,6 +113,6 @@ class OneTimeRulesMigrationSafetyTest extends TestCase
     private function rows(): array
     {
         return collect($this->tables())->mapWithKeys(fn ($t) => [$t => DB::table($t)->when(Schema::hasColumn($t, 'id'), fn ($q) => $q->orderBy('id'))->get()
-            ->map(fn ($r) => array_diff_key((array) $r, ['once_ref' => 1]))->all()])->all();
+            ->map(fn ($r) => array_diff_key((array) $r, self::LATER_COLUMNS))->all()])->all();
     }
 }

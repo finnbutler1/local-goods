@@ -62,11 +62,11 @@ class AlertsMigrationSafetyTest extends TestCase
     /** @return array<string, array{columns: list<string>, rows: list<array<string, mixed>>}> */
     private function everything(): array
     {
-        $tables = array_diff(array_column(Schema::getTables(DB::getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations', 'admin_audit_events']);
+        $tables = array_diff(array_column(Schema::getTables(DB::getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations', 'admin_audit_events', ...self::MERCHANT_CHECK_TABLES]);
 
         return collect($tables)->sort()->mapWithKeys(fn ($t) => [$t => [
-            'columns' => array_values(array_diff(Schema::getColumnListing($t), ['once_ref'])), // a later migration (OneTimeRulesMigrationSafetyTest)
-            'rows' => DB::table($t)->when(Schema::hasColumn($t, 'id'), fn ($q) => $q->orderBy('id'))->get()->map(fn ($r) => array_diff_key((array) $r, ['once_ref' => 1]))->all(),
+            'columns' => array_values(array_diff(Schema::getColumnListing($t), array_keys(self::LATER_COLUMNS))), // a later migration (OneTimeRulesMigrationSafetyTest)
+            'rows' => DB::table($t)->when(Schema::hasColumn($t, 'id'), fn ($q) => $q->orderBy('id'))->get()->map(fn ($r) => array_diff_key((array) $r, self::LATER_COLUMNS))->all(),
         ]])->all();
     }
 }

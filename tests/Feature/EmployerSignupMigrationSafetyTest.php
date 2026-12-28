@@ -125,7 +125,7 @@ class EmployerSignupMigrationSafetyTest extends TestCase
         sort($names);
 
         // The email tables (ADR 0047 step 10) come from a later migration and roll back with this one, empty.
-        return array_values(array_diff($names, ['migrations', 'contact_replies', 'email_opt_outs', 'email_sends', 'money_checks', 'payout_repayments', 'form_submissions', 'payment_limit_changes', 'alert_emails', 'alert_problems', 'app_errors', 'alert_state', 'admin_audit_events', 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements']));
+        return array_values(array_diff($names, ['migrations', 'contact_replies', 'email_opt_outs', 'email_sends', 'money_checks', 'payout_repayments', 'form_submissions', 'payment_limit_changes', 'alert_emails', 'alert_problems', 'app_errors', 'alert_state', 'admin_audit_events', ...self::MERCHANT_CHECK_TABLES, 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements']));
     }
 
     /** @return array<string, list<string>> */

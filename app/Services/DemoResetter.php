@@ -26,8 +26,12 @@ class DemoResetter
         'solvency_checks',
         'demo_activity_actions',
         'demo_activity_days',
+        'merchant_application_checks',
+        'merchant_application_statements',
         'merchant_application_events',
         'merchant_applications',
+        'merchant_change_requests',
+        'merchant_status_changes',
         'partnership_changes',
         'partnerships',
         'pay_codes',
@@ -67,9 +71,11 @@ class DemoResetter
      * Changes made in the Stripe Dashboard and the daily check (ADR 0051) come later too.
      * Invitations (ADR 0047 step 6) exist only once someone invites, and
      * employer applications and terms acceptances (step 8) only once an
-     * employer signs up.
+     * employer signs up. The seeded samples and shops are from before the
+     * merchant checks (ADR 0058), so those four start empty too.
      */
-    public const EMPTY_AFTER_SEED = ['redemption_decisions', 'redemption_items', 'pay_codes', 'corrections', 'correction_items', 'correction_actions', 'demo_activity_days', 'demo_activity_actions', 'solvency_checks', 'money_checks', 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements', 'payout_repayments', 'operating_sweeps', 'bid_program_fee_payments', 'credit_opt_out_changes', 'invitations', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances', 'form_submissions'];
+    public const EMPTY_AFTER_SEED = ['redemption_decisions', 'redemption_items', 'pay_codes', 'corrections', 'correction_items', 'correction_actions', 'demo_activity_days', 'demo_activity_actions', 'solvency_checks', 'money_checks', 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements', 'payout_repayments', 'operating_sweeps', 'bid_program_fee_payments', 'credit_opt_out_changes', 'invitations', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances', 'form_submissions',
+        'merchant_application_checks', 'merchant_application_statements', 'merchant_change_requests', 'merchant_status_changes'];
 
     /**
      * Added after the live demo was first seeded (ADR 0023): if only this

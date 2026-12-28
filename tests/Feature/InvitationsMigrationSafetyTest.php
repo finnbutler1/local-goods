@@ -23,7 +23,7 @@ class InvitationsMigrationSafetyTest extends TestCase
 
     private const MIGRATION = 'database/migrations/2026_12_15_000001_create_invitations.php';
 
-    private const LATER_TABLES = ['district_signup_changes', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances', 'contact_replies', 'email_opt_outs', 'email_sends', 'money_checks', 'payout_repayments', 'form_submissions', 'payment_limit_changes', 'alert_emails', 'alert_problems', 'app_errors', 'alert_state', 'admin_audit_events', 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements'];
+    private const LATER_TABLES = ['district_signup_changes', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances', 'contact_replies', 'email_opt_outs', 'email_sends', 'money_checks', 'payout_repayments', 'form_submissions', 'payment_limit_changes', 'alert_emails', 'alert_problems', 'app_errors', 'alert_state', 'admin_audit_events', ...self::MERCHANT_CHECK_TABLES, 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements'];
 
     public function test_it_only_adds_one_empty_table(): void
     {
