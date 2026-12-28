@@ -217,6 +217,7 @@ class AlertsTest extends TestCase
             AlertKind::OpenShortfall => $this->makeShortfall(),
             AlertKind::MoneyNeedsAPerson => AlertFile::logged('Stripe made a second transfer for money already sent; a person must check'),
             AlertKind::WebhookFailing => AlertFile::webhook(AlertFile::STRIPE_UNREADABLE),
+            AlertKind::StripeMessageStuck => AlertFile::clash('evt_example_stuck'),
             AlertKind::FraudCheckDown => $this->lastChecks('fallback', 'fallback', 'fallback'),
             AlertKind::DiskFull => $this->server['disk'] = 86,
             AlertKind::MemoryFull => $this->highMemory(),
@@ -426,9 +427,42 @@ class AlertsTest extends TestCase
         $this->assertCount(2, $this->subjects(), 'The old crash is not found again');
     }
 
-    private function goodMessage(): void
+    /** Each stuck message has its own problem: others arriving is no sign that this one was recorded. */
+    public function test_a_stuck_stripe_message_is_told_at_once_and_fixed_only_when_that_message_is_recorded(): void
     {
-        StripeEvent::create(['stripe_event_id' => 'evt_example_'.uniqid(), 'type' => 'example', 'outcome' => 'ok', 'processed_at' => now()]);
+        AlertFile::clash('evt_example_stuck');
+        $this->check();
+        $this->assertSame(['Urgent: a message from Stripe can\'t be recorded'], $this->subjects());
+        $this->assertStringNotContainsString('evt_example_stuck', $this->mails()->sole()->render());
+
+        $this->goodMessage();
+        AlertFile::clash('evt_example_stuck');
+        $this->runFor(120);
+        $this->assertCount(1, $this->subjects(), 'Another message is not a fix, and the same one is told once');
+
+        AlertFile::clash('evt_example_second');
+        $this->check(5);
+        $this->assertCount(2, $this->subjects(), 'A second stuck message has its own email');
+
+        $this->goodMessage('evt_example_stuck');
+        $this->runFor(40);
+        $this->assertSame('Fixed: a message from Stripe can\'t be recorded', $this->subjects()[2]);
+        $this->assertSame(1, AlertProblem::open()->count());
+        $this->runFor(60);
+        $this->assertCount(3, $this->subjects(), 'The recorded one is not found again');
+
+        // Booked another way: a later Daily Check that read everything finds nothing wrong.
+        $this->at('2026-10-28 06:00');
+        $this->summarySent();
+        $this->dailyCheck(MoneyCheck::STATUS_PASSED);
+        AlertState::set(AlertState::LAST_RUN, CarbonImmutable::now());
+        $this->runFor(40);
+        $this->assertSame(0, AlertProblem::open()->count());
+    }
+
+    private function goodMessage(?string $id = null): void
+    {
+        StripeEvent::create(['stripe_event_id' => $id ?? 'evt_example_'.uniqid(), 'type' => 'example', 'outcome' => 'ok', 'processed_at' => now()]);
     }
 
     public function test_money_that_needs_a_person_is_fixed_only_by_a_later_clean_daily_check(): void

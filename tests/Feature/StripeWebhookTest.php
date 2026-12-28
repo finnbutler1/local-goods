@@ -8,9 +8,13 @@ use App\Models\CreditLedgerEntry;
 use App\Models\CreditPurchase;
 use App\Models\Employer;
 use App\Models\StripeEvent;
+use App\Services\Alerts\AlertFile;
 use App\Services\CreditLedger;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
+use Tests\Concerns\UsesAlertFile;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\TestCase;
 
@@ -22,6 +26,7 @@ use Tests\TestCase;
 class StripeWebhookTest extends TestCase
 {
     use RefreshDatabase;
+    use UsesAlertFile;
     use UsesFakeStripe;
 
     private CreditPurchase $purchase;
@@ -90,6 +95,67 @@ class StripeWebhookTest extends TestCase
             ->assertJson(['outcome' => 'already paid by another payment: pi_test_2 not credited (see reconciliation)']);
 
         $this->assertSame($entries, CreditLedgerEntry::count());
+    }
+
+    /** Another purchase already holds this payment's id, so saving this one can't work until that is sorted out. */
+    private function clashing(string $paymentId): CreditPurchase
+    {
+        return CreditPurchase::create(['employer_id' => $this->purchase->employer_id, 'amount_cents' => 100, 'reference' => 'EXAMPLE-CLASH', 'purchased_at' => now(),
+            'status' => CreditPurchase::STATUS_CANCELLED, 'stripe_payment_intent_id' => $paymentId]);
+    }
+
+    public function test_a_clash_on_anything_but_the_event_id_saves_nothing_and_the_resend_is_recorded_once(): void
+    {
+        $this->useAlertFile();
+        $other = $this->clashing('pi_test_1');
+        $event = $this->stripeEvent('payment_intent.succeeded', $this->succeeded(), id: 'evt_clash');
+        $before = $this->counts();
+
+        $this->postWebhook($event)->assertStatus(503)->assertJsonMissing(['received' => true]);
+        $this->assertSame($before, $this->counts());
+        $this->assertTrue($this->purchase->fresh()->isPending());
+        $lines = $this->alertLines();
+        $this->assertSame([AlertFile::CLASH], array_column($lines, 'kind'));
+        $this->assertStringNotContainsString('evt_clash', json_encode($lines));
+
+        // Stripe sends it again once the other record is sorted out.
+        $other->update(['stripe_payment_intent_id' => null]);
+        $this->postWebhook($event)->assertOk()->assertJson(['outcome' => 'paid: '.$this->purchase->reference]);
+        $this->postWebhook($event)->assertOk()->assertJson(['outcome' => 'duplicate: already handled, nothing changed']);
+        $this->assertSame(1, CreditLedgerEntry::where('credit_purchase_id', $this->purchase->id)->count());
+        $this->assertCount(1, $this->alertLines());
+    }
+
+    public function test_a_message_that_keeps_clashing_never_blocks_the_next_ones(): void
+    {
+        $this->useAlertFile();
+        $this->clashing('pi_test_1');
+        $stuck = $this->stripeEvent('payment_intent.succeeded', $this->succeeded(), id: 'evt_stuck');
+        foreach (range(1, 3) as $i) {
+            $this->postWebhook($stuck)->assertStatus(503);
+        }
+
+        $this->postWebhook($this->stripeEvent('payment_intent.payment_failed', ['id' => 'pi_other', 'last_payment_error' => ['message' => 'Declined.']] + $this->succeeded()))
+            ->assertOk()->assertJson(['outcome' => 'payment failed: '.$this->purchase->reference.' stays pending']);
+        $this->postWebhook($this->stripeEvent('payment_intent.succeeded', $this->succeeded(['id' => 'pi_test_2'])))
+            ->assertOk()->assertJson(['outcome' => 'paid: '.$this->purchase->reference]);
+        $this->postWebhook($stuck)->assertOk()->assertJson(['outcome' => 'already paid by another payment: pi_test_1 not credited (see reconciliation)']);
+    }
+
+    public function test_a_clash_that_is_over_a_moment_later_is_settled_at_once_with_no_alert(): void
+    {
+        $this->useAlertFile();
+        $other = $this->clashing('pi_test_1');
+        $undone = 0;
+        // The other record lets go when our first try is undone (the ledger's own step, then the whole message).
+        Event::listen(function (TransactionRolledBack $e) use ($other, &$undone) {
+            $undone++;
+            CreditPurchase::whereKey($other->id)->update(['stripe_payment_intent_id' => null]);
+        });
+
+        $this->postWebhook($this->stripeEvent('payment_intent.succeeded', $this->succeeded()))->assertOk()->assertJson(['outcome' => 'paid: '.$this->purchase->reference]);
+        $this->assertSame(2, $undone, 'Undone once, then recorded');
+        $this->assertSame([], $this->alertLines());
     }
 
     public function test_the_signature_is_required(): void

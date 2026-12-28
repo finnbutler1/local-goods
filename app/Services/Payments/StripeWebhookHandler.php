@@ -34,6 +34,11 @@ use InvalidArgumentException;
  * StripeGatewayException with nothing saved, and Stripe is asked to send the
  * event again.
  *
+ * Only an event whose own id is saved counts as already handled. If something
+ * else in it clashes with a saved record, it is tried once more at once (the
+ * other request may just have finished), then handle() throws
+ * StripeMessageClash with nothing saved (ADR 0057).
+ *
  * Events about an object tagged for another environment (local and
  * production can share one Stripe sandbox) are answered and ignored before
  * anything is written. Untagged objects (made before tagging) go through,
@@ -59,6 +64,13 @@ class StripeWebhookHandler
 
     /** @return string a short outcome, for the log and stripe_events */
     public function handle(array $event): string
+    {
+        return $this->attempt($event) ?? $this->attempt($event)
+            ?? throw new StripeMessageClash('A message from Stripe clashes with a saved record, so nothing was saved.');
+    }
+
+    /** Null when something other than the event's id clashed: nothing was saved. */
+    private function attempt(array $event): ?string
     {
         $after = null;
 
@@ -91,7 +103,12 @@ class StripeWebhookHandler
             // A refund that gives back a fee must not run beside a sweep of the same money.
             $outcome = isset($read['changes']) && CardPaymentChanges::touchesFees($read) ? OperatingSweeps::exclusively($write) : $write();
         } catch (UniqueConstraintViolationException) {
-            return 'duplicate: already handled, nothing changed';
+            if (StripeEvent::where('stripe_event_id', $event['id'])->exists()) {
+                return 'duplicate: already handled, nothing changed';
+            }
+            Log::warning('Stripe webhook clashed with a saved record', ['event' => $event['id'], 'type' => $event['type']]);
+
+            return null;
         } catch (LockTimeoutException $e) {
             throw new StripeGatewayException('A sweep is running, so nothing was recorded.', definite: false);
         }

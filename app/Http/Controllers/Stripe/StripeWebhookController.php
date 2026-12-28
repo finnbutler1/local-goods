@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Stripe;
 use App\Http\Controllers\Controller;
 use App\Services\Alerts\AlertFile;
 use App\Services\Payments\StripeGatewayException;
+use App\Services\Payments\StripeMessageClash;
 use App\Services\Payments\StripeWebhookHandler;
 use App\Support\StripeMode;
 use Illuminate\Http\JsonResponse;
@@ -61,6 +62,10 @@ class StripeWebhookController extends Controller
 
             // Local Goods couldn't read from Stripe what this event is about (ADR 0051). Nothing was saved; Stripe sends it again.
             return response()->json(['error' => 'Stripe could not be read, so nothing was recorded. Send this event again.'], 503);
+        } catch (StripeMessageClash) {
+            AlertFile::clash($event->id);
+
+            return response()->json(['error' => 'This event clashes with a saved record, so nothing was recorded. Send this event again.'], 503);
         }
     }
 }

@@ -5,7 +5,7 @@
     use Illuminate\Support\Carbon;
 
     $emailKinds = [AlertSend::URGENT => 'Urgent', AlertSend::APP_ERRORS => 'App errors', AlertSend::FIXED => 'Fixed', AlertSend::SUMMARY => 'Daily summary', AlertSend::SAMPLE => 'Sample'];
-    $errorKinds = [AlertFile::APP_ERROR => 'App error', AlertFile::SCHEDULED => 'Scheduled command', AlertFile::WEBHOOK => 'Message from Stripe'];
+    $errorKinds = [AlertFile::APP_ERROR => 'App error', AlertFile::SCHEDULED => 'Scheduled command', AlertFile::WEBHOOK => 'Message from Stripe', AlertFile::CLASH => 'Message from Stripe'];
 @endphp
 
 <x-app-shell title="Alerts" active="alerts">

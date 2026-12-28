@@ -25,6 +25,9 @@ class AlertFile
 
     public const WEBHOOK = 'webhook_refused';
 
+    /** One message from Stripe that could not be saved (ADR 0057). */
+    public const CLASH = 'webhook_clash';
+
     public const SCHEDULED = 'scheduled_command';
 
     public const MONEY = 'money_message';
@@ -32,7 +35,7 @@ class AlertFile
     /** The file was full, so there were more than were counted. */
     public const FULL = 'file_full';
 
-    public const KINDS = [self::APP_ERROR, self::WEBHOOK, self::SCHEDULED, self::MONEY, self::FULL];
+    public const KINDS = [self::APP_ERROR, self::WEBHOOK, self::CLASH, self::SCHEDULED, self::MONEY, self::FULL];
 
     public const WEBHOOK_ROUTE = 'stripe.webhook';
 
@@ -69,6 +72,17 @@ class AlertFile
     public static function webhook(string $why): void
     {
         self::write(self::WEBHOOK, $why, self::WEBHOOK_ROUTE);
+    }
+
+    public static function clash(string $eventId): void
+    {
+        self::write(self::CLASH, self::stripeMessage($eventId), self::WEBHOOK_ROUTE);
+    }
+
+    /** The same words for the same message, never Stripe's own id for it. */
+    public static function stripeMessage(string $eventId): string
+    {
+        return 'message '.substr(hash_hmac('sha256', 'stripe-message|'.$eventId, (string) config('app.key')), 0, 12);
     }
 
     /** $command is the scheduler's full command line; only the command's name is kept. */

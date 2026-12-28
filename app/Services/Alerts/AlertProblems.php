@@ -19,6 +19,7 @@ use App\Services\Payments\OpenShortfalls;
 use App\Support\StripeMode;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Support\Collection;
 use Throwable;
 
 /**
@@ -66,6 +67,7 @@ class AlertProblems
             AlertKind::OpenShortfall->value => fn () => $one(AlertKind::OpenShortfall, ($n = count(OpenShortfalls::byChange())) > 0, ['count' => max(1, $n)]),
             AlertKind::MoneyNeedsAPerson->value => fn () => $this->moneyMessages(),
             AlertKind::WebhookFailing->value => fn () => $this->webhook(),
+            AlertKind::StripeMessageStuck->value => fn () => $this->stuckMessages(),
             AlertKind::FraudCheckDown->value => fn () => $one(AlertKind::FraudCheckDown, $this->fraudCheckDown()),
             AlertKind::DiskFull->value => fn () => $one(AlertKind::DiskFull, ($this->server->diskPercent() ?? 0) > (int) config('alerts.disk_percent')),
             AlertKind::MemoryFull->value => fn () => $one(AlertKind::MemoryFull, $this->memoryFull()),
@@ -94,11 +96,18 @@ class AlertProblems
         return $newest !== null && ! $newest->passed && $newest->trigger !== SolvencyCheckRun::TRIGGER_DAILY;
     }
 
+    /** Errors of this kind with no Daily Check started later that read everything and found nothing wrong. */
+    private function sinceCleanCheck(string $kind): Collection
+    {
+        $passed = MoneyCheck::where('status', MoneyCheck::STATUS_PASSED)->where('fully_checked', true)->latest('started_at')->value('started_at');
+
+        return AppError::where('kind', $kind)->when($passed, fn ($q) => $q->where('period_start', '>', $passed->subSeconds(ErrorCounts::PERIOD_SECONDS)))->get();
+    }
+
     /** Open until a Daily Check that started later finds nothing wrong. */
     private function moneyMessages(): array
     {
-        $passed = MoneyCheck::where('status', MoneyCheck::STATUS_PASSED)->where('fully_checked', true)->latest('started_at')->value('started_at');
-        $rows = AppError::where('kind', AlertFile::MONEY)->when($passed, fn ($q) => $q->where('period_start', '>', $passed->subSeconds(ErrorCounts::PERIOD_SECONDS)))->get();
+        $rows = $this->sinceCleanCheck(AlertFile::MONEY);
 
         return $rows->isEmpty() ? [] : [AlertKind::MoneyNeedsAPerson->value => ['count' => (int) $rows->sum('count'), 'since' => $rows->min('period_start')->toImmutable()]];
     }
@@ -133,6 +142,22 @@ class AlertProblems
         $rows = $unsigned->sum('count') >= 3 ? $ours->concat($unsigned) : $ours;
 
         return $rows->isEmpty() ? [] : [$key => ['count' => (int) $rows->sum('count'), 'since' => $rows->min('period_start')->toImmutable()]];
+    }
+
+    /** One problem for each message from Stripe that clashed (ADR 0057), open until that same message is recorded or a later Daily Check is clean. */
+    private function stuckMessages(): array
+    {
+        $rows = $this->sinceCleanCheck(AlertFile::CLASH);
+        if ($rows->isEmpty()) {
+            return [];
+        }
+        $recorded = StripeEvent::where('processed_at', '>=', $rows->min('period_start'))->pluck('stripe_event_id')
+            ->mapWithKeys(fn (string $id) => [AlertFile::stripeMessage($id) => true]);
+
+        return $rows->groupBy('place')->reject(fn ($same, string $place) => $recorded->has($place))
+            ->mapWithKeys(fn ($same, string $place) => [AlertKind::StripeMessageStuck->value.':'.$place => [
+                'place' => $place, 'count' => (int) $same->sum('count'), 'since' => $same->min('period_start')->toImmutable(),
+            ]])->all();
     }
 
     private function fraudCheckDown(): bool

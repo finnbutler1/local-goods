@@ -30,7 +30,7 @@ class AlertController extends Controller
             'whyOff' => AlertAddress::whyOff(),
             'open' => AlertProblem::open()->orderBy('first_seen_at')->orderBy('id')->get(),
             'fixed' => AlertProblem::whereNotNull('fixed_at')->latest('fixed_at')->latest('id')->limit(self::SHOWN)->get(),
-            'appErrors' => AppError::whereIn('kind', [AlertFile::APP_ERROR, AlertFile::SCHEDULED, AlertFile::WEBHOOK])->where('period_start', '>=', now()->subWeek())
+            'appErrors' => AppError::whereIn('kind', [AlertFile::APP_ERROR, AlertFile::SCHEDULED, AlertFile::WEBHOOK, AlertFile::CLASH])->where('period_start', '>=', now()->subWeek())
                 ->groupBy('fingerprint', 'kind', 'place', 'route')->select('kind', 'place', 'route', DB::raw('SUM(count) as times'), DB::raw('MAX(period_start) as last_at'))
                 ->orderByDesc('last_at')->orderBy('place')->limit(self::SHOWN)->toBase()->get(),
             'emails' => AlertSend::latest('attempted_at')->latest('id')->limit(10)->get(),

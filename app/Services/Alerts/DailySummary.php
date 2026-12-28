@@ -111,7 +111,7 @@ class DailySummary
 
         return array_values(array_filter([
             $this->read('app errors', fn () => $this->errors($since)),
-            $this->read('messages from Stripe', fn () => $plain('Messages from Stripe that failed', (int) AppError::where('kind', AlertFile::WEBHOOK)->where('period_start', '>=', $since)->sum('count'))),
+            $this->read('messages from Stripe', fn () => $plain('Messages from Stripe that failed', (int) AppError::whereIn('kind', [AlertFile::WEBHOOK, AlertFile::CLASH])->where('period_start', '>=', $since)->sum('count'))),
             $this->read('fraud checks', function () use ($since, $plain) {
                 $n = Redemption::where('scored_by', 'fallback')->where('created_at', '>=', $since)->count();
 

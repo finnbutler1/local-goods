@@ -1,0 +1,20 @@
+# 0057. Money rules checked in more places
+
+**Status:** Accepted (Finn, 2026-12-28). Being built, not deployed.
+
+## Context
+
+The money rules were checked in the app's main paths. This decision adds a second check in places where one stood alone.
+
+## Decision
+
+### A message from Stripe is "already handled" only if that message was saved
+
+- `StripeWebhookHandler` answers "already handled" only when the event's own id is in `stripe_events`.
+- If anything else in the message clashes with a saved record, nothing is saved. It is tried once more at once, which
+  settles two requests that met by chance. If it still clashes, Stripe gets a 503 and sends the message again later.
+- **It doesn't hold up other messages.** Stripe sends each one separately, and each has its own transaction.
+- **It is an urgent alert from the first time** (`StripeMessageStuck`), not after Stripe has given up. Each stuck message
+  is its own problem with its own email: another message arriving never marks it fixed. It is fixed when that message is
+  recorded, or when a later Daily Check has read everything in Stripe and found nothing wrong.
+- The alert names the message by a scrambled code, never by Stripe's id.

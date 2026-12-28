@@ -16,6 +16,7 @@ enum AlertKind: string
     case OpenShortfall = 'open_shortfall';
     case MoneyNeedsAPerson = 'money_needs_a_person';
     case WebhookFailing = 'webhook_failing';
+    case StripeMessageStuck = 'stripe_message_stuck';
     case FraudCheckDown = 'fraud_check_down';
     case DiskFull = 'disk_full';
     case MemoryFull = 'memory_full';
@@ -36,6 +37,7 @@ enum AlertKind: string
             self::OpenShortfall => 'There is an open shortfall',
             self::MoneyNeedsAPerson => 'A person must check something in Stripe',
             self::WebhookFailing => 'Messages from Stripe are failing',
+            self::StripeMessageStuck => 'A message from Stripe can\'t be recorded',
             self::FraudCheckDown => 'The fraud check is down',
             self::DiskFull => 'The server\'s disk is nearly full',
             self::MemoryFull => 'The server is short of memory',
@@ -56,6 +58,7 @@ enum AlertKind: string
             self::OpenShortfall => 'Stripe took back money that the ledger could not take from anyone. That employer can\'t give out credits until it is settled.',
             self::MoneyNeedsAPerson => 'Stripe shows a refund, reversal or transfer that the app could not record or did not expect.',
             self::WebhookFailing => 'The app is refusing or failing on messages from Stripe, so a paid purchase may not turn into credits.',
+            self::StripeMessageStuck => 'One message from Stripe clashes with something already saved, so nothing in it was recorded. Stripe sends it again a few times, then stops. Other messages are not held up.',
             self::FraudCheckDown => 'The last three fraud checks did not finish. No money is at risk: every payment waits for a person.',
             self::DiskFull => 'When the disk is full, pages and uploads stop working.',
             self::MemoryFull => 'Memory has been nearly used up for at least 15 minutes. Pages may become slow or fail.',
@@ -76,6 +79,7 @@ enum AlertKind: string
             self::OpenShortfall => 'open Stripe Changes, then Collect or Cover it.',
             self::MoneyNeedsAPerson => 'open Reconciliation and Stripe Changes, and look for a line that needs checking.',
             self::WebhookFailing => 'in Stripe, open Developers, then Webhooks, and look at the failed deliveries. Check that both signing secrets in Beanstalk match. Then send the failed ones again.',
+            self::StripeMessageStuck => 'in Stripe, open Developers, then Webhooks, and find the failed delivery at this time. Then open Reconciliation to see what is missing. Once the cause is fixed, send the message again from Stripe.',
             self::FraudCheckDown => 'check the Anthropic account (credit, key and status page). Approve or deny waiting payments on Fraud Review.',
             self::DiskFull => 'in Beanstalk, request the full logs, then deploy again or replace the server to clear old files.',
             self::MemoryFull => 'restart the app server in Beanstalk. If it comes back, the server needs more memory.',
@@ -91,7 +95,7 @@ enum AlertKind: string
     {
         return match ($this) {
             self::PaymentsBlocked, self::DailyCheckMissing => 'admin.dashboard',
-            self::DailyCheckFailed, self::MoneyNeedsAPerson => 'admin.reconciliation',
+            self::DailyCheckFailed, self::MoneyNeedsAPerson, self::StripeMessageStuck => 'admin.reconciliation',
             self::LedgerCheckFailed => 'money',
             self::OpenShortfall => 'stripe-changes',
             self::FraudCheckDown => 'bid-admin.dashboard',
@@ -111,6 +115,7 @@ enum AlertKind: string
     {
         return match ($this) {
             self::DailyCheckFailed, self::MoneyNeedsAPerson => 'A later Daily Check found no problem. If it comes back, you will get a new email.',
+            self::StripeMessageStuck => 'That message has been recorded, or a later Daily Check read everything in Stripe and found nothing missing.',
             self::AppError => 'It has not happened for 30 minutes or more, but nobody may have fixed the cause. If it comes back, you will get a new email.',
             default => 'It has stayed clear for 30 minutes. If it comes back, you will get a new email.',
         };
