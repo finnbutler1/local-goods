@@ -18,3 +18,10 @@ The money rules were checked in the app's main paths. This decision adds a secon
   is its own problem with its own email: another message arriving never marks it fixed. It is fixed when that message is
   recorded, or when a later Daily Check has read everything in Stripe and found nothing wrong.
 - The alert names the message by a scrambled code, never by Stripe's id.
+
+### A page waits for Stripe for a limited time
+
+- One try takes at most 20 seconds, 5 of them to connect, with one more try as before. The library's own limits were 80
+  and 30.
+- Running out of time means "unknown", never "refused", so ADR 0048 applies: the row keeps its key, and Stripe is asked
+  what it has before anything is sent again.

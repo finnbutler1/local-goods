@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 final class StripeSendKey
 {
-    /** Longer than Stripe's timeouts with the SDK's one retry (2 x 80 seconds, plus connecting). */
+    /** Longer than a send can take with the SDK's one retry (2 x StripeSdkGateway::TIMEOUT_SECONDS). */
     public const STILL_SENDING_MINUTES = 5;
 
     public const STILL_UNKNOWN = 'Stripe has not said clearly whether this went through. Local Goods asks Stripe before trying again, so it is never sent twice.';

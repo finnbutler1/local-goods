@@ -10,6 +10,7 @@ use Stripe\Exception\ExceptionInterface as StripeExceptionInterface;
 use Stripe\Exception\IdempotencyException;
 use Stripe\Exception\PermissionException;
 use Stripe\Exception\RateLimitException;
+use Stripe\HttpClient\CurlClient;
 use Stripe\StripeClient;
 use Stripe\StripeObject;
 
@@ -21,6 +22,15 @@ use Stripe\StripeObject;
  */
 class StripeSdkGateway implements StripeGateway
 {
+    /**
+     * How long one try may take, connecting included (ADR 0057): a visitor is
+     * waiting for the page. Running out means unknown, never refused, so the
+     * same money is never sent twice (ADR 0048).
+     */
+    public const TIMEOUT_SECONDS = 20;
+
+    public const CONNECT_SECONDS = 5;
+
     private ?StripeClient $client = null;
 
     /**
@@ -37,6 +47,9 @@ class StripeSdkGateway implements StripeGateway
         if (config('services.stripe.suppress_notices')) {
             putenv('STRIPE_SUPPRESS_NOTICES=true');
         }
+
+        // The library has one HTTP client for the whole process, and its limits can only be set there.
+        CurlClient::instance()->setTimeout(self::TIMEOUT_SECONDS)->setConnectTimeout(self::CONNECT_SECONDS);
 
         return $this->client ??= new StripeClient(['api_key' => $this->secret ?? (string) config('services.stripe.secret'), 'max_network_retries' => 1]);
     }
