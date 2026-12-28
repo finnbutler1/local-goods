@@ -32,15 +32,16 @@ class SandboxOutOfDateTest extends TestCase
 
     /**
      * Makes the running sandbox look like a copy of a template from before
-     * the newest migration (payment limits, ADR 0053): its table
+     * the newest migration (one-time ledger lines, ADR 0057): its column
      * is gone and the newest migration isn't recorded.
      */
     private function makeItOld(): void
     {
         $path = app(SandboxFiles::class)->databasePath($this->sandboxId());
         $pdo = new \PDO('sqlite:'.$path);
-        $this->assertSame('2026_12_28_000001_create_admin_audit_events', SandboxFiles::latestMigration(), 'Point makeItOld at the newest migration');
-        $pdo->exec('DROP TABLE admin_audit_events');
+        $this->assertSame('2026_12_29_000001_add_one_time_ledger_rules', SandboxFiles::latestMigration(), 'Point makeItOld at the newest migration');
+        $pdo->exec('DROP INDEX credit_ledger_entries_type_once_ref_unique');
+        $pdo->exec('ALTER TABLE credit_ledger_entries DROP COLUMN once_ref');
         $pdo->exec("DELETE FROM migrations WHERE migration = '".SandboxFiles::latestMigration()."'");
         $pdo = null;
         DB::purge(Sandbox::CONNECTION);

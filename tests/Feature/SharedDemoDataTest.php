@@ -21,7 +21,7 @@ class SharedDemoDataTest extends TestCase
     use SeedsOnAFixedDate;
 
     /** Different every time or on purpose: row ids and links, random codes and their hashes. */
-    private const NOT_COMPARED = '/(^id$|_id$|_ids$|_hash$|^password$|token|^pay_code|^code$|_key$|fingerprint|^details$|^signals$)/';
+    private const NOT_COMPARED = '/(^id$|_id$|_ids$|_hash$|^password$|token|^pay_code|^code$|_key$|fingerprint|^details$|^signals$|^once_ref$)/';
 
     /** Rows the migrations write, on the real clock: their times are when each database was built. */
     private const FROM_MIGRATIONS = ['districts', 'district_signup_changes', 'payment_limit_changes'];

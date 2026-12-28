@@ -59,12 +59,12 @@ class PaymentLimitsMigrationSafetyTest extends TestCase
             $first[0]['previous_payment_cents'], $first[0]['previous_daily_cents'], $first[0]['reason'], $first[0]['changed_by_user_id']]);
     }
 
-    /** @return array<string, list<array<string, mixed>>> */
+    /** Without once_ref, from a later migration (OneTimeRulesMigrationSafetyTest). @return array<string, list<array<string, mixed>>> */
     private function allRows(): array
     {
         $tables = array_diff(array_column(Schema::getTables(DB::getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations', 'alert_emails', 'alert_problems', 'app_errors', 'alert_state', 'admin_audit_events']);
 
-        return collect($tables)->mapWithKeys(fn ($t) => [$t => DB::table($t)->when(Schema::hasColumn($t, 'id'), fn ($q) => $q->orderBy('id'))->get()->map(fn ($r) => (array) $r)->all()])->all();
+        return collect($tables)->mapWithKeys(fn ($t) => [$t => DB::table($t)->when(Schema::hasColumn($t, 'id'), fn ($q) => $q->orderBy('id'))->get()->map(fn ($r) => array_diff_key((array) $r, ['once_ref' => 1]))->all()])->all();
     }
 
     /** @return array<string, mixed> */

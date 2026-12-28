@@ -55,6 +55,7 @@
             <exclude>tests/Feature/MysqlStripeSendRaceTest.php</exclude>
             <exclude>tests/Feature/MysqlWaitingSalesRaceTest.php</exclude>
             <exclude>tests/Feature/OperatingAccountMigrationSafetyTest.php</exclude>
+            <exclude>tests/Feature/OneTimeRulesMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/PayCodesMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/PaymentLimitsMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/PayoutRepaymentsMigrationSafetyTest.php</exclude>
@@ -115,6 +116,7 @@
             <file>tests/Feature/MysqlStripeSendRaceTest.php</file>
             <file>tests/Feature/MysqlWaitingSalesRaceTest.php</file>
             <file>tests/Feature/OperatingAccountMigrationSafetyTest.php</file>
+            <file>tests/Feature/OneTimeRulesMigrationSafetyTest.php</file>
             <file>tests/Feature/PayCodesMigrationSafetyTest.php</file>
             <file>tests/Feature/PaymentLimitsMigrationSafetyTest.php</file>
             <file>tests/Feature/PayoutRepaymentsMigrationSafetyTest.php</file>

@@ -39,7 +39,8 @@ trait RollsBackMigrations
      * A table => columns map without the three retired columns: they exist at any schema before
      * part B (its rollback puts them back), and DropLegacyColumnsMigrationSafetyTest checks them.
      * Also without the ledger's two ADR 0051 columns, which come from a later migration and go
-     * with any older one's rollback; StripeChangesMigrationSafetyTest checks those.
+     * with any older one's rollback; StripeChangesMigrationSafetyTest checks those. The same for
+     * once_ref (ADR 0057), checked by OneTimeRulesMigrationSafetyTest.
      *
      * @param  array<string, list<string>>  $columns
      * @return array<string, list<string>>
@@ -53,7 +54,7 @@ trait RollsBackMigrations
         }
 
         if (isset($columns['credit_ledger_entries'])) {
-            $columns['credit_ledger_entries'] = array_values(array_diff($columns['credit_ledger_entries'], ['stripe_movement_id', 'stripe_shortfall_settlement_id']));
+            $columns['credit_ledger_entries'] = array_values(array_diff($columns['credit_ledger_entries'], ['stripe_movement_id', 'stripe_shortfall_settlement_id', 'once_ref']));
         }
 
         // The same for the payment limit's four (ADR 0053), checked by PaymentLimitsMigrationSafetyTest.

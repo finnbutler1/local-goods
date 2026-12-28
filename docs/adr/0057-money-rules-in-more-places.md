@@ -25,3 +25,19 @@ The money rules were checked in the app's main paths. This decision adds a secon
   and 30.
 - Running out of time means "unknown", never "refused", so ADR 0048 applies: the row keeps its key, and Stripe is asked
   what it has before anything is sent again.
+
+### The database takes a one-time line only once
+
+- Some ledger lines can only ever be written once for their record: a sale, what it earned, its fee, a decision on it, a
+  payout, a purchase and its fees, a gift, a sweep, a program fee. A unique rule on the type and that record
+  (`once_ref`, a worked-out column) makes the database refuse a second one.
+- The same for a payout's Stripe transfer id and its send key.
+- Lines that may properly repeat (refunds, reversals, refund holds, money Stripe took back) are not on the list. Two
+  partial refunds of one sale still work.
+- **Every place that writes a type on the list was checked first.** Each writes it in the transaction that creates the
+  record, or after changing a row that can only change once (pending to paid, held to decided, owed to sent). A gift to
+  many employees makes one gift record each. A payout that failed writes no line until it is sent. A payment made again
+  after a reversal has a payout row of its own.
+- The migration only adds. It looks for repeats first and stops, changing nothing, if it finds one; a person decides.
+- **Rolling back** is redeploying the version before: it never reads or writes the new column, and writes each of these
+  lines once, so the rules can stay. A new one-time type needs its own migration.

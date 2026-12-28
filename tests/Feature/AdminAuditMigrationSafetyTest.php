@@ -46,8 +46,8 @@ class AdminAuditMigrationSafetyTest extends TestCase
         $tables = array_diff(array_column(Schema::getTables(DB::getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations']);
 
         return collect($tables)->sort()->mapWithKeys(fn ($t) => [$t => [
-            'columns' => Schema::getColumnListing($t),
-            'rows' => DB::table($t)->when(Schema::hasColumn($t, 'id'), fn ($q) => $q->orderBy('id'))->get()->map(fn ($r) => (array) $r)->all(),
+            'columns' => array_values(array_diff(Schema::getColumnListing($t), ['once_ref'])), // a later migration (OneTimeRulesMigrationSafetyTest)
+            'rows' => DB::table($t)->when(Schema::hasColumn($t, 'id'), fn ($q) => $q->orderBy('id'))->get()->map(fn ($r) => array_diff_key((array) $r, ['once_ref' => 1]))->all(),
         ]])->all();
     }
 }
