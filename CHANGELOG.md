@@ -3,6 +3,14 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-28: Package updates, and one rule for typed email addresses
+
+Not deployed yet.
+
+- **Three packages updated:** egulias/email-validator 4.0.7, league/commonmark 2.12.0 and nette/utils 4.1.7.
+- **Every form takes a plain email address** like name@example.com, up to 254 characters. Letters from other alphabets still work.
+- **The place that sends email** checks the address once more before anything goes out.
+
 ## 2026-12-28: A shop can finish joining after its application is deleted
 
 Not deployed yet.

@@ -22,9 +22,11 @@ use App\Support\AppUrl;
 use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
 use App\Support\DemoMailGuard;
+use App\Support\PlainEmailValidator;
 use App\Support\ProductionConfig;
 use App\Support\RequiredTwoStep;
 use App\Support\StaffTimeout;
+use Egulias\EmailValidator\EmailValidator;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -69,6 +71,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(StripeGateway::class, fn ($app) => new NoticeSafeStripeGateway($app->make(StripeSdkGateway::class)));
         // DC's Master Address Repository (ADR 0031); tests fake its HTTP answers.
         $this->app->bind(Geocoder::class, DcMarGeocoder::class);
+        // Every "email" rule accepts plain addresses only, Fortify's forms included.
+        $this->app->bind(EmailValidator::class, PlainEmailValidator::class);
         // "Try it yourself" sandboxes (ADR 0045): one per request at most.
         $this->app->singleton(Sandbox::class);
         // "My organization" for this request (ADR 0047); ResolveMembership re-reads it every request.

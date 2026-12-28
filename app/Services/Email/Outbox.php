@@ -12,6 +12,7 @@ use App\Support\DemoLogins;
 use App\Support\DemoMailGuard;
 use App\Support\EmailDelivery;
 use App\Support\EmailHash;
+use App\Support\PlainEmail;
 use Aws\Exception\AwsException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -28,6 +29,7 @@ use Throwable;
  *   throws (outside production) or refuses and reports (production).
  * - Never to a demo or sandbox address, a shared demo login, a judge or a
  *   removed login. Optional email respects the person's opt-out.
+ * - Never to anything but one plain address (PlainEmail), whoever saved it.
  * - One exception (ADR 0055): an alert to exactly the address in ALERT_EMAIL
  *   skips the login rules, because the site owner chose that address on the
  *   server. It is still refused on a demo or sandbox domain.
@@ -58,6 +60,7 @@ class Outbox
 
         $user ??= User::where('email', $to)->first();
         $status = match (true) {
+            ! PlainEmail::is($to) => EmailSendStatus::Refused,
             self::isOwnersAlert($mail, $to) ? DemoMailGuard::isBlocked($to) : self::refuses($to, $user) => EmailSendStatus::Refused,
             ($category = $type->category()) !== null && EmailOptOuts::isOptedOut($to, $category) => EmailSendStatus::OptedOut,
             default => $this->deliver($mail, $to),

@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
+use App\Http\Requests\SignInRequest;
 use App\Http\Responses\GenericPasswordResetLinkResponse;
 use App\Models\User;
+use App\Support\PlainEmail;
 use App\Support\RequiredTwoStep;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -16,6 +18,7 @@ use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Requests\LoginRequest;
 
 /**
  * Login, logout, password reset and optional two-step sign-in come from Laravel Fortify. It has no
@@ -36,6 +39,7 @@ class FortifyServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        $this->app->bind(LoginRequest::class, SignInRequest::class);
         // Forgot password answers alike for every address (ADR 0047 step 10).
         $this->app->bind(FailedPasswordResetLinkRequestResponse::class, GenericPasswordResetLinkResponse::class);
         $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, GenericPasswordResetLinkResponse::class);
@@ -78,7 +82,8 @@ class FortifyServiceProvider extends ServiceProvider
         // - per IP address, whatever email is typed.
         RateLimiter::for('login', function (Request $request) {
             $typed = $request->input(Fortify::username());
-            $typed = is_string($typed) ? $typed : '';
+            // Too long to be an address: SignInRequest refuses it next, so it is never looked up.
+            $typed = is_string($typed) && mb_strlen($typed) <= PlainEmail::MAX_LENGTH ? $typed : '';
             // The same lookup as authenticateUsing above, so the database decides what "the same account" is.
             $account = $typed === '' ? null : User::where('email', Str::lower($typed))->value('id');
 

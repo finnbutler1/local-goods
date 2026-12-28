@@ -9,7 +9,7 @@ enum EmailSendStatus: string
     case Sent = 'sent';
     /** Email is switched off (MAIL_MAILER isn't "ses"), or this is a sandbox. Never logged. */
     case Off = 'off';
-    /** A demo, sandbox or judge address, a shared demo login or a removed login. */
+    /** Not one plain address, a demo, sandbox or judge address, a shared demo login or a removed login. */
     case Refused = 'refused';
     /** The person turned this kind of email off. */
     case OptedOut = 'opted_out';

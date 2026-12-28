@@ -2,6 +2,11 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**Package updates and one rule for typed email addresses (2026-12-28) — built, not deployed.**
+email-validator 4.0.5 → 4.0.7, commonmark 2.11.1 → 2.12.0, nette/utils 4.1.6 → 4.1.7. `PlainEmail`, `PlainEmailValidator`
+(bound in `AppServiceProvider`), `SignInRequest` (a longest address on sign-in), and a check in `Outbox`.
+Tests: `TypedEmailAddressTest`. No migration.
+
 **A shop finishes joining after its application is deleted (ADR 0031 addendum, 2026-12-28) — built, not deployed.**
 Branch `shops-finish-after-deletion`. `MerchantApplications::goLiveIfReady` goes by the merchant (`Merchant::isSettingUp()`),
 not the application's row; the merchant page and `/apply/status` match. `applications:check-unfinished` (read-only counts).
