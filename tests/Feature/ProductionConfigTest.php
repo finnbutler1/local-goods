@@ -48,6 +48,60 @@ class ProductionConfigTest extends TestCase
         $this->artisan('app:check-production-config')->expectsOutput('Production settings are safe.')->assertSuccessful();
     }
 
+    /** What config/services.php makes of ANTHROPIC_MODEL, read from the environment as at a deploy. */
+    private function modelFrom(?string $setting): string
+    {
+        $before = [$_SERVER['ANTHROPIC_MODEL'] ?? null, $_ENV['ANTHROPIC_MODEL'] ?? null, getenv('ANTHROPIC_MODEL')];
+        unset($_SERVER['ANTHROPIC_MODEL'], $_ENV['ANTHROPIC_MODEL']);
+        putenv('ANTHROPIC_MODEL');
+        if ($setting !== null) {
+            $_SERVER['ANTHROPIC_MODEL'] = $_ENV['ANTHROPIC_MODEL'] = $setting;
+        }
+        try {
+            $this->assertSame($setting, env('ANTHROPIC_MODEL'));
+
+            return (require config_path('services.php'))['anthropic']['model'];
+        } finally {
+            [$_SERVER['ANTHROPIC_MODEL'], $_ENV['ANTHROPIC_MODEL']] = $before;
+            putenv($before[2] === false ? 'ANTHROPIC_MODEL' : 'ANTHROPIC_MODEL='.$before[2]);
+        }
+    }
+
+    public function test_the_deploy_passes_with_no_ai_model_set_and_uses_the_tested_one(): void
+    {
+        $this->safeProduction();
+        foreach ([null, 'claude-opus-5-5'] as $setting) {
+            config(['services.anthropic.model' => $this->modelFrom($setting)]);
+            $this->assertSame('claude-opus-5-5', config('services.anthropic.model'));
+            $this->artisan('app:check-production-config')->assertSuccessful();
+        }
+    }
+
+    public static function otherModels(): array
+    {
+        return ['another model' => ['claude-haiku-5-5'], 'a newer one' => ['claude-opus-5-6'], 'blank' => [''], 'with a space' => ['claude-opus-5-5 ']];
+    }
+
+    #[DataProvider('otherModels')]
+    public function test_the_deploy_stops_for_any_other_ai_model(string $setting): void
+    {
+        $this->safeProduction();
+        config(['services.anthropic.model' => $this->modelFrom($setting)]);
+
+        $this->artisan('app:check-production-config')
+            ->expectsOutputToContain('ANTHROPIC_MODEL is not the AI model that was tested ("claude-opus-5-5"). Remove it in the Beanstalk console')
+            ->assertFailed();
+    }
+
+    /** The tested model is the one the published results are for. */
+    public function test_the_tested_model_is_the_one_in_both_saved_evals(): void
+    {
+        $saved = fn (string $file) => json_decode(file_get_contents(base_path("docs/evals/{$file}")), true);
+        $merchant = array_column($saved('merchant-eval-latest.json')['history'], 'model');
+        $this->assertSame([config('fraud.evaluated_model')], array_values(array_unique([$saved('fraud-eval-latest.json')['model'], ...$merchant])));
+        $this->assertStringContainsString('-'.config('fraud.evaluated_model').'-', config('fraud.eval_headline.run'));
+    }
+
     public static function unsafe(): array
     {
         return [

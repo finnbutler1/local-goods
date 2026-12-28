@@ -16,7 +16,7 @@ return [
 
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
-        // Switch to a cheaper model by setting ANTHROPIC_MODEL; no code change needed.
+        // Leave ANTHROPIC_MODEL unset on live. The deploy check refuses any model but the evaluated one (fraud.evaluated_model, ADR 0057).
         'model' => env('ANTHROPIC_MODEL', 'claude-opus-5-5'),
         'timeout' => 20,
     ],

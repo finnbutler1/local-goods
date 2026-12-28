@@ -47,3 +47,9 @@ The money rules were checked in the app's main paths. This decision adds a secon
 - `CreditLedger::refundRedemption` adds up the refunds already written for the sale and refuses one that would go past
   it. `CorrectionLimits` still says so first, with a clearer sentence.
 - When Stripe has already moved the money, the line is written as it happened and a person gets an urgent alert.
+
+### The deploy check only accepts the AI model that was tested
+
+- The published results of both AI functions are for one model, `fraud.evaluated_model`. The deploy check passes when
+  `ANTHROPIC_MODEL` is missing (the default is that model) and refuses any other value, including a blank one.
+- Another model needs its own test on unseen cases first.

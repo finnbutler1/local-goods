@@ -35,6 +35,10 @@ return [
     // The hand-labeled eval cases. Blind adjudication (ADR 0011) shows their facts.
     'eval_cases_path' => base_path('data/fraud_eval_cases.csv'),
 
+    // The model both saved evals measured. The deploy check refuses any other (ADR 0057):
+    // another model needs its own eval first, on unseen cases.
+    'evaluated_model' => 'claude-opus-5-5',
+
     // Latest results written by `php artisan fraud:eval`, shown at /demo/bid-admin/eval.
     'eval_latest_path' => base_path('docs/evals/fraud-eval-latest.json'),
 
