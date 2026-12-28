@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Console\ClosureCommand;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Process\Process;
@@ -15,6 +17,34 @@ use Tests\TestCase;
 class ArtisanAsWebappScriptTest extends TestCase
 {
     private const SCRIPT = 'scripts/artisan-as-webapp.sh';
+
+    /**
+     * Our commands that nobody runs by hand on live, each with why. A new
+     * command goes here or on the script's list: applications:check-unfinished
+     * was on neither, and live refused it on the day it was needed (2026-12-28).
+     */
+    private const NOT_BY_HAND_ON_LIVE = [
+        // The scheduler runs these every day; retention:preview shows what they would delete.
+        'address-lookups:purge' => 'scheduler', 'alerts:purge' => 'scheduler', 'applications:purge' => 'scheduler', 'audit-log:purge' => 'scheduler',
+        'cache:purge-expired' => 'scheduler', 'contact:purge' => 'scheduler', 'email-sends:purge' => 'scheduler', 'employer-applications:purge' => 'scheduler',
+        'feedback:purge' => 'scheduler', 'form-submissions:purge' => 'scheduler', 'invitations:purge' => 'scheduler', 'memberships:purge' => 'scheduler',
+        'password-resets:purge' => 'scheduler', 'sessions:purge' => 'scheduler',
+        'alerts:check' => 'scheduler, every five minutes, and each deploy',
+        'money:daily-check' => 'scheduler, once a day; the result is on the admin pages',
+        'demo-activity:tick' => 'scheduler, only while the generator is on',
+        'sandbox:build-template' => 'scheduler, only while sandboxes are on',
+        'sandbox:prune' => 'scheduler, every hour',
+        // Each deploy runs these (.platform/hooks/predeploy/01_database.sh).
+        'app:check-production-config' => 'deploy',
+        'demo:seed-accounts' => 'deploy',
+        'demo:seed-if-empty' => 'deploy',
+        'ledger:check-solvency' => 'deploy; the result is on Where the Money Is',
+        // Shown on a page.
+        'demo-activity:status' => 'the Demo Activity page shows the same',
+        // Work on Finn's computer that writes files for the repository.
+        'eligibility:build-candidates' => 'local', 'eligibility:fetch-activity' => 'local', 'projections:docs' => 'local',
+        'fraud:eval' => 'local', 'fraud:lock' => 'local', 'merchant:eval' => 'local', 'merchant:lock' => 'local',
+    ];
 
     private string $tmp;
 
@@ -44,6 +74,7 @@ class ArtisanAsWebappScriptTest extends TestCase
             ['credits:check-mixed'],
             ['purchases:check-references'],
             ['payments:limit-preview'],
+            ['applications:check-unfinished'],
             ['retention:preview'], ['reviewers:retire'], ['reviewers:retire --apply'], ['reviewers:retire --anonymize'], ['reviewers:retire --anonymize --apply'],
             ['auth:disable-two-step staff.person@example.test'], ['auth:disable-two-step Staff_Person+2fa@mail.example.co.uk --apply'],
             ['admin:change-email old.admin@example.com finn.real@inbox.test'], ['admin:change-email old.admin@example.com finn.real@inbox.test --apply']];
@@ -59,11 +90,65 @@ class ArtisanAsWebappScriptTest extends TestCase
         $this->assertStringNotContainsString('not-a-real-password', $process->getOutput().$process->getErrorOutput());
     }
 
+    /** The first word of each entry in the script's own list. @return list<string> */
+    private function namesOnTheList(): array
+    {
+        $this->assertSame(1, preg_match('/^ALLOWED="(.+)"$/m', File::get(base_path(self::SCRIPT)), $list));
+
+        return array_values(array_unique(array_map(fn ($entry) => explode(' ', $entry)[0], explode(', ', $list[1]))));
+    }
+
+    public function test_every_command_of_ours_is_on_the_list_or_says_why_not(): void
+    {
+        $ours = collect(Artisan::all())
+            ->filter(fn ($command, $name) => $name !== 'inspire' && ($command instanceof ClosureCommand || str_starts_with($command::class, 'App\\')))
+            ->keys()->sort()->values()->all();
+        $onTheList = $this->namesOnTheList();
+        $notByHand = array_keys(self::NOT_BY_HAND_ON_LIVE);
+
+        $this->assertSame([], array_values(array_diff($ours, $onTheList, $notByHand)),
+            'Run by hand on live? Add it to scripts/artisan-as-webapp.sh. If not, add it to NOT_BY_HAND_ON_LIVE with why.');
+        $this->assertSame([], array_values(array_intersect($onTheList, $notByHand)), 'On the list, and also marked as not run by hand');
+        $this->assertSame([], array_values(array_diff([...$onTheList, ...$notByHand], $ours)), 'No such command any more');
+    }
+
+    /** What the refusal message lists is what the script really runs. */
+    public function test_every_name_on_the_list_has_an_example_that_runs(): void
+    {
+        $tested = [...array_column(self::allowed(), 0), 'districts:add'];
+
+        $this->assertSame([], array_values(array_diff($this->namesOnTheList(), array_map(fn ($command) => explode(' ', $command)[0], $tested))));
+    }
+
+    /** Every command our documents or code show being run through the script is one it accepts. */
+    public function test_every_documented_live_command_is_accepted(): void
+    {
+        $files = [...File::glob(base_path('*.md')), ...File::allFiles(base_path('docs')), ...File::allFiles(app_path()), ...File::allFiles(resource_path('views'))];
+        $documented = [];
+        foreach ($files as $file) {
+            if (! preg_match('/\.(md|php)$/', (string) $file)) {
+                continue;
+            }
+            preg_match_all('/artisan-as-webapp\.sh\s+(?:\*\s+)?([a-z-]+:[a-z-]+(?: (?:--[a-z-]+|<[a-z]+>))*)/', File::get((string) $file), $found);
+            foreach ($found[1] as $command) {
+                $documented[$command] = basename((string) $file);
+            }
+        }
+
+        $this->assertArrayHasKey('auth:disable-two-step <email>', $documented, 'The search still finds the runbook');
+        $this->assertArrayHasKey('demo:check-mail-guard', $documented, 'and a command on the next line');
+        foreach ($documented as $command => $file) {
+            $process = $this->run_(explode(' ', str_replace(['<email>', '<from>', '<to>'], 'staff.person@example.test', $command)));
+            $this->assertSame(0, $process->getExitCode(), "{$file} says to run {$command} on live, and the script refuses it.");
+        }
+    }
+
     public static function refused(): array
     {
         return [[[]], [['migrate:fresh']], [['db:wipe']], [['tinker']], [['demo:update-emails', '--force']],
             [['demo:check-mail-guard;', 'rm', '-rf', '/']], [['demo:update-emails', '--apply', '--env=local']],
             [['stripe:check-app-refunds', '--apply']], [['credits:check-mixed', '--env=local']], [['purchases:check-references', '--apply']], [['payments:limit-preview', '--apply']],
+            [['applications:check-unfinished', '--apply']], [['applications:check-unfinished', '--env=local']],
             [['memberships:purge']], [['memberships:top-up']], [['memberships:top-up', '--apply']], [['memberships:audit', '--apply']], [['memberships:audit', '--env=local']],
             // auth:disable-two-step: exactly one plain email, then optionally --apply.
             [['auth:disable-two-step']], [['auth:disable-two-step', '--apply']],

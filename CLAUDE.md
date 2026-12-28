@@ -5,8 +5,8 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-28)
 
-- Package updates (email-validator 4.0.7, commonmark 2.12.0, nette/utils 4.1.7) and one rule for typed email addresses: on `main`, not pushed or deployed. No migration. Deploys together with the next line.
-- A shop finishes joining after its application is deleted (ADR 0031 addendum): on `main`, not deployed. Must be live before 2027-01-01 03:30 DC time. No migration. `applications:check-unfinished` is read-only and must stay so.
+- `applications:check-unfinished` runs on live through `scripts/artisan-as-webapp.sh`: on `main`, not deployed. No migration, no hurry.
+- Package updates (email-validator 4.0.7, commonmark 2.12.0, nette/utils 4.1.7), one rule for typed email addresses, and a shop finishing after its application is deleted (ADR 0031 addendum): deployed in `b208a1a` (2026-12-28, `.deploy-log`), before the January 1 deletion. No migration. `applications:check-unfinished` is read-only and must stay so.
 - ADR 0057 (money rules in more places, the deploy check on the AI model, no inline styles): deployed in `04566e2` (2026-12-28, `.deploy-log`). One additive migration, which stops the deploy, changing nothing, if live already holds a repeated one-time line: then tell Finn, never fix it alone. `ANTHROPIC_MODEL` must be unset or the tested model. What waits for real money: `docs/before-real-money.md`.
 - ADR 0056 (staff security: required two-step sign-in, 30-minute and 12-hour timeouts, password again, audit log, three alerts): deployed in `5edd24f` (2026-12-28, `.deploy-log`). One additive migration.
 - ADR 0055 addendum (alerts reach `ALERT_EMAIL` even if a reviewer, shared demo or removed login uses it): deployed in `19d5bba` (2026-12-27, `.deploy-log`). No migration. After the deploy, press "Send a sample alert"; `/health` says "alert email ok" only then.
@@ -184,6 +184,7 @@ Use these exact names in code, UI, and docs.
 - `EmployerApplications` (uses the shared `App\Services\Applications\ApplicationPipeline` trait, as `MerchantApplications` now does) is the only status changer. `MerchantApplications` is the only status changer. only found-and-outside refuses (`OUTSIDE`).
 - A new merchant category must be added to `OF_CATEGORY`.
 - Never paste arguments into a command string.
+- A new artisan command goes on the list in `scripts/artisan-as-webapp.sh` (run by hand on live) or in `ArtisanAsWebappScriptTest::NOT_BY_HAND_ON_LIVE` with why.
 - _Email confirmation:_ `EnsureEmailVerified` on the 13 routes in `EmailVerificationTest::GATED` (a new money/invite route may need it).
 
 ### Flags and Beanstalk settings

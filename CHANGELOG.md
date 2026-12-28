@@ -3,9 +3,16 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
-## 2026-12-28: Package updates, and one rule for typed email addresses
+## 2026-12-28: Counting unfinished shops works on the live server
 
 Not deployed yet.
+
+- **`applications:check-unfinished`** was refused on live because it was missing from the list of commands allowed there. It is on it now.
+- **A test** fails when a command is neither on that list nor marked, with a reason, as one nobody runs there by hand.
+
+## 2026-12-28: Package updates, and one rule for typed email addresses
+
+Deployed 2026-12-28.
 
 - **Three packages updated:** egulias/email-validator 4.0.7, league/commonmark 2.12.0 and nette/utils 4.1.7.
 - **Every form takes a plain email address** like name@example.com, up to 254 characters. Letters from other alphabets still work.
@@ -13,7 +20,7 @@ Not deployed yet.
 
 ## 2026-12-28: A shop can finish joining after its application is deleted
 
-Not deployed yet.
+Deployed 2026-12-28.
 
 - **Applications sent in 2026 are still deleted** on January 1, 2027, as Privacy promises.
 - **A shop still setting up Stripe payouts** keeps its shop and login, and goes live when Stripe confirms, even with no application left.
