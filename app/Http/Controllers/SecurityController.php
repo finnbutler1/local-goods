@@ -83,7 +83,7 @@ class SecurityController extends Controller
                 ['The domain has SPF and DMARC records in DNS (DMARC rejects mail that fails the checks), so others can\'t easily send email pretending to be uselocalgoods.com. The only mail the domain receives is forwarded for the security contact address; the app itself sends no email.', 'Evidence: public DNS records for uselocalgoods.com', null],
                 ['A deploy stops if debug mode is on or the HTTPS and origin settings are missing.', 'Deploy check', 'app/Support/ProductionConfig.php'],
                 ['Every push to the main branch and every pull request checks the PHP and JavaScript packages for known problems, and a new one fails the build.', 'CI', '.github/workflows/ci.yml'],
-                ['Browser security headers are on every page, and the content policy is enforced: the browser runs only scripts from our own site and Stripe, or a script carrying a one-time code made for that page. A script slipped into a page would not run. Inline styles are still allowed. A test opens every page as every role and checks it.', 'Content policy', ['app/Http/Middleware/SecurityHeaders.php', 'tests/Feature/ContentSecurityPolicyTest.php']],
+                ['Browser security headers are on every page, and the content policy is enforced: the browser runs only scripts from our own site and Stripe, or a script carrying a one-time code made for that page. A script slipped into a page would not run. '.self::STYLES_BLOCKED.' A test opens every page as every role and checks it.', 'Content policy', ['app/Http/Middleware/SecurityHeaders.php', 'tests/Feature/ContentSecurityPolicyTest.php']],
                 ['The site watches itself: a check every five minutes looks for money and outage problems, and for a change to a Local Goods admin\'s two-step sign-in, recovery codes or access, and emails the person who runs the site. An alert never includes a name, an address or an error\'s message.', 'Alert tests', ['app/Services/Alerts/AlertProblems.php', 'tests/Feature/AlertsTest.php']],
                 ['There is a way to report a problem: email security@uselocalgoods.com, listed in a security.txt file and a short policy.', 'Policy', 'SECURITY.md'],
                 ['The code repository is public. Our own build scans every commit for secrets and audits the PHP and JavaScript packages, and GitHub blocks a push that holds a known kind of secret. GitHub\'s CodeQL checks the JavaScript, not the PHP; the PHP code is covered by our tests and a package audit.', 'Repository protections', 'SECURITY.md'],
@@ -91,12 +91,14 @@ class SecurityController extends Controller
         ],
     ];
 
+    /** Said only while it is true (ADR 0057): both switches are Beanstalk settings. */
+    private const STYLES_BLOCKED = 'Styles come only from our own files, and inline styles are blocked.';
+
     /** @var list<string> */
     public const NOT_DONE = [
         'The app never edits the audit log, but someone with direct access to the database could.',
         'No independent security review or penetration test.',
         'This is a prototype in Stripe test mode; the public demo\'s people and businesses are fictional.',
-        'The browser content policy still allows inline styles; removing them is a later step.',
         'Rate limits are counted on one server and start again after each deploy.',
         'Package checks cover production packages only, and only known problems.',
         'A card dispute is recorded automatically, but a person answers it in Stripe. Returned bank payments aren\'t handled (test mode only).',
@@ -106,6 +108,13 @@ class SecurityController extends Controller
     public static function groups(): array
     {
         $groups = self::GROUPS;
+        if (! config('security.csp_enforce') || ! config('security.csp_strict_styles')) {
+            foreach ($groups as $key => $group) {
+                foreach (array_keys($group['items']) as $i) {
+                    $groups[$key]['items'][$i][0] = str_replace(self::STYLES_BLOCKED, 'Inline styles are allowed at the moment.', $groups[$key]['items'][$i][0]);
+                }
+            }
+        }
         if (! EmailDelivery::active()) {
             return $groups;
         }

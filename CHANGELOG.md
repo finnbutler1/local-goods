@@ -3,9 +3,23 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
-## 2026-12-27: Staff security (ADR 0056)
+## 2026-12-28: Money rules in more places, and no inline styles (ADR 0057)
 
 Not deployed yet.
+
+- **Messages from Stripe** count as handled only when they were saved. One that can't be saved is sent again by Stripe, and an alert email goes out at once.
+- **A page waits for Stripe** at most 20 seconds a try.
+- **The database refuses a second copy** of a ledger line that can only happen once, such as a payout or a gift.
+- **Refunds of one sale** can't add up to more than the sale, in the ledger itself.
+- **Two payments at the same moment** are tested with two real database connections.
+- **The deploy check** accepts only the AI model that was tested.
+- **Inline styles are blocked** on web pages. Nothing looks different.
+- **Tests stop at the door:** one that tries to contact a real outside service fails.
+- **What comes before real money** is listed in `docs/before-real-money.md`.
+
+## 2026-12-27: Staff security (ADR 0056)
+
+Deployed 2026-12-28.
 
 - **Two-step sign-in is required for staff.** Those who don't have it yet get a setup page first. Shared demo logins, judge links and sandboxes work as before and reach only fictional organizations.
 - **Staff are signed out** after 30 minutes without activity, and 12 hours after signing in. The page warns two minutes before and keeps a half-filled form.

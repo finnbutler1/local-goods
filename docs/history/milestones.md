@@ -2,7 +2,14 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
-**Staff security (ADR 0056, 2026-12-27) — built, not deployed.**
+**Money rules in more places, and no inline styles (ADR 0057, 2026-12-28) — built, not deployed.**
+`StripeWebhookHandler` (a clash that isn't the same event answers 503, `StripeMessageStuck` alert), Stripe limits 20 s / 5 s,
+`once_ref` and three unique rules (migration `2026_12_29_000001`, adds only, stops if it finds a repeat), the refund cap in
+`CreditLedger::refundRedemption`, the deploy check on `ANTHROPIC_MODEL`, strict styles (`CSP_STRICT_STYLES`). Tests:
+`OneTimeLinesTest`, `OneTimeRulesMigrationSafetyTest`, `MysqlBalanceRaceTest`, `OutsideServicesTest`,
+`ContentSecurityPolicyTest`. What waits for real money: `docs/before-real-money.md`.
+
+**Staff security (ADR 0056, 2026-12-27) — deployed in `5edd24f` (2026-12-28).**
 Branch `staff-security`. `RequiredTwoStep`/`RequireTwoStepSignIn` (staff need two-step; a stamp in the session says who
 gave a code), `StaffTimeout`/`EndStaffSessions`/`staff-session.js` (30 minutes, 12 hours, warning, covered page),
 `PasswordAgain` with `Confirmation::withPassword`, `AuditLog` with `AuditAction` (`admin_audit_events`, `/admin/audit-log`,
@@ -11,7 +18,7 @@ gave a code), `StaffTimeout`/`EndStaffSessions`/`staff-session.js` (30 minutes, 
 `AuditedActionsTest`, `AuditedRoutesTest`, `AuditLogPageTest`, `AlertsTest`, and `tests/e2e/two-step-setup.spec.mjs` and
 `staff-timeout.spec.mjs`. Migration `2026_12_28_000001`.
 
-**Alerts reach the owner's address (ADR 0055 addendum, 2026-12-27) — built, not deployed.**
+**Alerts reach the owner's address (ADR 0055 addendum, 2026-12-27) — deployed in `19d5bba` (2026-12-27).**
 On live `ALERT_EMAIL` also belonged to an old reviewer login, so `Outbox` refused every alert. `AlertAddress` is the only
 reader of the setting; `Outbox::isOwnersAlert` lets an `AlertEmail` to exactly that address skip the login rules. New
 results on `alert_emails.status` (`refused`, `service_failed`; `AlertSend::NOT_SENT`). `/health` starts at "not sent yet".

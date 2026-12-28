@@ -46,11 +46,12 @@ reasonable time to fix it before sharing it, I'll credit you if you'd like.
 
 - **Append-only ledger.** Entries can't be edited or deleted. Where: `app/Models/CreditLedgerEntry.php`. Proved by: `LedgerTest`.
 - **Solvency guard** on every money operation we decide. Where: `app/Services/Solvency/SolvencyGuard.php`. Proved by: `SolvencyGuardTest`, `SolvencyRuleTest`.
-- **No overspend**, including sales tax, two purchases at once, and credits held for review. Where: `app/Services/RedemptionService.php`. Proved by: `EmployeeBalanceSafetyTest`, `MoneyGuardsTest`.
+- **No overspend**, including sales tax, two purchases at once, and credits held for review. Where: `app/Services/RedemptionService.php`. Proved by: `EmployeeBalanceSafetyTest`, `MoneyGuardsTest`, `MysqlBalanceRaceTest` (two MySQL connections: orders and pay codes).
+- **One-time ledger lines are written once.** The database refuses a second sale, payout, purchase, fee or gift line for the same record (ADR 0057). Where: the `once_ref` column of `credit_ledger_entries`. Proved by: `OneTimeLinesTest`, `OneTimeRulesMigrationSafetyTest`.
 - **Fraud check fails closed.** An AI error or unusable reply holds the payment. Where: `app/Services/RedemptionService.php`. Proved by: `FraudGateTest` (`test_an_ai_failure_or_invalid_reply_is_a_hold_and_never_transfers`).
 - **A person decides held payments.** Only a BID or platform admin, with a reason that is kept. Where: `app/Services/RedemptionReviewService.php`. Proved by: `FraudGateTest`, `RedemptionReviewTest`.
 - **Payouts only after the fraud gate.** Where: `app/Services/Payments/TransferGate.php`. Proved by: `FraudGateTest` (gate shut, source scan for other transfer callers).
-- **Refunds capped at the sale.** Where: `app/Services/Corrections/CorrectionLimits.php`. Proved by: `RedemptionRefundTest`, `EmployerRefundTest`.
+- **Refunds capped at the sale**, in the request and again in the ledger (ADR 0057). Where: `app/Services/Corrections/CorrectionLimits.php`, `app/Services/CreditLedger.php`. Proved by: `RedemptionRefundTest`, `EmployerRefundTest`.
 - **Webhooks are signature-verified**; live-mode events and mismatched amounts are refused. Where: `app/Http/Controllers/Stripe/StripeWebhookController.php`, `app/Services/Payments/StripeWebhookHandler.php`. Proved by: `StripeWebhookTest`.
 - **Credits added only on `payment_intent.succeeded`.** Where: `StripeWebhookHandler.php`. Proved by: `StripeWebhookTest`, `StripeCheckoutTest` (pending credits can't be allocated).
 - **Stripe test keys only.** Live keys are refused; with no keys the app simulates. Where: `app/Support/StripeMode.php`. Proved by: `StripeFallbackTest`.
@@ -116,7 +117,7 @@ Off unless `SANDBOX_ENABLED` is true (and PHP has SQLite). Each visitor gets a p
 
 - **Only CloudFront can reach the server** (origin lock). Where: `app/Http/Middleware/RequireCloudFrontOrigin.php`. Proved by: `BehindCloudFrontTest`.
 - **HTTPS with HSTS**, and the login cookie is Secure, HTTP-only and SameSite=Lax. Where: `app/Http/Middleware/SecurityHeaders.php`, `config/session.php`, `app/Support/ProductionConfig.php`. Proved by: `SecurityHeadersTest`, `BehindCloudFrontTest`, `ProductionConfigTest`. `config/session.php` sets `http_only` to true and `same_site` to `lax` by default, and `.ebextensions/laravel.config` sets `SESSION_SECURE_COOKIE` to true and doesn't override the other two; the deploy stops if secure isn't true (`ProductionConfig`). No test pins HTTP-only or SameSite.
-- **Security headers on web pages**, and the Content-Security-Policy is **enforced** (live since 2026-12-23): the browser runs only scripts from our own site and Stripe, or ones carrying a one-time code made for that page. Inline styles are still allowed. Where: `SecurityHeaders.php`. Proved by: `SecurityHeadersTest`, `ContentSecurityPolicyTest`.
+- **Security headers on web pages**, and the Content-Security-Policy is **enforced** (live since 2026-12-23): the browser runs only scripts from our own site and Stripe, or ones carrying a one-time code made for that page. Styles come only from our own files; inline styles are blocked (ADR 0057). Where: `SecurityHeaders.php`. Proved by: `SecurityHeadersTest`, `ContentSecurityPolicyTest`.
 - **Production forces debug off and shows generic error pages.** The deploy stops if debug is on. Where: `app/Support/ProductionConfig.php`, `resources/views/errors/`. Proved by: `ProductionConfigTest`, `ErrorPagesTest`.
 - **Errors also go to the system log**, outside the app folder. Where: `config/logging.php`. Proved by: `LoggingChannelConfigTest`. The exact file on the host isn't confirmed.
 - **security.txt and `/version`.** `/version` shows the deployed commit and build time only. Where: `public/.well-known/security.txt`, `app/Http/Controllers/VersionController.php`. Proved by: `SecurityTxtTest`, `VersionEndpointTest`.
@@ -127,7 +128,7 @@ Off unless `SANDBOX_ENABLED` is true (and PHP has SQLite). Each visitor gets a p
 - **CodeQL's first scan (2026-11-11, while the repository was public) found 5 alerts**, all fixed in `1635c34` (CI permissions made read-only; a design mockup no longer builds HTML from strings). **Confirmed closed on GitHub on 2026-11-12** (checked by hand).
 - **`composer audit` and `npm audit` in CI.** A new PHP advisory fails the build; the npm check covers production packages at "high" and is skipped with a warning if npm's audit endpoint doesn't answer. Both run in the Composer job, and the test jobs wait for it (since 2026-12-26). Where: `scripts/check-advisories.sh`, `.github/workflows/ci.yml`. Proved by: `CheckAdvisoriesScriptTest` and the CI run itself.
 - **Every commit is scanned for secrets** on every push to `main` and every pull request. Where: `scripts/scan-history-for-secrets.sh`. Proved by: `SecretScanScriptTest`.
-- **Dependabot updates are weekly.** The Nov 16 freeze has ended; security updates were applied on 2026-12-06 (below). Where: `.github/dependabot.yml`. Proved by: `DependabotConfigTest` (the config only). It still opens pull requests (checked 2026-12-26).
+- **Dependabot updates are monthly.** The Nov 16 freeze has ended; security updates were applied on 2026-12-06 (below). Where: `.github/dependabot.yml`. Proved by: `DependabotConfigTest` (the config only). It still opens pull requests (checked 2026-12-26).
 
 ## Set outside the code
 
@@ -191,14 +192,14 @@ These live in consoles, not in this repository, so no test can check them. Names
 
 ## Still open
 
+What will be added before real money: [docs/before-real-money.md](docs/before-real-money.md).
+
 | Gap | Why | What would trigger a fix | Cost |
 |---|---|---|---|
 | No independent penetration test | Nobody outside the project has tried to break it | Before real money or real users | Cost not checked |
-| The content policy still allows inline styles | Pages use them; scripts are the bigger risk and are restricted | A later step | No added cost |
 | Returned bank payments not handled | Bank debits are switched off; test mode only | Before any delayed payment method | No added cost |
 | Rate limits count per server | One server, cache-based; counts restart on deploy | A second server | No added cost |
 | Sandboxes live on one server's disk | One instance; a redeploy deletes them | A second server | No added cost |
-| No real two-connection race test on MySQL for pay codes and redeem | Only lock-wait tests exist (`MysqlRedemptionLockTest`) | Before live money | No added cost |
 | No database-level guard on negative balances | The check is in application code, inside the locked transaction | Before live money | No added cost |
 | Two-step is optional for employees and merchants | They can't change money or access for anyone else | Before live money, for merchants | No added cost |
 | The audit log can be changed by someone with direct database access | The app itself never edits a line | More than one person with database access | Not checked |
@@ -207,6 +208,8 @@ These live in consoles, not in this repository, so no test can check them. Names
 | Not probed | Email routing, SPF, DMARC and GitHub settings rest on manual checks | Any DNS or settings change | Free |
 
 ## Last updated
+
+2026-12-28 (money rules in more places, inline styles blocked, ADR 0057)
 
 2026-12-27 (staff security, ADR 0056)
 

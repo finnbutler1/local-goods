@@ -13,8 +13,8 @@ Run any test with `php -d memory_limit=2G vendor/bin/phpunit --filter <TestName>
 ## 2. Two purchases at once use the same credits
 
 - **What stops it:** the redemption runs in a transaction that locks the employee row before it reads the balance ([`RedemptionService.php`](../app/Services/RedemptionService.php)). When Stripe funds the payout, the lock order is employer, employee, purchases, then everything else ([`StripeFunding.php`](../app/Services/Payments/StripeFunding.php), ADR 0028), so two money operations can't each see the same unclaimed purchase.
-- **Test that proves it:** [`MysqlRedemptionLockTest`](../tests/Feature/MysqlRedemptionLockTest.php) (a redemption waits for a lock held on the same employee); [`MysqlStripeFundingSnapshotTest`](../tests/Feature/MysqlStripeFundingSnapshotTest.php) (a redemption doesn't claim a purchase another transaction just claimed, and the lock order); [`EmployeeBalanceSafetyTest`](../tests/Feature/EmployeeBalanceSafetyTest.php) (`test_two_pay_codes_live_at_once_can_not_spend_the_same_credits`). The MySQL tests skip when the database isn't MySQL, so they run in the CI MySQL job.
-- **Still open:** no test has two real connections reach the balance check at the same moment. The two-codes test is a simulation, and the MySQL tests hold one lock and check that the other side waits.
+- **Test that proves it:** [`MysqlRedemptionLockTest`](../tests/Feature/MysqlRedemptionLockTest.php) (a redemption waits for a lock held on the same employee); [`MysqlStripeFundingSnapshotTest`](../tests/Feature/MysqlStripeFundingSnapshotTest.php) (a redemption doesn't claim a purchase another transaction just claimed, and the lock order); [`EmployeeBalanceSafetyTest`](../tests/Feature/EmployeeBalanceSafetyTest.php) (`test_two_pay_codes_live_at_once_can_not_spend_the_same_credits`). [`MysqlBalanceRaceTest`](../tests/Feature/MysqlBalanceRaceTest.php) has two real connections spend the same credits at the same moment (two orders, an order and a pay code), with one payment affordable: one goes through and the other is refused. With the employee lock taken out, half of its twelve cases fail. The MySQL tests skip when the database isn't MySQL, so they run in the CI MySQL job.
+- **Still open:** these are the moments we chose, on one MySQL server. The database guard below would be a second check.
 
 ## 3. Held credits get spent
 
@@ -45,7 +45,7 @@ Run any test with `php -d memory_limit=2G vendor/bin/phpunit --filter <TestName>
 - **What stops it:** the solvency rule refuses a money step that would leave Local Goods owing more than it holds ([`SolvencyGuard.php`](../app/Services/Solvency/SolvencyGuard.php)). Reconciliation compares Stripe's payments, transfers, reversals and refunds with the ledger and lists any that differ ([`StripeReconciliation.php`](../app/Services/Payments/StripeReconciliation.php)). A check runs on every deploy.
 - **Test that proves it:** [`SolvencyGuardTest`](../tests/Feature/SolvencyGuardTest.php) (`test_an_unbacked_promise_is_refused_and_nothing_is_written`, `test_paying_out_more_than_a_merchant_is_owed_is_refused`); [`SolvencyRuleTest`](../tests/Feature/SolvencyRuleTest.php); [`ReconciliationTest`](../tests/Feature/ReconciliationTest.php) (a payment Stripe has and the ledger doesn't, and a transfer missing from Stripe, are highlighted); [`FraudGateTest`](../tests/Feature/FraudGateTest.php) (`test_reconciliation_still_matches_after_clears_approvals_and_denials`).
 - **Every day:** [`DailyMoneyCheck.php`](../app/Console/Commands/DailyMoneyCheck.php) runs the whole solvency history and reconciliation, and Admin Home warns when none has finished for 24 hours ([`DailyMoneyCheckTest`](../tests/Feature/DailyMoneyCheckTest.php)). When Stripe couldn't be read in full it says "Not fully checked", never "Matches" ([`StripeChangesPageTest`](../tests/Feature/StripeChangesPageTest.php)).
-- **Still open:** once a day is not a continuous watch, and a warning is seen only when someone opens Admin Home. Money Stripe already moved is recorded and flagged, never refused. Tests use a fake Stripe, so they show the comparison logic, not Stripe's real behaviour.
+- **Still open:** once a day is not a continuous watch. A problem is emailed once `ALERT_EMAIL` is set (ADR 0055), and shown on Admin Home. Money Stripe already moved is recorded and flagged, never refused. Tests use a fake Stripe, so they show the comparison logic, not Stripe's real behaviour.
 
 ## 8. A delayed payment method settles late or fails after credits are added
 
@@ -57,7 +57,7 @@ Run any test with `php -d memory_limit=2G vendor/bin/phpunit --filter <TestName>
 
 - **What stops it:** an employer refund covers unspent credits only. It is held at approval, taken from the newest payment first, never takes what a transfer has claimed, and never refunds either platform fee, the percent fee or the employer platform fee per participating employee (ADR 0042, switched on in Stripe test mode on 2026-11-12 (no real money)) ([`CorrectionLimits.php`](../app/Services/Corrections/CorrectionLimits.php) `employerPlan`, [`CorrectionDecisions.php`](../app/Services/Corrections/CorrectionDecisions.php)).
 - **Test that proves it:** [`EmployerRefundTest`](../tests/Feature/EmployerRefundTest.php) (`test_only_unspent_credits_can_be_refunded`, `test_the_refund_splits_newest_first_and_never_takes_what_transfers_claimed`, `test_the_platform_fee_is_never_refunded`, `test_refunded_money_never_funds_a_later_stripe_transfer`; [`EmployerPlatformFeeChargeTest`](../tests/Feature/EmployerPlatformFeeChargeTest.php) `test_the_fee_is_never_refunded_and_never_funds_a_merchant_transfer`, `test_a_refund_stripe_reports_failed_fails_the_correction_and_keeps_the_hold`); [`MysqlEmployerRefundSnapshotTest`](../tests/Feature/MysqlEmployerRefundSnapshotTest.php) for the MySQL lock behaviour.
-- **Still open:** the same race-test gap as in section 2. A refund Stripe reports failed keeps the hold until a person closes it.
+- **Still open:** a refund Stripe reports failed keeps the hold until a person closes it.
 
 ## 10. The same money is sent to Stripe twice
 
@@ -69,7 +69,6 @@ Run any test with `php -d memory_limit=2G vendor/bin/phpunit --filter <TestName>
 ## What this doesn't cover yet
 
 - **Returned payments.** Nothing handles a bank payment that is returned after it succeeded. Test mode only, and a reason bank debits stay off. (Card disputes are recorded by [`CardPaymentChanges.php`](../app/Services/Payments/CardPaymentChanges.php), ADR 0051.)
-- **A real two-connection race test on MySQL.** Pay-code issue and confirm, and `redeem`, have not been tested with two connections arriving at the balance check at the same moment.
 - **A database-level negative-balance guard.** The check is in application code, inside the locked transaction. The database would accept an overdrawing entry.
 
-These are also listed under "Still open" in [SECURITY.md](../SECURITY.md#still-open).
+What will be added before real money: [before-real-money.md](before-real-money.md). These are also listed under "Still open" in [SECURITY.md](../SECURITY.md#still-open).

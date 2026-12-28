@@ -60,16 +60,17 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
-    /** Shipped 2026-12-27: staff security (ADR 0056) on Privacy (Terms shares its date) and Security, and who reviews held payments on the FAQ. Who does what last changed on 2026-12-26. */
+    /** Shipped 2026-12-27: staff security (ADR 0056) on Privacy (Terms shares its date), and who reviews held payments on the FAQ. Security: inline styles blocked (ADR 0057). Who does what last changed on 2026-12-26. */
     public function test_the_shipped_date_is_the_last_deploy_that_changed_them(): void
     {
         $this->assertSame('2026-12-27', config('localgoods.policies_updated'));
-        foreach (['faq' => '2026-12-27', 'security' => '2026-12-27', 'who-does-what' => '2026-12-26'] as $page => $date) {
+        foreach (['faq' => '2026-12-27', 'security' => '2026-12-28', 'who-does-what' => '2026-12-26'] as $page => $date) {
             $this->assertSame($date, config("localgoods.pages_updated.{$page}"), $page);
         }
-        foreach (['/privacy', '/terms', '/faq', '/security'] as $uri) {
+        foreach (['/privacy', '/terms', '/faq'] as $uri) {
             $this->get($uri)->assertOk()->assertSee('December 27, 2026');
         }
+        $this->get('/security')->assertOk()->assertSee('December 28, 2026');
         $this->get('/who-does-what')->assertOk()->assertSee('December 26, 2026');
     }
 

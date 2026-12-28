@@ -83,6 +83,19 @@ class SecurityPageTest extends TestCase
         }
     }
 
+    /** Inline styles are "blocked" only while the browser is really told to block them (ADR 0057). */
+    public function test_it_says_inline_styles_are_blocked_only_while_they_are(): void
+    {
+        $page = $this->get('/security')->assertSee('inline styles are blocked');
+        $this->assertStringNotContainsString("'unsafe-inline'", (string) $page->headers->get('Content-Security-Policy'));
+
+        foreach (['security.csp_strict_styles', 'security.csp_enforce'] as $switch) {
+            config([$switch => false]);
+            $this->get('/security')->assertDontSee('inline styles are blocked')->assertSee('Inline styles are allowed at the moment.');
+            config([$switch => true]);
+        }
+    }
+
     public function test_signed_in_people_can_open_it_too(): void
     {
         $judge = User::factory()->role(Role::Judge)->create();

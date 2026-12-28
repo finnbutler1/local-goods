@@ -1,6 +1,6 @@
 # 0057. Money rules checked in more places
 
-**Status:** Accepted (Finn, 2026-12-28). Being built, not deployed.
+**Status:** Accepted (Finn, 2026-12-28). Built, not deployed.
 
 ## Context
 
@@ -54,7 +54,18 @@ The money rules were checked in the app's main paths. This decision adds a secon
   `ANTHROPIC_MODEL` is missing (the default is that model) and refuses any other value, including a blank one.
 - Another model needs its own test on unseen cases first.
 
-## No inline styles on web pages
+### Two payments at the same moment are tested with two real connections
+
+- `MysqlBalanceRaceTest`: two orders, or an order and a pay code, with credits for one. One goes through, the other is
+  refused, and the balance never goes below zero. With the lock removed in a scratch copy, half of the cases fail.
+
+### No test contacts a real outside service
+
+- The main suite and the browser tests send every outside call to a small stand-in on the same computer. It refuses the
+  call and names the service, and the test fails, even when the app handled the refusal quietly.
+- The one exception is a browser test of Stripe's card form that a person starts with their own sandbox test keys.
+
+### No inline styles on web pages
 
 The enforced content policy no longer allows inline styles. A style comes from our own CSS files, or from a `<style>` tag with the page's one-time code (none is used today). A script may still change `element.style`, as the feedback button does.
 
@@ -62,3 +73,9 @@ The enforced content policy no longer allows inline styles. A style comes from o
 - **Emails keep theirs:** mail apps ignore CSS files.
 - **Off switch:** `CSP_STRICT_STYLES=false` in Beanstalk allows inline styles again and only reports them; everything else stays enforced. `CSP_ENFORCE=false` still switches the whole policy to report-only. Beanstalk only, never in a deploy file or seeder.
 - **Tests:** `ContentSecurityPolicyTest` opens every page as every role and reads every view; `SecurityHeadersTest` covers the header and both switches; every browser test fails if the policy blocks anything.
+
+## Consequences
+
+- A new one-time ledger type needs its own migration (`once_ref`).
+- A new page can't use `style=""`; a size known only at run time goes in `app.css`'s list.
+- What waits until real money is in [before-real-money.md](../before-real-money.md).
