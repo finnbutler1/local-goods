@@ -37,6 +37,7 @@
             <exclude>tests/Feature/MerchantFeeMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/MissedFraudLossCapTest.php</exclude>
             <exclude>tests/Feature/MysqlAlertSendRaceTest.php</exclude>
+            <exclude>tests/Feature/MysqlBalanceRaceTest.php</exclude>
             <exclude>tests/Feature/MysqlBidProgramFeeLockTest.php</exclude>
             <exclude>tests/Feature/MysqlCorrectionLockTest.php</exclude>
             <exclude>tests/Feature/MysqlCreditOptOutLockTest.php</exclude>
@@ -98,6 +99,7 @@
             <file>tests/Feature/MerchantFeeMigrationSafetyTest.php</file>
             <file>tests/Feature/MissedFraudLossCapTest.php</file>
             <file>tests/Feature/MysqlAlertSendRaceTest.php</file>
+            <file>tests/Feature/MysqlBalanceRaceTest.php</file>
             <file>tests/Feature/MysqlBidProgramFeeLockTest.php</file>
             <file>tests/Feature/MysqlCorrectionLockTest.php</file>
             <file>tests/Feature/MysqlCreditOptOutLockTest.php</file>
