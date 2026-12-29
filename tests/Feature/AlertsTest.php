@@ -13,6 +13,7 @@ use App\Models\AlertSend;
 use App\Models\AppError;
 use App\Models\CreditLedgerEntry;
 use App\Models\EmailSend;
+use App\Models\Merchant;
 use App\Models\MoneyCheck;
 use App\Models\OrganizationMembership;
 use App\Models\Redemption;
@@ -216,6 +217,7 @@ class AlertsTest extends TestCase
             AlertKind::LedgerCheckFailed => $this->failedLedgerCheck(),
             AlertKind::OpenShortfall => $this->makeShortfall(),
             AlertKind::MoneyNeedsAPerson => AlertFile::logged('Stripe made a second transfer for money already sent; a person must check'),
+            AlertKind::ShopToConfirm => Merchant::orderBy('id')->firstOrFail()->forceFill(['confirmation_needed_at' => now()])->save(),
             AlertKind::WebhookFailing => AlertFile::webhook(AlertFile::STRIPE_UNREADABLE),
             AlertKind::StripeMessageStuck => AlertFile::clash('evt_example_stuck'),
             AlertKind::FraudCheckDown => $this->lastChecks('fallback', 'fallback', 'fallback'),

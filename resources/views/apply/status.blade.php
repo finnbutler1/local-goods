@@ -104,6 +104,8 @@
                     <p class="mt-2 text-sm text-muted">You can apply again. Your answers will be filled in, so you only change what was wrong.</p>
                     <p class="mt-4"><x-button :href="route('apply', ['again' => 1])">Apply again</x-button></p>
                 </x-card>
+            @elseif ($application->waitsForLocalGoods())
+                @include('partials.shop-being-checked', ['shop' => $application->merchant])
             @elseif (in_array($application->status, [MerchantApplication::BID_APPROVED, MerchantApplication::STRIPE_ONBOARDING], true))
                 <x-card as="section" aria-labelledby="payouts-heading">
                     <h2 id="payouts-heading" class="text-xl font-semibold text-primary">Set up payouts</h2>

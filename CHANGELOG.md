@@ -3,6 +3,17 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-28: A stricter merchant application, steps 1 to 4 (ADR 0058)
+
+Not deployed yet. It waits until Privacy, Terms and the Security page match it (step 7).
+
+- **The form asks more:** legal name, DC business license number, who is applying, a phone number, and each part of the independence rule. The applicant signs the answers.
+- **A shop can correct its answers** before a decision, and apply again after a decline with the form filled in.
+- **Automatic checks** look at the address, DC's license record, the independence answers, duplicates and the email. Each says passed, failed or not checked.
+- **The BID ticks a checklist** and gives a reason. Anything that failed or wasn't checked needs a written explanation, and some things can't be approved at all.
+- **A person at Local Goods confirms each shop** before it goes live. We can't read the business name a shop gives Stripe, so a person compares it.
+- **A shop being checked again** can keep selling. Its payouts wait, and the money stays owed.
+
 ## 2026-12-28: Counting unfinished shops works on the live server
 
 Not deployed yet.

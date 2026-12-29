@@ -33,7 +33,7 @@
                     null,
                     'A BID admin approves or declines, with a reason you can see.',
                     'You sign in from your link and set up payouts with Stripe (test mode).',
-                    'You\'re live: employees can spend credits at your shop.',
+                    'A person at Local Goods does a last check. Then you\'re live, and employees can spend credits at your shop.',
                 ] as $i => $text)
                     <li class="!py-3">
                         <x-stop-number :n="$i + 1" />

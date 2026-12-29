@@ -70,13 +70,14 @@ enum Role: string
                 'home' => $item('Home', 'Home', $this->dashboardRoute(), $i['home']),
                 'alerts' => $platform ? $item('Alerts', 'Alerts', 'admin.alerts', $i['shield']) : null,
             ])],
-            'reviews' => ['label' => 'Reviews & Decisions', 'items' => [
+            'reviews' => ['label' => 'Reviews & Decisions', 'items' => array_filter([
                 'fraud-review' => $item('Fraud Review', 'Review', 'bid-admin.dashboard', $i['shield']),
                 'corrections' => $item('Corrections', 'Fixes', 'bid-admin.corrections', $i['scales']),
                 'applications' => $item('Merchant Applications', 'Apply', 'bid-admin.applications', $i['inbox']),
+                'shop-checks' => $platform ? $item('Shop Checks', 'Shops', 'admin.shop-checks', $i['store']) : null,
                 'employer-applications' => $item('Employer Applications', 'Employers', 'bid-admin.employer-applications', $i['inbox']),
                 'merchants' => $item('Merchant Eligibility', 'Merchants', 'bid-admin.merchants', $i['store']),
-            ]],
+            ])],
             'money' => ['label' => 'Money', 'items' => array_filter([
                 'money' => $item('Where the Money Is', 'Money', 'money', $i['ledger']),
                 'stripe-changes' => $item('Stripe Changes', 'Changes', 'stripe-changes', $i['trend']),

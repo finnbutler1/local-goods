@@ -9,6 +9,7 @@ use App\Models\AdminAuditEvent;
 use App\Models\AlertProblem;
 use App\Models\AlertSend;
 use App\Models\AppError;
+use App\Models\Merchant;
 use App\Models\MoneyCheck;
 use App\Models\OrganizationMembership;
 use App\Models\Redemption;
@@ -66,6 +67,7 @@ class AlertProblems
             AlertKind::LedgerCheckFailed->value => fn () => $one(AlertKind::LedgerCheckFailed, $this->ledgerCheckFailed()),
             AlertKind::OpenShortfall->value => fn () => $one(AlertKind::OpenShortfall, ($n = count(OpenShortfalls::byChange())) > 0, ['count' => max(1, $n)]),
             AlertKind::MoneyNeedsAPerson->value => fn () => $this->moneyMessages(),
+            AlertKind::ShopToConfirm->value => fn () => $this->shopsToConfirm(),
             AlertKind::WebhookFailing->value => fn () => $this->webhook(),
             AlertKind::StripeMessageStuck->value => fn () => $this->stuckMessages(),
             AlertKind::FraudCheckDown->value => fn () => $one(AlertKind::FraudCheckDown, $this->fraudCheckDown()),
@@ -157,6 +159,15 @@ class AlertProblems
         return $rows->groupBy('place')->reject(fn ($same, string $place) => $recorded->has($place))
             ->mapWithKeys(fn ($same, string $place) => [AlertKind::StripeMessageStuck->value.':'.$place => [
                 'place' => $place, 'count' => (int) $same->sum('count'), 'since' => $same->min('period_start')->toImmutable(),
+            ]])->all();
+    }
+
+    /** One for each shop, and a new one when the same shop waits again (ADR 0058). By number, never by name. */
+    private function shopsToConfirm(): array
+    {
+        return Merchant::whereNotNull('confirmation_needed_at')->orderBy('id')->get(['id', 'confirmation_needed_at'])
+            ->mapWithKeys(fn (Merchant $m) => [AlertKind::ShopToConfirm->value.':'.$m->id.':'.$m->confirmation_needed_at->getTimestamp() => [
+                'place' => 'Shop Checks, shop number '.$m->id, 'since' => $m->confirmation_needed_at->toImmutable(),
             ]])->all();
     }
 

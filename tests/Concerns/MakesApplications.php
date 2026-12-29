@@ -4,12 +4,14 @@ namespace Tests\Concerns;
 
 use App\Enums\Role;
 use App\Models\District;
+use App\Models\Merchant;
 use App\Models\MerchantApplication;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
 use App\Services\Districts\Checks\ApplicationChecks;
 use App\Services\Districts\Checks\ReviewChecklist;
 use App\Services\Districts\MerchantApplications;
+use App\Services\Districts\ShopConfirmations;
 use App\Support\CurrentOrganization;
 use Tests\Fakes\FakeClaudeClient;
 
@@ -43,6 +45,14 @@ trait MakesApplications
     protected function apply(array $overrides = [], ?District $district = null): array
     {
         return app(MerchantApplications::class)->submit($this->applicationData($overrides), $district ?? CurrentOrganization::demoDistrict());
+    }
+
+    /** The person's check before a shop goes live (ADR 0058). */
+    protected function confirmShop(Merchant $merchant, string $reason = 'The legal name in Stripe is the same.'): Merchant
+    {
+        app(ShopConfirmations::class)->confirm($merchant, $this->staff(Role::PlatformAdmin), $reason, ShopConfirmations::shown($merchant->fresh()));
+
+        return $merchant->fresh();
     }
 
     protected function staff(Role $role = Role::BidAdmin): User

@@ -44,7 +44,7 @@ class ApplicationController extends Controller
         $district = $current->listDistrict();
         // A district with no BID row: only the platform admin reviews its applications (ADR 0047 step 9, decision 15).
         $noBid = $district !== null && $district->bid === null && ! $request->user()->hasRole(Role::PlatformAdmin);
-        $applications = MerchantApplication::with('district')
+        $applications = MerchantApplication::with(['district', 'merchant'])
             ->when($district, fn ($q) => $q->inDistrict($district))
             ->when($noBid, fn ($q) => $q->whereRaw('1 = 0'))
             ->orderByRaw('CASE status WHEN ? THEN 0 WHEN ? THEN 1 ELSE 2 END', [MerchantApplication::ELIGIBILITY_CHECKED, MerchantApplication::APPLIED])

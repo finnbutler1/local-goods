@@ -78,8 +78,8 @@ class StripeOnboarding
             ];
 
         $merchant->forceFill(['stripe_account_id' => $account['id'], 'stripe_synced_at' => now()] + $status)->save();
-        // A shop that joined through an application goes live once Stripe can pay it (ADR 0031); others are untouched.
-        app(MerchantApplications::class)->goLiveIfReady($merchant);
+        // A new shop that Stripe can pay waits for a person at Local Goods (ADR 0058); others are untouched.
+        app(MerchantApplications::class)->waitForCheckIfReady($merchant);
 
         return ! $was && $merchant->isStripeOnboarded();
     }

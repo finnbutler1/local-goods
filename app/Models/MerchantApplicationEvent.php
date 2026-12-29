@@ -50,6 +50,7 @@ class MerchantApplicationEvent extends Model
     {
         return match (true) {
             $this->from_status === $this->to_status && $this->actor === self::ACTOR_STAFF => 'Correction asked for',
+            $this->from_status === $this->to_status && $this->actor === self::ACTOR_STRIPE => 'Stripe payouts ready',
             $this->to_status === MerchantApplication::APPLIED && $this->from_status !== null => 'Answers corrected',
             default => MerchantApplication::STEPS[$this->to_status] ?? 'Declined',
         };

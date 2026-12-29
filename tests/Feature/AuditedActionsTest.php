@@ -20,6 +20,7 @@ use App\Services\Ai\ClaudeClient;
 use App\Services\CreditLedger;
 use App\Services\Districts\DistrictProgramSettings;
 use App\Services\Districts\MerchantApplications;
+use App\Services\Districts\ShopConfirmations;
 use App\Services\Employers\DistrictSignupSettings;
 use App\Services\Employers\EmployerApplications;
 use App\Services\Invitations\Invitations;
@@ -192,6 +193,17 @@ class AuditedActionsTest extends TestCase
         $declined = $this->checked(['business_name' => 'Second Example Shop', 'contact_email' => 'second@inbox.test']);
         app(MerchantApplications::class)->decline($declined, $bid, 'Example reason.', $this->reviewed($declined));
         $this->assertAudited(AuditAction::ApplicationDeclined, $bid, $declined);
+    }
+
+    public function test_a_shop_told_what_is_missing_and_confirmed(): void
+    {
+        $shop = Merchant::orderBy('id')->firstOrFail();
+        $shop->forceFill(['confirmation_needed_at' => now(), 'stripe_account_id' => 'acct_test_example', 'stripe_transfers_active' => true])->save();
+        $admin = $this->staff(Role::PlatformAdmin);
+        app(ShopConfirmations::class)->tellShop($shop, $admin, 'The name is different.');
+        $this->assertAudited(AuditAction::ShopCheckNoted, $admin, $shop);
+        $this->confirmShop($shop);
+        $this->assertAudited(AuditAction::ShopConfirmed, $admin, $shop);
     }
 
     public function test_an_employer_application_approved_is_an_approval_and_an_invite(): void

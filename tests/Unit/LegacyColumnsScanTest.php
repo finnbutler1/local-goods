@@ -42,6 +42,7 @@ class LegacyColumnsScanTest extends TestCase
         'resources/views/bid-admin/people.blade.php' => [1, 'A membership\'s own role ($row[\'membership\']).'],
         'resources/views/invitations/partials/pending.blade.php' => [1, 'An invitation\'s own role, in the pending list.'],
         'resources/views/invite/accept.blade.php' => [2, 'An invitation\'s own role, on the accept page.'],
+        'resources/views/admin/shop-check.blade.php' => [1, 'The person who signed the application: owner or manager.'],
     ];
 
     /** Every touch of a retired column (see the class comment). */

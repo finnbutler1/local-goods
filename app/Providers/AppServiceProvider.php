@@ -166,6 +166,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('run-solvency-check', fn (User $user) => $user->hasRole(Role::PlatformAdmin) && ! Sandbox::active());
         // Moving earned money to Local Goods Operating (ADR 0034): platform admin only.
         Gate::define('sweep-operating-funds', fn (User $user) => $user->hasRole(Role::PlatformAdmin) && ! Sandbox::active());
+        // Confirming a shop before it goes live (ADR 0058): a real platform admin only, never in a sandbox.
+        Gate::define('confirm-shops', fn (User $user) => $user->hasRole(Role::PlatformAdmin) && ! $user->isReadOnly()
+            && ! DemoLogins::isSharedLogin($user) && ! Sandbox::active());
         // Collect, Cover, Pay again and Record from Stripe (ADR 0051): a real platform admin only, never a judge, a shared demo login or a sandbox.
         Gate::define('settle-stripe-changes', fn (User $user) => $user->hasRole(Role::PlatformAdmin) && ! $user->isReadOnly()
             && ! DemoLogins::isSharedLogin($user) && ! Sandbox::active());

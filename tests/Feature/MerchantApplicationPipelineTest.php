@@ -75,7 +75,7 @@ class MerchantApplicationPipelineTest extends TestCase
 
         $checked = $this->pipeline()->runCheck($applied, $admin);
         $this->assertRefused(fn () => $this->pipeline()->startOnboarding($checked), MerchantApplications::MOVED_ON);
-        $this->assertFalse($this->pipeline()->goLiveIfReady(new Merchant));
+        $this->assertFalse($this->pipeline()->waitForCheckIfReady(new Merchant));
 
         $approved = $this->pipeline()->approve($checked, $admin, 'Looks right', $this->reviewed($checked));
         $this->assertRefused(fn () => $this->pipeline()->runCheck($approved, $admin), MerchantApplications::MOVED_ON);
@@ -168,14 +168,19 @@ class MerchantApplicationPipelineTest extends TestCase
         $this->assertNull($merchant->live_at);
         $this->assertSame($user->id, $this->pipeline()->startOnboarding($application)->id, 'pressing again carries on');
 
-        $this->assertFalse($this->pipeline()->goLiveIfReady($merchant), 'not onboarded yet');
+        $this->assertFalse($this->pipeline()->waitForCheckIfReady($merchant), 'not onboarded yet');
         $merchant->forceFill(['stripe_account_id' => 'acct_test_example', 'stripe_transfers_active' => true])->save();
-        $this->assertTrue($this->pipeline()->goLiveIfReady($merchant));
+        $this->assertTrue($this->pipeline()->waitForCheckIfReady($merchant));
 
+        // Stripe alone never makes it live (ADR 0058): a person confirms it.
+        $this->assertSame([Application::STRIPE_ONBOARDING, null], [$application->fresh()->status, $merchant->fresh()->live_at]);
+        $this->assertSame('stripe', MerchantApplicationEvent::latest('id')->first()->actor);
+        $this->assertFalse($this->pipeline()->waitForCheckIfReady($merchant->fresh()), 'once only');
+
+        $this->confirmShop($merchant);
         $this->assertSame(Application::LIVE, $application->fresh()->status);
         $this->assertNotNull($merchant->fresh()->live_at);
-        $this->assertSame('stripe', MerchantApplicationEvent::latest('id')->first()->actor);
-        $this->assertFalse($this->pipeline()->goLiveIfReady($merchant), 'once only');
+        $this->assertFalse($this->pipeline()->waitForCheckIfReady($merchant->fresh()), 'and never asked again by Stripe');
     }
 
     public function test_an_email_that_already_has_a_login_is_refused(): void

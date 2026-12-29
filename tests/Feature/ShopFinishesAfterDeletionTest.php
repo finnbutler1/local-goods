@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Mail\PasswordResetEmail;
 use App\Models\Employee;
 use App\Models\Merchant;
@@ -24,7 +25,8 @@ use Tests\TestCase;
 /**
  * Applications sent in 2026 are deleted on 2027-01-01, as promised. A shop
  * still setting up Stripe payouts then keeps its shop and login, and goes
- * live when Stripe confirms, with no application left.
+ * live after Stripe and a person at Local Goods confirm it, with no
+ * application left.
  */
 class ShopFinishesAfterDeletionTest extends TestCase
 {
@@ -77,6 +79,10 @@ class ShopFinishesAfterDeletionTest extends TestCase
         $this->assertFalse(DistrictRules::mayRedeem($employee, $merchant->fresh()));
 
         $this->stripeConfirms($merchant);
+        $this->assertNull($merchant->fresh()->live_at, 'A person confirms it first (ADR 0058)');
+        $admin = $this->staff(Role::PlatformAdmin);
+        $this->actingAs($admin)->get(route('admin.shop-checks.show', $merchant))->assertOk()->assertSee('Deleted, as our Privacy page promises.');
+        $this->confirmShop($merchant);
 
         $this->assertNotNull($merchant->fresh()->live_at);
         $this->assertTrue(DistrictRules::mayRedeem($employee, $merchant->fresh()));
@@ -88,6 +94,7 @@ class ShopFinishesAfterDeletionTest extends TestCase
         $merchant = $this->shopSettingUp();
         $this->deleteAsPromised();
         $this->stripeConfirms($merchant);
+        $this->confirmShop($merchant);
         $live = $merchant->fresh()->live_at;
 
         $this->travel(1)->hours();
@@ -112,7 +119,7 @@ class ShopFinishesAfterDeletionTest extends TestCase
         $merchant = $this->shopSettingUp();
         $this->deleteAsPromised();
 
-        $this->assertFalse(app(MerchantApplications::class)->goLiveIfReady($merchant));
+        $this->assertFalse(app(MerchantApplications::class)->waitForCheckIfReady($merchant));
         $this->assertNull($merchant->fresh()->live_at);
     }
 

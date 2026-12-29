@@ -5,6 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-28)
 
+- ADR 0058 (a stricter merchant application): steps 1 to 4 of 7 are built on the branch `merchant-application-checks`, not merged, not deployed. Don't deploy before step 7 (Privacy, Terms, Security page). One additive migration.
 - `applications:check-unfinished` runs on live through `scripts/artisan-as-webapp.sh`: on `main`, not deployed. No migration, no hurry.
 - Package updates (email-validator 4.0.7, commonmark 2.12.0, nette/utils 4.1.7), one rule for typed email addresses, and a shop finishing after its application is deleted (ADR 0031 addendum): deployed in `b208a1a` (2026-12-28, `.deploy-log`), before the January 1 deletion. No migration. `applications:check-unfinished` is read-only and must stay so.
 - ADR 0057 (money rules in more places, the deploy check on the AI model, no inline styles): deployed in `04566e2` (2026-12-28, `.deploy-log`). One additive migration, which stops the deploy, changing nothing, if live already holds a repeated one-time line: then tell Finn, never fix it alone. `ANTHROPIC_MODEL` must be unset or the tested model. What waits for real money: `docs/before-real-money.md`.
@@ -186,6 +187,9 @@ Use these exact names in code, UI, and docs.
 - Never paste arguments into a command string.
 - A new artisan command goes on the list in `scripts/artisan-as-webapp.sh` (run by hand on live) or in `ArtisanAsWebappScriptTest::NOT_BY_HAND_ON_LIVE` with why.
 - _Email confirmation:_ `EnsureEmailVerified` on the 13 routes in `EmailVerificationTest::GATED` (a new money/invite route may need it).
+
+- Merchant application (ADR 0058): what the applicant signs is `SignedStatement`: never edit an old wording, add a version; a correction needs a new signature. `ApplicationChecks` writes the check lines (append-only; passed, failed or not checked with a reason code). DC's owner or legal names are compared in memory only: never saved, logged or shown. Neither the new answers nor the checks go to the AI. Every decision takes a `ReviewChecklist`; an address not confirmed inside, unsigned answers or a broken independence rule can never be approved.
+- Only `ShopConfirmations` sets or clears `merchants.confirmation_needed_at` and calls `MerchantApplications::goLive` (platform admin, reason, password). Stripe alone never makes a shop live. While it is set, `MerchantPayouts::sendOne` sends nothing and the money stays owed. A shop from before these checks has neither time and is never asked.
 
 ### Flags and Beanstalk settings
 

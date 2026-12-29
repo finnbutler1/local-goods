@@ -2,6 +2,13 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**A stricter merchant application, steps 1 to 4 of 7 (ADR 0058, 2026-12-28) — built, not deployed.**
+Branch `merchant-application-checks`. Migration `2026_12_30_000001_add_merchant_checks` (additive). `ApplicantAnswers`,
+`SignedStatement`, `ApplicationEmailConfirmation`; `App\Services\Districts\Checks\` (`ApplicationChecks`, `DcLicences`,
+`Duplicates`, `ReviewChecklist`); `ShopConfirmations` with `/admin/shop-checks`, `AlertKind::ShopToConfirm` and the pause in
+`MerchantPayouts::sendOne`. The Stripe trial said no twice: we can't read the business name a shop registers.
+Tests: `ShopAnswersTest`, `ApplicationChecksTest`, `ShopChecksTest`, `merchant-application.spec.mjs`. Left: steps 5 to 7.
+
 **`applications:check-unfinished` allowed on live (2026-12-28) — built, not deployed.**
 Live refused it: it was missing from `scripts/artisan-as-webapp.sh`. `ArtisanAsWebappScriptTest` now sorts every command of
 ours into that list or `NOT_BY_HAND_ON_LIVE`, and runs each one our documents show through the script. No migration.

@@ -14,9 +14,12 @@
             @include('apply.partials.prototype-notice')
             <p class="ledger-note">
                 <span class="font-semibold">Not live yet.</span> The BID approved {{ $merchant->name }}. Employees can spend credits here
-                once Stripe confirms your payouts account below.
+                once Stripe confirms your payouts account below and Local Goods has checked your shop.
             </p>
         </div>
+    @endif
+    @if ($merchant->confirmation_needed_at !== null)
+        <div class="max-w-3xl">@include('partials.shop-being-checked', ['shop' => $merchant])</div>
     @endif
     @if (\App\Services\Sandbox\Sandbox::active())
         @include('sandbox.merchant-picker')

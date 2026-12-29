@@ -50,6 +50,7 @@ final class RecentActivity
                 'at' => $e->created_at,
                 'text' => match ($e->title()) {
                     'Correction asked for' => 'A shop was asked to correct its application.',
+                    'Stripe payouts ready' => 'A new shop finished its Stripe setup and waits for a check.',
                     'Answers corrected' => 'A shop corrected its application.',
                     default => 'A merchant application moved to '.str_replace('_', ' ', $e->to_status).'.',
                 },

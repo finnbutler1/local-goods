@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Districts\ShopConfirmations;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -136,6 +137,12 @@ class MerchantApplication extends Model
         return $this->phone === null ? null : preg_replace('/^(\d{3})(\d{3})(\d{4})$/', '($1) $2-$3', $this->phone);
     }
 
+    /** Stripe can pay the shop, and a person at Local Goods checks it before it goes live (ADR 0058). */
+    public function waitsForLocalGoods(): bool
+    {
+        return $this->status === self::STRIPE_ONBOARDING && $this->merchant?->confirmation_needed_at !== null;
+    }
+
     /** 1 to 5, the step the applicant is on now (waiting for it, or done at 5). */
     public function stepNumber(): int
     {
@@ -143,7 +150,7 @@ class MerchantApplication extends Model
             self::APPLIED => 2,
             self::ELIGIBILITY_CHECKED, self::DECLINED => 3,
             self::BID_APPROVED => 4,
-            self::STRIPE_ONBOARDING => 4,
+            self::STRIPE_ONBOARDING => $this->waitsForLocalGoods() ? 5 : 4,
             self::LIVE => 5,
             default => 1,
         };
@@ -157,7 +164,7 @@ class MerchantApplication extends Model
             self::ELIGIBILITY_CHECKED => 'Step 3 of 5: waiting for BID approval.',
             self::DECLINED => 'Step 3 of 5: the BID declined this application.',
             self::BID_APPROVED => 'Step 4 of 5: approved. Set up payouts with Stripe.',
-            self::STRIPE_ONBOARDING => 'Step 4 of 5: finishing Stripe payouts set-up.',
+            self::STRIPE_ONBOARDING => $this->waitsForLocalGoods() ? 'Step 5 of 5: Local Goods is checking your shop.' : 'Step 4 of 5: finishing Stripe payouts set-up.',
             self::LIVE => 'Step 5 of 5: live. Employees can spend credits here.',
             default => 'Step 1 of 5.',
         };
@@ -174,6 +181,9 @@ class MerchantApplication extends Model
             $this->status === self::APPLIED => ['who' => 'The BID', 'what' => $nothing],
             $this->status === self::ELIGIBILITY_CHECKED => ['who' => 'The BID', 'what' => $nothing],
             $this->status === self::DECLINED => ['who' => 'You, if you want to', 'what' => 'Read why below. You can apply again.'],
+            $this->waitsForLocalGoods() => ShopConfirmations::noteFor($this->merchant) === null
+                ? ['who' => 'Local Goods', 'what' => 'Nothing. A person looks at your details before your shop goes live.']
+                : ['who' => 'You', 'what' => 'Read our note below, and write to us.'],
             $this->status === self::LIVE => ['who' => 'Nobody', 'what' => 'Nothing. Employees can spend credits at your shop.'],
             default => ['who' => 'You', 'what' => 'Sign in below and set up payouts with Stripe.'],
         };
@@ -186,7 +196,7 @@ class MerchantApplication extends Model
             self::ELIGIBILITY_CHECKED => 'Waiting for BID approval',
             self::BID_APPROVED => 'Approved, payouts not set up',
             self::DECLINED => 'Declined',
-            self::STRIPE_ONBOARDING => 'Setting up Stripe payouts',
+            self::STRIPE_ONBOARDING => $this->waitsForLocalGoods() ? 'Waiting for Local Goods\' check' : 'Setting up Stripe payouts',
             self::LIVE => 'Live',
             default => $this->status,
         };

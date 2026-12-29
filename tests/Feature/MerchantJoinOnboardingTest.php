@@ -78,12 +78,17 @@ class MerchantJoinOnboardingTest extends TestCase
         $this->assertNotNull($merchant->stripe_account_id);
         $this->assertNull($merchant->live_at);
 
-        // 5. Stripe says the account can receive transfers: live.
+        // 5. Stripe says the account can receive transfers, and a person at Local Goods confirms the shop: live.
         $this->postWebhook($this->stripeEvent('account.updated', $this->stripe->completeOnboarding($merchant->stripe_account_id)))->assertOk();
+
+        $this->assertNull($merchant->fresh()->live_at);
+        $this->assertNotContains('Kettle & Crumb', $this->walletShops());
+        $this->actingAs(User::findOrFail($user->id))->get('/merchant')->assertSee('data-shop-being-checked', false)->assertSee('Not live yet.');
+        $this->confirmShop($merchant);
 
         $this->assertSame(MerchantApplication::LIVE, $application->fresh()->status);
         $this->assertNotNull($merchant->fresh()->live_at);
-        $this->get('/merchant')->assertDontSee('Not live yet.');
+        $this->actingAs(User::findOrFail($user->id))->get('/merchant')->assertDontSee('Not live yet.')->assertDontSee('data-shop-being-checked', false);
         $this->assertContains('Kettle & Crumb', $this->walletShops());
 
         $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(5, 'clear'));

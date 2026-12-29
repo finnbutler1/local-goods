@@ -11,6 +11,7 @@ use App\Models\Merchant;
 use App\Models\MerchantPayout;
 use App\Models\OrganizationMembership;
 use App\Models\User;
+use App\Services\Districts\ShopConfirmations;
 use App\Services\Invitations\Invitations;
 use App\Support\Confirmations;
 use App\Support\MerchantFee;
@@ -68,8 +69,18 @@ class PasswordAgainTest extends TestCase
             'admin.invitations.store' => [route($route), ['kind' => 'bid_admin', 'district_id' => District::default()->id, 'email' => 'wren.new@inbox.test']],
             'admin.invitations.renew' => [route($route, app(Invitations::class)->create($this->admin, District::default(), Role::BidAdmin, 'wren.new@inbox.test')['invitation']), []],
             'admin.memberships.revoke', 'bid-admin.memberships.revoke' => [route($route, $member(Role::EmployerAdmin)), ['reason' => self::WHY]],
+            'admin.shop-checks.confirm' => [route($route, $shop = $this->waitingShop()), ['reason' => self::WHY, 'compared' => '1', 'shown' => ShopConfirmations::shown($shop)]],
             'admin.reviewers.link' => [route($route, User::factory()->role(Role::Judge)->create(['reviewer_type' => ReviewerType::Public])), []],
         };
+    }
+
+    private function waitingShop(): Merchant
+    {
+        $this->fakeStripe();
+        $this->onboard();
+        app(ShopConfirmations::class)->askAgain($this->farragut(), $this->admin, 'Its address changed.');
+
+        return $this->farragut();
     }
 
     private function stripePayout(): MerchantPayout
@@ -167,6 +178,6 @@ class PasswordAgainTest extends TestCase
                 }
             }
         }
-        $this->assertSame(10, $asks);
+        $this->assertSame(11, $asks);
     }
 }

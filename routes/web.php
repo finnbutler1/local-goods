@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\MembershipController as AdminMembershipController
 use App\Http\Controllers\Admin\PaymentLimitController;
 use App\Http\Controllers\Admin\ReconciliationController;
 use App\Http\Controllers\Admin\ReviewerController;
+use App\Http\Controllers\Admin\ShopCheckController;
 use App\Http\Controllers\BidAdmin\ApplicationController;
 use App\Http\Controllers\BidAdmin\BidAdminController;
 use App\Http\Controllers\BidAdmin\CollusionExampleController;
@@ -440,6 +441,14 @@ Route::middleware('auth')->group(function () {
             Route::post('/', [ReviewerController::class, 'store'])->name('store');
             Route::post('/{user}/link', [ReviewerController::class, 'link'])->name('link');
             Route::post('/{user}/revoke', [ReviewerController::class, 'revoke'])->name('revoke');
+        });
+
+        // A person's check of each shop before it goes live (ADR 0058).
+        Route::middleware('can:confirm-shops')->group(function () {
+            Route::get('/admin/shop-checks', [ShopCheckController::class, 'index'])->name('admin.shop-checks');
+            Route::get('/admin/shop-checks/{merchant}', [ShopCheckController::class, 'show'])->whereNumber('merchant')->name('admin.shop-checks.show');
+            Route::post('/admin/shop-checks/{merchant}/confirm', [ShopCheckController::class, 'confirm'])->whereNumber('merchant')->middleware('throttle:20,1,admin.shop-checks.confirm')->name('admin.shop-checks.confirm');
+            Route::post('/admin/shop-checks/{merchant}/tell', [ShopCheckController::class, 'tellShop'])->whereNumber('merchant')->middleware('throttle:20,1,admin.shop-checks.tell')->name('admin.shop-checks.tell');
         });
 
         // Ledger next to Stripe, Stripe-funded activity only (ADR 0015).

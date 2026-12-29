@@ -12,6 +12,7 @@ use App\Models\District;
 use App\Models\Employee;
 use App\Models\EmployerApplication;
 use App\Models\Invitation;
+use App\Models\Merchant;
 use App\Models\MerchantApplication;
 use App\Models\MerchantPayout;
 use App\Models\OrganizationMembership;
@@ -74,6 +75,8 @@ final class Confirmations
     public const COVER_SHORTFALL = 'cover-shortfall';
 
     public const PAY_AGAIN = 'pay-again';
+
+    public const CONFIRM_SHOP = 'confirm-shop';
 
     public const RECORD_FROM_STRIPE = 'record-from-stripe';
 
@@ -449,6 +452,17 @@ final class Confirmations
         return (new Confirmation(self::PAY_AGAIN, "Pay {$amount} again?",
             "Pay {$payout->merchant->name} {$amount} again? A new transfer goes to them in Stripe (test mode). The one that was reversed stays as it is. ".self::CANT_UNDO,
             "Pay {$amount}", $payout->id))->withPassword();
+    }
+
+    /** The person's check before a shop goes live, or before a changed one is paid again (ADR 0058). */
+    public static function confirmShop(Merchant $merchant): Confirmation
+    {
+        $live = $merchant->isApprovedAndLive();
+
+        return (new Confirmation(self::CONFIRM_SHOP, "Confirm {$merchant->name}?",
+            $live ? "Confirm {$merchant->name}? Its payouts start again, and what it is owed is sent through Stripe (test mode)."
+                : "Confirm {$merchant->name}? It goes live at once, and employees can spend credits there.",
+            $live ? 'Confirm this shop' : 'Confirm and go live', $merchant->id))->withPassword();
     }
 
     /** @param  string  $shown  each Stripe id and amount the page showed (RecordFromStripe::groups) */

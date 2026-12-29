@@ -95,3 +95,42 @@ test('a shop applies on a phone, corrects an answer, and the BID decides with th
     await page.reload();
     await expect(page.getByText('Step 4 of 5: approved.')).toBeVisible();
 });
+
+// Stripe is never called: the scratch file says this shop finished Stripe's setup and waits.
+test('the platform admin compares a waiting shop and confirms it', async ({ page }) => {
+    test.skip(Boolean(process.env.E2E_MYSQL_DATABASE), 'This case writes a waiting shop into the scratch SQLite file.');
+    execFileSync('sqlite3', [join(process.env.E2E_SCRATCH_DIR, 'db.sqlite'), `
+        INSERT INTO merchants (name, legal_name, licence_number, category, address, district_id, district_approved_at, latitude, longitude, is_demo, stripe_account_id, stripe_transfers_active, confirmation_needed_at, created_at, updated_at)
+        SELECT 'Hazel Cards', 'Hazel Cards LLC', '400399990009', category, '1700 K St NW', district_id, datetime('now'), latitude, longitude, is_demo, 'acct_test_example_hazel', 1, datetime('now'), datetime('now'), datetime('now') FROM merchants ORDER BY id LIMIT 1;
+        INSERT INTO merchant_status_changes (merchant_id, action, reason) SELECT id, 'waiting_for_check', 'Stripe can pay this new shop.' FROM merchants WHERE name = 'Hazel Cards';`]);
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/login');
+    await page.locator('#email').fill('e2e.admin@example.com');
+    await page.locator('#password').fill(process.env.E2E_PLATFORM_PASSWORD);
+    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await page.waitForURL((url) => !url.pathname.endsWith('/login'), { timeout: 15_000 });
+    await giveCode(page);
+    await page.getByRole('button', { name: /Local Goods Platform admin/ }).click();
+    await page.waitForURL((url) => url.pathname.startsWith('/admin'));
+
+    await page.goto('/admin/shop-checks');
+    await noSidewaysScroll(page);
+    await page.getByRole('link', { name: 'Check Hazel Cards' }).click();
+    await expect(page.locator('[data-legal-name]')).toHaveText('Hazel Cards LLC');
+    await expect(page.locator('[data-what-to-compare]')).toContainText('acct_test_example_hazel');
+    await noSidewaysScroll(page);
+
+    await page.locator('#tell-note').fill('Please send us your new license.');
+    await page.getByRole('button', { name: 'Tell the shop' }).click();
+    await expect(page.locator('[data-told]')).toContainText('Please send us your new license.');
+
+    await page.locator('#compared').check();
+    await page.locator('#confirm-reason').fill('The owner read out the same legal name.');
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, 'shop-check.png'), fullPage: true });
+    await page.getByRole('button', { name: 'Confirm and go live' }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('input[type="password"]').fill(process.env.E2E_PLATFORM_PASSWORD);
+    await dialog.getByRole('button', { name: 'Confirm and go live' }).click();
+    await expect(page.getByText('Confirmed and live')).toBeVisible();
+    await expect(page.locator('[data-status-change]')).toHaveCount(3);
+});

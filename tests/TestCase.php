@@ -118,6 +118,7 @@ abstract class TestCase extends BaseTestCase
         'admin.stripe-changes.collect' => Confirmations::COLLECT_SHORTFALL,
         'admin.stripe-changes.cover' => Confirmations::COVER_SHORTFALL,
         'admin.stripe-changes.pay-again' => Confirmations::PAY_AGAIN,
+        'admin.shop-checks.confirm' => Confirmations::CONFIRM_SHOP,
         'bid-admin.corrections.approve' => Confirmations::APPROVE_CORRECTION,
         'bid-admin.fees.store' => Confirmations::CHANGE_MERCHANT_FEE,
         'admin.invitations.store' => Confirmations::INVITE_BID_ADMIN,

@@ -11,6 +11,7 @@ What Local Goods will add before it handles real money. Today it runs in Stripe 
 | Faster balance checks, and reconciliation that reads any number of payments | Checks that keep up as the ledger grows | Medium | Maybe |
 | A trial of repeated sends against Stripe's own test mode | Proof with Stripe's real timing, not only our fake Stripe | Small | No |
 | Passing CI required before a change reaches `main`, with the browser tests in CI | Every change is checked the same way | Small | No |
+| A second person confirms each shop, not the one who approved it, and a problem with its license always goes to Local Goods too (ADR 0058) | No one person can let a made-up shop in | Small | Maybe |
 | A test by outside security professionals | Fresh eyes | Outside work, paid | No |
 | Handling of returned bank payments | Needed before any bank debit is switched on | Large | Likely |
 

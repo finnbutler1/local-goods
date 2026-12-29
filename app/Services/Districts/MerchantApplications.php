@@ -453,20 +453,22 @@ class MerchantApplications
     }
 
     /**
-     * Step 5: once Stripe says the merchant can receive transfers, it goes
-     * live. Safe to call any time. The BID's approval is on the merchant
-     * itself, so a shop whose application was deleted meanwhile
+     * Once Stripe says a new shop can receive transfers, it waits for a
+     * person at Local Goods (ADR 0058, ShopConfirmations); Stripe alone never
+     * makes it live. Safe to call any time. The BID's approval is on the
+     * merchant itself, so a shop whose application was deleted meanwhile
      * (applications:purge, as /privacy promises) still finishes.
      */
-    public function goLiveIfReady(Merchant $merchant): bool
+    public function waitForCheckIfReady(Merchant $merchant): bool
     {
-        if (! $merchant->isStripeOnboarded() || ! $merchant->isSettingUp()) {
+        if (! $merchant->isStripeOnboarded() || ! $merchant->isSettingUp() || $merchant->confirmation_needed_at !== null) {
             return false;
         }
 
         return DB::transaction(function () use ($merchant) {
-            // Read again under a lock: two messages from Stripe at once make it live once.
-            if (Merchant::whereKey($merchant->id)->lockForUpdate()->first()?->isSettingUp() !== true) {
+            // Read again under a lock: two messages from Stripe at once put it in line once.
+            $locked = Merchant::whereKey($merchant->id)->lockForUpdate()->first();
+            if ($locked?->isSettingUp() !== true || $locked->confirmation_needed_at !== null) {
                 return false;
             }
 
@@ -475,14 +477,26 @@ class MerchantApplications
                 if ($application->status !== Application::STRIPE_ONBOARDING) {
                     return false;
                 }
-                $this->claim($application, Application::STRIPE_ONBOARDING, Application::LIVE);
-                $this->log($application, Application::STRIPE_ONBOARDING, Application::LIVE, Event::ACTOR_STRIPE, null,
-                    'Stripe confirmed the account can receive transfers. Employees can now spend credits here.');
+                $this->log($application, Application::STRIPE_ONBOARDING, Application::STRIPE_ONBOARDING, Event::ACTOR_STRIPE, null,
+                    'Stripe confirmed the account can receive transfers. Local Goods now checks the shop before it goes live.');
             }
-            $merchant->forceFill(['live_at' => now()])->save();
+            ShopConfirmations::wait($locked, 'Stripe can pay this new shop. It goes live once a person at Local Goods confirms it.');
+            $merchant->refresh();
 
             return true;
         });
+    }
+
+    /** Step 5: a person at Local Goods confirmed the shop. Only ShopConfirmations calls this, in its transaction, with the shop locked. */
+    public function goLive(Merchant $locked, User $by): void
+    {
+        $application = Application::where('merchant_id', $locked->id)->lockForUpdate()->first();
+        if ($application !== null) {
+            $this->claim($application, Application::STRIPE_ONBOARDING, Application::LIVE);
+            // The shop reads this one; the admin's own reason stays with the shop's checks.
+            $this->log($application, Application::STRIPE_ONBOARDING, Application::LIVE, Event::ACTOR_STAFF, $by, 'Local Goods confirmed the shop. Employees can now spend credits here.');
+        }
+        $locked->forceFill(['live_at' => now()])->save();
     }
 
     protected static function applicationClass(): string

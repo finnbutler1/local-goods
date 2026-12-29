@@ -53,7 +53,7 @@ class WhoDoesWhatController extends Controller
         ],
         'live' => [
             'title' => 'Live', 'who' => [self::LOCAL_GOODS],
-            'software' => 'Once Stripe confirms the account can receive transfers, the shop goes on the district map and into employees\' wallets. Credits can\'t be spent at any shop that isn\'t approved and live in the district.',
+            'software' => 'Once Stripe confirms the account can receive transfers, a person at Local Goods checks the shop and confirms it. Then it goes on the district map and into employees\' wallets. Credits can\'t be spent at any shop that isn\'t approved and live in the district.',
             'bid' => 'Tells employers and staff about the new shop.',
             'route' => 'district', 'screen' => 'District Map', 'access' => 'Anyone',
         ],

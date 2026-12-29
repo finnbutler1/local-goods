@@ -15,6 +15,7 @@ enum AlertKind: string
     case LedgerCheckFailed = 'ledger_check_failed';
     case OpenShortfall = 'open_shortfall';
     case MoneyNeedsAPerson = 'money_needs_a_person';
+    case ShopToConfirm = 'shop_to_confirm';
     case WebhookFailing = 'webhook_failing';
     case StripeMessageStuck = 'stripe_message_stuck';
     case FraudCheckDown = 'fraud_check_down';
@@ -36,6 +37,7 @@ enum AlertKind: string
             self::LedgerCheckFailed => 'A ledger check failed',
             self::OpenShortfall => 'There is an open shortfall',
             self::MoneyNeedsAPerson => 'A person must check something in Stripe',
+            self::ShopToConfirm => 'A shop is waiting for your check',
             self::WebhookFailing => 'Messages from Stripe are failing',
             self::StripeMessageStuck => 'A message from Stripe can\'t be recorded',
             self::FraudCheckDown => 'The fraud check is down',
@@ -57,6 +59,7 @@ enum AlertKind: string
             self::LedgerCheckFailed => 'The newest check of the ledger found that it is not balanced.',
             self::OpenShortfall => 'Stripe took back money that the ledger could not take from anyone. That employer can\'t give out credits until it is settled.',
             self::MoneyNeedsAPerson => 'Stripe shows a refund, reversal or transfer that the app could not record or did not expect.',
+            self::ShopToConfirm => 'Stripe can pay it. A new shop is not live until you confirm it. A shop that changed its name or address is not paid until you do.',
             self::WebhookFailing => 'The app is refusing or failing on messages from Stripe, so a paid purchase may not turn into credits.',
             self::StripeMessageStuck => 'One message from Stripe clashes with something already saved, so nothing in it was recorded. Stripe sends it again a few times, then stops. Other messages are not held up.',
             self::FraudCheckDown => 'The last three fraud checks did not finish. No money is at risk: every payment waits for a person.',
@@ -78,6 +81,7 @@ enum AlertKind: string
             self::LedgerCheckFailed => 'open Where the Money Is and read the failed check. Don\'t correct the ledger by hand.',
             self::OpenShortfall => 'open Stripe Changes, then Collect or Cover it.',
             self::MoneyNeedsAPerson => 'open Reconciliation and Stripe Changes, and look for a line that needs checking.',
+            self::ShopToConfirm => 'open Shop Checks. It says what to compare in Stripe, and what to do if the name isn\'t there.',
             self::WebhookFailing => 'in Stripe, open Developers, then Webhooks, and look at the failed deliveries. Check that both signing secrets in Beanstalk match. Then send the failed ones again.',
             self::StripeMessageStuck => 'in Stripe, open Developers, then Webhooks, and find the failed delivery at this time. Then open Reconciliation to see what is missing. Once the cause is fixed, send the message again from Stripe.',
             self::FraudCheckDown => 'check the Anthropic account (credit, key and status page). Approve or deny waiting payments on Fraud Review.',
@@ -98,6 +102,7 @@ enum AlertKind: string
             self::DailyCheckFailed, self::MoneyNeedsAPerson, self::StripeMessageStuck => 'admin.reconciliation',
             self::LedgerCheckFailed => 'money',
             self::OpenShortfall => 'stripe-changes',
+            self::ShopToConfirm => 'admin.shop-checks',
             self::FraudCheckDown => 'bid-admin.dashboard',
             self::AdminTwoStepOff, self::AdminNewRecoveryCodes, self::AdminAdded => 'admin.audit-log',
             self::WebhookFailing, self::DiskFull, self::MemoryFull, self::AppError => 'admin.alerts',
@@ -107,7 +112,11 @@ enum AlertKind: string
     /** The fixed email's subject for this one alone. */
     public function fixedSubject(): string
     {
-        return $this === self::AppError ? 'Stopped: a repeated app error' : 'Fixed: '.lcfirst($this->title());
+        return match ($this) {
+            self::AppError => 'Stopped: a repeated app error',
+            self::ShopToConfirm => 'Done: the shop that was waiting is confirmed',
+            default => 'Fixed: '.lcfirst($this->title()),
+        };
     }
 
     /** What "clear" means in the fixed email. */
@@ -115,6 +124,7 @@ enum AlertKind: string
     {
         return match ($this) {
             self::DailyCheckFailed, self::MoneyNeedsAPerson => 'A later Daily Check found no problem. If it comes back, you will get a new email.',
+            self::ShopToConfirm => 'You confirmed it, so nothing waits for you here.',
             self::StripeMessageStuck => 'That message has been recorded, or a later Daily Check read everything in Stripe and found nothing missing.',
             self::AppError => 'It has not happened for 30 minutes or more, but nobody may have fixed the cause. If it comes back, you will get a new email.',
             default => 'It has stayed clear for 30 minutes. If it comes back, you will get a new email.',

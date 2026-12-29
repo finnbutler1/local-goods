@@ -38,6 +38,8 @@ enum AuditAction: string
     case DistrictSignupChanged = 'district_signup_changed';
     case ApplicationApproved = 'application_approved';
     case ApplicationDeclined = 'application_declined';
+    case ShopConfirmed = 'shop_confirmed';
+    case ShopCheckNoted = 'shop_check_noted';
     case EligibilityDecided = 'eligibility_decided';
     case DemoMerchantsConnected = 'demo_merchants_connected';
     case OperatingAccountCreated = 'operating_account_created';
@@ -99,6 +101,8 @@ enum AuditAction: string
             self::DistrictSignupChanged => 'Opened or closed a district\'s sign-up',
             self::ApplicationApproved => 'Approved an application',
             self::ApplicationDeclined => 'Declined an application',
+            self::ShopConfirmed => 'Confirmed a shop',
+            self::ShopCheckNoted => 'Told a shop what its check is missing',
             self::EligibilityDecided => 'Decided on a merchant candidate',
             self::DemoMerchantsConnected => 'Connected demo merchants to Stripe',
             self::OperatingAccountCreated => 'Set up Local Goods Operating in Stripe',
@@ -133,7 +137,7 @@ enum AuditAction: string
             self::PurchaseCancelled, self::CreditsGiven, self::ProgramFeeRequested, self::ProgramFeeNoted => 'money',
             self::PaymentLimitsChanged, self::MerchantFeeChanged, self::EmployerProgramChanged, self::PartnershipChanged,
             self::DistrictProgramChanged, self::DistrictSignupChanged, self::ApplicationApproved, self::ApplicationDeclined,
-            self::EligibilityDecided, self::DemoMerchantsConnected, self::OperatingAccountCreated => 'settings',
+            self::ShopConfirmed, self::ShopCheckNoted, self::EligibilityDecided, self::DemoMerchantsConnected, self::OperatingAccountCreated => 'settings',
             self::InviteMade, self::InviteRevoked, self::InviteUsed, self::AccessRemoved, self::JudgeLinkMade, self::JudgeLinkRevoked,
             self::PlatformAdminAdded, self::PlatformAdminEmailMoved => 'access',
             self::PasswordChanged, self::OtherDevicesSignedOut, self::TwoStepOn, self::TwoStepOff, self::RecoveryCodesMade, self::RecoveryCodeUsed => 'security',
@@ -179,7 +183,7 @@ enum AuditAction: string
             self::PartnershipChanged => ['status', 'previous_status', 'exclusive', 'revenue_share_bps', 'previous_revenue_share_bps'],
             self::DistrictProgramChanged => ['member_businesses', 'previous_member_businesses', 'program_starts_on', 'previous_program_starts_on'],
             self::DistrictSignupChanged => ['kind', 'change'],
-            self::ApplicationApproved, self::ApplicationDeclined => [],
+            self::ApplicationApproved, self::ApplicationDeclined, self::ShopConfirmed, self::ShopCheckNoted => [],
             self::EligibilityDecided => ['decision', 'ai_classification'],
             self::DemoMerchantsConnected => ['done', 'total'],
             self::InviteMade, self::InviteUsed, self::InviteRevoked => ['role', 'organization_type', 'organization_id', 'replaces_invite'],

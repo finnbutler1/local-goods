@@ -242,7 +242,7 @@
                         @switch($a->status)
                             @case(MerchantApplication::DECLINED) Declined: {{ $a->decline_reason }} @break
                             @case(MerchantApplication::BID_APPROVED) Approved. Waiting for the shop to sign in from its status link and set up Stripe payouts. @break
-                            @case(MerchantApplication::STRIPE_ONBOARDING) The shop is setting up Stripe payouts. It goes live when Stripe confirms. @break
+                            @case(MerchantApplication::STRIPE_ONBOARDING) {{ $a->waitsForLocalGoods() ? 'Stripe can pay the shop. It goes live once Local Goods has checked it.' : 'The shop is setting up Stripe payouts. Then Local Goods checks it, and it goes live.' }} @break
                             @default Live: employees can spend credits at {{ $a->merchant?->name ?? 'this shop' }}.
                                 @if (\App\Services\Sandbox\Sandbox::active()) {{ MerchantApplications::SANDBOX_STEPS_SIMULATED }} @endif
                         @endswitch
