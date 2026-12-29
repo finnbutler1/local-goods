@@ -51,6 +51,7 @@
             <exclude>tests/Feature/MysqlRedemptionLockTest.php</exclude>
             <exclude>tests/Feature/MysqlRedemptionRefundSnapshotTest.php</exclude>
             <exclude>tests/Feature/MysqlSaleAlertRaceTest.php</exclude>
+            <exclude>tests/Feature/MysqlShopSuspendRaceTest.php</exclude>
             <exclude>tests/Feature/MysqlStripeFundingSnapshotTest.php</exclude>
             <exclude>tests/Feature/MysqlStripeMovementRaceTest.php</exclude>
             <exclude>tests/Feature/MysqlStripeSendRaceTest.php</exclude>
@@ -114,6 +115,7 @@
             <file>tests/Feature/MysqlRedemptionLockTest.php</file>
             <file>tests/Feature/MysqlRedemptionRefundSnapshotTest.php</file>
             <file>tests/Feature/MysqlSaleAlertRaceTest.php</file>
+            <file>tests/Feature/MysqlShopSuspendRaceTest.php</file>
             <file>tests/Feature/MysqlStripeFundingSnapshotTest.php</file>
             <file>tests/Feature/MysqlStripeMovementRaceTest.php</file>
             <file>tests/Feature/MysqlStripeSendRaceTest.php</file>

@@ -21,6 +21,7 @@
     @if ($merchant->confirmation_needed_at !== null)
         <div class="max-w-3xl">@include('partials.shop-being-checked', ['shop' => $merchant])</div>
     @endif
+    @include('partials.shop-stopped', ['shop' => $merchant])
     @if (\App\Services\Sandbox\Sandbox::active())
         @include('sandbox.merchant-picker')
     @endif
@@ -134,7 +135,12 @@
             </div>
         @else
             {{-- Step 1: the customer's code. Judges get the same field, disabled and outside any form. --}}
-            @can('take-payments')
+            @if ($merchant->left_at !== null || $merchant->suspended_at !== null)
+                <div class="max-w-xl space-y-3 xl:col-span-6 xl:col-start-1" data-no-payments>
+                    @if ($errors->has('pay_code'))<p role="alert" class="font-semibold text-hold"><span aria-hidden="true">⚑</span> {{ $errors->first('pay_code') }}</p>@endif
+                    <p>{{ $merchant->left_at !== null ? 'Your shop is closed on Local Goods, so it can\'t take payments.' : 'Your shop can\'t take payments while it is suspended.' }}</p>
+                </div>
+            @elsecan('take-payments')
                 <form method="POST" action="{{ route('merchant.pay-code.lookup') }}" data-busy="Checking the code…" class="max-w-xl space-y-3 xl:col-span-6 xl:col-start-1">
                     @csrf
                     <x-error-summary :fields="['pay_code' => ['Pay code', 'pay_code']]" />

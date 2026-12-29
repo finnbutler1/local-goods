@@ -37,6 +37,9 @@ class DistrictRules
 
     public const NOT_REDEEMABLE = 'That shop isn\'t an approved Local Goods merchant in the :district, so your credits can\'t be spent there. Nothing was charged.';
 
+    /** Suspended or closed (ADR 0058). Never says why. */
+    public const NOT_TAKING_SALES = 'This shop isn\'t taking Local Goods credits. Nothing was charged, and your credits are still yours.';
+
     public const NO_PROGRAM = 'Your employer doesn\'t run a Local Goods program in a district yet, so your credits can\'t be spent anywhere. Nothing was charged.';
 
     /** Is this point inside the district? Missing or impossible coordinates are never inside. */
@@ -89,6 +92,20 @@ class DistrictRules
         self::ensureInside(District::findOrFail($merchant->district_id), $merchant->latitude, $merchant->longitude);
     }
 
+    /**
+     * Rule 2 again, right before a sale or a pay code is saved (ADR 0058):
+     * the shop may have been suspended while the AI was answering. The
+     * shared lock makes a suspension wait for this sale, or this sale see
+     * the suspension; never in between. Take it after the employee's lock
+     * and before the first plain read.
+     *
+     * @throws ValidationException on $field
+     */
+    public static function lockStillRedeemable(Employee $employee, Merchant $merchant, string $field = 'merchant_id'): void
+    {
+        self::ensureRedeemable($employee, Merchant::whereKey($merchant->id)->sharedLock()->firstOrFail(), $field);
+    }
+
     /** The district whose rules apply to this employee's credits, or null when the employer runs no district program. */
     public static function programDistrictId(Employee $employee): ?int
     {
@@ -105,6 +122,12 @@ class DistrictRules
      * check is a second line for a row written around the model hooks.
      */
     public static function mayRedeem(Employee $employee, Merchant $merchant): bool
+    {
+        return self::isParticipating($employee, $merchant) && $merchant->isTakingSales();
+    }
+
+    /** The same, whether or not the shop is suspended or closed. */
+    private static function isParticipating(Employee $employee, Merchant $merchant): bool
     {
         $employer = $employee->employer()->first(['district_id', 'is_demo']);
 
@@ -124,6 +147,9 @@ class DistrictRules
     {
         if (self::mayRedeem($employee, $merchant)) {
             return;
+        }
+        if (self::isParticipating($employee, $merchant)) {
+            throw ShopNotTakingSales::withMessages([$field => self::NOT_TAKING_SALES]);
         }
 
         $districtId = self::programDistrictId($employee);

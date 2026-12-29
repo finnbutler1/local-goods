@@ -363,6 +363,6 @@ class CurrentOrganization
         $demo = Merchant::where('is_demo', true)->inDistrict($district);
 
         return (clone $demo)->where('name', config('demo.accounts.merchant.business'))->orderBy('id')->first()
-            ?? (clone $demo)->whereNotNull('live_at')->orderBy('id')->first();
+            ?? (clone $demo)->takingSales()->orderBy('id')->first();
     }
 }

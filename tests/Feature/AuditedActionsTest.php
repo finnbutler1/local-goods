@@ -21,6 +21,7 @@ use App\Services\CreditLedger;
 use App\Services\Districts\DistrictProgramSettings;
 use App\Services\Districts\MerchantApplications;
 use App\Services\Districts\ShopConfirmations;
+use App\Services\Districts\ShopStatus;
 use App\Services\Employers\DistrictSignupSettings;
 use App\Services\Employers\EmployerApplications;
 use App\Services\Invitations\Invitations;
@@ -204,6 +205,22 @@ class AuditedActionsTest extends TestCase
         $this->assertAudited(AuditAction::ShopCheckNoted, $admin, $shop);
         $this->confirmShop($shop);
         $this->assertAudited(AuditAction::ShopConfirmed, $admin, $shop);
+    }
+
+    public function test_suspending_pausing_and_closing_a_shop(): void
+    {
+        $shop = Merchant::where('name', 'Farragut Grind')->sole();
+        $admin = $this->staff(Role::PlatformAdmin);
+        app(ShopStatus::class)->suspend($shop, $admin, 'Example reason.');
+        $this->assertAudited(AuditAction::ShopSuspended, $admin, $shop);
+        app(ShopStatus::class)->reopen($shop, $admin, 'Example reason.');
+        $this->assertAudited(AuditAction::ShopReopened, $admin, $shop);
+        app(ShopStatus::class)->pausePayouts($shop, $admin, 'Example reason.');
+        $this->assertAudited(AuditAction::PayoutsPaused, $admin, $shop);
+        app(ShopStatus::class)->resumePayouts($shop, $admin, 'Example reason.');
+        $this->assertAudited(AuditAction::PayoutsResumed, $admin, $shop);
+        app(ShopStatus::class)->close($shop, $admin, 'Example reason.');
+        $this->assertAudited(AuditAction::ShopClosed, $admin, $shop);
     }
 
     public function test_an_employer_application_approved_is_an_approval_and_an_invite(): void

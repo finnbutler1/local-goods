@@ -33,6 +33,7 @@ use App\Http\Controllers\BidAdmin\PeopleController as BidPeopleController;
 use App\Http\Controllers\BidAdmin\ProgramFeeController;
 use App\Http\Controllers\BidAdmin\ResetDemoController;
 use App\Http\Controllers\BidAdmin\ReviewRedemptionController;
+use App\Http\Controllers\BidAdmin\ShopController;
 use App\Http\Controllers\ChooseMembershipController;
 use App\Http\Controllers\ChoosePasswordController;
 use App\Http\Controllers\ContactController;
@@ -292,6 +293,14 @@ Route::middleware('auth')->group(function () {
         Route::post('/applications/{application}/decline', [ApplicationController::class, 'decline'])->whereNumber('application')->middleware('throttle:30,1,bid-admin.applications.decline')->name('applications.decline');
         Route::post('/applications/{application}/recheck', [ApplicationController::class, 'recheck'])->whereNumber('application')->middleware('throttle:10,1,bid-admin.applications.recheck')->name('applications.recheck');
         Route::post('/applications/{application}/correction', [ApplicationController::class, 'askForCorrection'])->whereNumber('application')->middleware('throttle:10,1,bid-admin.applications.correction')->name('applications.correction');
+        // Shops (ADR 0058): a BID admin suspends and opens its own district's shops again; only the platform admin pauses payouts or closes one.
+        Route::get('/shops', [ShopController::class, 'index'])->name('shops');
+        Route::get('/shops/{merchant}', [ShopController::class, 'show'])->whereNumber('merchant')->name('shops.show');
+        Route::post('/shops/{merchant}/suspend', [ShopController::class, 'suspend'])->whereNumber('merchant')->middleware('throttle:20,1,bid-admin.shops.suspend')->name('shops.suspend');
+        Route::post('/shops/{merchant}/reopen', [ShopController::class, 'reopen'])->whereNumber('merchant')->middleware('throttle:20,1,bid-admin.shops.reopen')->name('shops.reopen');
+        Route::post('/shops/{merchant}/pause-payouts', [ShopController::class, 'pausePayouts'])->whereNumber('merchant')->middleware('throttle:20,1,bid-admin.shops.pause-payouts')->name('shops.pause-payouts');
+        Route::post('/shops/{merchant}/resume-payouts', [ShopController::class, 'resumePayouts'])->whereNumber('merchant')->middleware('throttle:20,1,bid-admin.shops.resume-payouts')->name('shops.resume-payouts');
+        Route::post('/shops/{merchant}/close', [ShopController::class, 'close'])->whereNumber('merchant')->middleware('throttle:20,1,bid-admin.shops.close')->name('shops.close');
         // Employer applications (ADR 0047 step 8): the district's BID admin (when it has a BID row) or the
         // platform admin approves or declines. No AI. The platform admin also opens real districts to sign-up.
         Route::get('/employer-applications', [EmployerApplicationController::class, 'index'])->name('employer-applications');

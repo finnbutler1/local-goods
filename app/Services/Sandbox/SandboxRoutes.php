@@ -85,6 +85,11 @@ final class SandboxRoutes
         'bid-admin.applications.decline',
         'bid-admin.applications.correction',
         'bid-admin.applications.recheck',
+        // Shops (ADR 0058): suspend one and open it again. Pausing payouts and closing are for Local Goods.
+        'bid-admin.shops',
+        'bid-admin.shops.show',
+        'bid-admin.shops.suspend',
+        'bid-admin.shops.reopen',
         // A new employer joins (ADR 0047 step 8): the queue, one application, approve and decline,
         // then the new HR admin accepts the employer terms.
         'bid-admin.employer-applications',

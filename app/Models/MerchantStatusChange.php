@@ -17,7 +17,22 @@ class MerchantStatusChange extends Model
 
     public const CONFIRMED = 'confirmed';
 
-    public const LABELS = [self::WAITING => 'Waiting for a check', self::PROBLEM => 'Something doesn\'t fit', self::CONFIRMED => 'Confirmed'];
+    /** What ShopConfirmations writes; the rest comes from ShopStatus. */
+    public const CHECKS = [self::WAITING, self::PROBLEM, self::CONFIRMED];
+
+    public const SUSPENDED = 'suspended';
+
+    public const REOPENED = 'reopened';
+
+    public const PAYOUTS_PAUSED = 'payouts_paused';
+
+    public const PAYOUTS_RESUMED = 'payouts_resumed';
+
+    public const CLOSED = 'closed';
+
+    public const LABELS = [self::WAITING => 'Waiting for a check', self::PROBLEM => 'Something doesn\'t fit', self::CONFIRMED => 'Confirmed',
+        self::SUSPENDED => 'Suspended', self::REOPENED => 'Opened again', self::PAYOUTS_PAUSED => 'Payouts paused', self::PAYOUTS_RESUMED => 'Payouts started again',
+        self::CLOSED => 'Closed'];
 
     protected $fillable = ['merchant_id', 'action', 'reason', 'changed_by_user_id', 'created_at'];
 

@@ -104,6 +104,8 @@
                     <p class="mt-2 text-sm text-muted">You can apply again. Your answers will be filled in, so you only change what was wrong.</p>
                     <p class="mt-4"><x-button :href="route('apply', ['again' => 1])">Apply again</x-button></p>
                 </x-card>
+            @elseif ($application->shopStopped())
+                <p class="ledger-note" data-shop-stopped>Employees can't spend credits at this shop. What it has already earned is still owed to it. <a href="{{ route('login') }}" class="{{ $link }}">Log in</a> to see it, or <a href="{{ route('contact') }}" class="{{ $link }}">write to us</a>.</p>
             @elseif ($application->waitsForLocalGoods())
                 @include('partials.shop-being-checked', ['shop' => $application->merchant])
             @elseif (in_array($application->status, [MerchantApplication::BID_APPROVED, MerchantApplication::STRIPE_ONBOARDING], true))

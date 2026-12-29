@@ -7,6 +7,7 @@ use App\Models\Merchant;
 use App\Models\PayCode;
 use App\Models\Redemption;
 use App\Services\Districts\DistrictRules;
+use App\Services\Districts\ShopNotTakingSales;
 use App\Support\MerchantFee;
 use App\Support\TaxBreakdown;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,8 @@ class PayCodes
 
     public const NOT_ENOUGH_CREDITS = 'Not enough credits for this payment. Nothing was charged.';
 
+    public const SHOP_NOT_TAKING_SALES = 'Your shop can\'t take Local Goods payments right now. The customer wasn\'t charged.';
+
     public function __construct(private RedemptionService $redemptions) {}
 
     /**
@@ -69,6 +72,7 @@ class PayCodes
 
         return DB::transaction(function () use ($employee, $merchant, $amountCents, $items, $tax) {
             Employee::whereKey($employee->id)->lockForUpdate()->first();
+            DistrictRules::lockStillRedeemable($employee, $merchant, 'pay_merchant_id');
 
             if ($amountCents > $employee->balanceCents()) {
                 throw ValidationException::withMessages(['amount' => 'That is more than the available balance.']);
@@ -153,7 +157,11 @@ class PayCodes
     public function confirm(PayCode $payCode, Merchant $merchant, ?MerchantFee $fee = null): Redemption
     {
         // Checked before the claim: redeem() would refuse too, but its refusal would be taken for a balance one below.
-        DistrictRules::ensureRedeemable($payCode->employee, $merchant, 'pay_code');
+        try {
+            DistrictRules::ensureRedeemable($payCode->employee, $merchant, 'pay_code');
+        } catch (ShopNotTakingSales) {
+            throw ValidationException::withMessages(['pay_code' => self::SHOP_NOT_TAKING_SALES]);
+        }
 
         $claimed = PayCode::whereKey($payCode->id)
             ->where('merchant_id', $merchant->id)
@@ -172,6 +180,11 @@ class PayCodes
                 $payCode->employee, $merchant, $payCode->amount_cents, $payCode->items ?? [], Redemption::CHANNEL_IN_PERSON,
                 $payCode->taxBreakdown(), $fee, fn (Redemption $redemption) => $this->link($payCode, $redemption),
             );
+        } catch (ShopNotTakingSales) {
+            // Suspended or closed while the payment was being checked: nothing was recorded.
+            $payCode->forceFill(['status' => PayCode::STATUS_CANCELLED, 'cancelled_by' => PayCode::BY_SHOP_STOPPED, 'cancelled_at' => now(), 'used_at' => null])->save();
+
+            throw ValidationException::withMessages(['pay_code' => self::SHOP_NOT_TAKING_SALES]);
         } catch (ValidationException) {
             // The balance check: they spent the credits since getting the code.
             $payCode->forceFill(['status' => PayCode::STATUS_CANCELLED, 'cancelled_by' => PayCode::BY_BALANCE, 'cancelled_at' => now(), 'used_at' => null])->save();
@@ -213,6 +226,13 @@ class PayCodes
         }
 
         $this->cancel($payCode, PayCode::BY_MERCHANT);
+    }
+
+    /** The shop was suspended or closed: its live codes stop. Inside ShopStatus's transaction, with the shop locked. */
+    public static function cancelAllAt(Merchant $locked): void
+    {
+        PayCode::where('merchant_id', $locked->id)->where('status', PayCode::STATUS_ACTIVE)
+            ->update(['status' => PayCode::STATUS_CANCELLED, 'cancelled_by' => PayCode::BY_SHOP_STOPPED, 'cancelled_at' => now()]);
     }
 
     /** Active codes past their time become expired. Cheap, and run wherever codes are read. */

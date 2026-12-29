@@ -6,7 +6,7 @@ use App\Models\Merchant;
 use App\Models\MerchantPayout;
 use App\Models\PayoutRepayment;
 use App\Services\CreditLedger;
-use App\Services\Districts\ShopConfirmations;
+use App\Services\Districts\ShopStatus;
 use App\Services\Solvency\SolvencyGuard;
 use App\Services\Solvency\SolvencyRefused;
 use App\Support\StripeEnvironment;
@@ -155,9 +155,9 @@ class MerchantPayouts
         }
 
         $sale = $row->sale();
-        // A shop that waits for a person's check is sent nothing (ADR 0058), read again now. It stays owed.
-        if (ShopConfirmations::holdsPayouts($merchant)) {
-            $this->settle($row, ['status' => $was['status'], 'idempotency_key' => $was['key'], 'failure_reason' => ShopConfirmations::PAYOUT_WAITS]);
+        // A shop that waits for a person's check, or whose payouts are paused, is sent nothing (ADR 0058), read again now. It stays owed.
+        if (($hold = ShopStatus::payoutHold($merchant)) !== null) {
+            $this->settle($row, ['status' => $was['status'], 'idempotency_key' => $was['key'], 'failure_reason' => $hold]);
 
             return 'waiting';
         }

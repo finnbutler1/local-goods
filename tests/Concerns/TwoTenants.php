@@ -190,6 +190,7 @@ trait TwoTenants
             'merchant' => $farragut,
             'district' => District::default(),
             'ids' => [
+                'merchant' => $farragut->id,
                 'redemption' => $held->id,
                 'purchase' => $pending->id,
                 'application' => $application->id,
@@ -290,6 +291,7 @@ trait TwoTenants
             'district' => $district,
             'bid' => $bid,
             'ids' => [
+                'merchant' => $merchant->id,
                 'redemption' => $held->id,
                 'purchase' => $pending->id,
                 'application' => $application->id,

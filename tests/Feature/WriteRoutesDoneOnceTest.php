@@ -21,6 +21,7 @@ class WriteRoutesDoneOnceTest extends TestCase
         'bid-admin.applications.approve', 'bid-admin.applications.decline',
         'bid-admin.employer-applications.approve', 'bid-admin.employer-applications.decline',
         'merchant.pay-code.confirm', 'admin.shop-checks.confirm', 'admin.shop-checks.tell',
+        'bid-admin.shops.suspend', 'bid-admin.shops.reopen', 'bid-admin.shops.pause-payouts', 'bid-admin.shops.resume-payouts', 'bid-admin.shops.close',
     ];
 
     /** The form's own key is kept on the decision, in a unique column (ADR 0051). */

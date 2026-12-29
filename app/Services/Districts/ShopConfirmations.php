@@ -114,7 +114,7 @@ class ShopConfirmations
         if ($merchant->confirmation_needed_at === null) {
             return null;
         }
-        $newest = Change::where('merchant_id', $merchant->id)->latest('id')->first();
+        $newest = self::newest($merchant);
 
         return $newest?->action === Change::PROBLEM ? $newest->reason : null;
     }
@@ -122,15 +122,15 @@ class ShopConfirmations
     /** The same person confirming again, word for word: a form sent twice. */
     public static function isRepeat(Merchant $merchant, User $by, string $reason): bool
     {
-        $newest = Change::where('merchant_id', $merchant->id)->latest('id')->first();
+        $newest = self::newest($merchant);
 
         return $newest?->action === Change::CONFIRMED && $newest->changed_by_user_id === $by->id && $newest->reason === trim($reason);
     }
 
-    /** Read again right before money is sent. */
-    public static function holdsPayouts(Merchant $merchant): bool
+    /** The newest step of a check: a suspension in between isn't one. */
+    private static function newest(Merchant $merchant): ?Change
     {
-        return Merchant::whereKey($merchant->id)->whereNotNull('confirmation_needed_at')->exists();
+        return Change::where('merchant_id', $merchant->id)->whereIn('action', Change::CHECKS)->latest('id')->first();
     }
 
     private function waiting(Merchant $merchant): Merchant

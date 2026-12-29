@@ -34,6 +34,9 @@ class PayCode extends Model
     /** The balance check at confirm failed. */
     public const BY_BALANCE = 'balance';
 
+    /** The shop was suspended or closed (ADR 0058). */
+    public const BY_SHOP_STOPPED = 'shop_stopped';
+
     public const EXPIRES_MINUTES = 10;
 
     protected $fillable = [

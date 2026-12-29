@@ -32,7 +32,7 @@ class DistrictMapController extends Controller
         return view('districts.map', [
             'district' => $district,
             'map' => DistrictMap::for($district),
-            'merchants' => MerchantGroups::ordered(Merchant::where('district_id', $district->id)->whereNotNull('district_approved_at')->whereNotNull('live_at')
+            'merchants' => MerchantGroups::ordered(Merchant::inDistrict($district)->takingSales()
                 ->whereNotNull('latitude')->orderBy('name')->get()),
             'address' => $address,
             'result' => $address === '' ? null : $check->address($district, $address, AddressLookup::ORIGIN_CHECKER),

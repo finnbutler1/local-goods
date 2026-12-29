@@ -78,6 +78,16 @@ final class Confirmations
 
     public const CONFIRM_SHOP = 'confirm-shop';
 
+    public const SUSPEND_SHOP = 'suspend-shop';
+
+    public const REOPEN_SHOP = 'reopen-shop';
+
+    public const PAUSE_PAYOUTS = 'pause-payouts';
+
+    public const RESUME_PAYOUTS = 'resume-payouts';
+
+    public const CLOSE_SHOP = 'close-shop';
+
     public const RECORD_FROM_STRIPE = 'record-from-stripe';
 
     public const REVOKE_INVITATION = 'revoke-invitation';
@@ -463,6 +473,37 @@ final class Confirmations
             $live ? "Confirm {$merchant->name}? Its payouts start again, and what it is owed is sent through Stripe (test mode)."
                 : "Confirm {$merchant->name}? It goes live at once, and employees can spend credits there.",
             $live ? 'Confirm this shop' : 'Confirm and go live', $merchant->id))->withPassword();
+    }
+
+    public static function suspendShop(Merchant $merchant): Confirmation
+    {
+        return (new Confirmation(self::SUSPEND_SHOP, "Suspend {$merchant->name}?",
+            "Suspend {$merchant->name}? Employees can't spend credits there from this moment, and its open pay codes stop. What it has already earned is still owed and still paid. You can open it again.",
+            'Suspend this shop', $merchant->id))->withPassword();
+    }
+
+    public static function reopenShop(Merchant $merchant): Confirmation
+    {
+        return (new Confirmation(self::REOPEN_SHOP, "Open {$merchant->name} again?", "Open {$merchant->name} again? Employees can spend credits there at once.", 'Open it again', $merchant->id))->withPassword();
+    }
+
+    public static function pausePayouts(Merchant $merchant): Confirmation
+    {
+        return (new Confirmation(self::PAUSE_PAYOUTS, "Pause payouts to {$merchant->name}?",
+            "Pause payouts to {$merchant->name}? Nothing is sent to its Stripe account until you start them again. Everything it earns stays written down as owed.", 'Pause payouts', $merchant->id))->withPassword();
+    }
+
+    public static function resumePayouts(Merchant $merchant): Confirmation
+    {
+        return (new Confirmation(self::RESUME_PAYOUTS, "Start payouts to {$merchant->name} again?",
+            "Start payouts to {$merchant->name} again? What it is owed is sent through Stripe (test mode) now.", 'Start payouts again', $merchant->id))->withPassword();
+    }
+
+    public static function closeShop(Merchant $merchant): Confirmation
+    {
+        return (new Confirmation(self::CLOSE_SHOP, "Close {$merchant->name} for good?",
+            "Close {$merchant->name} for good? Employees can't spend credits there from this moment. What it has already earned is still owed and still paid. If it comes back, or has a new owner, it applies as a new shop. ".self::CANT_UNDO,
+            'Close this shop', $merchant->id))->withPassword();
     }
 
     /** @param  string  $shown  each Stripe id and amount the page showed (RecordFromStripe::groups) */

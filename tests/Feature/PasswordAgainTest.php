@@ -12,6 +12,7 @@ use App\Models\MerchantPayout;
 use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Services\Districts\ShopConfirmations;
+use App\Services\Districts\ShopStatus;
 use App\Services\Invitations\Invitations;
 use App\Support\Confirmations;
 use App\Support\MerchantFee;
@@ -70,6 +71,9 @@ class PasswordAgainTest extends TestCase
             'admin.invitations.renew' => [route($route, app(Invitations::class)->create($this->admin, District::default(), Role::BidAdmin, 'wren.new@inbox.test')['invitation']), []],
             'admin.memberships.revoke', 'bid-admin.memberships.revoke' => [route($route, $member(Role::EmployerAdmin)), ['reason' => self::WHY]],
             'admin.shop-checks.confirm' => [route($route, $shop = $this->waitingShop()), ['reason' => self::WHY, 'compared' => '1', 'shown' => ShopConfirmations::shown($shop)]],
+            'bid-admin.shops.suspend', 'bid-admin.shops.pause-payouts', 'bid-admin.shops.close' => [route($route, $this->farragut()), ['reason' => self::WHY]],
+            'bid-admin.shops.reopen' => [route($route, $this->stopped('suspend')), ['reason' => self::WHY]],
+            'bid-admin.shops.resume-payouts' => [route($route, $this->stopped('pausePayouts')), ['reason' => self::WHY]],
             'admin.reviewers.link' => [route($route, User::factory()->role(Role::Judge)->create(['reviewer_type' => ReviewerType::Public])), []],
         };
     }
@@ -79,6 +83,13 @@ class PasswordAgainTest extends TestCase
         $this->fakeStripe();
         $this->onboard();
         app(ShopConfirmations::class)->askAgain($this->farragut(), $this->admin, 'Its address changed.');
+
+        return $this->farragut();
+    }
+
+    private function stopped(string $how): Merchant
+    {
+        app(ShopStatus::class)->$how($this->farragut(), $this->admin, 'Example: we are checking.');
 
         return $this->farragut();
     }
@@ -178,6 +189,6 @@ class PasswordAgainTest extends TestCase
                 }
             }
         }
-        $this->assertSame(11, $asks);
+        $this->assertSame(16, $asks);
     }
 }

@@ -37,6 +37,9 @@ class Merchant extends Model
             'live_at' => 'datetime',
             'confirmation_needed_at' => 'datetime',
             'confirmed_at' => 'datetime',
+            'suspended_at' => 'datetime',
+            'payouts_paused_at' => 'datetime',
+            'left_at' => 'datetime',
             'is_demo' => 'boolean',
         ];
     }
@@ -71,16 +74,39 @@ class Merchant extends Model
         return $this->district_id !== null && $this->district_approved_at !== null && $this->live_at !== null;
     }
 
+    /** Approved, live, and neither suspended nor closed (ADR 0058): employees can spend here now. */
+    public function scopeTakingSales(Builder $query): void
+    {
+        $query->approvedAndLive()->whereNull('suspended_at')->whereNull('left_at');
+    }
+
+    public function isTakingSales(): bool
+    {
+        return $this->isApprovedAndLive() && $this->suspended_at === null && $this->left_at === null;
+    }
+
+    /** Where the shop stands, in a word or two. */
+    public function statusLabel(): string
+    {
+        return match (true) {
+            $this->left_at !== null => 'Closed',
+            $this->suspended_at !== null => 'Suspended',
+            $this->isApprovedAndLive() => 'Live',
+            $this->isSettingUp() => 'Setting up',
+            default => 'Not approved',
+        };
+    }
+
     /** Approved for its district and not live yet: still setting up Stripe payouts. True with or without its application, which is deleted after a while. */
     public function isSettingUp(): bool
     {
-        return $this->district_id !== null && $this->district_approved_at !== null && $this->live_at === null;
+        return $this->district_id !== null && $this->district_approved_at !== null && $this->live_at === null && $this->left_at === null;
     }
 
     /** The shops isSettingUp() is true for. */
     public function scopeSettingUp(Builder $query): void
     {
-        $query->whereNotNull('district_id')->whereNotNull('district_approved_at')->whereNull('live_at');
+        $query->whereNotNull('district_id')->whereNotNull('district_approved_at')->whereNull('live_at')->whereNull('left_at');
     }
 
     /**
@@ -96,7 +122,7 @@ class Merchant extends Model
 
     /**
      * Merchants where this employee's credits may be spent (DistrictRules::mayRedeem):
-     * approved and live in the employer's program district, and of the same
+     * approved, live, not suspended or closed, in the employer's program district, and of the same
      * world (demo or real, ADR 0047 step 3). An employer with no district
      * gets none (ADR 0047 step 2), never every district's.
      */
@@ -110,7 +136,7 @@ class Merchant extends Model
             return;
         }
 
-        $query->where('district_id', $employer->district_id)->whereNotNull('district_approved_at')->whereNotNull('live_at')
+        $query->where('district_id', $employer->district_id)->takingSales()
             ->where('is_demo', (bool) $employer->is_demo);
     }
 

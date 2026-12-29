@@ -29,6 +29,8 @@ class AuditedRoutesTest extends TestCase
         'bid-admin.partnership.store' => AuditAction::PartnershipChanged, 'bid-admin.program-fee.district' => AuditAction::DistrictProgramChanged,
         'bid-admin.employer-signup' => AuditAction::DistrictSignupChanged, 'bid-admin.merchant-signup' => AuditAction::DistrictSignupChanged,
         'admin.shop-checks.confirm' => AuditAction::ShopConfirmed, 'admin.shop-checks.tell' => AuditAction::ShopCheckNoted,
+        'bid-admin.shops.suspend' => AuditAction::ShopSuspended, 'bid-admin.shops.reopen' => AuditAction::ShopReopened, 'bid-admin.shops.close' => AuditAction::ShopClosed,
+        'bid-admin.shops.pause-payouts' => AuditAction::PayoutsPaused, 'bid-admin.shops.resume-payouts' => AuditAction::PayoutsResumed,
         'bid-admin.applications.approve' => AuditAction::ApplicationApproved, 'bid-admin.applications.decline' => AuditAction::ApplicationDeclined,
         'bid-admin.employer-applications.approve' => AuditAction::ApplicationApproved, 'bid-admin.employer-applications.decline' => AuditAction::ApplicationDeclined,
         'bid-admin.merchants.decide' => AuditAction::EligibilityDecided,

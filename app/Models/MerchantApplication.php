@@ -143,6 +143,12 @@ class MerchantApplication extends Model
         return $this->status === self::STRIPE_ONBOARDING && $this->merchant?->confirmation_needed_at !== null;
     }
 
+    /** Its shop left Local Goods, or is suspended (ADR 0058). The status page says so in place of "live". */
+    public function shopStopped(): bool
+    {
+        return $this->merchant?->left_at !== null || $this->merchant?->suspended_at !== null;
+    }
+
     /** 1 to 5, the step the applicant is on now (waiting for it, or done at 5). */
     public function stepNumber(): int
     {
@@ -159,6 +165,10 @@ class MerchantApplication extends Model
     /** "Step 3 of 5: waiting for BID approval." */
     public function stepSentence(): string
     {
+        if ($this->shopStopped()) {
+            return $this->merchant->left_at !== null ? 'This shop is closed on Local Goods.' : 'This shop is suspended.';
+        }
+
         return match ($this->status) {
             self::APPLIED => 'Step 2 of 5: waiting for the eligibility check.',
             self::ELIGIBILITY_CHECKED => 'Step 3 of 5: waiting for BID approval.',
@@ -176,6 +186,7 @@ class MerchantApplication extends Model
         $nothing = 'Nothing. Keep this link and check back.';
 
         return match (true) {
+            $this->shopStopped() => ['who' => $this->merchant->left_at !== null ? 'Nobody' : 'The BID or Local Goods', 'what' => 'Nothing. Log in to see why, and what you are owed.'],
             $this->isOpen() && $this->correction_note !== null => ['who' => 'You', 'what' => 'Correct what is asked below, and sign again.'],
             $this->lacksAnswers() => ['who' => 'You', 'what' => 'Answer the new questions below, and sign.'],
             $this->status === self::APPLIED => ['who' => 'The BID', 'what' => $nothing],
@@ -191,6 +202,10 @@ class MerchantApplication extends Model
 
     public function statusLabel(): string
     {
+        if ($this->shopStopped()) {
+            return $this->merchant->statusLabel();
+        }
+
         return match ($this->status) {
             self::APPLIED => 'Waiting for the eligibility check',
             self::ELIGIBILITY_CHECKED => 'Waiting for BID approval',

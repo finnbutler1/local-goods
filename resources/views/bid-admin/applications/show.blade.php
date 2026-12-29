@@ -40,7 +40,7 @@
             <h2 id="facts-heading" class="stop-subtitle">What the shop told us</h2>
             <dl class="mt-4 grid gap-x-6 gap-y-3 border-t border-ink pt-3 sm:grid-cols-[max-content_1fr]">
                 <dt class="text-muted">Trading name</dt><dd>{{ $a->business_name }}</dd>
-                <dt class="text-muted">Legal name</dt><dd>{{ $a->legal_name ?? $unanswered }}</dd>
+                <dt class="text-muted">Legal name</dt><dd data-legal-name>{{ $a->legal_name === null ? $unanswered : ($seesEmail ? $a->legal_name : $hidden) }}</dd>
                 <dt class="text-muted">License number</dt><dd>@if (! $a->applicant_name){{ $unanswered }}@elseif ($a->licence_number === null)Didn't have it with them @elseif ($seesEmail)<span class="tabular">{{ $a->licence_number }}</span>@else{{ $hidden }}@endif</dd>
                 <dt class="text-muted">Address</dt><dd>{{ $a->address }}</dd>
                 <dt class="text-muted">Category</dt><dd>{{ $a->categoryLabel() }}</dd>

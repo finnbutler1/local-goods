@@ -28,6 +28,7 @@
                 $outcome = match (true) {
                     $payResult->currentStatus() === PayCode::STATUS_EXPIRED => 'That pay code expired before it was used.',
                     $payResult->cancelled_by === PayCode::BY_MERCHANT => $payResult->merchant->name.' declined that pay code.',
+                    $payResult->cancelled_by === PayCode::BY_SHOP_STOPPED => $payResult->merchant->name.' isn\'t taking Local Goods credits, so your pay code was cancelled. Your credits are still yours.',
                     $payResult->cancelled_by === PayCode::BY_BALANCE => 'There weren\'t enough credits for that payment.',
                     $payResult->status === PayCode::STATUS_USED => 'That pay code is being confirmed.',
                     default => 'That pay code was cancelled.',

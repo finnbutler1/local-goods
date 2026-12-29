@@ -36,7 +36,7 @@ class ShopCheckController extends Controller
     public function show(Merchant $merchant): View
     {
         $history = MerchantStatusChange::with('changedBy')->where('merchant_id', $merchant->id)->orderBy('id')->get();
-        abort_if($history->isEmpty(), 404);   // a shop from before these checks
+        abort_if($history->whereIn('action', MerchantStatusChange::CHECKS)->isEmpty(), 404);   // a shop from before these checks
         $application = MerchantApplication::where('merchant_id', $merchant->id)->first();
 
         return view('admin.shop-check', [

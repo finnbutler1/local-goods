@@ -107,6 +107,9 @@ class RedemptionService
                 $this->funding->lockPurchases($employee->employer_id);
             }
 
+            // The shop again (ADR 0058): it may have been suspended while the AI was answering. Then nothing is recorded.
+            DistrictRules::lockStillRedeemable($employee, $merchant);
+
             // Re-check inside the transaction in case another redemption landed meanwhile.
             $this->ensureAffordable($employee, $amountCents);
 
