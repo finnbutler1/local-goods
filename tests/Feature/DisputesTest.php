@@ -19,6 +19,7 @@ use App\Services\CreditLedger;
 use App\Services\Payments\CardPaymentChanges;
 use App\Services\Payments\OpenShortfalls;
 use App\Services\Payments\OperatingSweeps;
+use App\Services\Reports\AddingUp;
 use App\Services\Solvency\SolvencyCheck;
 use App\Services\Solvency\SolvencyRefused;
 use Database\Seeders\DatabaseSeeder;
@@ -267,6 +268,7 @@ class DisputesTest extends TestCase
             $this->assertSame([], $check->recordsAgree());
             $this->assertSame($this->openCents(), $check->now()->shortfallCents(), "seed $seed step $step");
             $this->assertSame(0, $check->now()->surplusCents());
+            $this->assertSame([], AddingUp::problems(), "seed $seed step $step: the reports' figures add up (ADR 0060)");
         }
         $this->assertNothingBelowZero();
     }

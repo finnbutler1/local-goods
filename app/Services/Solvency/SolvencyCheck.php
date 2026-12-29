@@ -556,7 +556,7 @@ class SolvencyCheck
      *
      * @return array<int, array{amount: int, stripe: bool}>
      */
-    private function refundLineAmounts(): array
+    public function refundLineAmounts(): array
     {
         $actions = $this->refundActions(all: true);
         $out = [];
