@@ -4,54 +4,44 @@ namespace App\Services;
 
 use App\Models\Employer;
 use App\Models\Merchant;
-use App\Services\Reports\Measures;
+use App\Services\Reports\EmployerSpending;
 use App\Services\Reports\SmallGroups;
 use App\Support\MerchantGroups;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * What an employer may see about its people's spending, from Measures
- * (ADR 0060): cleared payments less shop refunds, each on the day it cleared
- * or completed, in Washington, DC time.
+ * What the employer page may show about its people's spending (ADR 0060):
+ * cleared payments less shop refunds, each on the day it cleared or
+ * completed, in Washington, DC time.
  *
- * The minimum group is applied here, not on the page: a figure that is about
- * fewer than 5 people is null, and never leaves this class. Categories are
- * only for a finished month, and weeks have people but never dollars, so
- * two of them can't be subtracted to find one person's spending.
+ * EmployerSpending decides which payments may be counted yet. A figure that
+ * may not show is null and never leaves this class.
  */
 class EmployerMetrics
 {
     public const TREND_WEEKS = 8;
 
-    /** A month is finished for reading on this day of the next one: a late Stripe message can still date a line back. */
-    public const OPENS_ON_DAY = 5;
-
     /**
      * @return array{
-     *     month: Carbon, enrolled: int, staff: ?int, participating: int, held_count: int, enough: bool,
-     *     redeemers: ?int, participation_pct: ?int, staff_pct: ?int, visits: ?int, businesses: ?int, first_visits: ?int, spent_cents: ?int, refunded: bool,
+     *     month: Carbon, enrolled: int, staff: ?int, participating: int, instant: bool, updated: ?Carbon, through: ?Carbon,
+     *     enough: bool, held_count: ?int, redeemers: ?int, participation_pct: ?int, staff_pct: ?int, visits: ?int, businesses: ?int,
+     *     first_visits: ?int, spent_cents: ?int, refunded: bool,
      *     categories_month: Carbon, categories: list<array{label: string, cents: int}>,
-     *     weeks: list<array{start: Carbon, people: ?int}>
+     *     weeks: list<array{start: Carbon, people: ?int, later: bool}>
      * }
      */
     public function for(Employer $employer, ?Carbon $now = null): array
     {
-        $measures = Measures::employer($employer);
-        $before = $now?->copy()->addSecond();
-        $now = ($now ?? now())->copy()->setTimezone(config('fraud.timezone'));
-        [$monthStart] = EmployerProgram::month($now);
-        $trendStart = self::trendStart($now);
-        $finished = self::lastFinishedMonth($now);
-
-        $recent = $measures->spending($monthStart->copy()->min($trendStart->copy()->utc()), $before);
-        $month = $recent->filter(fn ($row) => $row->at->gte($monthStart))->values();
-        $payments = $month->where('refund', false);
-        $enough = SmallGroups::enough($month);
+        $spending = new EmployerSpending($employer, $now);
+        $now = $spending->now();
+        ['rows' => $month, 'through' => $through, 'updated' => $updated] = $spending->month($now);
+        $enough = $through !== null && $month->isNotEmpty();
         $people = SmallGroups::people($month);
+        $payments = $month->where('refund', false);
         $only = fn (callable $figure) => $enough ? $figure() : null;
-
         $enrolled = $employer->employees()->count();
+        $finished = $spending->lastOpenMonth();
 
         return [
             'month' => $now->copy()->startOfMonth(),
@@ -60,20 +50,24 @@ class EmployerMetrics
             // Taking sales now in the employer's district (ADR 0047 step 2); none without a district.
             'participating' => $employer->district_id === null ? 0
                 : Merchant::inDistrict($employer->district_id)->takingSales()->count(),
-            // How many wait, never the amount: it could be one person's.
-            'held_count' => $measures->waiting()['count'],
+            'instant' => $spending->instant,
+            'updated' => $updated,
+            'through' => $through,
             'enough' => $enough,
+            // How many waited at the last update, never the amount: it could be one person's.
+            'held_count' => $only($spending->waitingCount(...)),
             'redeemers' => $only(fn () => $people),
             'participation_pct' => $only(fn () => $enrolled === 0 ? 0 : (int) round(100 * $people / $enrolled)),
             'staff_pct' => $only(fn () => $employer->staff_count ? (int) round(100 * $people / $employer->staff_count) : null),
             'visits' => $only(fn () => $payments->count()),
             'businesses' => $only(fn () => $payments->pluck('merchant_id')->unique()->count()),
-            'first_visits' => $only(fn () => self::firstVisits($payments, $measures->spending(null, $monthStart))),
+            'first_visits' => $only(fn () => self::firstVisits($payments, $spending->earlier($now), $spending->instant)),
             'spent_cents' => $only(fn () => (int) $month->sum('cents')),
             'refunded' => $enough && $month->contains('refund', true),
             'categories_month' => $finished,
-            'categories' => self::categories($measures->spending(...EmployerProgram::month($finished))),
-            'weeks' => self::weeks($recent, $trendStart),
+            'categories' => self::categories($spending->month($finished)['rows']),
+            'weeks' => collect(range(0, self::TREND_WEEKS - 1))->map(fn (int $i) => self::trendStart($now)->addWeeks($i))
+                ->map(fn (Carbon $monday) => ['start' => $monday] + $spending->week($monday))->all(),
         ];
     }
 
@@ -81,14 +75,6 @@ class EmployerMetrics
     public static function trendStart(Carbon $now): Carbon
     {
         return $now->copy()->setTimezone(config('fraud.timezone'))->startOfWeek(Carbon::MONDAY)->subWeeks(self::TREND_WEEKS - 1);
-    }
-
-    /** The first day of the newest month that is finished and open for reading, DC time. */
-    public static function lastFinishedMonth(Carbon $now): Carbon
-    {
-        $now = $now->copy()->setTimezone(config('fraud.timezone'));
-
-        return $now->copy()->startOfMonth()->subMonths($now->day < self::OPENS_ON_DAY ? 2 : 1);
     }
 
     /** @return array<string, Collection> Monday-to-Sunday weeks, oldest first, by first day; the last is this week so far. */
@@ -101,13 +87,13 @@ class EmployerMetrics
     }
 
     /** How many times an employee paid at a business where they never had a cleared payment before; null for 1 to 4. */
-    private static function firstVisits(Collection $payments, Collection $earlier): ?int
+    public static function firstVisits(Collection $payments, Collection $earlier, bool $instant = false): ?int
     {
         $pair = fn ($row) => $row->employee_id.'-'.$row->merchant_id;
         $before = $earlier->where('refund', false)->map($pair)->flip();
         $first = $payments->map($pair)->unique()->reject(fn (string $p) => $before->has($p))->count();
 
-        return $first > 0 && $first < SmallGroups::MINIMUM ? null : $first;
+        return $first > 0 && $first < SmallGroups::MINIMUM && ! $instant ? null : $first;
     }
 
     /**
@@ -116,21 +102,11 @@ class EmployerMetrics
      *
      * @return list<array{label: string, cents: int}>
      */
-    private static function categories(Collection $rows): array
+    public static function categories(Collection $rows): array
     {
         ['shown' => $shown, 'other' => $other] = SmallGroups::split($rows, fn ($row) => MerchantGroups::groupOf((string) $row->category));
 
         return $shown->map(fn (Collection $in, string $group) => ['label' => MerchantGroups::label($group), 'cents' => (int) $in->sum('cents')])->values()
             ->when($shown->isNotEmpty() && $other->isNotEmpty(), fn ($list) => $list->push(['label' => 'Other', 'cents' => (int) $other->sum('cents')]))->all();
-    }
-
-    /** @return list<array{start: Carbon, people: ?int}> people is null for 1 to 4 */
-    private static function weeks(Collection $rows, Carbon $trendStart): array
-    {
-        return collect(self::byWeek($rows, $trendStart))->map(function (Collection $week, string $start) use ($trendStart) {
-            $people = SmallGroups::people($week);
-
-            return ['start' => Carbon::parse($start, $trendStart->getTimezone()), 'people' => $people > 0 && $people < SmallGroups::MINIMUM ? null : $people];
-        })->values()->all();
     }
 }

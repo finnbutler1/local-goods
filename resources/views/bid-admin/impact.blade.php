@@ -16,7 +16,7 @@
         <p class="mt-3 text-2xl font-bold tracking-tight text-ink">What the program did for the district</p>
         <p class="page-lede">
             Dollars spent at independent merchants, and who took part. Every number is read from the credit ledger and uses
-            the same definitions as the employer dashboards, so the two always agree. Employees are counted, never named.
+            the same definitions as the employer dashboards, though their pages update less often, to protect their people. Employees are counted, never named.
         </p>
         <p class="mt-4 inline-block border border-frame px-2 py-1 text-sm font-semibold text-ink">
             @if (\App\Support\HonestyLabels::demoForDistrict($district))
@@ -66,7 +66,7 @@
                         'value' => $tooFew($month) ? 'Not shown' : Money::format($month['spent_cents']),
                         'unit' => $tooFew($month) ? 'too few people' : ($impact['refunded']['this_month'] > 0 ? 'net of refunds' : null),
                         'detail' => ($tooFew($all) ? 'too few people to show' : Money::format($all['spent_cents'])).' since launch'.($impact['refunded']['all_time'] > 0 ? ' (net of refunds)' : '').($impact['held_count'] > 0 ? ' · '.Money::format($impact['held_cents']).' more waiting for a person' : ''),
-                        'how' => 'The total of cleared redemptions: each is one "merchant earned" entry in the ledger, written only when a redemption clears. Held and denied redemptions are left out. A payment counts on the day it cleared, in Washington, DC time, so a decision made today never changes a month that is over. A completed refund comes off in the month it completed; one still being processed isn\'t taken off yet. The same total as "Spent through Local Goods" on the employer dashboards, added up. "Waiting for a person" is everything that waits, however old.',
+                        'how' => 'The total of cleared redemptions: each is one "merchant earned" entry in the ledger, written only when a redemption clears. Held and denied redemptions are left out. A payment counts on the day it cleared, in Washington, DC time, so a decision made today never changes a month that is over. A completed refund comes off in the month it completed; one still being processed isn\'t taken off yet. An employer\'s own page counts the same way but updates less often, so it can be behind this. "Waiting for a person" is everything that waits, however old.',
                         'night' => true,
                     ],
                     [
@@ -167,7 +167,7 @@
 
         <section aria-labelledby="employers-heading" class="rule-heavy">
             <h2 id="employers-heading" class="stop-subtitle">Employer engagement, {{ $monthName }} so far</h2>
-            <p class="mt-1 text-sm text-muted">The same numbers HR sees. An employer with too few people who spent is not shown, so nobody's own spending can be worked out.</p>
+            <p class="mt-1 text-sm text-muted">Counted the same way as on the employer's own page, which updates less often to protect its people. An employer with too few people who spent is not shown, so nobody's own spending can be worked out.</p>
 
             <x-rtable class="mt-3" label="Employer engagement table">
                 <table data-rtable="stack" class="w-full min-w-2xl text-left">

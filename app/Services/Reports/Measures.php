@@ -191,11 +191,11 @@ final class Measures
         return -(int) $this->spendingLines($before, $from)->where('e.type', E::TYPE_MERCHANT_REFUNDED)->sum('e.amount_cents');
     }
 
-    /** Every payment waiting for a person now, however old. @return array{count: int, cents: int} */
-    public function waiting(): array
+    /** Every payment waiting for a person at $before (now if not given), however old. @return array{count: int, cents: int} */
+    public function waiting(?CarbonInterface $before = null): array
     {
-        $ended = $this->spendingLines(null)->whereIn('e.type', LedgerTranches::RESOLVES_HELD)->distinct()->select('e.redemption_id');
-        $row = $this->spendingLines(null)->where('e.type', LedgerTranches::HOLDS_REDEMPTION)->whereNotIn('e.redemption_id', $ended)
+        $ended = $this->spendingLines($before)->whereIn('e.type', LedgerTranches::RESOLVES_HELD)->distinct()->select('e.redemption_id');
+        $row = $this->spendingLines($before)->where('e.type', LedgerTranches::HOLDS_REDEMPTION)->whereNotIn('e.redemption_id', $ended)
             ->selectRaw('COUNT(*) as payments, COALESCE(SUM(e.amount_cents), 0) as cents')->first();
 
         return ['count' => (int) $row->payments, 'cents' => -(int) $row->cents];
@@ -221,15 +221,15 @@ final class Measures
      * cents is negative for a refund. For totals, trends and counts; never
      * shown one by one to anyone but the shop.
      *
-     * @return Collection<int, object{cents: int, refund: bool, redemption_id: int, employee_id: int, employer_id: int, merchant_id: int, category: string, at: Carbon}>
+     * @return Collection<int, object{line_id: int, cents: int, refund: bool, redemption_id: int, employee_id: int, employer_id: int, merchant_id: int, category: string, at: Carbon}>
      */
     public function spending(?CarbonInterface $from = null, ?CarbonInterface $before = null): Collection
     {
         return $this->spendingLines($before, $from)->whereIn('e.type', [E::TYPE_MERCHANT_EARNED, E::TYPE_MERCHANT_REFUNDED])
             ->join('merchants as shop', 'shop.id', '=', 'r.merchant_id')->orderBy('e.created_at')->orderBy('e.id')
-            ->get(['e.amount_cents', 'e.type', 'e.redemption_id', 'e.created_at', 'r.employee_id', 'r.merchant_id', 'person.employer_id', 'shop.category'])
+            ->get(['e.id', 'e.amount_cents', 'e.type', 'e.redemption_id', 'e.created_at', 'r.employee_id', 'r.merchant_id', 'person.employer_id', 'shop.category'])
             ->map(fn ($row) => (object) [
-                'cents' => (int) $row->amount_cents, 'refund' => $row->type === E::TYPE_MERCHANT_REFUNDED, 'redemption_id' => (int) $row->redemption_id,
+                'line_id' => (int) $row->id, 'cents' => (int) $row->amount_cents, 'refund' => $row->type === E::TYPE_MERCHANT_REFUNDED, 'redemption_id' => (int) $row->redemption_id,
                 'employee_id' => (int) $row->employee_id, 'employer_id' => (int) $row->employer_id, 'merchant_id' => (int) $row->merchant_id,
                 'category' => $row->category, 'at' => Carbon::parse($row->created_at, 'UTC'),
             ]);

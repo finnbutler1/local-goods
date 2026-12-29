@@ -88,7 +88,7 @@ class BidImpactMetricsTest extends TestCase
         $this->assertSame($all, app(BidImpactMetrics::class)->totals(), 'The landing page reads the same totals');
     }
 
-    public function test_each_employer_has_the_figures_its_own_dashboard_shows(): void
+    public function test_each_employer_has_its_own_figures_and_they_add_up_to_the_total(): void
     {
         $second = $this->secondEmployer();
         foreach (range(3, 6) as $n) {
@@ -101,12 +101,8 @@ class BidImpactMetricsTest extends TestCase
 
         $m = $this->metrics();
 
-        $this->assertCount(2, $m['employers']);
-        $this->assertSame($second->id, $m['employers'][1]['employer']->id);
-        foreach ($m['employers'] as ['employer' => $employer, 'enrolled' => $enrolled, 'figures' => $figures]) {
-            $hr = app(EmployerMetrics::class)->for($employer);
-            $this->assertSame([$hr['enrolled'], $hr['redeemers'], $hr['visits'], $hr['businesses'], $hr['spent_cents']], [$enrolled, $figures['employees'], $figures['visits'], $figures['merchants'], $figures['spent_cents']]);
-        }
+        $this->assertSame([$second->id, 6], [$m['employers'][1]['employer']->id, $m['employers'][1]['enrolled']]);
+        $this->assertSame(['spent_cents' => 4018 + 1250 + 1300, 'visits' => 6, 'merchants' => 2, 'employees' => 6, 'employers' => 1], $m['employers'][1]['figures']);
         $this->assertSame($m['this_month']['spent_cents'], array_sum(array_column(array_column($m['employers'], 'figures'), 'spent_cents')));
     }
 

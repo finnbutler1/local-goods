@@ -205,7 +205,7 @@ class AccessibilityTest extends TestCase
 
     public function test_each_chart_has_a_summary_sentence_and_a_table(): void
     {
-        foreach ([[Role::EmployerAdmin, '/employer', ['employees spent credits so far this week.']], [Role::BidAdmin, '/bid-admin/impact', ['this week', 'out of a peak of']]] as [$role, $page, $sentence]) {
+        foreach ([[Role::EmployerAdmin, '/employer', ['employees spent credits in the newest week shown']], [Role::BidAdmin, '/bid-admin/impact', ['this week', 'out of a peak of']]] as [$role, $page, $sentence]) {
             $this->actingAs($this->signIn($role))->get($page)->assertOk()
                 // The bars themselves are hidden from screen readers…
                 ->assertSee('items-end gap-1.5 border-b border-muted/40 sm:gap-3" aria-hidden="true"', false)

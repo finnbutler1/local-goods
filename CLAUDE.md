@@ -149,7 +149,7 @@ Use these exact names in code, UI, and docs.
 
 - A figure about credits or spending on a page, CSV or report comes only from `App\Services\Reports\Measures`, dated by its ledger line (a payment counts the day it clears). "Participating" is only for who the employer fee counts.
 - `AddingUp` proves both sums; `reports:check` is read-only and must stay so. A new entry type that moves credits must keep both true (`MeasuresTest`, `DisputesTest`).
-- What an employer or the Impact page shows about spending goes through `SmallGroups` (at least 5 people, nobody over half, what is left out can't be subtracted). Never show an employer a balance, a shop's name, the amount waiting, dollars by week, or categories of a month that isn't finished. A new employer page or file is swept by `NosyHrAdminTest`; one with a date range goes in its `look()`.
+- What an employer or the Impact page shows about spending goes through `SmallGroups` (at least 5 people, nobody over half, what is left out can't be subtracted). `EmployerSpending` decides which payments an employer's figures may count: at most one update a day, after 5 more people, always one update behind (sandbox: right away). Anything an employer reads that depends on spending uses it, never `Measures::spending()` directly. The returned credit list shows an amount and a date only. Never show an employer a balance, a shop's name, the amount waiting, dollars by week, or categories of a month that isn't finished. A new employer page or file is swept by `NosyHrAdminTest`; one with a date range goes in its `look()`.
 
 ### AI (frozen prompts and inputs)
 

@@ -217,8 +217,9 @@ class RedemptionItemsTest extends TestCase
 
         app(RedemptionReviewService::class)->deny($held, $admin, 'Test denial.', DenialReason::SuspectedAbuse);
         $this->actingAs($this->signIn(Role::EmployerAdmin))->get('/employer')->assertOk()
-            ->assertSee("Denied redemption #{$held->id} (2× Latte, 1× Croissant)")
-            ->assertSee($initials)
+            // Only the amount and the date came back (Finn, 2026-12-29): never the order, or whose it was.
+            ->assertSee("A payment that wasn't approved", false)
+            ->assertDontSee('Latte')
             ->assertDontSee('Jordan Rivera');
     }
 

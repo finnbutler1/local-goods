@@ -55,8 +55,20 @@ paper. dompdf, mPDF and TCPDF need a second design; Browsershot needs Chrome on 
 - On the Impact page and its CSV, a week with too few people has no figures, and nor does an employer in the page's table.
   Neither has the next smallest, where the total would give the first away.
 - `NosyHrAdminTest` opens every page and file HR can for six months and tries every amount, sum and difference of two.
-- **Known limit:** this month's total goes up as payments clear. Someone who reloads the page all day can see one payment's
-  amount, never whose it is.
+- **Updates, not live (Finn, 2026-12-29).** `EmployerSpending` decides which payments an employer's figures may count. This
+  month updates at most once a day, at midnight in DC, and only when at least 5 different people have spent since the last
+  update. It stays one update behind: otherwise the complete month less the last update would be its last few payments,
+  perhaps one person's. A finished month opens complete on the 5th if at least 5 people spent in it; with fewer it never shows.
+- Everything that depends on spending follows the same update: totals, people, weeks, waiting payments, categories, what is
+  still with employees, reports and CSVs. Credits bought, given out and not given out stay live: they are the employer's own
+  actions.
+- What moves "not given out": a payment not approved for suspected abuse comes back to it, so its amount and date can be seen.
+  The page lists just those two things. A shop's refund goes to the employee's wallet, so it never shows there.
+- A refund Stripe dates back counts from the day it was written, or an update already read would change by its amount.
+- "Try it yourself" updates right away, with a note: its people are fictional.
+- Participation is out of the employees given credits, not those with credits left: someone who dropped out of the second
+  count would be known to have spent everything they were ever given.
+- A test reloads every page and file after each payment for a month, and fails if one payment's amount can be worked out.
 
 ## Consequences
 

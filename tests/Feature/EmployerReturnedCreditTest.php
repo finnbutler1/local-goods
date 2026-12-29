@@ -89,17 +89,20 @@ class EmployerReturnedCreditTest extends TestCase
         $this->signIn(Role::EmployerAdmin);
         $page = $this->get('/employer')->assertOk()
             ->assertSee(Money::format($balance))
-            ->assertSee('Includes $525.00 returned from 2 denied redemptions.')
+            ->assertSee('Includes $525.00 returned from 2 payments not approved.')
             ->assertSee('data-returned-credit="52500"', false)
             ->assertSee('Purchases and returned credit')
-            ->assertSee('data-returned-entry="'.$first->id.'"', false)
-            ->assertSee('data-returned-entry="'.$second->id.'"', false)
-            ->assertDontSee('data-returned-entry="'.$mistake->id.'"', false)
             ->assertSee('+$300.00')
-            ->assertSee('+$225.00')
-            ->assertSee("Denied redemption #{$first->id} · suspected abuse · decided by BID admin S.T.")
-            ->assertSee('A.M.')
-            ->assertSee('T.B.');
+            ->assertSee('+$225.00');
+
+        // Only the amount and the date (Finn, 2026-12-29): who, what, which payment and why stay with Local Goods.
+        preg_match_all('/<tr[^>]*data-returned-entry.*?<\/tr>/s', $page->getContent(), $rows);
+        $this->assertCount(2, $rows[0], 'The mistake went back to its employee, not here');
+        foreach ($rows[0] as $row) {
+            $text = trim(preg_replace('/\s+/', ' ', strip_tags($row)));
+            $this->assertMatchesRegularExpression('/^\+\$\d+\.00 A payment that wasn\'t approved · [A-Z][a-z]{2} \d+, \d{4}\. Need to know more\? Contact Local Goods\. Returned credit$/', html_entity_decode($text, ENT_QUOTES));
+        }
+        $page->assertDontSee('suspected abuse');
 
         foreach (['Alex Moreau', 'Taylor Brennan', 'Sam Taylor'] as $name) {
             $page->assertDontSee($name);

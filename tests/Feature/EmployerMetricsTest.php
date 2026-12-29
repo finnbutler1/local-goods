@@ -64,38 +64,49 @@ class EmployerMetricsTest extends TestCase
         };
     }
 
+    /** Five people by Oct 6, five more by Oct 14: the page shows the first five's update and nothing after it. */
     public function test_each_number_on_a_history_counted_by_hand(): void
     {
         $this->redemption(0, $this->cafe, 500, '2026-09-20 09:00');      // last month
-        $this->redemption(0, $this->cafe, 650, '2026-10-02 08:30');      // back at a known place
-        $this->redemption(0, $this->books, 2400, '2026-10-06 13:00');    // first time there
-        $this->redemption(1, $this->cafe, 700, '2026-10-13 09:15');      // first time there
-        $this->redemption(1, $this->cafe, 725, '2026-10-14 09:15');      // same pair again: not another first time
-        $this->redemption(1, $this->cafe, 900, '2026-10-14 19:30', Redemption::STATUS_UNDER_REVIEW);
-        $this->redemption(2, $this->books, 4000, '2026-10-09 18:00', Redemption::STATUS_REJECTED);
         // Just after midnight on Oct 1 in DC (still Sep 30 in UTC) counts as October.
         $this->redemption(2, $this->cafe, 300, '2026-10-01 00:05');
-        $this->redemption(3, $this->cafe, 400, '2026-10-05 09:00');
+        $this->redemption(0, $this->cafe, 650, '2026-10-02 08:30');      // back at a known place
+        $this->redemption(5, $this->cafe, 900, '2026-10-02 19:30', Redemption::STATUS_UNDER_REVIEW);
+        $this->redemption(1, $this->cafe, 700, '2026-10-05 09:15');      // first time there
+        $this->redemption(3, $this->cafe, 400, '2026-10-05 09:30');
+        $this->redemption(0, $this->books, 2400, '2026-10-06 08:00');    // first time there
+        $this->redemption(4, $this->books, 1000, '2026-10-06 10:00');    // the fifth person
+        $this->redemption(1, $this->cafe, 725, '2026-10-06 23:50');      // same day, same pair again
+        $this->assertNothingShows('Five have spent, but nobody after them yet');
 
-        $four = app(EmployerMetrics::class)->for($this->employer);
-        $this->assertFalse($four['enough'], '4 people spent');
-        foreach (['redeemers', 'participation_pct', 'staff_pct', 'visits', 'businesses', 'first_visits', 'spent_cents'] as $figure) {
-            $this->assertNull($four[$figure], $figure.' never leaves the class for 4 people');
+        foreach (range(5, 8) as $n) {
+            $this->redemption($n, $this->cafe, 1111, '2026-10-07 09:00');
         }
-        $this->assertSame(1, $four['held_count'], 'That one waits, but not how much');
-        $this->assertArrayNotHasKey('held_cents', $four);
+        $this->redemption(6, $this->books, 4000, '2026-10-09 18:00', Redemption::STATUS_REJECTED);
+        $this->assertNothingShows('Four people after them');
+        $this->redemption(9, $this->cafe, 1111, '2026-10-14 09:00');     // the fifth of the second group
+        $this->redemption(9, $this->cafe, 1111, '2026-10-15 09:00');     // today: not in any update yet
 
-        $this->redemption(4, $this->books, 1000, '2026-10-05 10:00');    // the fifth person
         $m = app(EmployerMetrics::class)->for($this->employer);
 
         $this->assertTrue($m['enough']);
+        $this->assertSame(['2026-10-15', '2026-10-07 00:00'], [$m['updated']->toDateString(), $m['through']->format('Y-m-d H:i')]);
         $this->assertSame([10, 120], [$m['enrolled'], $m['staff']]);
-        $this->assertSame(5, $m['redeemers'], 'Employee 3 counts for the cleared $3 on Oct 1, not the rejected one');
-        $this->assertSame([50, 4], [$m['participation_pct'], $m['staff_pct']], '5 of 10, and 5 of 120, rounded');
+        $this->assertSame([5, 50, 4], [$m['redeemers'], $m['participation_pct'], $m['staff_pct']], '5 of 10, and 5 of 120, rounded');
         $this->assertSame([2, 2], [$m['participating'], $m['businesses']]);
-        $this->assertSame(7, $m['visits']);
-        $this->assertSame(5, $m['first_visits']);
-        $this->assertSame(650 + 2400 + 700 + 725 + 300 + 400 + 1000, $m['spent_cents']);
+        $this->assertSame([7, 5], [$m['visits'], $m['first_visits']]);
+        $this->assertSame(300 + 650 + 700 + 400 + 2400 + 1000 + 725, $m['spent_cents']);
+        $this->assertSame(1, $m['held_count'], 'That one waits, but not how much');
+        $this->assertArrayNotHasKey('held_cents', $m);
+    }
+
+    private function assertNothingShows(string $why): void
+    {
+        $m = app(EmployerMetrics::class)->for($this->employer);
+        $this->assertFalse($m['enough'], $why);
+        foreach (['updated', 'through', 'held_count', 'redeemers', 'participation_pct', 'staff_pct', 'visits', 'businesses', 'first_visits', 'spent_cents'] as $figure) {
+            $this->assertNull($m[$figure], $why.': '.$figure);
+        }
     }
 
     public function test_categories_are_for_the_last_finished_month_and_small_ones_join_other(): void
@@ -129,15 +140,16 @@ class EmployerMetricsTest extends TestCase
         $weeks = app(EmployerMetrics::class)->for($this->employer)['weeks'];
 
         $this->assertSame(['2026-08-24', '2026-10-12'], [$weeks[0]['start']->toDateString(), $weeks[7]['start']->toDateString()]);
-        $this->assertSame([5, 0, 0, 0, 0, 0, 0, null], array_column($weeks, 'people'), 'null: 1 to 4 people');
-        $this->assertSame(['start', 'people'], array_keys($weeks[0]));
+        $this->assertSame([5, 0, 0, 0, 0, 0, null, null], array_column($weeks, 'people'), 'October has no update yet; the week of Sep 28 has its September days');
+        $this->assertSame([false, true, true], array_column(array_slice($weeks, 5), 'later'));
+        $this->assertSame(['start', 'people', 'later'], array_keys($weeks[0]));
     }
 
     public function test_no_redemptions_gives_nothing_to_show_not_errors(): void
     {
         $m = app(EmployerMetrics::class)->for($this->employer);
 
-        $this->assertSame([false, null, null, [], 0], [$m['enough'], $m['visits'], $m['spent_cents'], $m['categories'], $m['held_count']]);
+        $this->assertSame([false, null, null, [], null], [$m['enough'], $m['visits'], $m['spent_cents'], $m['categories'], $m['held_count']]);
     }
 
     public function test_the_seeded_demo_has_a_trend_in_every_week(): void

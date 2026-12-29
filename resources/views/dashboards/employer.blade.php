@@ -30,7 +30,7 @@
         <x-station-sign as="p">Employer dashboard · {{ $employer->name }}</x-station-sign>
         <h1 class="page-title">Your team got out into the neighborhood.</h1>
         <p class="page-lede">
-            {{ $metrics['month']->format('F') }} so far: who used their perk, where they went, and how much was spent at independent {{ $employer->district ? $employer->district->shortName().' ' : 'local ' }}businesses.
+            {{ $metrics['month']->format('F') }} so far: how many people used their perk, and how much was spent at independent {{ $employer->district ? $employer->district->shortName().' ' : 'local ' }}businesses.
             Every number is worked out from the credit ledger, and each one says how.
             <a href="{{ route('faq') }}" class="font-semibold text-primary underline underline-offset-4">Questions?</a>
         </p>
@@ -60,7 +60,7 @@
                 [
                     'label' => 'Payments',
                     'value' => number_format($metrics['visits']),
-                    'detail' => 'cleared this month, in person and to go',
+                    'detail' => 'cleared, in person and to go',
                     'how' => 'Every payment that cleared this month. An order to go counts too, and so does a payment that was refunded later.',
                 ],
                 [
@@ -73,15 +73,15 @@
                 [
                     'label' => 'Spent through Local Goods',
                     'value' => Money::format($metrics['spent_cents']),
-                    'detail' => ($metrics['refunded'] ? 'Net of refunds · ' : '').($metrics['held_count'] > 0 ? $metrics['held_count'].' more '.Str::plural('payment', $metrics['held_count']).' waiting for a person' : 'at independent merchants'),
-                    'how' => 'Payments that cleared this month, less shop refunds that completed this month. Payments waiting for a person, however old, are left out until a person at the BID or Local Goods clears them.',
+                    'detail' => ($metrics['refunded'] ? 'Net of refunds · ' : '').($metrics['held_count'] > 0 ? $metrics['held_count'].' more '.Str::plural('payment', $metrics['held_count']).' waiting for a person at that time' : 'at independent merchants'),
+                    'how' => 'Payments that cleared this month, less shop refunds that completed this month. Payments that were waiting for a person at the last update, however old, are left out until a person at the BID or Local Goods clears them.',
                 ],
             ] : [];
         @endphp
         @if (! $metrics['enough'])
             <div class="ledger-note border-dashed" data-too-few>
-                <p class="font-semibold">Fewer than 5 employees have spent credits this month so far.</p>
-                <p class="mt-1 text-muted">Spending shows once at least 5 people have spent, so nobody's own spending can be worked out. Given to employees this month: {{ Money::format($allocatedThisMonth) }}. Local businesses: {{ $metrics['participating'] }} taking sales now.</p>
+                <p class="font-semibold">{{ $metrics['instant'] ? 'Nobody has spent credits this month yet.' : 'This month\'s spending isn\'t ready to show yet.' }}</p>
+                <p class="mt-1 text-muted">{{ $metrics['instant'] ? '' : 'It shows once enough people have spent that nobody\'s own spending can be worked out: at least 10, in two groups of 5 on different days. ' }}Given to employees this month: {{ Money::format($allocatedThisMonth) }}. Local businesses: {{ $metrics['participating'] }} taking sales now.</p>
             </div>
         @endif
         @if ($tiles !== [])
@@ -103,7 +103,12 @@
                 </div>
             @endforeach
         </dl>
-        <p class="text-sm text-muted" data-privacy-note>These are totals for your whole team. Local Goods never shows you what one person spent, or where.</p>
+        @if ($metrics['instant'])
+            <p class="text-sm" data-updated-on><strong>Updated right away, because this is a demo with fictional people.</strong> On the real site this updates at most once a day, and only after enough people have spent.</p>
+        @else
+            <p class="max-w-3xl text-sm" data-updated-on><strong>Updated on {{ $metrics['updated']->format('F j, Y') }}.</strong> It counts payments through {{ $metrics['through']->copy()->subDay()->format('F j') }}.
+                It isn't live, on purpose: if the total moved with each payment, you could tell what one person spent. It updates at most once a day, after at least 5 more people have spent.</p>
+        @endif
         @endif
 
         <div class="grid gap-x-6 gap-y-12 lg:grid-cols-3">
@@ -111,10 +116,14 @@
                 @php
                     $weeks = $metrics['weeks'];
                     $max = max(1, max(array_map(fn ($week) => $week['people'] ?? 0, $weeks)));
-                    $words = fn (array $week) => $week['people'] === null ? \App\Services\Reports\SmallGroups::FEWER : (string) $week['people'];
+                    $words = fn (array $week) => match (true) {
+                        $week['later'] => 'Not updated yet',
+                        $week['people'] === null => \App\Services\Reports\SmallGroups::FEWER,
+                        default => (string) $week['people'],
+                    };
                 @endphp
                 <h3 id="trend-heading" class="text-xl font-bold tracking-tight">Employees who spent per week, last {{ count($weeks) }} weeks</h3>
-                <p class="mt-1 text-sm text-muted">Monday to Sunday. The last bar is this week so far.</p>
+                <p class="mt-1 text-sm text-muted">Monday to Sunday. {{ $metrics['instant'] ? 'The last bar is this week so far.' : 'Recent weeks follow the same updates as the figures above.' }}</p>
 
                 @if (collect($weeks)->every(fn ($week) => $week['people'] === 0))
                     <p class="ledger-note mt-6 border-dashed text-muted">No payments yet. Once your team spends credits, each week shows here.</p>
@@ -127,7 +136,7 @@
                                 <div class="h-[{{ max(2, (int) round(100 * ($week['people'] ?? 0) / $max)) }}%] w-full max-w-12 rounded-t-[3px] bg-primary transition-colors group-hover:bg-primary-hover group-data-open:bg-primary-hover"></div>
                                 <div @class(['pointer-events-none absolute bottom-full z-10 mb-2 hidden w-max rounded-lg bg-night px-2.5 py-1.5 text-xs text-on-night shadow group-hover:block group-data-open:block', 'left-0' => $loop->first, 'right-0' => $loop->last, 'left-1/2 -translate-x-1/2' => ! $loop->first && ! $loop->last])>
                                     <span class="font-semibold">Week of {{ $week['start']->format('M j') }}</span><br>
-                                    {{ $words($week) }} {{ $week['people'] === 1 ? 'employee' : 'employees' }}
+                                    {{ $words($week) }}{{ $week['later'] ? '' : ($week['people'] === 1 ? ' employee' : ' employees') }}
                                 </div>
                             </div>
                         @endforeach
@@ -138,7 +147,8 @@
                         @endforeach
                     </div>
                     <p class="mt-3 text-sm">
-                        <span class="font-semibold">{{ $words($weeks[count($weeks) - 1]) }}</span> employees spent credits so far this week.
+                        @php $newest = collect($weeks)->last(fn ($week) => ! $week['later']); @endphp
+                        <span class="font-semibold">{{ $words($newest) }}</span> employees spent credits in the newest week shown (week of {{ $newest['start']->format('M j') }}).
                     </p>
                 @endif
 
@@ -202,9 +212,9 @@
                 @if ($returned['count'] > 0)
                     <dd class="mt-3 border-t border-line pt-2 text-sm" data-returned-credit="{{ $returned['cents'] }}">
                         @if ($returned['cents'] <= $balance)
-                            Includes {{ Money::format($returned['cents']) }} returned from {{ $returned['count'] }} denied {{ Str::plural('redemption', $returned['count']) }}.
+                            Includes {{ Money::format($returned['cents']) }} returned from {{ $returned['count'] }} {{ Str::plural('payment', $returned['count']) }} not approved.
                         @else
-                            {{ Money::format($returned['cents']) }} came back from {{ $returned['count'] }} denied {{ Str::plural('redemption', $returned['count']) }}; some of it has been given out again.
+                            {{ Money::format($returned['cents']) }} came back from {{ $returned['count'] }} {{ Str::plural('payment', $returned['count']) }} not approved; some of it has been given out again.
                         @endif
                         <a href="#credit-activity" class="font-semibold text-primary underline underline-offset-4">See returned credit</a>
                     </dd>
@@ -452,14 +462,13 @@
                                 @foreach ($activity as $item)
                                     @php $folded = $loop->index >= \App\Support\ShowMore::PURCHASES && ! ($item['purchase']?->isPending()); @endphp
                                     @if ($entry = $item['entry'])
-                                        @php $r = $entry->redemption; @endphp
-                                        <tr class="border-b border-line align-top" data-returned-entry="{{ $r?->id }}" @if ($folded) data-more @endif>
+                                        <tr class="border-b border-line align-top" data-returned-entry @if ($folded) data-more @endif>
                                             <th scope="row" data-primary class="tabular py-3 pr-4 text-right text-base font-semibold whitespace-nowrap">+{{ Money::format($entry->amount_cents) }}</th>
                                             <td data-label="Details" class="stack-block py-3 pr-4 text-muted">
-                                                {{ auth()->user()->isReadOnly() ? 'Payment not approved' : 'Denied redemption' }} #{{ $r?->id }}{{ ($for = $r?->itemsSummary()) ? ' ('.$for.')' : '' }}{{ auth()->user()->isReadOnly() ? '' : ' · suspected abuse' }} · decided by {{ $r?->decision?->deciderLabel() ?? 'a BID admin' }}
-                                                · {{ $r?->employee?->initials() }} · {{ $entry->created_at->setTimezone('America/New_York')->format('M j, Y') }}
+                                                A payment that wasn't approved · {{ $entry->created_at->setTimezone('America/New_York')->format('M j, Y') }}.
+                                                Need to know more? @if ($metrics['instant'])Contact Local Goods.@else<a href="{{ route('contact') }}" class="font-semibold text-primary underline underline-offset-4">Contact Local Goods</a>.@endif
                                             </td>
-                                            <td data-label="Status" class="stack-block py-3"><span class="flex flex-wrap gap-2">@if ($r?->isGeneratedDemoActivity()) <x-demo-activity-badge /> @endif<x-badge tone="neutral">Returned credit</x-badge></span></td>
+                                            <td data-label="Status" class="stack-block py-3"><span class="flex flex-wrap gap-2">@if ($entry->redemption?->isGeneratedDemoActivity()) <x-demo-activity-badge /> @endif<x-badge tone="neutral">Returned credit</x-badge></span></td>
                                         </tr>
                                         @continue
                                     @endif
