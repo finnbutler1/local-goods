@@ -91,6 +91,7 @@ enum Role: string
             ])],
             'program' => ['label' => 'Program', 'items' => array_filter([
                 'impact' => $item('Impact', 'Impact', 'bid-admin.impact', $i['trend']),
+                'reports' => $item('Reports', 'Reports', 'bid-admin.reports', $i['chart']),
                 'participation' => $item('Participation', 'Program', 'bid-admin.participation', $i['people']),
                 'partnership' => $item('Partnership', 'Partner', 'bid-admin.partnership', $i['handshake']),
                 'program-fee' => $item('Program Fee', 'Fee', 'bid-admin.program-fee', $i['ledger']),

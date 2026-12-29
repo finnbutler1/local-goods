@@ -21,7 +21,7 @@ class AdminMenuCoverageTest extends TestCase
     use DuringJudging, RefreshDatabase;
 
     /** Downloads, not pages. */
-    private const NOT_PAGES = ['bid-admin.impact.csv', 'business-model.csv'];
+    private const NOT_PAGES = ['bid-admin.impact.csv', 'bid-admin.reports.csv', 'business-model.csv'];
 
     /**
      * Pages a role can open that are deliberately not in its menu (the 2026-11-12 menu trim).

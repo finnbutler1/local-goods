@@ -22,6 +22,7 @@ use App\Http\Controllers\BidAdmin\BidAdminController;
 use App\Http\Controllers\BidAdmin\CollusionExampleController;
 use App\Http\Controllers\BidAdmin\CorrectionsController;
 use App\Http\Controllers\BidAdmin\DemoActivityController;
+use App\Http\Controllers\BidAdmin\DistrictReportController;
 use App\Http\Controllers\BidAdmin\EmployerApplicationController;
 use App\Http\Controllers\BidAdmin\ImpactController;
 use App\Http\Controllers\BidAdmin\ImpactExportController;
@@ -272,6 +273,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/impact', ImpactController::class)->name('impact');
         // The district's aggregate data, any time (ADR 0031: the partnership's data terms).
         Route::get('/impact.csv', ImpactExportController::class)->middleware(['throttle:30,1,bid-admin.impact.csv', 'record-download:impact'])->name('impact.csv');
+        // The district's impact report for a month or quarter, to print or as a CSV (ADR 0060). Reads only.
+        Route::get('/reports', [DistrictReportController::class, 'show'])->name('reports');
+        Route::get('/reports.csv', [DistrictReportController::class, 'csv'])->middleware(['throttle:30,1,bid-admin.reports.csv', 'record-download:district-report'])->name('reports.csv');
         Route::post('/redemptions/{redemption}/approve', [ReviewRedemptionController::class, 'approve'])->middleware('throttle:30,1,bid-admin.approve')->name('approve');
         Route::post('/redemptions/{redemption}/deny', [ReviewRedemptionController::class, 'deny'])->middleware('throttle:30,1,bid-admin.deny')->name('deny');
         // Admins only, never judges: a fresh synthetic collusion example through the real AI check (ADR 0016).

@@ -201,6 +201,15 @@ final class Measures
         return ['count' => (int) $row->payments, 'cents' => -(int) $row->cents];
     }
 
+    /** Employees who had credits to spend in the period: some left when it began, or given to them during it. */
+    public function couldSpend(CarbonInterface $from, CarbonInterface $before): int
+    {
+        $left = $this->employeeLines($from)->groupBy('e.employee_id')->havingRaw('SUM(e.amount_cents) > 0')->pluck('e.employee_id');
+        $given = $this->employeeLines($before)->where('e.created_at', '>=', $from->copy()->utc())->where('e.type', E::TYPE_ALLOWANCE)->distinct()->pluck('e.employee_id');
+
+        return $left->merge($given)->unique()->count();
+    }
+
     /**
      * Since launch, or up to $before. A payment and its people still count after a refund.
      *

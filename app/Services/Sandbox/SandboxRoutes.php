@@ -80,6 +80,8 @@ final class SandboxRoutes
         'bid-admin.deny',
         'bid-admin.collusion-example',
         'bid-admin.impact',
+        'bid-admin.reports',
+        'bid-admin.reports.csv',
         'bid-admin.participation',
         'bid-admin.corrections',
         'bid-admin.corrections.*',
