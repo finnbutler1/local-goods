@@ -20,7 +20,7 @@ the office. Employers in Washington, DC's Golden Triangle district buy credits
 for their staff, and those credits can only be spent at approved independent shops
 and services in the district (a café, a barber, a bookshop), never at chains.
 Employees get a coffee, a haircut or a birthday card on the company, small
-businesses get new customers from the office towers next door, and a
+businesses get customers from the office towers next door, and a
 district could see how much is being spent in its neighborhood. Why trust it: the money an employer puts in is held for them and
 their staff until it's spent, kept apart from Local Goods' own money, and a
 check on every transaction confirms the books still cover what's been

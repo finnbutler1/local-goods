@@ -3,10 +3,11 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
-## 2026-12-29: One set of numbers, and small groups stay private (ADR 0060)
+## 2026-12-29: Impact reports, one set of numbers, and small groups stay private (ADR 0060)
 
-Not deployed yet. The impact reports themselves come next.
+Not deployed yet.
 
+- **Impact reports** for employers, the BID and shops, by month or quarter: print them, save them as a PDF or download them as a spreadsheet.
 - **The same word is the same number** on every page and download, and past months no longer change.
 - **Employers never see what one person spent.** Spending shows once 5 people have spent; wallet balances are gone from the page.
 - **This month's spending isn't live, on purpose.** It updates at most once a day, after at least 5 more people have spent, and says so.

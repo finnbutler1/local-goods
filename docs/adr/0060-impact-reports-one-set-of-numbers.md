@@ -70,6 +70,18 @@ paper. dompdf, mPDF and TCPDF need a second design; Browsershot needs Chrome on 
   count would be known to have spent everything they were ever given.
 - A test reloads every page and file after each payment for a month, and fails if one payment's amount can be worked out.
 
+### The three reports
+
+- A month or a quarter, as a page, a printout ("Print or save as PDF", the browser's own) and a CSV, all from one `Report`.
+  A finished month or quarter opens on the 5th; until then "so far", with totals only.
+- Employer: `EmployerReport`, everything about spending through `EmployerSpending`. A quarter leaves out a month with too few
+  people and says so; a kind of shop one of its months had to hide goes to Other. A month with 1 to 4 people reads the same as one
+  with nobody.
+- BID: `DistrictReport`, live, with new shops by name. No employer is named, and nothing says what Local Goods earned.
+- Shop: `ShopReport`. First-time and returning customers are counts, shown only when each is nobody or at least 5.
+- No percentage from a period under $100 or with fewer than 5 people.
+- "Try it yourself" has four earlier months, from a seeder only the sandbox template runs.
+
 ## Consequences
 
 - A past month never changes because of a decision made today. A late Stripe message can still add a line dated some days

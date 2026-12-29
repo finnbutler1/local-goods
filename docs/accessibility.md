@@ -10,6 +10,13 @@ checks, with no screen reader).
 
 ## What was tested
 
+### The three impact reports, automated (2026-12-29, local)
+
+- **What ran.** `npm run test:e2e` in Chromium, for the employer, the BID and a shop: nothing wider than the screen at 320px in
+  light and dark, and every month and quarter prints on two pages or fewer. In print every bar has an outline and its amount in
+  figures, so it reads in black and white. `AccessibilityAudit` checks the markup.
+- **Not tested** with a screen reader, on a real phone or on a real printer.
+
 ### The counter page and the pay code, automated (2026-12-29, local)
 
 - **What ran.** `npm run test:e2e` in Chromium: both screens at 320px in light and dark, on every step (nothing wider than the

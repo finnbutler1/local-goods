@@ -2,6 +2,13 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**Impact reports, finished (ADR 0060, 2026-12-29) — not pushed, not deployed.**
+`EmployerSpending` (at most one update a day, after 5 more people, one behind), `Period`, `Report`, `EmployerReport`,
+`DistrictReport`, `ShopReport`, `SendsReports`, `reports/show.blade.php`, `SandboxEarlierMonthsSeeder` (template content version 3).
+Tests: `EmployerSpendingTest`, `EmployerReportTest`, `DistrictReportTest`, `ShopReportTest`, `reports.spec.mjs`; `NosyHrAdminTest` now
+also reloads everything after each payment for a month. Pitfall: Carbon's `max()` returns the other date itself, so changing the
+result changed the month (the solvency check caught it in the sandbox seed).
+
 **Impact reports, commits 1 to 6 of 11 (ADR 0060, 2026-12-29) — not pushed, not deployed.**
 Branch `impact-reports`, no migration. `Measures`, `AddingUp`, `reports:check` (on the live list), `SmallGroups`. Today's pages
 and CSVs moved onto `Measures`; employee balances left the employer page. Also: a line under the pay code's QR, waiting name and

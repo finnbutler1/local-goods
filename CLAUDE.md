@@ -5,7 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-29)
 
-- ADR 0060 (impact reports): on branch `impact-reports`, not pushed. Done: one set of numbers (`Measures`), today's pages and CSVs on it, the minimum group of 5. To build: the three reports. No migration.
+- ADR 0060 (impact reports): on branch `impact-reports`, not pushed, not deployed. All built: one set of numbers (`Measures`), the group of 5, an employer's spending updated at most once a day, and reports for employers, the BID and shops. The Privacy, Terms and FAQ wording waits for Finn. No migration. After the deploy: `reports:check` on live (read-only).
 - ADR 0059 (faster checkout, clear payment status): on `main`, all 8 steps, not deployed yet (planned for 2026-12-29). One additive migration. After the deploy: `docs/runbooks/real-phone-checkout-test.md`, then `payments:timings` on live.
 - ADR 0058 (a stricter merchant application): all 7 steps, with the Privacy, Terms and Security wording, deployed in `2d33738` (2026-12-29 UTC, `.deploy-log`). One additive migration.
 - `applications:check-unfinished` runs on live through `scripts/artisan-as-webapp.sh`: deployed in `2d33738` (2026-12-29 UTC, `.deploy-log`). No migration.
@@ -149,6 +149,7 @@ Use these exact names in code, UI, and docs.
 
 - A figure about credits or spending on a page, CSV or report comes only from `App\Services\Reports\Measures`, dated by its ledger line (a payment counts the day it clears). "Participating" is only for who the employer fee counts.
 - `AddingUp` proves both sums; `reports:check` is read-only and must stay so. A new entry type that moves credits must keep both true (`MeasuresTest`, `DisputesTest`).
+- Reports (`/employer/reports`, `/bid-admin/reports`, `/merchant/reports`): the page, the printout and the CSV all come from one `Report` object. Never say "new spending", "new customers" or "economic impact" in one (`ReadsReports::assertHonestWords`). Each prints on two pages or fewer (`reports.spec.mjs`). The sandbox's four earlier months (`SandboxEarlierMonthsSeeder`) never reach the demo seed or live.
 - What an employer or the Impact page shows about spending goes through `SmallGroups` (at least 5 people, nobody over half, what is left out can't be subtracted). `EmployerSpending` decides which payments an employer's figures may count: at most one update a day, after 5 more people, always one update behind (sandbox: right away). Anything an employer reads that depends on spending uses it, never `Measures::spending()` directly. The returned credit list shows an amount and a date only. Never show an employer a balance, a shop's name, the amount waiting, dollars by week, or categories of a month that isn't finished. A new employer page or file is swept by `NosyHrAdminTest`; one with a date range goes in its `look()`.
 
 ### AI (frozen prompts and inputs)
