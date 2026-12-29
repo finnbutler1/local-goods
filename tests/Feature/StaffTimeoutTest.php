@@ -233,6 +233,7 @@ class StaffTimeoutTest extends TestCase
 
     public function test_a_session_from_before_this_rule_starts_its_times_now(): void
     {
+        $this->freezeSecond(); // the page and this line must read the same second
         $user = $this->signIn(Role::PlatformAdmin);
         $this->get('/admin')->assertOk()->assertSessionHas(StaffTimeout::SIGNED_IN, now()->getTimestamp());
         $this->travel(31)->minutes();
