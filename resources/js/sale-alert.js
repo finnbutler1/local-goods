@@ -170,6 +170,12 @@ if (root) {
         }
     }
 
+    // The counter page took a payment without a reload (counter.js): this tab already shows it.
+    document.addEventListener('lg:own-sale', (event) => {
+        own = [...own, Number(event.detail)].slice(-20);
+        write(OWN_KEY, { scope, ids: own });
+    });
+
     // Leaving the page (taking a payment, any form): a poll that answers meanwhile changes
     // nothing; the next page in this tab carries on from here. Lifted after a while in case
     // the page never left (a download).

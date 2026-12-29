@@ -140,6 +140,8 @@ const show = ({ html }, text = '') => {
     round += 1;
     turnOff();
     swapStage(html);
+    const paid = stageBox.querySelector('[data-pay-result-id]')?.dataset.payResultId;
+    if (paid) document.dispatchEvent(new CustomEvent('lg:own-sale', { detail: paid }));   // no "new sale" pop-up for it here
     prepare();
     if (text) message(text);
     (text && current() === 'ready' ? stageBox.querySelector('#pay_code') : stageBox.querySelector('[data-stage-heading]'))?.focus();

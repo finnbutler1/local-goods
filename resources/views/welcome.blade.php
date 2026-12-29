@@ -228,7 +228,7 @@
                                 ['Smaller low-risk payments are cleared automatically.', 'If the check finds nothing unusual, the payment goes through without waiting for a person. Larger payments, several close together that add up, and anything the check holds wait for the BID or Local Goods.'],
                                 ['No names go to the AI.', 'It sees only anonymous signals, like amount, time of day and visit history.'],
                                 ['Shops see initials only.', 'A shop only needs to know the payment is real.'],
-                                ['Held payments use neutral words.', 'A held payment at a counter says it is held, with no fraud words, so nobody is accused.'],
+                                ['Held payments use neutral words.', 'A held payment at a counter says it is waiting for a person, never why, so nobody is accused.'],
                                 ['Honesty labels stay on phones.', 'Demo data, test mode and "not affiliated" notices are never hidden on a small screen.'],
                             ] as [$lead, $rest])
                                 <li class="border-b border-line py-3.5">

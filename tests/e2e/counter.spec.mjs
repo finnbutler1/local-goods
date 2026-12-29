@@ -200,3 +200,33 @@ test('the camera is refused: the cursor goes to the typed code', async ({ browse
     await expect(merchant.locator('[data-stage-message]')).toContainText('type the code instead');
     await expect(merchant.locator('#pay_code')).toBeFocused();
 });
+
+for (const colorScheme of ['light', 'dark']) {
+    test(`fits a 320px phone (${colorScheme}): nothing sideways, 44px buttons, on every step`, async ({ browser }) => {
+        const small = { viewport: { width: 320, height: 640 }, colorScheme };
+        const [employee, merchant] = [await employeeOf(browser, small), await merchantOf(browser, small)];
+        const fits = async (page, step) => {
+            const found = await page.evaluate(() => ({
+                wide: document.documentElement.scrollWidth - window.innerWidth,
+                low: [...document.querySelectorAll('main button, main input:not([type=hidden]), main select')]
+                    .filter((e) => e.getClientRects().length && !['checkbox', 'radio'].includes(e.type) && !e.closest('.sr-only') && !e.matches('.copy-button'))   // the small copy icon is older and inside a line of text
+                    .filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => e.outerHTML.slice(0, 120)),
+            }));
+            expect(found, step).toEqual({ wide: 0, low: [] });
+        };
+        await newCode(employee, colorScheme === 'dark' ? '1.15' : '1.25');
+        await fits(employee, 'the code');
+        const code = await typedCode(employee);
+        await merchant.goto('/merchant/counter');
+        await fits(merchant, 'ready');
+        await merchant.locator('#pay_code').fill(code);
+        await merchant.getByRole('button', { name: 'Check code' }).click();
+        await expect(merchant.getByRole('button', { name: 'Confirm payment' })).toBeVisible();
+        await fits(merchant, 'check the amount');
+        await merchant.getByRole('button', { name: 'Confirm payment' }).click();
+        await expect(merchant.locator('[data-pay-result]')).toBeVisible({ timeout: 20_000 });
+        await fits(merchant, 'result');
+        await expect(employee.getByRole('heading', { name: 'Waiting for a person' })).toBeVisible({ timeout: 20_000 });
+        await fits(employee, 'the wallet, waiting');
+    });
+}

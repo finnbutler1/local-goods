@@ -51,7 +51,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-SpX4Nz8s.js",
+    "file": "assets/app-B0AnkFad.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -60,7 +60,7 @@
     ]
   },
   "resources/js/counter.js": {
-    "file": "assets/counter-DFDkclbG.js",
+    "file": "assets/counter-BK50Njjn.js",
     "name": "counter",
     "src": "resources/js/counter.js",
     "isDynamicEntry": true,

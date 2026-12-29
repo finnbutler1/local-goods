@@ -10,6 +10,13 @@ checks, with no screen reader).
 
 ## What was tested
 
+### The counter page and the pay code, automated (2026-12-29, local)
+
+- **What ran.** `npm run test:e2e` in Chromium: both screens at 320px in light and dark, on every step (nothing wider than the
+  screen, buttons and boxes at least 44px high, except the small copy icon); Escape turns the camera off; when scanning can't be
+  used the cursor goes to the code box; news of a decision never moves the focus. `AccessibilityAudit` checks the markup.
+- **Not tested** with a screen reader or on a real phone.
+
 ### Staff security screens, automated (2026-12-27, local)
 
 - **What ran.** `npm run test:e2e` in Chromium: the two-step setup page, the

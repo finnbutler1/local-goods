@@ -2623,7 +2623,7 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
     background: none !important;
   }
 
-  /* Status badges: plain text in a thin box, so "Waiting for review" and
+  /* Status badges: plain text in a thin box, so "Waiting for a person" and
      "Denied" read in black and white. */
   [class*='rounded-[3px]'] {
     border: 1px solid #000 !important;
