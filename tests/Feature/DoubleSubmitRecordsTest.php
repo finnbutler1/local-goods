@@ -159,7 +159,8 @@ class DoubleSubmitRecordsTest extends TestCase
         $this->assertStringEndsWith(self::AGAIN, $second);
         $this->assertStringStartsWith(substr($second, 0, -strlen(self::AGAIN)), $first);
         Mail::assertSent($shop ? MerchantApplicationDecisionEmail::class : EmployerApplicationDeclinedEmail::class, 1);
-        Mail::assertSentCount(1);
+        // A shop also got the link that confirms its address, when it applied (ADR 0058).
+        Mail::assertSentCount($shop ? 2 : 1);
     }
 
     public function test_approving_an_employer_twice_makes_one_employer_one_invite_and_one_email(): void

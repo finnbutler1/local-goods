@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\MerchantApplication;
+use App\Services\Districts\ApplicantAnswers;
 use App\Services\Districts\MerchantApplications;
 use App\Services\Forms\FormAttempt;
 use App\Services\Forms\FormSubmissions;
 use App\Services\Sandbox\SandboxDistricts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use InvalidArgumentException;
@@ -31,6 +31,9 @@ class SandboxApplyController extends Controller
 {
     /** Stored on every sandbox application. Never a login: in a sandbox the shop gets none. */
     public const CONTACT_EMAIL = 'new-shop@example.com';
+
+    /** The made-up person who signs: no visitor's own details are asked for or kept (ADR 0058). */
+    public const CONTACT = ['applicant_name' => 'Alex Example', 'applicant_role' => 'owner', 'contact_email' => self::CONTACT_EMAIL, 'phone' => '2025550100'];
 
     public const HONEYPOT = Districts\ApplyController::HONEYPOT;
 
@@ -54,18 +57,11 @@ class SandboxApplyController extends Controller
             return view('sandbox.apply', ['district' => $district, 'application' => null, 'sent' => true]);
         }
 
-        $data = $request->validate([
-            'business_name' => ['required', 'string', 'max:120'],
-            'address' => ['required', 'string', 'max:200'],
-            'category' => ['required', Rule::in(array_keys(MerchantApplication::CATEGORIES))],
-            'independence_answer' => ['required', 'string', 'min:20', 'max:1000'],
-        ], [
-            'independence_answer.min' => 'Tell us a little more: at least 20 characters.',
-        ]);
+        $data = $request->validate(array_diff_key(ApplicantAnswers::rules(), self::CONTACT + ['licence_number' => 1, 'no_licence' => 1]), ApplicantAnswers::messages(), ApplicantAnswers::attributes());
 
         return $forms->once($request, FormSubmissions::SANDBOX_SHOP, ['district' => $district->id] + $data, function (FormAttempt $attempt) use ($applications, $data, $district) {
             try {
-                $applications->applyFromForm([...$data, 'contact_email' => self::CONTACT_EMAIL], $district, anyDistrict: true,
+                $applications->applyFromForm([...$data, ...self::CONTACT], $district, anyDistrict: true,
                     whenSaved: fn (MerchantApplication $application) => $attempt->finish(['id' => $application->id]));
             } catch (InvalidArgumentException $e) {
                 throw ValidationException::withMessages(['address' => $e->getMessage()]);

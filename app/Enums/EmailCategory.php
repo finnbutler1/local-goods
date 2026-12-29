@@ -16,7 +16,7 @@ enum EmailCategory: string
     public function label(): string
     {
         return match ($this) {
-            self::ApplicationUpdates => 'Decisions on an application to join',
+            self::ApplicationUpdates => 'Decisions and questions on an application to join',
             self::TermsUpdates => 'Changes to the employer terms',
         };
     }
@@ -24,7 +24,7 @@ enum EmailCategory: string
     public function description(): string
     {
         return match ($this) {
-            self::ApplicationUpdates => 'When a business improvement district approves or declines a shop or employer application you sent.',
+            self::ApplicationUpdates => 'When a business improvement district approves or declines a shop or employer application you sent, or needs you to correct it.',
             self::TermsUpdates => 'When the employer terms change and HR admins need to accept them again.',
         };
     }

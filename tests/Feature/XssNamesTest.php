@@ -44,7 +44,7 @@ class XssNamesTest extends TestCase
         'merchants' => ['name', 'address'],
         'merchant_products' => ['name', 'description'],
         'employers' => ['name'],
-        'merchant_applications' => ['business_name', 'address', 'independence_answer'],
+        'merchant_applications' => ['business_name', 'address', 'independence_answer', 'legal_name', 'applicant_name', 'correction_note'],
         'employer_applications' => ['organization_name', 'contact_name', 'contact_title', 'office_address'],
         'contact_messages' => ['name', 'organisation', 'message'],
         'feedback' => ['comment'],
@@ -62,6 +62,8 @@ class XssNamesTest extends TestCase
         'account/partials/two-step-setup.blade.php' => 'the QR code SVG Fortify draws (paths only)',
         'employee/wallet.blade.php' => 'tab icons written in the view itself',
         // Plain-text email parts (text/plain): a mail program never runs them as HTML.
+        'mail/confirm-application-email-text.blade.php' => 'text/plain email',
+        'mail/merchant-application-correction-text.blade.php' => 'text/plain email',
         'mail/employer-terms-changed-text.blade.php' => 'text/plain email',
         'mail/employer-application-declined-text.blade.php' => 'text/plain email',
         'mail/verify-email-text.blade.php' => 'text/plain email',

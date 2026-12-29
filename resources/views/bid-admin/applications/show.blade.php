@@ -1,10 +1,13 @@
 @php
     use App\Models\MerchantApplication;
+    use App\Services\Districts\ApplicantAnswers;
     use App\Services\Districts\MerchantApplications;
 
     $input = 'block w-full rounded-lg border-2 border-edge bg-surface px-3 py-2 focus-visible:border-primary';
     $link = 'font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4 hover:decoration-primary-hover';
     $a = $application;
+    $unanswered = 'Not answered';
+    $hidden = 'Hidden from reviewers';
     $canCheck = in_array($a->status, [MerchantApplication::APPLIED, MerchantApplication::ELIGIBILITY_CHECKED], true);
     $canApprove = $a->status === MerchantApplication::ELIGIBILITY_CHECKED && $a->inside_district === true;
     $canDecline = in_array($a->status, [MerchantApplication::APPLIED, MerchantApplication::ELIGIBILITY_CHECKED], true);
@@ -31,13 +34,30 @@
         <section aria-labelledby="facts-heading" class="rule-heavy">
             <h2 id="facts-heading" class="stop-subtitle">What the shop told us</h2>
             <dl class="mt-4 grid gap-x-6 gap-y-3 border-t border-ink pt-3 sm:grid-cols-[max-content_1fr]">
+                <dt class="text-muted">Trading name</dt><dd>{{ $a->business_name }}</dd>
+                <dt class="text-muted">Legal name</dt><dd>{{ $a->legal_name ?? $unanswered }}</dd>
+                <dt class="text-muted">License number</dt><dd>@if (! $a->applicant_name){{ $unanswered }}@elseif ($a->licence_number === null)Didn't have it with them @elseif ($seesEmail)<span class="tabular">{{ $a->licence_number }}</span>@else{{ $hidden }}@endif</dd>
                 <dt class="text-muted">Address</dt><dd>{{ $a->address }}</dd>
                 <dt class="text-muted">Category</dt><dd>{{ $a->categoryLabel() }}</dd>
-                <dt class="text-muted">Contact</dt><dd>@if ($seesEmail)<x-breakable :value="$a->contact_email" />@else{{ $a->maskedEmail() }}@endif</dd>
-                <dt class="text-muted">Why independent</dt><dd class="max-w-prose whitespace-pre-line">{{ $a->independence_answer }}</dd>
+                <dt class="text-muted">Applicant</dt><dd>@if (! $a->applicant_name){{ $unanswered }}@else{{ $seesEmail ? $a->applicant_name : $hidden }}, {{ lcfirst(ApplicantAnswers::ROLES[$a->applicant_role]) }}@endif</dd>
+                <dt class="text-muted">Email</dt><dd>@if ($seesEmail)<x-breakable :value="$a->contact_email" />@else{{ $a->maskedEmail() }}@endif</dd>
+                <dt class="text-muted">Phone</dt><dd class="tabular">{{ $a->phone === null ? $unanswered : ($seesEmail ? $a->phoneLabel() : $hidden) }}</dd>
+                <dt class="text-muted">Locations</dt><dd>{{ $a->location_count ?? $unanswered }}</dd>
+                @foreach (ApplicantAnswers::YES_NO as $key => $question)
+                    <dt class="text-muted">{{ ApplicantAnswers::LABELS[$key] }}</dt><dd>{{ $a->$key === null ? $unanswered : ($a->$key ? 'Yes' : 'No') }}</dd>
+                @endforeach
+                @if (filled($a->independence_answer))
+                    <dt class="text-muted">Their note</dt><dd class="max-w-prose whitespace-pre-line">{{ $a->independence_answer }}</dd>
+                @endif
+                <dt class="text-muted">Signed</dt><dd data-signed>@if ($statement)“{{ $statement->wording() }}” {{ $statement->signed_at->setTimezone(config('fraud.timezone'))->format('M j, Y g:i A') }} (DC time)@else Not signed @endif</dd>
+                @if ($a->previous && $a->previous->district_id === $a->district_id)
+                    <dt class="text-muted">Applied before</dt><dd data-previous-application><a href="{{ route('bid-admin.applications.show', $a->previous) }}" class="{{ $link }}">Application #{{ $a->previous->id }}</a> was declined: {{ $a->previous->decline_reason }}</dd>
+                @elseif ($a->previous_application_id)
+                    <dt class="text-muted">Applied before</dt><dd>Yes, application #{{ $a->previous_application_id }}, which you can't open or which has been deleted.</dd>
+                @endif
                 <dt class="text-muted">Applied</dt><dd class="tabular">{{ $a->created_at->setTimezone(config('fraud.timezone'))->format('M j, Y g:i A') }} (DC time)</dd>
             </dl>
-            <p class="mt-3 text-sm text-muted">The shop's own answer is for people only: it is never sent to the AI.</p>
+            <p class="mt-3 text-sm text-muted">Only the trading name, address and category are ever sent to the AI.</p>
         </section>
 
         <section aria-labelledby="where-heading" class="rule-heavy">
@@ -86,6 +106,19 @@
                         @csrf
                         <x-button type="submit" variant="secondary" :disabled="! $decide">{{ $a->status === MerchantApplication::APPLIED ? 'Run the eligibility check' : 'Run the check again' }}</x-button>
                         <p class="mt-1 text-sm text-muted">Looks the address up in DC's Master Address Repository, checks the boundary and asks the AI once.</p>
+                    </form>
+                @endif
+                @if ($canCheck)
+                    <form method="POST" action="{{ route('bid-admin.applications.correction', $a) }}" data-busy="Asking the shop…" class="max-w-2xl space-y-3">
+                        @csrf
+                        <x-error-summary bag="correction" :fields="['note' => ['What to correct', 'correction-note']]" />
+                        @if ($a->correction_note)
+                            <p class="ledger-note text-sm" data-correction-asked><span class="font-semibold">Waiting for the shop to correct:</span> {{ $a->correction_note }}</p>
+                        @endif
+                        <x-field name="note" id="correction-note" label="Ask the shop to correct something" hint="The shop sees this. When it corrects an answer, the checks start over." :error="$errors->correction->first('note') ?: null">
+                            <textarea id="correction-note" name="note" rows="2" required minlength="5" maxlength="1000" class="{{ $input }}"></textarea>
+                        </x-field>
+                        <x-button type="submit" variant="secondary" :disabled="! $decide">Ask for a correction</x-button>
                     </form>
                 @endif
                 @if ($canApprove || $canDecline)
@@ -147,7 +180,7 @@
                     @foreach ($a->events as $event)
                         <tr data-application-event>
                             <td data-primary class="px-5 py-3 whitespace-nowrap [font-variant-numeric:tabular-nums] sm:px-6">{{ $event->created_at->setTimezone(config('fraud.timezone'))->format('M j, Y g:i A') }}</td>
-                            <td data-label="Step" class="px-5 py-3">{{ MerchantApplication::STEPS[$event->to_status] ?? 'Declined' }}</td>
+                            <td data-label="Step" class="px-5 py-3">{{ $event->title() }}</td>
                             <td data-label="Who" class="px-5 py-3">{{ $event->actorLabel() === 'You (the applicant)' ? 'Applicant' : $event->actorLabel() }}</td>
                             <td data-label="Why" class="px-5 py-3">{{ $event->reason }}</td>
                         </tr>

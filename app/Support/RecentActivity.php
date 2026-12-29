@@ -48,7 +48,11 @@ final class RecentActivity
             ->when($district, fn ($q) => $q->whereIn('merchant_application_id', MerchantApplication::inDistrict($district)->select('id')))
             ->latest('created_at')->take($limit)->get()->each(fn ($e) => $rows->push([
                 'at' => $e->created_at,
-                'text' => 'A merchant application moved to '.str_replace('_', ' ', $e->to_status).'.',
+                'text' => match ($e->title()) {
+                    'Correction asked for' => 'A shop was asked to correct its application.',
+                    'Answers corrected' => 'A shop corrected its application.',
+                    default => 'A merchant application moved to '.str_replace('_', ' ', $e->to_status).'.',
+                },
                 'url' => route('bid-admin.applications'),
             ]));
 

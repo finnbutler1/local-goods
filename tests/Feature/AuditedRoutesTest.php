@@ -49,6 +49,7 @@ class AuditedRoutesTest extends TestCase
         'admin.operating.sweep.review' => 'a preview, saves nothing', 'bid-admin.fees.review' => 'a preview, saves nothing',
         'bid-admin.partnership.review' => 'a preview, saves nothing', 'admin.payment-limits.review' => 'a preview, saves nothing',
         'admin.solvency.run' => 'a check that changes nothing', 'bid-admin.applications.check' => 'only a suggestion; its own event row says who asked',
+        'bid-admin.applications.correction' => 'a question to the shop; its own event row says who asked',
         'employer.purchases.checkout' => 'opens the payment page of a purchase already in the log',
         'employer.correction.store' => 'a request; the decision on it is recorded', 'employer.terms.accept' => 'its own row says who and when',
         'employer.roster.store' => 'a name on a list; no access and no money', 'employer.roster.update' => 'a name on a list; no access and no money', 'employer.roster.destroy' => 'a name on a list; no access and no money',

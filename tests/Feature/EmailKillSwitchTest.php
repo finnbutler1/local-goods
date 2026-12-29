@@ -68,7 +68,7 @@ class EmailKillSwitchTest extends TestCase
         $this->emailOn();
 
         $this->get('/login')->assertSee('Forgot password?');
-        $this->get(route('apply'))->assertSee('We email you when a decision is made.')->assertDontSee('We send no email.');
+        $this->get(route('apply'))->assertSee('We send a link to confirm it, and email you when there is a decision.')->assertDontSee('We send no email.');
         $this->get(route('who-does-what'))->assertDontSee('No email sending in the prototype.');
         $this->get(route('security'))->assertDontSee('The demo has no email service')->assertSee('through Amazon SES');
 

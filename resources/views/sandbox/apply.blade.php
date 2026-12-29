@@ -1,10 +1,8 @@
 @php
     use App\Http\Controllers\SandboxApplyController;
-    use App\Models\MerchantApplication;
+    use App\Services\Districts\ApplicantAnswers;
     use App\Services\Sandbox\SandboxRoutes;
 
-    $input = 'block w-full rounded-xl border-2 border-edge bg-surface px-3 py-2.5 focus-visible:border-primary';
-    $described = fn (string $id) => "{$id}-hint".($errors->has(str_replace('apply-', '', $id)) ? " {$id}-error" : '');
     $sent ??= false;
     $example = \App\Services\Sandbox\SandboxDistricts::exampleAddress($district);
 @endphp
@@ -39,25 +37,8 @@
             <form method="POST" action="{{ route('sandbox.apply.store') }}" data-busy="Sending the application…" class="mt-6 grid gap-6" novalidate>
                 @csrf
                 <x-request-key action="sandbox-shop" />
-                <x-error-summary prefix="apply-" :others="true" :fields="['business_name' => 'Business name', 'address' => 'Shop address in DC', 'category' => 'Category', 'independence_answer' => 'What makes you independent?']" />
-                <x-field name="business_name" id="apply-business_name" label="Business name" hint="A made-up name.">
-                    <input id="apply-business_name" name="business_name" type="text" required maxlength="120" autocomplete="off" value="{{ old('business_name') }}" class="{{ $input }}">
-                </x-field>
-                <x-field name="address" id="apply-address" label="Shop address in DC"
-                         hint="A real DC street address inside the {{ $district->name }}, {{ $example }}. It is looked up in DC's Master Address Repository ({{ config('sandbox.address_lookups_per_sandbox') }} lookups per sandbox). An address outside the district is refused.">
-                    <input id="apply-address" name="address" type="text" required maxlength="200" autocomplete="off" value="{{ old('address') }}" class="{{ $input }}">
-                </x-field>
-                <x-field name="category" id="apply-category" label="Category" hint="The closest fit.">
-                    <select id="apply-category" name="category" required class="{{ $input }}">
-                        <option value="">Choose one</option>
-                        @foreach (MerchantApplication::CATEGORIES as $value => $label)
-                            <option value="{{ $value }}" @selected(old('category') === $value)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </x-field>
-                <x-field name="independence_answer" id="apply-independence_answer" label="What makes you independent?" hint="Who owns it, how many locations, any franchise or parent company. 20 to 1,000 characters.">
-                    <textarea id="apply-independence_answer" name="independence_answer" rows="4" required minlength="20" maxlength="1000" class="{{ $input }}">{{ old('independence_answer') }}</textarea>
-                </x-field>
+                <x-error-summary prefix="apply-" :others="true" :fields="ApplicantAnswers::LABELS" />
+                @include('apply.partials.fields', ['contact' => false, 'typed' => [], 'addressHint' => 'A real DC street address inside the '.$district->name.', '.$example.'. It is looked up in DC\'s Master Address Repository ('.config('sandbox.address_lookups_per_sandbox').' lookups per sandbox). An address outside the district is refused.'])
 
                 {{-- Honeypot: hidden from people and screen readers; only a bot fills it in. --}}
                 <div class="absolute -left-[10000px] h-px w-px overflow-hidden" aria-hidden="true">
@@ -69,8 +50,8 @@
                     <h3 id="privacy-heading" class="text-base font-bold">What happens to it</h3>
                     <ul class="mt-2 [&>li]:border-b [&>li]:border-line [&>li]:py-2 [&>li:last-child]:border-b-0">
                         <li>It is saved in this sandbox only, never on the live demo, and deleted with the sandbox.</li>
-                        <li>No contact email is asked for and nothing is emailed.</li>
-                        <li>When the BID admin runs the eligibility check, the business name, address and category go to an AI model (Anthropic's Claude) for a suggestion. That counts toward this sandbox's AI checks. Your answer about independence doesn't go to the AI.</li>
+                        <li>We don't ask for your name, email, phone or a license number: made-up ones are filled in. Nothing is emailed.</li>
+                        <li>When the BID admin runs the eligibility check, the trading name, address and category go to an AI model (Anthropic's Claude) for a suggestion. That counts toward this sandbox's AI checks. Your other answers don't go to the AI.</li>
                     </ul>
                 </section>
 

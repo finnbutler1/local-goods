@@ -51,6 +51,8 @@ class WriteRoutesDoneOnceTest extends TestCase
         'bid-admin.employer-signup', 'bid-admin.merchant-signup', 'bid-admin.program-fee.district', 'bid-admin.program-fee.note',
         'bid-admin.fees.store', 'bid-admin.partnership.store', 'admin.payment-limits.store',   // all compare the change the admin reviewed with the newest
         'choose.store', 'sandbox.district', 'sandbox.role',
+        'apply.correct', 'bid-admin.applications.correction',   // the same answers, or the same note, again change nothing
+        'apply.email.confirm',
         'user-password.update', 'password.choose.store', 'password.update', 'two-factor.enable', 'two-factor.disable',
         'adjudication.vote',
     ];
@@ -63,7 +65,7 @@ class WriteRoutesDoneOnceTest extends TestCase
         'sandbox.employers.sign-in' => 'opens the application\'s own invite', 'invite.open' => 'opens an invite',
         'login.store' => 'signs in', 'two-factor.login.store' => 'signs in', 'judge-access.store' => 'signs in', 'password.confirm.store' => 'asks for the password',
         'logout' => 'signs out', 'staff-session.stay' => 'moves a time in the session', 'account.other-devices' => 'signs out', 'sandbox.exit' => 'closes a sandbox', 'sandbox.start' => 'a throwaway sandbox',
-        'password.email' => 'Laravel sends one a minute', 'verification.send' => 'slowed down, and only a fresh link', 'admin.email.test' => 'a test email to oneself', 'admin.alerts.sample' => 'a sample email, marked as one',
+        'password.email' => 'Laravel sends one a minute', 'apply.status.email' => 'slowed down, and only a fresh link', 'verification.send' => 'slowed down, and only a fresh link', 'admin.email.test' => 'a test email to oneself', 'admin.alerts.sample' => 'a sample email, marked as one',
         'admin.reviewers.link' => 'replaces the link; the newest works', 'two-factor.regenerate-recovery-codes' => 'replaces the codes; the newest work',
         'admin.solvency.run' => 'another check, which changes nothing', 'bid-admin.applications.check' => 'asks the AI again, on purpose; it only suggests',
         'bid-admin.reset' => 'local demo only; off on the live site',

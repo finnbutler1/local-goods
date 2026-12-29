@@ -40,6 +40,16 @@ class MerchantApplicationEvent extends Model
         return $this->belongsTo(User::class, 'actor_user_id');
     }
 
+    /** What happened, for the history lists. A correction asked for leaves the application on its step (ADR 0058). */
+    public function title(): string
+    {
+        return match (true) {
+            $this->from_status === $this->to_status => 'Correction asked for',
+            $this->to_status === MerchantApplication::APPLIED && $this->from_status !== null => 'Answers corrected',
+            default => MerchantApplication::STEPS[$this->to_status] ?? 'Declined',
+        };
+    }
+
     /** Who, as the applicant sees it: staff by initials only. */
     public function actorLabel(): string
     {

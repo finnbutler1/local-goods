@@ -21,7 +21,7 @@ class Merchant extends Model
         'name', 'category', 'address', 'user_id', 'stripe_account_id', 'stripe_onboarding_key',
         'stripe_details_submitted', 'stripe_payouts_enabled', 'stripe_transfers_active', 'stripe_synced_at',
         'stripe_set_up_by_platform', 'stripe_tos_accepted_at', 'district_id', 'latitude', 'longitude', 'district_approved_at',
-        'district_approved_by_user_id', 'live_at', 'is_demo',
+        'district_approved_by_user_id', 'live_at', 'is_demo', 'legal_name', 'licence_number',
     ];
 
     protected function casts(): array
@@ -35,6 +35,8 @@ class Merchant extends Model
             'stripe_tos_accepted_at' => 'datetime',
             'district_approved_at' => 'datetime',
             'live_at' => 'datetime',
+            'confirmation_needed_at' => 'datetime',
+            'confirmed_at' => 'datetime',
             'is_demo' => 'boolean',
         ];
     }

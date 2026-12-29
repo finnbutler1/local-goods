@@ -84,6 +84,7 @@ class SandboxMerchantApplicationTest extends TestCase
     private function shop(array $overrides = []): array
     {
         return ['business_name' => 'Kettle & Crumb', 'address' => '1700 K St NW', 'category' => 'cafe',
+            'same_name' => '1', 'location_count' => '1', 'is_franchise' => '0', 'outside_control' => '0', 'dc_area_based' => '1', 'statement' => '1',
             'independence_answer' => 'One shop, owned by two neighbors who live in Adams Morgan.', ...$overrides];
     }
 

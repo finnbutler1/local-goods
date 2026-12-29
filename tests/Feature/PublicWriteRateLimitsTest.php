@@ -83,7 +83,7 @@ class PublicWriteRateLimitsTest extends TestCase
                     continue;
                 }
                 $method = array_values(array_diff($route->methods(), ['GET', 'HEAD', 'OPTIONS']))[0];
-                $uri = '/'.$route->uri();
+                $uri = '/'.str_replace(['{application}', '{hash}'], ['1', 'x'], $route->uri());
 
                 for ($i = 1; $i <= (int) $limit[0]; $i++) {
                     $status = $this->call($method, $uri)->getStatusCode();

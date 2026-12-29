@@ -5,6 +5,7 @@
 @php
     use App\Models\MerchantApplication;
 
+    $next = $application?->nextStep();
     $link = 'font-semibold text-primary underline decoration-accent decoration-2 underline-offset-4 hover:decoration-primary';
 @endphp
 
@@ -41,7 +42,38 @@
                     <p class="mt-2"><x-badge tone="neutral">{{ MerchantApplication::SAMPLE_LABEL }}</x-badge></p>
                 @endif
                 <p class="mt-4 text-xl font-semibold" data-step-sentence>{{ $application->stepSentence() }}</p>
+                <dl class="mt-4 grid gap-x-6 gap-y-1 sm:grid-cols-[max-content_1fr]" data-next-step>
+                    <dt class="text-muted">Who acts next</dt><dd class="font-semibold">{{ $next['who'] }}</dd>
+                    <dt class="text-muted">What you need to do</dt><dd>{{ $next['what'] }}</dd>
+                </dl>
             </header>
+
+            @if ($application->isOpen())
+                @if ($application->correction_note)
+                    <x-card as="section" aria-labelledby="correction-heading" data-correction-asked>
+                        <h2 id="correction-heading" class="text-xl font-semibold text-hold"><span aria-hidden="true">⚑</span> Please correct something</h2>
+                        <p class="mt-2 whitespace-pre-line">{{ $application->correction_note }}</p>
+                        <p class="mt-4"><x-button :href="route('apply.edit')">Correct my answers</x-button></p>
+                    </x-card>
+                @elseif ($application->lacksAnswers())
+                    <x-card as="section" aria-labelledby="correction-heading" data-answers-missing>
+                        <h2 id="correction-heading" class="text-xl font-semibold text-hold"><span aria-hidden="true">⚑</span> We need a few more answers</h2>
+                        <p class="mt-2">We ask shops a few more questions since you applied. Your application can't be approved until you answer them and sign.</p>
+                        <p class="mt-4"><x-button :href="route('apply.edit')">Finish my application</x-button></p>
+                    </x-card>
+                @endif
+            @endif
+
+            @if ($emailNeeded)
+                <x-card as="section" aria-labelledby="email-heading" data-email-needed>
+                    <h2 id="email-heading" class="text-xl font-semibold text-primary">Confirm your email</h2>
+                    <p class="mt-2">Open the link we emailed to {{ $application->maskedEmail() }}. It shows the address is yours.</p>
+                    <form method="POST" action="{{ route('apply.status.email') }}" data-busy="Sending…" class="mt-4">
+                        @csrf
+                        <x-button type="submit" variant="secondary">Send the email again</x-button>
+                    </form>
+                </x-card>
+            @endif
 
             <x-card as="section" aria-labelledby="steps-heading">
                 <h2 id="steps-heading" class="text-xl font-semibold text-primary">Steps</h2>
@@ -69,7 +101,8 @@
                 <x-card as="section" aria-labelledby="declined-heading">
                     <h2 id="declined-heading" class="text-xl font-semibold text-primary">Why it was declined</h2>
                     <p class="mt-2" data-decline-reason>{{ $application->decline_reason }}</p>
-                    <p class="mt-2 text-sm text-muted">If something here is wrong, you can apply again with the details corrected.</p>
+                    <p class="mt-2 text-sm text-muted">You can apply again. Your answers will be filled in, so you only change what was wrong.</p>
+                    <p class="mt-4"><x-button :href="route('apply', ['again' => 1])">Apply again</x-button></p>
                 </x-card>
             @elseif (in_array($application->status, [MerchantApplication::BID_APPROVED, MerchantApplication::STRIPE_ONBOARDING], true))
                 <x-card as="section" aria-labelledby="payouts-heading">
@@ -90,12 +123,16 @@
                 </x-card>
             @endif
 
+            @if ($application->isOpen() && ! $application->correction_note && ! $application->lacksAnswers())
+                <p>Something wrong in your answers? <a href="{{ route('apply.edit') }}" class="{{ $link }}">Correct them</a>. The checks then start again.</p>
+            @endif
+
             <section aria-labelledby="history-heading" class="space-y-3">
                 <h2 id="history-heading" class="text-2xl font-semibold text-primary">History</h2>
                 <ol class="space-y-3">
                     @foreach ($application->events as $event)
                         <li class="rounded-2xl bg-surface p-4 ring-1 ring-line" data-application-event>
-                            <p class="font-semibold">{{ MerchantApplication::STEPS[$event->to_status] ?? 'Declined' }}</p>
+                            <p class="font-semibold">{{ $event->title() }}</p>
                             <p class="text-sm text-muted">{{ $event->created_at->setTimezone(config('fraud.timezone'))->format('M j, Y g:i A') }} (DC time) · {{ $event->actorLabel() }}</p>
                             <p class="mt-1">{{ $event->reason }}</p>
                         </li>

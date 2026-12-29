@@ -82,49 +82,120 @@ class MerchantApplications
      * lookup's answer isn't stored on the application and never reaches
      * the AI: runCheck looks the address up again, as it always has.
      *
-     * @param  array{business_name: string, address: string, category: string, contact_email: string, independence_answer: string}  $data
+     * @param  array<string, mixed>  $data  the form's answers (ApplicantAnswers)
      * @return array{0: Application, 1: string}
      */
-    public function applyFromForm(array $data, District $district, bool $anyDistrict = false, ?string $token = null, ?Closure $whenSaved = null): array
+    public function applyFromForm(array $data, District $district, bool $anyDistrict = false, ?string $token = null, ?Closure $whenSaved = null, ?Application $previous = null): array
     {
         if (! $anyDistrict && ! District::whereKey($district->id)->openToMerchantApplications()->exists()) {
             throw new InvalidArgumentException(self::DISTRICT_CLOSED);
         }
-        $result = $this->check->address($district, trim($data['address']), AddressLookup::ORIGIN_APPLICATION);
-        if ($result->inside === false) {
+        $this->ensureNotOutside($district, $data['address']);
+
+        return $this->submit($data, $district, token: $token, whenSaved: $whenSaved, previous: $previous);
+    }
+
+    /** Refuses only an address DC finds outside. Not found, or DC down: the reviewer sees that. */
+    private function ensureNotOutside(District $district, string $address): void
+    {
+        if ($this->check->address($district, trim($address), AddressLookup::ORIGIN_APPLICATION)->inside === false) {
             throw new InvalidArgumentException(self::OUTSIDE);
         }
-
-        return $this->submit($data, $district, token: $token, whenSaved: $whenSaved);
     }
 
     /**
      * Stores a new application in $district. Returns it and the private
      * status link token (shown once; only its hash is kept).
+     * Signed for (ADR 0058) when the form was; the seed's samples are not.
+     * $previous: the declined application this one follows.
      * $token: the status link's, when the form decides it (ADR 0052); otherwise random. $whenSaved runs last, inside the transaction that saves it.
      *
-     * @param  array{business_name: string, address: string, category: string, contact_email: string, independence_answer: string}  $data
+     * @param  array<string, mixed>  $data  the form's answers (ApplicantAnswers)
      * @return array{0: Application, 1: string}
      */
-    public function submit(array $data, District $district, bool $isSample = false, ?string $token = null, ?Closure $whenSaved = null): array
+    public function submit(array $data, District $district, bool $isSample = false, ?string $token = null, ?Closure $whenSaved = null, ?Application $previous = null): array
     {
         $token ??= Str::random(40);
 
-        $application = DB::transaction(function () use ($data, $district, $token, $isSample, $whenSaved) {
+        $application = DB::transaction(function () use ($data, $district, $token, $isSample, $whenSaved, $previous) {
             $application = Application::create([
-                'business_name' => trim($data['business_name']), 'address' => trim($data['address']),
-                'category' => $data['category'], 'contact_email' => mb_strtolower(trim($data['contact_email'])),
-                'independence_answer' => trim($data['independence_answer']),
+                ...ApplicantAnswers::columns($data),
                 'status' => Application::APPLIED, 'status_token_hash' => self::hashToken($token),
                 'prototype_acknowledged_at' => now(), 'district_id' => $district->id, 'is_sample' => $isSample,
+                'previous_application_id' => $previous?->id,
             ]);
-            $this->log($application, null, Application::APPLIED, $isSample ? Event::ACTOR_SEED : Event::ACTOR_APPLICANT, null, 'Application sent.');
+            if ($data['statement'] ?? false) {
+                SignedStatement::sign($application);
+            }
+            $this->log($application, null, Application::APPLIED, $isSample ? Event::ACTOR_SEED : Event::ACTOR_APPLICANT, null,
+                $previous === null ? 'Application sent.' : 'Applied again after application #'.$previous->id.' was declined.');
             $whenSaved && $whenSaved($application);
 
             return $application;
         });
 
         return [$application, $token];
+    }
+
+    /**
+     * The shop corrects its answers before a decision, or adds the ones an
+     * older application lacks (ADR 0058), and signs again. The application
+     * goes back to the start of the checks, so nothing that was checked or
+     * suggested about other answers can carry it to an approval. The same
+     * answers again change nothing: false.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function correct(Application $application, array $data): bool
+    {
+        if (! $application->isOpen()) {
+            throw new InvalidArgumentException(self::MOVED_ON);
+        }
+        $this->ensureNotOutside($application->district, $data['address']);
+        $answers = ApplicantAnswers::columns($data);
+
+        return DB::transaction(function () use ($application, $answers) {
+            $fresh = Application::whereKey($application->id)->lockForUpdate()->first();
+            if ($fresh?->isOpen() !== true) {
+                throw new InvalidArgumentException(self::MOVED_ON);
+            }
+            if (ApplicantAnswers::of($fresh) === $answers && $fresh->statements()->exists()) {
+                return false;
+            }
+            $from = $fresh->status;
+            $fresh->forceFill([
+                ...$answers, 'status' => Application::APPLIED,
+                'email_confirmed_at' => $answers['contact_email'] === $fresh->contact_email ? $fresh->email_confirmed_at : null,
+                'correction_requested_at' => null, 'correction_note' => null,
+                ...array_fill_keys(['matched_address', 'latitude', 'longitude', 'inside_district', 'ai_eligible', 'ai_classification', 'ai_confidence',
+                    'ai_reasoning', 'ai_needs_review', 'ai_prompt_version', 'ai_model'], null),
+            ])->save();
+            SignedStatement::sign($fresh);
+            $this->log($fresh, $from, Application::APPLIED, Event::ACTOR_APPLICANT, null, 'The shop corrected its answers and signed again. The checks start over.');
+
+            return true;
+        });
+    }
+
+    /** The reviewer asks the shop to correct something. The application stays where it is; asking again replaces the note. */
+    public function askForCorrection(Application $application, User $by, string $note): Application
+    {
+        $this->ensureStaff($by);
+        $note = $this->reason($note);
+
+        return DB::transaction(function () use ($application, $by, $note) {
+            $fresh = Application::whereKey($application->id)->lockForUpdate()->first();
+            if ($fresh?->isOpen() !== true) {
+                throw new InvalidArgumentException(self::MOVED_ON);
+            }
+            if ($fresh->correction_note === $note) {
+                return $fresh;   // sent twice: asked once
+            }
+            $fresh->forceFill(['correction_requested_at' => now(), 'correction_note' => $note])->save();
+            $this->log($fresh, $fresh->status, $fresh->status, Event::ACTOR_STAFF, $by, $note);
+
+            return $fresh;
+        });
     }
 
     /** The private link: the token is after the #, so it never reaches a server log. */
@@ -152,6 +223,7 @@ class MerchantApplications
             throw new InvalidArgumentException(self::MOVED_ON);
         }
 
+        $signed = $application->statement()?->id;
         $place = $this->lookup->lookup($application->address, AddressLookup::ORIGIN_APPLICATION);
         if ($place->status === GeocodeResult::UNAVAILABLE) {
             throw new InvalidArgumentException(Sandbox::active() ? self::ADDRESS_NOT_CHECKED : self::ADDRESS_SERVICE_DOWN);
@@ -164,8 +236,13 @@ class MerchantApplications
             'category' => $application->category, 'business_activity' => '',
         ]);
 
-        return DB::transaction(function () use ($application, $by, $place, $inside, $suggestion) {
+        return DB::transaction(function () use ($application, $by, $place, $inside, $suggestion, $signed) {
             $from = $application->status;
+            // The AI takes seconds: answers corrected meanwhile are not the ones that were checked.
+            Application::whereKey($application->id)->lockForUpdate()->first();
+            if ($application->statement()?->id !== $signed) {
+                throw new InvalidArgumentException(self::MOVED_ON);
+            }
             $moved = Application::whereKey($application->id)->where('status', $from)->update([
                 'status' => Application::ELIGIBILITY_CHECKED,
                 'matched_address' => $place->matchedAddress, 'latitude' => $place->latitude, 'longitude' => $place->longitude,
@@ -251,9 +328,11 @@ class MerchantApplications
                 'password' => Str::password(32),
                 // The status link proves who applied, not the inbox: confirm it (ADR 0047 step 10).
                 'email_verification_required' => ! Sandbox::active(),
+                // Unless it was confirmed on the application already (ADR 0058): not asked twice.
+                'email_verified_at' => $application->email_confirmed_at,
             ]);
             $merchant = Merchant::create([
-                'name' => $application->business_name,
+                'name' => $application->business_name, 'legal_name' => $application->legal_name, 'licence_number' => $application->licence_number,
                 'category' => $application->category, 'address' => $application->address, 'user_id' => $user->id,
                 'latitude' => $application->latitude, 'longitude' => $application->longitude,
                 'district_id' => $application->district_id,   // its world (demo or real) comes from the district (ADR 0047 step 3)
@@ -298,7 +377,7 @@ class MerchantApplications
         return DB::transaction(function () use ($application, $by) {
             $this->claim($application, Application::BID_APPROVED, Application::STRIPE_ONBOARDING);
             $merchant = Merchant::create([
-                'name' => $application->business_name,
+                'name' => $application->business_name, 'legal_name' => $application->legal_name, 'licence_number' => $application->licence_number,
                 'category' => $application->category, 'address' => $application->address,
                 'latitude' => $application->latitude, 'longitude' => $application->longitude,
                 'district_id' => $application->district_id,   // its world (demo or real) comes from the district (ADR 0047 step 3)

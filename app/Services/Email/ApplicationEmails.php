@@ -4,6 +4,7 @@ namespace App\Services\Email;
 
 use App\Enums\EmailSendStatus;
 use App\Mail\EmployerApplicationDeclinedEmail;
+use App\Mail\MerchantApplicationCorrectionEmail;
 use App\Mail\MerchantApplicationDecisionEmail;
 use App\Models\EmployerApplication;
 use App\Models\MerchantApplication;
@@ -29,6 +30,12 @@ class ApplicationEmails
             new MerchantApplicationDecisionEmail($application->business_name, $approved, route('apply.status')),
             $application->contact_email, null, 'merchant_application:'.$application->id,
         );
+    }
+
+    /** The reviewer asked for a correction. What to correct stays on the status page. */
+    public function merchantCorrectionAsked(MerchantApplication $application): EmailSendStatus
+    {
+        return $this->outbox->send(new MerchantApplicationCorrectionEmail(route('apply.status')), $application->contact_email, null, 'merchant_application:'.$application->id);
     }
 
     public function employerDeclined(EmployerApplication $application): EmailSendStatus

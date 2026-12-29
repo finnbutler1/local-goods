@@ -23,6 +23,7 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Mailer\SentMessage;
 use Tests\Concerns\FakesDcAddresses;
+use Tests\Concerns\MakesApplications;
 use Tests\Concerns\MakesEmployerApplications;
 use Tests\Concerns\MakesInvitations;
 use Tests\TestCase;
@@ -36,7 +37,7 @@ use Tests\TestCase;
  */
 class TypedEmailAddressTest extends TestCase
 {
-    use FakesDcAddresses, MakesEmployerApplications, MakesInvitations, RefreshDatabase;
+    use FakesDcAddresses, MakesApplications, MakesEmployerApplications, MakesInvitations, RefreshDatabase;
 
     private const PASSWORD = 'a-long-fake-password-for-tests';
 
@@ -102,8 +103,7 @@ class TypedEmailAddressTest extends TestCase
                 return $this->post(route('contact.store'), [ContactController::STARTED => $started, 'name' => 'Avery Example', 'email' => $email,
                     'sender_type' => ContactSenderType::Employer->value, 'message' => 'We would like to try Local Goods.']);
             case 'shop':
-                return $this->post('/apply', ['business_name' => 'Kettle & Crumb', 'address' => '1700 K St NW', 'category' => 'cafe', 'contact_email' => $email,
-                    'independence_answer' => 'One shop, owned by two neighbors who live nearby.', 'prototype' => '1']);
+                return $this->post('/apply', [...$this->applicationData(['contact_email' => $email]), 'prototype' => '1']);
             case 'employer':
                 $district = District::where('slug', 'gt-real')->first() ?? $this->realDistrict();
 
@@ -181,8 +181,10 @@ class TypedEmailAddressTest extends TestCase
         $this->sendForm('employer', $email)->assertOk();
         $this->assertSame(1, EmployerApplication::count());
 
+        // The shop's confirmation link (ADR 0058), to that address only.
+        $this->assertOnlyRecipient(mb_strtolower($email));
         $this->assertSame(EmailSendStatus::Sent, $this->reply($email));
-        $this->assertOnlyRecipient($email);
+        $this->assertOnlyRecipient($email, 2);
     }
 
     public function test_forgot_password_writes_to_the_saved_address_only(): void
@@ -221,13 +223,14 @@ class TypedEmailAddressTest extends TestCase
         return app(Outbox::class)->send(new ContactReplyEmail(name: 'Avery', body: 'Thank you for writing.', wroteOn: 'December 1, 2026'), $to);
     }
 
-    /** One message, one recipient in the envelope and the To line, and no Cc or Bcc. */
-    private function assertOnlyRecipient(string $email): void
+    /** The newest of $count messages: one recipient in the envelope and the To line, and no Cc or Bcc. */
+    private function assertOnlyRecipient(string $email, int $count = 1): void
     {
         $messages = $this->sent();
-        $this->assertCount(1, $messages);
-        $message = $messages[0]->getOriginalMessage();
-        $this->assertSame([$email], array_map(fn ($a) => $a->getAddress(), $messages[0]->getEnvelope()->getRecipients()));
+        $this->assertCount($count, $messages);
+        $newest = $messages[$count - 1];
+        $message = $newest->getOriginalMessage();
+        $this->assertSame([$email], array_map(fn ($a) => $a->getAddress(), $newest->getEnvelope()->getRecipients()));
         $this->assertSame([$email], array_map(fn ($a) => $a->getAddress(), $message->getTo()));
         $this->assertSame([], [...$message->getCc(), ...$message->getBcc()]);
         $this->assertSame(1, preg_match_all('/^To:/mi', $message->getPreparedHeaders()->toString()));

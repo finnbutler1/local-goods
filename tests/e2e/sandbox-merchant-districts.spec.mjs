@@ -48,6 +48,12 @@ async function fillShop(page, address) {
     await page.locator('#apply-business_name').fill(SHOP);
     await page.locator('#apply-address').fill(address);
     await page.locator('#apply-category').selectOption('cafe');
+    await page.locator('#apply-same_name').check();
+    await page.locator('#apply-location_count').fill('1');
+    await page.locator('input[name="is_franchise"][value="0"]').check();
+    await page.locator('input[name="outside_control"][value="0"]').check();
+    await page.locator('input[name="dc_area_based"][value="1"]').check();
+    await page.locator('#apply-statement').check();
     await page.locator('#apply-independence_answer').fill('One tea shop, owned by the two people who run it, no franchise.');
     await page.getByRole('button', { name: 'Send the application' }).click();
     await page.waitForLoadState('load');

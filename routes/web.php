@@ -127,6 +127,12 @@ Route::get('/apply', [ApplyController::class, 'create'])->name('apply');
 Route::post('/apply', [ApplyController::class, 'store'])->middleware('throttle:'.config('applications.per_ten_minutes', 3).',10,apply.store')->name('apply.store');
 Route::get('/apply/status', [ApplyController::class, 'status'])->name('apply.status');
 Route::post('/apply/status', [ApplyController::class, 'open'])->middleware('throttle:10,1,apply.status.open')->name('apply.status.open');
+// Before a decision the shop corrects its answers and signs again; the email link shows only a button (ADR 0058).
+Route::get('/apply/status/edit', [ApplyController::class, 'edit'])->name('apply.edit');
+Route::post('/apply/status/edit', [ApplyController::class, 'correct'])->middleware('throttle:5,10,apply.correct')->name('apply.correct');
+Route::post('/apply/status/email', [ApplyController::class, 'resendEmail'])->middleware('throttle:3,10,apply.status.email')->name('apply.status.email');
+Route::get('/email/confirm-application/{application}/{hash}', [ApplyController::class, 'showEmail'])->whereNumber('application')->middleware(['signed', 'throttle:30,1,apply.email.show'])->name('apply.email.show');
+Route::post('/email/confirm-application/{application}/{hash}', [ApplyController::class, 'confirmEmail'])->whereNumber('application')->middleware(['signed', 'throttle:10,1,apply.email.confirm'])->name('apply.email.confirm');
 Route::post('/apply/status/sign-in', [ApplyController::class, 'signIn'])->middleware('throttle:10,1,apply.status.sign-in')->name('apply.status.sign-in');
 // Employer self sign-up (ADR 0047 step 8): every page 404s unless EMPLOYER_SIGNUP_ENABLED is exactly
 // true. No account needed; honeypot, timing token, 3 per IP per 10 minutes, and the office address must
@@ -283,6 +289,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/applications/{application}/check', [ApplicationController::class, 'check'])->whereNumber('application')->middleware('throttle:10,1,bid-admin.applications.check')->name('applications.check');
         Route::post('/applications/{application}/approve', [ApplicationController::class, 'approve'])->whereNumber('application')->middleware('throttle:30,1,bid-admin.applications.approve')->name('applications.approve');
         Route::post('/applications/{application}/decline', [ApplicationController::class, 'decline'])->whereNumber('application')->middleware('throttle:30,1,bid-admin.applications.decline')->name('applications.decline');
+        Route::post('/applications/{application}/correction', [ApplicationController::class, 'askForCorrection'])->whereNumber('application')->middleware('throttle:10,1,bid-admin.applications.correction')->name('applications.correction');
         // Employer applications (ADR 0047 step 8): the district's BID admin (when it has a BID row) or the
         // platform admin approves or declines. No AI. The platform admin also opens real districts to sign-up.
         Route::get('/employer-applications', [EmployerApplicationController::class, 'index'])->name('employer-applications');

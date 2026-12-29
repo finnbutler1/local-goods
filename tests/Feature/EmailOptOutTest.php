@@ -59,7 +59,7 @@ class EmailOptOutTest extends TestCase
     {
         $url = EmailOptOuts::unsubscribeUrl(EmailCategory::ApplicationUpdates, 'owner.person@inbox.test');
 
-        $this->get($url)->assertOk()->assertSee('Decisions on an application to join')->assertSee('Unsubscribe');
+        $this->get($url)->assertOk()->assertSee('Decisions and questions on an application to join')->assertSee('Unsubscribe');
         $this->assertSame(0, EmailOptOut::count(), 'A link scanner opening it changes nothing');
 
         $this->post($url)->assertOk()->assertSee('data-unsubscribed', false);

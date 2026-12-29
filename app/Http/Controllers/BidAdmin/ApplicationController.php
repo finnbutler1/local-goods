@@ -57,7 +57,7 @@ class ApplicationController extends Controller
     public function show(MerchantApplication $application): View
     {
         Gate::authorize('view', $application);
-        $application->load(['events.actorUser', 'district', 'merchant']);
+        $application->load(['events.actorUser', 'district', 'merchant', 'previous']);
         $hasPoint = $application->latitude !== null;
 
         return view('bid-admin.applications.show', [
@@ -66,6 +66,8 @@ class ApplicationController extends Controller
             'pins' => $hasPoint ? [['lat' => (float) $application->latitude, 'lng' => (float) $application->longitude,
                 'label' => $application->business_name.' at '.$application->matched_address, 'kind' => 'applicant']] : [],
             'decide' => Gate::allows('decide-merchant-applications'),
+            'statement' => $application->statement(),
+            // The email, name, phone and license number: only the people who decide.
             'seesEmail' => Gate::allows('decide-merchant-applications'),
         ]);
     }
@@ -111,6 +113,20 @@ class ApplicationController extends Controller
         return $this->attempt($application, fn () => $applications->decline($application, $request->user(), $reason),
             $application->business_name.' declined. The applicant sees your reason on their status page.', notify: true,
             repeat: fn () => MerchantApplications::isRepeat($application, MerchantApplication::DECLINED, $request->user(), $reason));
+    }
+
+    /** Ask the shop to correct something before the decision (ADR 0058). It sees the note on its status page. */
+    public function askForCorrection(Request $request, MerchantApplication $application, MerchantApplications $applications, ApplicationEmails $emails): RedirectResponse
+    {
+        Gate::authorize('decide-merchant-applications');
+        Gate::authorize('view', $application);
+        $note = trim($request->validateWithBag('correction', ['note' => ['required', 'string', 'min:5', 'max:1000']])['note']);
+        $already = $application->correction_note === $note;
+
+        return $this->attempt($application, function () use ($applications, $application, $request, $note, $emails, $already) {
+            $applications->askForCorrection($application, $request->user(), $note);
+            $already || $emails->merchantCorrectionAsked($application);
+        }, $already ? 'You already asked for that, so nothing was sent again.' : 'Asked '.$application->business_name.' for a correction. They see your note on their status page.');
     }
 
     /** $notify: email the applicant the decision once it has committed (ADR 0047 step 10; off = nothing). A repeat shows the first decision and emails nobody (ADR 0052). */

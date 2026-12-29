@@ -31,6 +31,8 @@ trait MakesApplications
         return [
             'business_name' => 'Kettle & Crumb', 'address' => '1700 K St NW', 'category' => 'cafe',
             'contact_email' => 'owner@example.com', 'independence_answer' => 'One shop, owned by two neighbors who live in Adams Morgan.',
+            'legal_name' => 'Kettle & Crumb LLC', 'licence_number' => '400399990001', 'applicant_name' => 'Robin Example', 'applicant_role' => 'owner', 'phone' => '(202) 555-0134',
+            'location_count' => '1', 'is_franchise' => '0', 'outside_control' => '0', 'dc_area_based' => '1', 'statement' => '1',
             ...$overrides,
         ];
     }

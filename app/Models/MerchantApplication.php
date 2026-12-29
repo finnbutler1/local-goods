@@ -46,6 +46,8 @@ class MerchantApplication extends Model
     protected $fillable = [
         'business_name', 'address', 'category', 'contact_email', 'independence_answer', 'status', 'status_token_hash',
         'prototype_acknowledged_at', 'district_id', 'is_sample',
+        'legal_name', 'licence_number', 'applicant_name', 'applicant_role', 'phone', 'location_count', 'is_franchise', 'outside_control', 'dc_area_based',
+        'previous_application_id',
     ];
 
     protected $hidden = ['status_token_hash'];
@@ -59,6 +61,12 @@ class MerchantApplication extends Model
             'ai_confidence' => 'float',
             'ai_needs_review' => 'boolean',
             'is_sample' => 'boolean',
+            'location_count' => 'integer',
+            'is_franchise' => 'boolean',
+            'outside_control' => 'boolean',
+            'dc_area_based' => 'boolean',
+            'email_confirmed_at' => 'datetime',
+            'correction_requested_at' => 'datetime',
         ];
     }
 
@@ -88,6 +96,41 @@ class MerchantApplication extends Model
         return $this->hasMany(MerchantApplicationEvent::class)->orderBy('id');
     }
 
+    public function statements(): HasMany
+    {
+        return $this->hasMany(MerchantApplicationStatement::class)->orderBy('id');
+    }
+
+    /** The signature that counts: a correction needs a new one (ADR 0058). None on the samples and on applications from before. */
+    public function statement(): ?MerchantApplicationStatement
+    {
+        return $this->statements()->reorder()->latest('id')->first();
+    }
+
+    /** The declined application this one follows, while it still exists. */
+    public function previous(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'previous_application_id');
+    }
+
+    /** Waiting for a decision: the shop may still correct its answers, and the reviewer may still decide. */
+    public function isOpen(): bool
+    {
+        return in_array($this->status, [self::APPLIED, self::ELIGIBILITY_CHECKED], true);
+    }
+
+    /** From before ADR 0058: the shop still has to answer the new questions and sign. */
+    public function lacksAnswers(): bool
+    {
+        return ! $this->is_sample && $this->isOpen() && ! $this->statements()->exists();
+    }
+
+    /** "(202) 555-0134" */
+    public function phoneLabel(): ?string
+    {
+        return $this->phone === null ? null : preg_replace('/^(\d{3})(\d{3})(\d{4})$/', '($1) $2-$3', $this->phone);
+    }
+
     /** 1 to 5, the step the applicant is on now (waiting for it, or done at 5). */
     public function stepNumber(): int
     {
@@ -112,6 +155,22 @@ class MerchantApplication extends Model
             self::STRIPE_ONBOARDING => 'Step 4 of 5: finishing Stripe payouts set-up.',
             self::LIVE => 'Step 5 of 5: live. Employees can spend credits here.',
             default => 'Step 1 of 5.',
+        };
+    }
+
+    /** Who acts next, and what the shop has to do, in plain words. @return array{who: string, what: string} */
+    public function nextStep(): array
+    {
+        $nothing = 'Nothing. Keep this link and check back.';
+
+        return match (true) {
+            $this->isOpen() && $this->correction_note !== null => ['who' => 'You', 'what' => 'Correct what is asked below, and sign again.'],
+            $this->lacksAnswers() => ['who' => 'You', 'what' => 'Answer the new questions below, and sign.'],
+            $this->status === self::APPLIED => ['who' => 'The BID', 'what' => $nothing],
+            $this->status === self::ELIGIBILITY_CHECKED => ['who' => 'The BID', 'what' => $nothing],
+            $this->status === self::DECLINED => ['who' => 'You, if you want to', 'what' => 'Read why below. You can apply again.'],
+            $this->status === self::LIVE => ['who' => 'Nobody', 'what' => 'Nothing. Employees can spend credits at your shop.'],
+            default => ['who' => 'You', 'what' => 'Sign in below and set up payouts with Stripe.'],
         };
     }
 

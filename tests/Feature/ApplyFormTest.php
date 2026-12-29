@@ -52,10 +52,11 @@ class ApplyFormTest extends TestCase
     public function test_the_privacy_note_says_what_is_stored_where_it_goes_and_when_it_is_deleted(): void
     {
         $this->get('/apply')->assertOk()
-            ->assertSee('business name, address, category, contact email and your answer about independence')
-            ->assertSee('The business name, address and category go to an AI model')
-            ->assertSee('Your email and your answer don\'t.', false)
-            ->assertSee('The address is checked with DC GIS')
+            ->assertSee('We store what you type here and what our checks found.')
+            ->assertSee('The trading name, address and category go to an AI model')
+            ->assertSee('Nothing else you type goes to it.')
+            ->assertSee('The address and the license number are looked up in DC\'s public records.', false)
+            ->assertSee('Please don\'t enter Social Security numbers, tax IDs or bank details.', false)
             ->assertSee('Nothing else is shared, and nothing is sold.')
             ->assertSee('Applications are deleted 12 months after their last step, or sooner on request.');
     }
@@ -87,7 +88,7 @@ class ApplyFormTest extends TestCase
 
     public function test_fields_are_checked(): void
     {
-        $this->from('/apply')->post('/apply', $this->form(['contact_email' => 'not an email', 'category' => 'bank', 'independence_answer' => 'Short', 'business_name' => '']))
+        $this->from('/apply')->post('/apply', $this->form(['contact_email' => 'not an email', 'category' => 'bank', 'independence_answer' => str_repeat('a', 1001), 'business_name' => '']))
             ->assertSessionHasErrors(['contact_email', 'category', 'independence_answer', 'business_name']);
         $this->assertSame(0, MerchantApplication::where('is_sample', false)->count());
     }

@@ -6,7 +6,9 @@ use App\Enums\EmailSendStatus;
 use App\Http\Controllers\Controller;
 use App\Models\District;
 use App\Models\MerchantApplication;
+use App\Services\Districts\ApplicantAnswers;
 use App\Services\Districts\MerchantApplications;
+use App\Services\Email\ApplicationEmailConfirmation;
 use App\Services\Email\EmailVerification;
 use App\Services\Forms\FormAttempt;
 use App\Services\Forms\FormKey;
@@ -55,12 +57,22 @@ class ApplyController extends Controller
         return District::openToMerchantApplications()->orderBy('name')->get();
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('apply.create', ['districts' => self::openDistricts()]);
+        $previous = self::declined($request);
+
+        return view('apply.create', ['districts' => self::openDistricts(), 'previous' => $previous,
+            'typed' => $previous === null ? [] : ApplicantAnswers::asTyped($previous)]);
     }
 
-    public function store(Request $request, MerchantApplications $applications, FormSubmissions $forms): View|Response
+    /** "Apply again" (ADR 0058): the declined application whose status page is open in this browser. Never one named by the form itself. */
+    private static function declined(Request $request): ?MerchantApplication
+    {
+        return $request->boolean('again')
+            ? MerchantApplication::where('status', MerchantApplication::DECLINED)->find($request->session()->get(self::SESSION_KEY)) : null;
+    }
+
+    public function store(Request $request, MerchantApplications $applications, FormSubmissions $forms, ApplicationEmailConfirmation $confirmation): View|Response
     {
         // A bot filled the hidden field: answer as if all went well, store nothing.
         if (filled($request->input(self::HONEYPOT))) {
@@ -73,7 +85,7 @@ class ApplyController extends Controller
 
         $open = self::openDistricts();
         if ($open->isEmpty()) {
-            return view('apply.create', ['districts' => $open]);   // nothing to apply to: nothing saved
+            return $this->create($request);   // nothing to apply to: nothing saved
         }
         // One open district: an old tab (or a form with no choice) still lands there.
         if ($open->count() === 1 && ! $request->filled('district_id')) {
@@ -82,27 +94,25 @@ class ApplyController extends Controller
 
         $data = $request->validate([
             'district_id' => ['required', 'integer', Rule::in($open->pluck('id')->all())],
-            'business_name' => ['required', 'string', 'max:120'],
-            'address' => ['required', 'string', 'max:200'],
-            'category' => ['required', Rule::in(array_keys(MerchantApplication::CATEGORIES))],
-            'contact_email' => ['required', 'string', 'email:rfc', 'max:254'],
-            'independence_answer' => ['required', 'string', 'min:20', 'max:1000'],
+            ...ApplicantAnswers::rules(),
             'prototype' => ['accepted'],
         ], [
             'prototype.accepted' => 'Tick "'.self::ACKNOWLEDGEMENT.'" to apply.',
-            'independence_answer.min' => 'Tell us a little more: at least 20 characters.',
+            ...ApplicantAnswers::messages(),
             'district_id.required' => 'Choose the district your shop is in.',
             'district_id.in' => 'Choose one of the districts in the list.',
-        ]);
+        ], ApplicantAnswers::attributes());
+        $previous = self::declined($request);
 
         // Sent twice, or refreshed: the same application and the same private link (ADR 0052).
-        return $forms->once($request, FormSubmissions::SHOP_APPLICATION, $data, function (FormAttempt $attempt) use ($request, $applications, $data, $open) {
+        return $forms->once($request, FormSubmissions::SHOP_APPLICATION, $data + ['after' => $previous?->id], function (FormAttempt $attempt) use ($request, $applications, $confirmation, $data, $open, $previous) {
             try {
-                $applications->applyFromForm($data, $open->firstWhere('id', (int) $data['district_id']), token: FormKey::linkToken($request->input(FormKey::FIELD)),
-                    whenSaved: fn (MerchantApplication $application) => $attempt->finish(['id' => $application->id]));
+                [$application] = $applications->applyFromForm($data, $open->firstWhere('id', (int) $data['district_id']), token: FormKey::linkToken($request->input(FormKey::FIELD)),
+                    whenSaved: fn (MerchantApplication $application) => $attempt->finish(['id' => $application->id]), previous: $previous);
             } catch (InvalidArgumentException $e) {
                 throw ValidationException::withMessages([$e->getMessage() === MerchantApplications::DISTRICT_CLOSED ? 'district_id' : 'address' => $e->getMessage()]);
             }
+            $confirmation->send($application);   // email off = nothing
 
             return null;
         });
@@ -112,7 +122,69 @@ class ApplyController extends Controller
     {
         $application = MerchantApplication::with(['events.actorUser', 'district'])->find($request->session()->get(self::SESSION_KEY));
 
-        return view('apply.status', ['application' => $application]);
+        return view('apply.status', ['application' => $application, 'emailNeeded' => $application !== null && ApplicationEmailConfirmation::isNeeded($application)]);
+    }
+
+    /** Correct the answers before a decision, or add the ones an older application lacks (ADR 0058). Only from the open status page. */
+    public function edit(Request $request): View|RedirectResponse
+    {
+        $application = $this->opened($request);
+        if (! $application->isOpen()) {
+            return redirect()->route('apply.status')->with('notice', MerchantApplications::MOVED_ON);
+        }
+
+        return view('apply.edit', ['application' => $application, 'typed' => ApplicantAnswers::asTyped($application)]);
+    }
+
+    public function correct(Request $request, MerchantApplications $applications, ApplicationEmailConfirmation $confirmation): RedirectResponse
+    {
+        $application = $this->opened($request);
+        $data = $request->validate(ApplicantAnswers::rules(), ApplicantAnswers::messages(), ApplicantAnswers::attributes());
+
+        try {
+            $changed = $applications->correct($application, $data);
+        } catch (InvalidArgumentException $e) {
+            if ($e->getMessage() === MerchantApplications::OUTSIDE) {
+                throw ValidationException::withMessages(['address' => $e->getMessage()]);
+            }
+
+            return redirect()->route('apply.status')->with('error', $e->getMessage());
+        }
+        if (! $changed) {
+            return redirect()->route('apply.status')->with('notice', 'Your answers are the same as before, so nothing changed.');
+        }
+        $emailed = $confirmation->send($application->refresh()) === EmailSendStatus::Sent;
+
+        return redirect()->route('apply.status')->with('status', 'Your new answers are saved and signed. The checks start again.'.($emailed ? ' '.self::EMAIL_SENT : ''));
+    }
+
+    public const EMAIL_SENT = 'We sent you an email to confirm your address.';
+
+    /** Another confirmation email, to the address on the application. */
+    public function resendEmail(Request $request, ApplicationEmailConfirmation $confirmation): RedirectResponse
+    {
+        $sent = $confirmation->send($this->opened($request)) === EmailSendStatus::Sent;
+
+        return redirect()->route('apply.status')->with($sent ? 'status' : 'notice', $sent ? self::EMAIL_SENT : 'No email was sent. You can try again later; the person reviewing your application can also decide without it.');
+    }
+
+    private function opened(Request $request): MerchantApplication
+    {
+        $application = MerchantApplication::find($request->session()->get(self::SESSION_KEY));
+        abort_if($application === null, 404);
+
+        return $application;
+    }
+
+    /** The link in the confirmation email: only a button. The route is signed. */
+    public function showEmail(Request $request, MerchantApplication $application, string $hash): View
+    {
+        return view('apply.confirm-email', ['done' => null, 'action' => $request->fullUrl()]);
+    }
+
+    public function confirmEmail(MerchantApplication $application, string $hash): View
+    {
+        return view('apply.confirm-email', ['done' => ApplicationEmailConfirmation::confirm($application, $hash), 'action' => null]);
     }
 
     /** The link's key ("<id>.<token>", or the whole link pasted) opens the status page for this browser session. */
@@ -134,7 +206,7 @@ class ApplyController extends Controller
     /** Step 4: sign in as the new merchant and go on to Stripe. Only from the open status page. */
     public function signIn(Request $request, MerchantApplications $applications, EmailVerification $verification): RedirectResponse
     {
-        $application = MerchantApplication::find($request->session()->get(self::SESSION_KEY)) ?? abort(404);
+        $application = $this->opened($request);
 
         try {
             $user = $applications->startOnboarding($application);
