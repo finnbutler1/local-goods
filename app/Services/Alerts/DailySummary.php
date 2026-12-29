@@ -93,8 +93,8 @@ class DailySummary
     {
         $all = WaitingForAPerson::summary();
         $days = $all['overdue_days'];
-        $late = ['held' => Redemption::where('status', Redemption::STATUS_UNDER_REVIEW)->where('created_at', '<', now()->subDays($days))->count(),
-            'refunds' => Correction::where('status', Correction::STATUS_REQUESTED)->where('created_at', '<', now()->subDays($days))->count()];
+        $late = ['held' => WaitingForAPerson::payments()->where('created_at', '<', now()->subDays($days))->count(),
+            'refunds' => WaitingForAPerson::refunds()->where('created_at', '<', now()->subDays($days))->count()];
         $line = fn (string $what, string $key) => $what.': '.($all[$key] === 0 ? 'none waiting' : $all[$key].' waiting'.($late[$key] === 0 ? '' : ', '
             .($late[$key] === $all[$key] ? ($all[$key] === 1 ? 'for' : 'all') : $late[$key].' of them').($late[$key] === $all[$key] && $all[$key] === 1 ? '' : ' for')." more than {$days} days")).'.';
 

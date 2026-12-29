@@ -6,6 +6,7 @@ use App\Models\Correction;
 use App\Models\District;
 use App\Models\Redemption;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
@@ -16,16 +17,32 @@ use Illuminate\Support\Carbon;
  * past overdue_days an item is shown plainly as overdue, not hidden.
  * With a district, only that district's (ADR 0047 step 2): what its BID
  * admin sees. Without one, every district (platform admin, console).
+ *
+ * payments() and refunds() are the only queries for what is undecided: the
+ * counts, Fraud Review's list, the reminders and the daily summary all start
+ * from them, so they can't disagree (WaitingPaymentsListTest).
  */
 final class WaitingForAPerson
 {
+    /** Every payment nobody has decided yet, however old. */
+    public static function payments(District|int|null $district = null): Builder
+    {
+        return Redemption::query()->when($district, fn ($q) => $q->inDistrict($district))->where('status', Redemption::STATUS_UNDER_REVIEW);
+    }
+
+    /** Every refund request nobody has decided yet. */
+    public static function refunds(District|int|null $district = null): Builder
+    {
+        return Correction::query()->when($district, fn ($q) => $q->inDistrict($district))->where('status', Correction::STATUS_REQUESTED);
+    }
+
     /**
      * @return array{held: int, held_oldest: ?CarbonInterface, refunds: int, refunds_oldest: ?CarbonInterface, overdue_days: int, overdue: bool, total: int}
      */
     public static function summary(?District $district = null): array
     {
-        $held = Redemption::query()->when($district, fn ($q) => $q->inDistrict($district))->where('status', Redemption::STATUS_UNDER_REVIEW);
-        $refunds = Correction::query()->when($district, fn ($q) => $q->inDistrict($district))->where('status', Correction::STATUS_REQUESTED);
+        $held = self::payments($district);
+        $refunds = self::refunds($district);
         $heldOldest = (clone $held)->min('created_at');
         $refundsOldest = (clone $refunds)->min('created_at');
         $days = (int) config('demo_activity.queue.overdue_days', 3);

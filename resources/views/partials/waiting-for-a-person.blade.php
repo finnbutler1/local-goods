@@ -14,7 +14,7 @@
         <ul class="mt-2 space-y-1">
             @if ($waiting['held'] > 0)
                 <li>
-                    <a href="{{ route('bid-admin.dashboard') }}#recent-heading" class="tap-target font-semibold text-primary underline decoration-accent decoration-2 underline-offset-4 hover:decoration-primary">{{ $waiting['held'] }} held {{ Str::plural('payment', $waiting['held']) }}</a>,
+                    <a href="{{ route('bid-admin.dashboard') }}#waiting-payments-heading" class="tap-target font-semibold text-primary underline decoration-accent decoration-2 underline-offset-4 hover:decoration-primary">{{ $waiting['held'] }} held {{ Str::plural('payment', $waiting['held']) }}</a>,
                     the oldest waiting {{ $age($waiting['held_oldest']) }}
                 </li>
             @endif

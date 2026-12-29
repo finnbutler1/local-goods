@@ -79,6 +79,15 @@ from the start if no BID admin there can get email.
 quiet night, a weekend or a stopped scheduler ends in one email. Never two to one person about one district within an hour,
 sent or failed: added while building, for a day when payments come and go. These can't be turned off: they are the reviewer's work.
 
+### Fraud Review always lists every waiting payment
+
+Added 2026-12-29. The page listed the newest 25 payments of any status, so a waiting payment dropped off once 25 newer
+ones came in, while the count above it still included it. Now "Payments waiting for a person" is its own list at the
+top: every undecided payment in the district, the longest wait first, 25 to a page. The recent list below it has no
+waiting payments. `WaitingForAPerson::payments()` is the one query behind the count, the list, the reminders and the
+daily summary. The other queues (corrections, both kinds of applications, Shop Checks, name and address changes) load
+every waiting item already. `WaitingPaymentsListTest` checks all of this.
+
 ### When it is decided
 
 - An open wallet or shop page asks every 8 seconds and shows a pop-up and a line that stays. "Decided recently" lists 7 days.

@@ -7,6 +7,7 @@ Branch `faster-checkout`. Migration `2026_12_31_000001_add_pay_code_timings` (th
 `PaymentStatus` (every status, never why it waited), `PayCodeQr`, `CounterStage` with `/merchant/counter`, `counter.js` and
 `qr-reader.js` (the only file that knows the QR library), `NoCameraByDefault`, "Pay in person again at", `payments:timings`,
 `ReviewTimes`, `PaymentDecisions` with `decisions.js`, `ReviewReminders` with `payments:remind-reviewers`, `DecisionEmails`.
+Fraud Review's own list of waiting payments (`WaitingForAPerson::payments`, `WaitingPaymentsListTest`): old ones fell off the newest 25.
 Tests: `CounterPageTest`, `WhyItWaitedIsHiddenTest`, `PaymentTimingsTest`, `PayCodeTimingsMigrationSafetyTest`, `ReviewTimesTest`,
 `ReviewRemindersTest`, and `counter`, `counter-sandbox`, `payment-status` and `checkout-timing` (opt-in) in `tests/e2e`.
 

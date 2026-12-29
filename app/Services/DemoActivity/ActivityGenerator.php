@@ -33,6 +33,7 @@ use App\Support\EmployerPlatformFee;
 use App\Support\MerchantFee;
 use App\Support\Money;
 use App\Support\PaymentLimits;
+use App\Support\WaitingForAPerson;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -315,7 +316,7 @@ class ActivityGenerator
 
     private function redemption(DemoActivityDay $day, Employer $employer, array $slot, CarbonImmutable $planned): void
     {
-        $held = Redemption::where('status', Redemption::STATUS_UNDER_REVIEW)->count();
+        $held = WaitingForAPerson::payments()->count();
         if ($held > (int) config('demo_activity.queue.held_waiting')) {
             $this->halt($day, $held.' held payments are waiting for a person, so no new redemptions today.');
 

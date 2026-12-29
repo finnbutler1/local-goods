@@ -64,7 +64,8 @@ class ReviewRedemptionController extends Controller
 
     private function decide(Redemption $redemption, callable $action, callable $message, callable $repeat): RedirectResponse
     {
-        $back = redirect()->to(route('bid-admin.dashboard')."#redemption-{$redemption->id}");
+        $page = request()->integer('waiting_page');   // stay on the same page of the waiting list
+        $back = redirect()->to(route('bid-admin.dashboard', $page > 1 ? [BidAdminController::PAGE => $page] : [])."#redemption-{$redemption->id}");
 
         try {
             $action();

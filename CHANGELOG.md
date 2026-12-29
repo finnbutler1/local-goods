@@ -14,6 +14,7 @@ Not deployed yet.
 - **A waiting payment shows** how long it has waited and the usual review time.
 - **Reminders** go to the BID, then Local Goods, while a payment waits. Nothing is approved automatically.
 - **When it is decided,** open pages say so, and an optional email says where to look.
+- **Fraud Review lists every waiting payment** at the top, the longest wait first. Old ones used to drop off the end of the list.
 
 ## 2026-12-28: A stricter merchant application (ADR 0058)
 

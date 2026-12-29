@@ -9,11 +9,11 @@ use App\Mail\ReviewReminderEmail;
 use App\Models\District;
 use App\Models\EmailSend;
 use App\Models\OrganizationMembership;
-use App\Models\Redemption;
 use App\Models\User;
 use App\Services\Email\EmailVerification;
 use App\Services\Email\Outbox;
 use App\Support\ReviewTimes;
+use App\Support\WaitingForAPerson;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -68,7 +68,7 @@ class ReviewReminders
             return $counts;
         }
         foreach (District::orderBy('id')->get() as $district) {
-            $waiting = Redemption::query()->inDistrict($district)->where('status', Redemption::STATUS_UNDER_REVIEW);
+            $waiting = WaitingForAPerson::payments($district);
             $oldest = (clone $waiting)->min('created_at');
             if ($oldest === null) {
                 continue;

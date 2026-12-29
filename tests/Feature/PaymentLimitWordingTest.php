@@ -214,8 +214,12 @@ class PaymentLimitWordingTest extends TestCase
     {
         foreach (File::allFiles(resource_path('views')) as $file) {
             // The eval results are synthetic test cases, never anyone's payment.
-            if (! in_array($file->getRelativePathname(), ['bid-admin/dashboard.blade.php', 'partials/fraud-eval-results.blade.php'], true)) {
+            if (! in_array($file->getRelativePathname(), ['bid-admin/partials/redemption-row.blade.php', 'partials/fraud-eval-results.blade.php'], true)) {
                 $this->assertDoesNotMatchRegularExpression('/risk_score|ai_explanation|aiDecisionLabel|auditTrail\(/', $file->getContents(), $file->getRelativePathname());
+            }
+            // Fraud Review's row for one payment: no other page may show it.
+            if ($file->getRelativePathname() !== 'bid-admin/dashboard.blade.php') {
+                $this->assertStringNotContainsString('partials.redemption-row', $file->getContents(), $file->getRelativePathname());
             }
         }
     }
