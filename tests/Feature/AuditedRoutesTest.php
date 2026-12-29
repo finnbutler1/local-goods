@@ -101,8 +101,11 @@ class AuditedRoutesTest extends TestCase
     public function test_every_file_download_is_recorded(): void
     {
         $sends = '/streamDownload\(|->download\(|response\(\)->file\(|[\'"]attachment/';
-        $senders = collect(File::allFiles(app_path('Http/Controllers')))->filter(fn ($f) => preg_match($sends, $f->getContents()))
-            ->map(fn ($f) => 'App\\Http\\Controllers\\'.str_replace(['/', '.php'], ['\\', ''], $f->getRelativePathname()));
+        $name = fn ($f) => 'App\\Http\\Controllers\\'.str_replace(['/', '.php'], ['\\', ''], $f->getRelativePathname());
+        $files = collect(File::allFiles(app_path('Http/Controllers')));
+        // A shared trait that sends a file: every controller that uses it counts instead.
+        $senders = $files->filter(fn ($f) => preg_match($sends, $f->getContents()))->map($name)
+            ->flatMap(fn ($c) => trait_exists($c) ? $files->map($name)->filter(fn ($user) => in_array($c, class_uses_recursive($user), true) && ! trait_exists($user))->values()->whenEmpty(fn () => collect([$c])) : [$c]);
         $recorded = [];
         foreach (Route::getRoutes()->getRoutes() as $route) {
             $report = collect($route->gatherMiddleware())->filter(fn ($m) => is_string($m) && str_starts_with($m, 'record-download:'))->first();
@@ -113,6 +116,6 @@ class AuditedRoutesTest extends TestCase
             $this->assertFalse(str_ends_with($route->uri(), '.csv') && $report === null, $route->uri().' sends a file and isn\'t recorded');
         }
         $this->assertSame([], $senders->reject(fn ($c) => isset($recorded[$c]))->values()->all(), 'Sends a file: give its route record-download (ADR 0056)');
-        $this->assertCount(4, $recorded);
+        $this->assertCount(7, $recorded);
     }
 }
