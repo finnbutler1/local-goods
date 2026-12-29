@@ -79,7 +79,8 @@ class BidTenantIsolationTest extends TestCase
                 ->assertOk()->assertDownload("{$slug}-impact-{$date}.csv");
             $rows = array_map('str_getcsv', array_filter(explode("\n", $this->body($response))));
             $since = collect($rows)->first(fn ($row) => $row[0] === 'Since launch');
-            $this->assertSame('1', $since[array_search('Employers participating', $rows[0], true)], "{$tenant}: its one employer");
+            $this->assertContains('Employers whose staff spent', $rows[0]);
+            $this->assertSame('1', $since[array_search('Employers whose staff spent', $rows[0], true)], "{$tenant}: its one employer");
         }
     }
 

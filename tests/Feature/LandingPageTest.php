@@ -185,8 +185,8 @@ class LandingPageTest extends TestCase
             ->assertSeeInOrder([
                 'Spent at independent merchants', Money::format($totals['spent_cents']),
                 'Merchants reached', (string) $totals['merchants'],
-                'Employees participating', (string) $totals['employees'],
-                'Employers participating', (string) $totals['employers'],
+                'Employees who spent', (string) $totals['employees'],
+                'Employers whose staff spent', (string) $totals['employers'],
             ])
             ->getContent();
 

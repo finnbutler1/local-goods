@@ -7,7 +7,7 @@
         <x-station-sign as="p">{{ $bid ? $bid->name.' BID' : $district->name }} · Participation</x-station-sign>
         <h1 class="page-title">Participation</h1>
         <x-viewing-district />
-        <p class="mt-3 text-2xl font-bold tracking-tight text-ink">Dollars kept in the district</p>
+        <p class="mt-3 text-2xl font-bold tracking-tight text-ink">Who takes part, and what was spent</p>
         <p class="page-lede">
             Who takes part in Local Goods and how much employer money was spent at independent businesses in the BID.
             Only cleared redemptions count; anything waiting for a person needs a person's decision first.
@@ -22,14 +22,14 @@
             <dd class="mt-1 text-sm text-muted">{{ $staff }} staff in all</dd>
         </div>
         <div class="rule-top">
-            <dt class="figure-label">Employees active this month</dt>
+            <dt class="figure-label">Employees who spent this month</dt>
             <dd class="money mt-2 text-4xl">{{ $activeEmployees }} <span class="text-xl text-muted">of {{ $enrolled }}</span></dd>
-            <dd class="mt-1 text-sm text-muted">Enrolled employees with a cleared redemption since {{ $month->format('M') }} 1</dd>
+            <dd class="mt-1 text-sm text-muted">Enrolled employees with a payment that cleared since {{ $month->format('M') }} 1</dd>
         </div>
         <div class="rule-top">
-            <dt class="figure-label">Participating merchants</dt>
+            <dt class="figure-label">Merchants taking sales</dt>
             <dd class="money mt-2 text-4xl">{{ $merchants }}</dd>
-            <dd class="mt-1 text-sm text-muted">{{ \App\Support\HonestyLabels::demoForDistrict($district) ? 'Fictional demo businesses' : 'Approved and live in the district' }}</dd>
+            <dd class="mt-1 text-sm text-muted">{{ \App\Support\HonestyLabels::demoForDistrict($district) ? 'Fictional demo businesses' : 'Approved and live in the district' }}; not one setting up, suspended or closed</dd>
         </div>
         <div class="rule-heavy pt-4">
             <dt class="figure-label">Spent at independent merchants</dt>
@@ -38,7 +38,7 @@
         </div>
     </dl>
     <p class="mt-6 max-w-[52rem] border-t border-line pt-3 text-sm text-muted">
-        How we count this: cleared redemptions (approved by the AI or by a person here) at participating merchants.
+        How we count this: payments cleared by the AI or by a person, on the day they cleared.
         @if ($allTimeRefundedCents > 0)
             Refunds that completed come off in the month they completed ({{ Money::format($allTimeRefundedCents) }} since launch).
         @endif
@@ -65,7 +65,7 @@
                         <tr>
                             <th scope="col" class="px-5 py-3 font-semibold">Merchant</th>
                             <th scope="col" class="px-5 py-3 font-semibold">Category</th>
-                            <th scope="col" class="px-5 py-3 text-right font-semibold">Visits this month</th>
+                            <th scope="col" class="px-5 py-3 text-right font-semibold">Payments this month</th>
                             <th scope="col" class="px-5 py-3 text-right font-semibold">Sales this month</th>
                             <th scope="col" class="px-5 py-3 text-right font-semibold">Owed via Stripe test mode</th>
                             <th scope="col" class="px-5 py-3 text-right font-semibold">Owed, simulated</th>
@@ -76,9 +76,9 @@
                     <tbody class="tabular divide-y divide-line/70">
                         @foreach ($roster as $merchant)
                             <tr>
-                                <th scope="row" data-primary class="px-5 py-3 font-semibold">{{ $merchant->name }}<span class="block text-sm font-normal text-muted">{{ $merchant->address }}</span></th>
+                                <th scope="row" data-primary class="px-5 py-3 font-semibold">{{ $merchant->name }}<span class="block text-sm font-normal text-muted">{{ $merchant->address }}</span>@unless ($merchant->isTakingSales())<span class="block text-sm font-semibold text-hold">Not taking sales now</span>@endunless</th>
                                 <td data-label="Category" class="px-5 py-3 capitalize">{{ $merchant->category }}</td>
-                                <td data-label="Visits this month" class="px-5 py-3 text-right">{{ $merchant->month_visits }}</td>
+                                <td data-label="Payments this month" class="px-5 py-3 text-right">{{ $merchant->month_visits }}</td>
                                 <td data-label="Sales this month" class="px-5 py-3 text-right">{{ Money::format((int) $merchant->month_cents) }}@if ($merchant->month_refunded_cents > 0)<span class="block text-sm text-muted" data-net-of-refunds>net of refunds ({{ Money::format($merchant->month_refunded_cents) }})</span>@endif</td>
                                 <td data-label="Owed via Stripe test mode" class="px-5 py-3 text-right">{{ Money::format((int) $merchant->owed_stripe_cents) }}</td>
                                 <td data-label="Owed, simulated" class="px-5 py-3 text-right">{{ Money::format((int) $merchant->owed_cents - (int) $merchant->owed_stripe_cents) }}</td>

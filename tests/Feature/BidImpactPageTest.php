@@ -63,8 +63,8 @@ class BidImpactPageTest extends TestCase
             ->assertSee(Money::format($impact['this_month']['spent_cents']))
             ->assertSee('Spent at independent merchants')
             ->assertSee('Merchants reached')
-            ->assertSee('Employees participating')
-            ->assertSee('Employers participating')
+            ->assertSee('Employees who spent')
+            ->assertSee('Employers whose staff spent')
             ->assertSee('Employer engagement')
             ->assertSee('Meridian');
 

@@ -3,15 +3,13 @@
 namespace App\Http\Controllers\Merchant;
 
 use App\Http\Controllers\Controller;
-use App\Models\CreditLedgerEntry;
 use App\Models\Merchant;
-use App\Models\MerchantPayout;
 use App\Models\PayCode;
 use App\Models\Redemption;
-use App\Services\CompletedRefunds;
 use App\Services\EmployerProgram;
 use App\Services\MerchantTaxSummary;
 use App\Services\PayCodes;
+use App\Services\Reports\Measures;
 use App\Services\Reviews\PaymentDecisions;
 use App\Support\CurrentOrganization;
 use App\Support\MerchantFee;
@@ -55,6 +53,9 @@ class MerchantDashboardController extends Controller
         [$monthStart] = EmployerProgram::month();
         // The "Redemptions received" rows; the sale pop-up reads the same query (SaleAlert).
         $redemptions = MerchantSales::received($merchant);
+        // This month's sales and refunds, and what was paid out, from the one set of numbers (ADR 0060).
+        $measures = Measures::shop($merchant);
+        $month = $measures->spending($monthStart);
 
         return view('dashboards.merchant', [
             'merchant' => $merchant,
@@ -76,13 +77,12 @@ class MerchantDashboardController extends Controller
             'canOnboard' => StripeMode::active() && ! $request->user()->isReadOnly(),
             'heldCents' => (int) (clone $redemptions)->where('status', Redemption::STATUS_UNDER_REVIEW)->sum('amount_cents'),
             'heldCount' => (clone $redemptions)->where('status', Redemption::STATUS_UNDER_REVIEW)->count(),
-            'monthCents' => (int) (clone $redemptions)->where('status', Redemption::STATUS_APPROVED)->where('created_at', '>=', $monthStart)->sum('amount_cents'),
+            'monthCents' => (int) $month->where('refund', false)->sum('cents'),
             // Refunds that completed this month (DC time), whatever month the sale was, like the BID impact figures (ADR 0028).
-            'monthRefundedCents' => (int) CompletedRefunds::rows($monthStart)->where('merchant_id', $merchant->id)->sum('cents'),
-            'monthVisits' => (clone $redemptions)->where('status', Redemption::STATUS_APPROVED)->where('created_at', '>=', $monthStart)->count(),
-            // Less what was reversed in the Stripe Dashboard and is owed again (ADR 0051).
-            'paidOutCents' => (int) $merchant->payouts()->whereIn('status', MerchantPayout::WENT_OUT_STATUSES)->sum('amount_cents')
-                - (int) $merchant->ledgerEntries()->where('type', CreditLedgerEntry::TYPE_PAYOUT_REVERSED)->sum('amount_cents'),
+            'monthRefundedCents' => -(int) $month->where('refund', true)->sum('cents'),
+            'monthVisits' => $month->where('refund', false)->count(),
+            // Less what was pulled back, for a refund or in the Stripe Dashboard: the same as Where the Money Is.
+            'paidOutCents' => $measures->payouts()[Measures::PAID_TO_SHOPS],
             'taxSummary' => MerchantTaxSummary::for($merchant),
             'received' => (clone $redemptions)->with(['employee', 'decision', 'stripePayout', 'items', 'latestCorrection', 'demoActivity'])->latest()->latest('id')
                 ->when(! $request->boolean('all'), fn ($q) => $q->take(self::RECENT))->get(),

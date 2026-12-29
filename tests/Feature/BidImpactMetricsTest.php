@@ -124,21 +124,20 @@ class BidImpactMetricsTest extends TestCase
         $this->assertSame([$before['held_count'] + 1, $before['held_cents'] + 2000], [$after['held_count'], $after['held_cents']]);
     }
 
-    public function test_a_held_redemption_cleared_later_counts_in_the_week_it_happened(): void
+    public function test_a_held_payment_counts_when_it_clears_so_a_week_that_is_over_never_changes(): void
     {
         $held = $this->redeem(Employee::orderBy('id')->firstOrFail(), 'Press Room Deli', 2000, 'hold');
-        $before = $this->metrics()['weeks'];
-
         $this->travel(8)->days();
+        $before = $this->metrics();
+        $this->assertSame([1, 2000], [$before['held_count'], $before['held_cents']], 'It still waits, however old');
         app(RedemptionReviewService::class)->approve($held, User::factory()->role(Role::BidAdmin)->create(), 'Receipt checked.');
         $weeks = $this->metrics()['weeks'];
 
-        // A week later the window has moved on by one: last week is index 6 now.
-        $this->assertSame($before[7]['cents'] + 2000, $weeks[6]['cents']);
-        $this->assertSame($before[7]['visits'] + 1, $weeks[6]['visits']);
+        $this->assertEquals($before['weeks'][6], $weeks[6], 'The week of the sale is over: unchanged');
+        $this->assertSame([$before['weeks'][7]['cents'] + 2000, $before['weeks'][7]['visits'] + 1], [$weeks[7]['cents'], $weeks[7]['visits']]);
         $this->assertSame(
-            app(EmployerMetrics::class)->for(Employer::orderBy('id')->firstOrFail())['weeks'][6]['cents'],
-            $weeks[6]['cents'],
+            app(EmployerMetrics::class)->for(Employer::orderBy('id')->firstOrFail())['weeks'][7]['cents'],
+            $weeks[7]['cents'],
         );
     }
 

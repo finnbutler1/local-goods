@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Bid;
+use App\Models\CreditLedgerEntry;
 use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\Redemption;
+use App\Services\CreditLedger;
 use App\Services\EmployerMetrics;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -46,10 +48,19 @@ class EmployerMetricsTest extends TestCase
 
     private function redemption(int $employee, Merchant $merchant, int $cents, string $when, string $status = Redemption::STATUS_APPROVED): void
     {
-        Redemption::create([
+        $at = Carbon::parse($when, 'America/New_York')->utc();
+        $redemption = Redemption::create([
             'employee_id' => $this->staff[$employee]->id, 'merchant_id' => $merchant->id, 'amount_cents' => $cents,
-            'status' => $status, 'scored_by' => 'seed', 'created_at' => Carbon::parse($when, 'America/New_York')->utc(),
+            'status' => $status, 'scored_by' => 'seed', 'created_at' => $at,
         ]);
+        // The figures are read from the ledger (ADR 0060): its own line, then how it ended.
+        $line = ['redemption_id' => $redemption->id, 'employee_id' => $redemption->employee_id, 'description' => 'Synthetic test line', 'created_at' => $at];
+        CreditLedgerEntry::create($line + ['type' => CreditLedgerEntry::TYPE_REDEMPTION, 'amount_cents' => -$cents]);
+        match ($status) {
+            Redemption::STATUS_APPROVED => app(CreditLedger::class)->creditMerchant($redemption, $at),
+            Redemption::STATUS_REJECTED => CreditLedgerEntry::create($line + ['type' => CreditLedgerEntry::TYPE_REVIEW_REJECTED, 'amount_cents' => $cents]),
+            default => null,
+        };
     }
 
     public function test_each_number_on_a_history_counted_by_hand(): void

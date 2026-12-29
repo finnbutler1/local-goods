@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Merchant;
 
 use App\Http\Controllers\Controller;
 use App\Models\Correction;
+use App\Models\CreditLedgerEntry;
 use App\Models\Redemption;
 use App\Support\Money;
 use App\Support\SpreadsheetCell;
 use App\Support\TaxBreakdown;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -19,17 +21,20 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * with negative amounts and the refunded tax from the order's snapshot.
  * Local Goods fee and You receive (ADR 0029) come from each redemption's
  * fee snapshot; a refund row gives back its share of the fee.
+ * Subtotal, Tax and Total add up to the shop's sales (ADR 0060): a payment
+ * that never cleared has its amount in the last column instead.
  */
 class RedemptionsExportController extends Controller
 {
     use ResolvesMerchant;
 
-    public const HEADERS = ['Date (DC time)', 'Confirmation', 'How', 'Status', 'Customer', 'Items', 'Subtotal', 'Tax', 'Total', 'Local Goods fee', 'You receive', 'Tax note'];
+    public const HEADERS = ['Date (DC time)', 'Confirmation', 'How', 'Status', 'Customer', 'Items', 'Subtotal', 'Tax', 'Total', 'Local Goods fee', 'You receive', 'Tax note', 'Counts as a sale on (DC time)', 'Not counted: waiting or not approved'];
 
     public function __invoke(Request $request): StreamedResponse
     {
         $merchant = $this->merchant($request);
-        $redemptions = $merchant->redemptions()->with(['employee', 'items', 'decision'])->get()
+        $redemptions = $merchant->redemptions()->with(['employee', 'items', 'decision'])->select('redemptions.*')
+            ->addSelect(['cleared_at' => CreditLedgerEntry::select('created_at')->whereColumn('redemption_id', 'redemptions.id')->where('type', CreditLedgerEntry::TYPE_MERCHANT_EARNED)->limit(1)])->get()
             ->map(fn (Redemption $r) => [$r->created_at, $r->id, self::row($r)]);
         $refunds = Correction::with(['redemption.employee', 'items.redemptionItem'])->where('merchant_id', $merchant->id)
             ->where('type', Correction::TYPE_REDEMPTION_REFUND)->where('status', Correction::STATUS_COMPLETED)->get()
@@ -53,6 +58,7 @@ class RedemptionsExportController extends Controller
     public static function row(Redemption $redemption): array
     {
         $tax = $redemption->taxBreakdown();
+        $cleared = $redemption->isApproved();
 
         return [
             $redemption->created_at->setTimezone(config('fraud.timezone'))->format('Y-m-d H:i'),
@@ -65,17 +71,19 @@ class RedemptionsExportController extends Controller
             },
             $redemption->employee->initials(),
             $redemption->itemsSummary() ?? '',
-            $tax?->isAdded() ? Money::toDollars($tax->subtotalCents) : '',
-            $tax?->isAdded() ? Money::toDollars($tax->taxCents) : '',
-            Money::toDollars($redemption->amount_cents),
+            $cleared && $tax?->isAdded() ? Money::toDollars($tax->subtotalCents) : '',
+            $cleared && $tax?->isAdded() ? Money::toDollars($tax->taxCents) : '',
+            $cleared ? Money::toDollars($redemption->amount_cents) : '',
             // The Local Goods merchant fee (ADR 0029), from the redemption's own snapshot; charged only once it cleared.
-            $redemption->isApproved() ? Money::toDollars((int) $redemption->merchant_fee_cents) : '',
-            $redemption->isApproved() ? Money::toDollars($redemption->amount_cents - (int) $redemption->merchant_fee_cents) : '',
+            $cleared ? Money::toDollars((int) $redemption->merchant_fee_cents) : '',
+            $cleared ? Money::toDollars($redemption->amount_cents - (int) $redemption->merchant_fee_cents) : '',
             match (true) {
                 $tax?->isAdded() => implode('; ', array_map(fn ($line) => TaxBreakdown::lineLabel($line['label'], $line['rate_bps']).' '.Money::format($line['tax_cents']), $tax->lines)),
                 $tax !== null => 'Amount includes any tax charged by the shop',
                 default => 'Tax not itemized (before tax display)',
             },
+            $redemption->cleared_at === null ? '' : Carbon::parse($redemption->cleared_at, 'UTC')->setTimezone(config('fraud.timezone'))->format('Y-m-d'),
+            $cleared ? '' : Money::toDollars($redemption->amount_cents),
         ];
     }
 
@@ -101,6 +109,8 @@ class RedemptionsExportController extends Controller
             $tax
                 ? 'Refunded tax: '.implode('; ', array_map(fn ($line) => TaxBreakdown::lineLabel($line['label'], $line['rate_bps']).' '.Money::format($line['tax_cents']), $tax->lines))
                 : 'Amount includes any tax charged by the shop',
+            $refund->completed_at->setTimezone(config('fraud.timezone'))->format('Y-m-d'),
+            '',
         ];
     }
 }

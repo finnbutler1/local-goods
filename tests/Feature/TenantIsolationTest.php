@@ -406,11 +406,12 @@ class TenantIsolationTest extends TestCase
             $response = $this->actingAs($this->tenantUser($tenant, Role::BidAdmin))->get('/bid-admin/impact.csv');
             $response->assertOk();
             $rows = array_map('str_getcsv', array_filter(explode("\n", $this->body($response))));
-            $column = array_search('Employers participating', $rows[0], true);
+            $this->assertContains('Employers whose staff spent', $rows[0]);
+            $column = array_search('Employers whose staff spent', $rows[0], true);
             $sinceLaunch = collect($rows)->first(fn ($row) => $row[0] === 'Since launch');
 
             if ((int) $sinceLaunch[$column] !== 1) {
-                $found["/bid-admin/impact.csv as {$tenant}:bid_admin"] = ["Employers participating: {$sinceLaunch[$column]} (its own district has 1)"];
+                $found["/bid-admin/impact.csv as {$tenant}:bid_admin"] = ["Employers whose staff spent: {$sinceLaunch[$column]} (its own district has 1)"];
             }
         }
 

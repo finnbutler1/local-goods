@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ImpactExportController extends Controller
 {
-    public const HEADERS = ['Period', 'Visits', 'Spent at merchants, net of refunds', 'Refunded', 'Merchants reached', 'Employees participating', 'Employers participating'];
+    public const HEADERS = ['Period', 'Cleared payments', 'Spent at merchants, net of refunds', 'Refunded by shops', 'Merchants reached', 'Employees who spent', 'Employers whose staff spent'];
 
     public function __invoke(BidImpactMetrics $metrics, CurrentOrganization $current): StreamedResponse
     {

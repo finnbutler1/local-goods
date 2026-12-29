@@ -273,13 +273,13 @@
                 @if ($demoTotals['visits'] === 0)
                     <p class="mt-4 max-w-2xl text-muted">No cleared redemptions yet. Once employees spend their credits, the totals from the credit ledger appear here.</p>
                 @else
-                    <p class="mt-2 max-w-2xl text-muted">Read live from the credit ledger: cleared redemptions only, since launch{{ $demoRefunded ? ', less completed refunds' : '' }}. Held and denied redemptions don't count.</p>
+                    <p class="mt-2 max-w-2xl text-muted">Read live from the credit ledger: cleared redemptions only, since launch{{ $demoRefunded ? ', less completed refunds' : '' }}. Payments still waiting, or not approved, don't count.</p>
                     <dl class="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
                         @foreach ([
                             [$demoRefunded ? 'Spent at independent merchants, net of refunds' : 'Spent at independent merchants', \App\Support\Money::format($demoTotals['spent_cents'])],
                             ['Merchants reached', number_format($demoTotals['merchants'])],
-                            ['Employees participating', number_format($demoTotals['employees'])],
-                            ['Employers participating', number_format($demoTotals['employers'])],
+                            ['Employees who spent', number_format($demoTotals['employees'])],
+                            ['Employers whose staff spent', number_format($demoTotals['employers'])],
                         ] as [$label, $figure])
                             <div class="rule-top flex flex-col-reverse justify-end">
                                 <dt class="mt-1 text-sm font-semibold text-muted">{{ $label }}</dt>

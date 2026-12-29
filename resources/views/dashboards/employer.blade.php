@@ -30,7 +30,7 @@
         <x-station-sign as="p">Employer dashboard · {{ $employer->name }}</x-station-sign>
         <h1 class="page-title">Your team got out into the neighborhood.</h1>
         <p class="page-lede">
-            {{ $metrics['month']->format('F') }} so far: who used their perk, where they went, and how much stayed with independent {{ $employer->district ? $employer->district->shortName().' ' : 'local ' }}businesses.
+            {{ $metrics['month']->format('F') }} so far: who used their perk, where they went, and how much was spent at independent {{ $employer->district ? $employer->district->shortName().' ' : 'local ' }}businesses.
             Every number is worked out from the credit ledger, and each one says how.
             <a href="{{ route('faq') }}" class="font-semibold text-primary underline underline-offset-4">Questions?</a>
         </p>
@@ -51,30 +51,30 @@
         @php
             $tiles = [
                 [
-                    'label' => 'Employees who got out',
+                    'label' => 'Employees who spent',
                     'value' => number_format($metrics['redeemers']),
-                    'unit' => Str::plural('employee', $metrics['redeemers']).' got out',
+                    'unit' => Str::plural('employee', $metrics['redeemers']),
                     'detail' => $metrics['participation_pct'].'% of enrolled'.($metrics['staff_pct'] !== null ? ' · '.$metrics['staff_pct'].'% of all '.$metrics['staff'].' staff' : ''),
-                    'how' => 'Employees with at least one cleared redemption this month. The first share divides by the '.$metrics['enrolled'].' enrolled in the program, the second by all '.($metrics['staff'] ?? $metrics['enrolled']).' staff. Held and denied redemptions don\'t count.',
+                    'how' => 'Employees with at least one payment that cleared this month. The first share divides by the '.$metrics['enrolled'].' enrolled in the program, the second by all '.($metrics['staff'] ?? $metrics['enrolled']).' staff. Payments still waiting, or not approved, don\'t count.',
                 ],
                 [
-                    'label' => 'Visits out of the office',
+                    'label' => 'Payments',
                     'value' => number_format($metrics['visits']),
-                    'detail' => 'cleared redemptions this month',
-                    'how' => 'Each cleared redemption is one visit to a local business. Two purchases on the same day count as two visits.',
+                    'detail' => 'cleared this month, in person and to go',
+                    'how' => 'Every payment that cleared this month. An order to go counts too, and so does a payment that was refunded later.',
                 ],
                 [
-                    'label' => 'Local businesses visited',
-                    'value' => $metrics['businesses'].' of '.$metrics['participating'],
-                    'unit' => 'participating '.Str::plural('business', $metrics['participating']),
-                    'detail' => $metrics['first_visits'].' first-time '.Str::plural('visit', $metrics['first_visits']),
-                    'how' => 'Different businesses with at least one cleared redemption this month, out of every business taking part in the BID. A first-time visit is someone going to a business they had never redeemed at before.',
+                    'label' => 'Local businesses used',
+                    'value' => number_format($metrics['businesses']),
+                    'unit' => Str::plural('business', $metrics['businesses']),
+                    'detail' => $metrics['participating'].' taking sales now · '.$metrics['first_visits'].' first '.Str::plural('time', $metrics['first_visits']).' at a business',
+                    'how' => 'Different businesses with at least one payment that cleared this month. "Taking sales now" leaves out a business that is still setting up, suspended or closed. A first time is someone paying at a business where they never had a cleared payment before.',
                 ],
                 [
-                    'label' => 'Spent locally',
+                    'label' => 'Spent through Local Goods',
                     'value' => Money::format($metrics['spent_cents']),
                     'detail' => ($metrics['refunded_cents'] > 0 ? 'Net of refunds · ' : '').($metrics['held_count'] > 0 ? Money::format($metrics['held_cents']).' more waiting for a person' : 'at independent merchants'),
-                    'how' => 'The total of cleared redemptions this month, less refunds that completed this month. Redemptions waiting for a person are left out until a person at the BID or Local Goods clears them.',
+                    'how' => 'Payments that cleared this month, less shop refunds that completed this month. Payments waiting for a person, however old, are left out until a person at the BID or Local Goods clears them.',
                 ],
             ];
         @endphp
@@ -103,11 +103,11 @@
                     $weeks = $metrics['weeks'];
                     $max = max(1, max(array_column($weeks, 'visits')));
                 @endphp
-                <h3 id="trend-heading" class="text-xl font-bold tracking-tight">Visits per week, last {{ count($weeks) }} weeks</h3>
+                <h3 id="trend-heading" class="text-xl font-bold tracking-tight">Payments per week, last {{ count($weeks) }} weeks</h3>
                 <p class="mt-1 text-sm text-muted">Monday to Sunday. The last bar is this week so far.</p>
 
                 @if (array_sum(array_column($weeks, 'visits')) === 0)
-                    <p class="ledger-note mt-6 border-dashed text-muted">No visits yet. Once your team redeems credits, each week's visits show here.</p>
+                    <p class="ledger-note mt-6 border-dashed text-muted">No payments yet. Once your team spends credits, each week's payments show here.</p>
                 @else
                     {{-- Bars are hidden from screen readers: the sentence under them sums them up and
                          "Show as a table" has every week's numbers. Hover or tap a bar for its week. --}}
@@ -117,7 +117,7 @@
                                 <div class="h-[{{ max(2, (int) round(100 * $week['visits'] / $max)) }}%] w-full max-w-12 rounded-t-[3px] bg-primary transition-colors group-hover:bg-primary-hover group-data-open:bg-primary-hover"></div>
                                 <div @class(['pointer-events-none absolute bottom-full z-10 mb-2 hidden w-max rounded-lg bg-night px-2.5 py-1.5 text-xs text-on-night shadow group-hover:block group-data-open:block', 'left-0' => $loop->first, 'right-0' => $loop->last, 'left-1/2 -translate-x-1/2' => ! $loop->first && ! $loop->last])>
                                     <span class="font-semibold">Week of {{ $week['start']->format('M j') }}</span><br>
-                                    {{ $week['visits'] }} {{ Str::plural('visit', $week['visits']) }} · {{ Money::format($week['cents']) }}{{ $week['refunded_cents'] > 0 ? ' net of refunds' : '' }}
+                                    {{ $week['visits'] }} {{ Str::plural('payment', $week['visits']) }} · {{ Money::format($week['cents']) }}{{ $week['refunded_cents'] > 0 ? ' net of refunds' : '' }}
                                 </div>
                             </div>
                         @endforeach
@@ -128,7 +128,7 @@
                         @endforeach
                     </div>
                     <p class="mt-3 text-sm">
-                        <span class="font-semibold">{{ $weeks[count($weeks) - 1]['visits'] }}</span> visits so far this week,
+                        <span class="font-semibold">{{ $weeks[count($weeks) - 1]['visits'] }}</span> payments so far this week,
                         out of a peak of <span class="font-semibold">{{ $max }}</span>.
                     </p>
                 @endif
@@ -136,21 +136,21 @@
                 <details class="mt-3 text-sm">
                     <summary class="cursor-pointer font-semibold text-primary">Show as a table</summary>
                     <table data-rtable="fit" class="mt-2 w-full text-left">
-                        <caption class="sr-only">Cleared visits and dollars spent locally per week</caption>
-                        <thead><tr><th scope="col" class="py-1.5">Week of</th><th scope="col" class="py-1.5 text-right">Visits</th><th scope="col" class="py-1.5 text-right">Spent locally</th></tr></thead>
+                        <caption class="sr-only">Cleared payments and dollars spent per week</caption>
+                        <thead><tr><th scope="col" class="py-1.5">Week of</th><th scope="col" class="py-1.5 text-right">Payments</th><th scope="col" class="py-1.5 text-right">Spent</th></tr></thead>
                         <tbody class="divide-y divide-line">
                             @foreach ($weeks as $week)
                                 <tr><th scope="row" class="py-1.5 font-normal">{{ $week['start']->format('M j') }}</th><td class="tabular py-1.5 text-right">{{ $week['visits'] }}</td><td class="tabular py-1.5 text-right">{{ Money::format($week['cents']) }}@if ($week['refunded_cents'] > 0) <span class="text-muted">(net of {{ Money::format($week['refunded_cents']) }} refunded)</span>@endif</td></tr>
                             @endforeach
                         </tbody>
                     </table>
-                    <p class="mt-2 text-muted">How we count this: cleared redemptions by the week they happened, in Washington, DC time, less refunds in the week they completed.</p>
+                    <p class="mt-2 text-muted">How we count this: payments by the week they cleared, in Washington, DC time, less refunds in the week they completed.</p>
                 </details>
             </section>
 
             <section aria-labelledby="categories-heading" class="rule-top">
                 <h3 id="categories-heading" class="text-xl font-bold tracking-tight">Top categories</h3>
-                <p class="mt-1 text-sm text-muted">By dollars spent locally this month.</p>
+                <p class="mt-1 text-sm text-muted">By dollars spent this month.</p>
                 @if ($metrics['categories'] === [])
                     <p class="ledger-note mt-4 border-dashed text-muted">Nothing spent yet this month.</p>
                 @else
@@ -160,7 +160,7 @@
                             <li>
                                 <div class="flex items-baseline justify-between gap-2">
                                     <span class="font-semibold capitalize">{{ $category['category'] }}</span>
-                                    <span class="tabular text-sm">{{ Money::format($category['cents']) }}{{ ($metrics['refunded_by_category'][$category['category']] ?? 0) > 0 ? ' net of refunds' : '' }} · {{ $category['visits'] }} {{ Str::plural('visit', $category['visits']) }}</span>
+                                    <span class="tabular text-sm">{{ Money::format($category['cents']) }}{{ ($metrics['refunded_by_category'][$category['category']] ?? 0) > 0 ? ' net of refunds' : '' }} · {{ $category['visits'] }} {{ Str::plural('payment', $category['visits']) }}</span>
                                 </div>
                                 <div class="mt-1.5 h-2 rounded-[2px] bg-band" aria-hidden="true">
                                     <div class="h-2 w-[{{ max(2, (int) round(100 * $category['cents'] / $top)) }}%] rounded-[2px] bg-primary"></div>
@@ -171,7 +171,7 @@
                 @endif
                 <details class="mt-4 text-sm">
                     <summary class="cursor-pointer font-semibold text-primary">How we count this</summary>
-                    <p class="mt-1 text-muted">Cleared redemptions this month, grouped by the merchant's category and added up, less refunds that completed this month.</p>
+                    <p class="mt-1 text-muted">Payments that cleared this month, grouped by the merchant's category and added up, less refunds that completed this month.</p>
                 </details>
             </section>
         </div>

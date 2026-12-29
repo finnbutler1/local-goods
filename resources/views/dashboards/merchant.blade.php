@@ -191,7 +191,7 @@
                 {{-- Refunds (ADR 0028) count in the month they completed, like the BID impact figures. --}}
                 <dd class="tabular mt-1.5 text-sm text-muted" data-month-refunds>Sales {{ Money::format($monthCents) }} · Refunds −{{ Money::format($monthRefundedCents) }} · Net {{ Money::format($monthCents - $monthRefundedCents) }}</dd>
             @endif
-            <dd class="mt-1.5 text-sm text-muted">{{ $monthVisits }} cleared {{ Str::plural('visit', $monthVisits) }} · {{ Money::format($paidOutCents) }} paid out in all</dd>
+            <dd class="mt-1.5 text-sm text-muted">{{ $monthVisits }} {{ Str::plural('payment', $monthVisits) }} cleared this month · {{ Money::format($paidOutCents) }} paid out in all, less anything pulled back</dd>
         </div>
     </dl>
 

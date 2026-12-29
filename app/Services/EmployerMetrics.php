@@ -4,21 +4,16 @@ namespace App\Services;
 
 use App\Models\Employer;
 use App\Models\Merchant;
-use App\Models\Redemption;
+use App\Services\Reports\Measures;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * "Your team got out into the neighborhood": the employer dashboard's
- * numbers. Only cleared redemptions count (approved by the AI or by a person
- * at the BID); held and rejected ones are left out and counted separately.
- * "This month" is the calendar month so far in Washington, DC time. Each
- * figure's explanation on the page says the same as the code here.
- *
- * Money spent is net of completed refunds (ADR 0028): a refund comes off in
- * the month and week it completed (CompletedRefunds), and the category of
- * its merchant. A refund still processing doesn't count yet. Visits and
- * people are not changed by a refund: the visit happened.
+ * The employer dashboard's numbers, from Measures (ADR 0060): only cleared
+ * payments, less shop refunds, each on the day it cleared or completed, in
+ * Washington, DC time. "This month" is the calendar month so far. What waits
+ * for a person is everything that waits, however old. A refund never changes
+ * the counts of payments and people: the payment happened.
  */
 class EmployerMetrics
 {
@@ -34,29 +29,19 @@ class EmployerMetrics
      */
     public function for(Employer $employer, ?Carbon $now = null): array
     {
+        $measures = Measures::employer($employer);
+        $before = $now?->copy()->addSecond();
         $now = ($now ?? now())->copy()->setTimezone(config('fraud.timezone'));
         [$monthStart] = EmployerProgram::month($now);
-        $trendStart = $now->copy()->startOfWeek(Carbon::MONDAY)->subWeeks(self::TREND_WEEKS - 1);
-        $from = $monthStart->copy()->min($trendStart->copy()->utc());
+        $trendStart = self::trendStart($now);
 
-        $employeeIds = $employer->employees()->pluck('id');
-        $cleared = Redemption::with('merchant:id,category')
-            ->whereIn('employee_id', $employeeIds)
-            ->where('status', Redemption::STATUS_APPROVED)
-            ->where('created_at', '>=', $from)
-            ->where('created_at', '<=', $now->copy()->utc())
-            ->get(['id', 'employee_id', 'merchant_id', 'amount_cents', 'created_at']);
+        $recent = $measures->spending($monthStart->copy()->min($trendStart->copy()->utc()), $before);
+        $thisMonth = $recent->filter(fn ($row) => $row->at->gte($monthStart))->values();
+        [$refunds, $payments] = $thisMonth->partition('refund');
+        $waiting = $measures->waiting();
 
-        $thisMonth = $cleared->filter(fn (Redemption $r) => $r->created_at->gte($monthStart))->values();
-        $refunds = CompletedRefunds::rows($from, $now, $employeeIds);
-        $monthRefunds = $refunds->filter(fn ($row) => $row->at->gte($monthStart))->values();
-        $held = Redemption::whereIn('employee_id', $employeeIds)
-            ->where('status', Redemption::STATUS_UNDER_REVIEW)
-            ->where('created_at', '>=', $monthStart)
-            ->get(['amount_cents']);
-
-        $enrolled = $employeeIds->count();
-        $redeemers = $thisMonth->pluck('employee_id')->unique()->count();
+        $enrolled = $employer->employees()->count();
+        $redeemers = $payments->pluck('employee_id')->unique()->count();
 
         return [
             'month' => $now->copy()->startOfMonth(),
@@ -65,71 +50,60 @@ class EmployerMetrics
             'redeemers' => $redeemers,
             'participation_pct' => $enrolled === 0 ? 0 : (int) round(100 * $redeemers / $enrolled),
             'staff_pct' => $employer->staff_count ? (int) round(100 * $redeemers / $employer->staff_count) : null,
-            'visits' => $thisMonth->count(),
-            'businesses' => $thisMonth->pluck('merchant_id')->unique()->count(),
+            'visits' => $payments->count(),
+            'businesses' => $payments->pluck('merchant_id')->unique()->count(),
             // Taking sales now in the employer's district (ADR 0047 step 2); none without a district.
             'participating' => $employer->district_id === null ? 0
                 : Merchant::inDistrict($employer->district_id)->takingSales()->count(),
-            'first_visits' => $this->firstVisits($thisMonth, $employeeIds, $monthStart),
-            'spent_cents' => (int) $thisMonth->sum('amount_cents') - (int) $monthRefunds->sum('cents'),
-            'refunded_cents' => (int) $monthRefunds->sum('cents'),
-            'refunded_by_category' => $monthRefunds->groupBy('category')->map(fn ($rows) => (int) $rows->sum('cents'))->all(),
-            'held_count' => $held->count(),
-            'held_cents' => (int) $held->sum('amount_cents'),
-            'categories' => $this->categories($thisMonth, $monthRefunds),
-            'weeks' => $this->weeks($cleared, $trendStart, $refunds),
+            'first_visits' => self::firstVisits($payments, $measures->spending(null, $monthStart)),
+            'spent_cents' => (int) $thisMonth->sum('cents'),
+            'refunded_cents' => -(int) $refunds->sum('cents'),
+            'refunded_by_category' => $refunds->groupBy('category')->map(fn ($rows) => -(int) $rows->sum('cents'))->all(),
+            'held_count' => $waiting['count'],
+            'held_cents' => $waiting['cents'],
+            'categories' => self::categories($thisMonth),
+            'weeks' => self::weeks($recent, $trendStart),
         ];
     }
 
-    /**
-     * Visits this month where that employee had never had a cleared
-     * redemption at that business before: a place they discovered.
-     */
-    private function firstVisits(Collection $thisMonth, Collection $employeeIds, Carbon $monthStart): int
+    /** Monday of the oldest week in the trend, DC time. */
+    public static function trendStart(Carbon $now): Carbon
     {
-        $before = Redemption::whereIn('employee_id', $employeeIds)
-            ->where('status', Redemption::STATUS_APPROVED)
-            ->where('created_at', '<', $monthStart)
-            ->distinct()->get(['employee_id', 'merchant_id'])
-            ->map(fn ($r) => $r->employee_id.'-'.$r->merchant_id)->flip();
-
-        return $thisMonth->map(fn (Redemption $r) => $r->employee_id.'-'.$r->merchant_id)
-            ->unique()->reject(fn (string $pair) => $before->has($pair))->count();
+        return $now->copy()->setTimezone(config('fraud.timezone'))->startOfWeek(Carbon::MONDAY)->subWeeks(self::TREND_WEEKS - 1);
     }
 
-    /** @return list<array{category: string, cents: int, visits: int}> Highest spend first, net of this month's completed refunds. */
-    private function categories(Collection $thisMonth, Collection $refunds): array
+    /** How many times this month an employee paid at a business where they never had a cleared payment before. */
+    private static function firstVisits(Collection $payments, Collection $earlier): int
     {
-        $visits = $thisMonth->groupBy(fn (Redemption $r) => $r->merchant->category);
-        $refunded = $refunds->groupBy('category');
+        $pair = fn ($row) => $row->employee_id.'-'.$row->merchant_id;
+        $before = $earlier->where('refund', false)->map($pair)->flip();
 
-        return $visits->keys()->merge($refunded->keys())->unique()
-            ->map(fn (string $category) => [
-                'category' => $category,
-                'cents' => (int) $visits->get($category, collect())->sum('amount_cents') - (int) $refunded->get($category, collect())->sum('cents'),
-                'visits' => $visits->get($category, collect())->count(),
-            ])
+        return $payments->map($pair)->unique()->reject(fn (string $p) => $before->has($p))->count();
+    }
+
+    /** @return list<array{category: string, cents: int, visits: int}> Highest spend first, less this month's refunds. */
+    private static function categories(Collection $rows): array
+    {
+        return $rows->groupBy('category')
+            ->map(fn (Collection $in, string $category) => ['category' => $category, 'cents' => (int) $in->sum('cents'), 'visits' => $in->where('refund', false)->count()])
             ->sortByDesc('cents')->values()->all();
     }
 
     /**
      * Monday-to-Sunday weeks, oldest first; the last is this week so far.
-     * cents is net of refunds completed that week.
+     * cents is less the refunds completed that week.
      *
      * @return list<array{start: Carbon, visits: int, cents: int, refunded_cents: int}>
      */
-    private function weeks(Collection $cleared, Carbon $trendStart, Collection $refunds): array
+    public static function weeks(Collection $rows, Carbon $trendStart): array
     {
-        $tz = config('fraud.timezone');
-        $byWeek = $cleared->groupBy(fn (Redemption $r) => $r->created_at->copy()->setTimezone($tz)->startOfWeek(Carbon::MONDAY)->toDateString());
-        $refundedByWeek = $refunds->groupBy(fn ($row) => CompletedRefunds::weekOf($row));
+        $byWeek = $rows->groupBy(fn ($row) => $row->at->copy()->setTimezone(config('fraud.timezone'))->startOfWeek(Carbon::MONDAY)->toDateString());
 
-        return collect(range(0, self::TREND_WEEKS - 1))->map(function (int $i) use ($trendStart, $byWeek, $refundedByWeek) {
+        return collect(range(0, self::TREND_WEEKS - 1))->map(function (int $i) use ($trendStart, $byWeek) {
             $start = $trendStart->copy()->addWeeks($i);
             $week = $byWeek->get($start->toDateString(), collect());
-            $refunded = (int) $refundedByWeek->get($start->toDateString(), collect())->sum('cents');
 
-            return ['start' => $start, 'visits' => $week->count(), 'cents' => (int) $week->sum('amount_cents') - $refunded, 'refunded_cents' => $refunded];
+            return ['start' => $start, 'visits' => $week->where('refund', false)->count(), 'cents' => (int) $week->sum('cents'), 'refunded_cents' => -(int) $week->where('refund', true)->sum('cents')];
         })->all();
     }
 }

@@ -191,6 +191,31 @@ final class Measures
         return -(int) $this->spendingLines($before, $from)->where('e.type', E::TYPE_MERCHANT_REFUNDED)->sum('e.amount_cents');
     }
 
+    /** Every payment waiting for a person now, however old. @return array{count: int, cents: int} */
+    public function waiting(): array
+    {
+        $ended = $this->spendingLines(null)->whereIn('e.type', LedgerTranches::RESOLVES_HELD)->distinct()->select('e.redemption_id');
+        $row = $this->spendingLines(null)->where('e.type', LedgerTranches::HOLDS_REDEMPTION)->whereNotIn('e.redemption_id', $ended)
+            ->selectRaw('COUNT(*) as payments, COALESCE(SUM(e.amount_cents), 0) as cents')->first();
+
+        return ['count' => (int) $row->payments, 'cents' => -(int) $row->cents];
+    }
+
+    /**
+     * Since launch, or up to $before. A payment and its people still count after a refund.
+     *
+     * @return array{spent_cents: int, visits: int, merchants: int, employees: int, employers: int}
+     */
+    public function totals(?CarbonInterface $before = null): array
+    {
+        $paid = "CASE WHEN e.type = '".E::TYPE_MERCHANT_EARNED."' THEN";
+        $row = $this->spendingLines($before)->whereIn('e.type', [E::TYPE_MERCHANT_EARNED, E::TYPE_MERCHANT_REFUNDED])->selectRaw(
+            "COALESCE(SUM(e.amount_cents), 0) AS spent_cents, COUNT({$paid} 1 END) AS visits, COUNT(DISTINCT {$paid} r.merchant_id END) AS merchants, "
+            ."COUNT(DISTINCT {$paid} r.employee_id END) AS employees, COUNT(DISTINCT {$paid} person.employer_id END) AS employers")->first();
+
+        return array_map(intval(...), (array) $row);
+    }
+
     /**
      * Every cleared payment and shop refund in the period, oldest first:
      * cents is negative for a refund. For totals, trends and counts; never

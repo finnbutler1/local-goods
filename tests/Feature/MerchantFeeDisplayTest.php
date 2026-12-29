@@ -119,7 +119,8 @@ class MerchantFeeDisplayTest extends TestCase
         $this->signIn(Role::Merchant);
 
         $row = collect(array_slice($this->csv(), 1))->firstWhere(1, $held->reference());
-        $this->assertSame(['6.33', '', ''], array_slice($row, 8, 3));
+        $this->assertSame(['', '', ''], array_slice($row, 8, 3), 'Not a sale yet, so not in the Total');
+        $this->assertSame('6.33', $row[13], 'Its amount is in the last column (ADR 0060)');
     }
 
     public function test_judges_never_see_fee_figures(): void

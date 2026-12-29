@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\District;
 use App\Services\BidImpactMetrics;
+use App\Services\Reports\Measures;
 use App\Support\HonestyLabels;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -121,7 +122,7 @@ class HonestyLabelsWorldTest extends TestCase
     {
         $landing = $this->get('/')->assertOk()->getContent();
         $this->assertStringNotContainsString(self::MARKER_B, $landing);
-        $totals = app(BidImpactMetrics::class)->totals(demoWorldOnly: true);
+        $totals = app(BidImpactMetrics::class)->totals(Measures::demoWorld());
         $all = app(BidImpactMetrics::class)->totals();
         $this->assertSame($all['visits'] - 1, $totals['visits'], 'Tenant B\'s one cleared sale is left out');
         $this->assertSame($all['employers'] - 1, $totals['employers']);

@@ -52,9 +52,9 @@ class EmployerDashboardTest extends TestCase
     {
         $this->get('/employer')->assertOk()
             ->assertSee('Your team got out into the neighborhood.')
-            ->assertSee('Employees who got out')
+            ->assertSee('Employees who spent')
             ->assertSee('How we count this')
-            ->assertSee('Visits per week, last 8 weeks')
+            ->assertSee('Payments per week, last 8 weeks')
             ->assertSee('Buy credits')
             ->assertSee("Stripe isn't connected on this server, so buying is simulated: the credits are added straight away with no real money.", false)
             ->assertSee('Buy credits (simulated, no real money)')
@@ -262,8 +262,8 @@ class EmployerDashboardTest extends TestCase
         $m = app(EmployerMetrics::class)->for($this->employer);
 
         $this->get('/employer')
-            ->assertSeeInOrder([$m['redeemers'], 'employees got out', $m['participation_pct'].'% of enrolled · '.$m['staff_pct'].'% of all 120 staff'])
-            ->assertSeeInOrder([$m['businesses'].' of 8', 'participating businesses', $m['first_visits'].' first-time']);
+            ->assertSeeInOrder([$m['redeemers'], 'employees', $m['participation_pct'].'% of enrolled · '.$m['staff_pct'].'% of all 120 staff'])
+            ->assertSeeInOrder([$m['businesses'], 'businesses', '8 taking sales now', $m['first_visits'].' first times at a business']);
     }
 
     /** The "Recently given" card's HTML. */
