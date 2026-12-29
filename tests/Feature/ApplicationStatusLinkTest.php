@@ -116,7 +116,7 @@ class ApplicationStatusLinkTest extends TestCase
     public function test_a_declined_applicant_sees_the_reason(): void
     {
         [$application, $token] = $this->apply();
-        app(MerchantApplications::class)->decline($application, $this->staff(), 'This address is a residence, not a shop.');
+        app(MerchantApplications::class)->decline($application, $this->staff(), 'This address is a residence, not a shop.', $this->reviewed($application));
 
         $this->post('/apply/status', ['link' => "{$application->id}.{$token}"]);
         $this->get('/apply/status')->assertSee('Step 3 of 5: the BID declined this application.')

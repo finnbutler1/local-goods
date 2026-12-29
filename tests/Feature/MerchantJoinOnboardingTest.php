@@ -55,7 +55,7 @@ class MerchantJoinOnboardingTest extends TestCase
         $this->eligibilityReply();
         $this->signIn(Role::BidAdmin);
         $this->post("/bid-admin/applications/{$application->id}/check");
-        $this->post("/bid-admin/applications/{$application->id}/approve", ['reason' => 'Independent, inside the district.']);
+        $this->post("/bid-admin/applications/{$application->id}/approve", ['reason' => 'Independent, inside the district.', ...$this->checklistFields($application)]);
         $this->assertSame(MerchantApplication::BID_APPROVED, $application->fresh()->status);
         auth()->logout();
 
@@ -97,7 +97,8 @@ class MerchantJoinOnboardingTest extends TestCase
         $this->eligibilityReply();
         [$application, $token] = $this->apply();
         $applications = app(MerchantApplications::class);
-        $applications->approve($applications->runCheck($application, $this->staff()), $this->staff(), 'Independent, inside the district.');
+        $checked = $applications->runCheck($application, $this->staff());
+        $applications->approve($checked, $this->staff(), 'Independent, inside the district.', $this->reviewed($checked));
         $this->post('/apply/status', ['link' => $application->id.'.'.$token]);
         $this->post('/apply/status/sign-in')->assertRedirect('/merchant');
         $user = $application->fresh()->user;

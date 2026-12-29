@@ -84,6 +84,7 @@ final class SandboxRoutes
         'bid-admin.applications.approve',
         'bid-admin.applications.decline',
         'bid-admin.applications.correction',
+        'bid-admin.applications.recheck',
         // A new employer joins (ADR 0047 step 8): the queue, one application, approve and decline,
         // then the new HR admin accepts the employer terms.
         'bid-admin.employer-applications',

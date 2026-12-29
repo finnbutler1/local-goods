@@ -7,6 +7,8 @@ use App\Models\District;
 use App\Models\MerchantApplication;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
+use App\Services\Districts\Checks\ApplicationChecks;
+use App\Services\Districts\Checks\ReviewChecklist;
 use App\Services\Districts\MerchantApplications;
 use App\Support\CurrentOrganization;
 use Tests\Fakes\FakeClaudeClient;
@@ -57,6 +59,23 @@ trait MakesApplications
 
     protected function approved(array $overrides = []): MerchantApplication
     {
-        return app(MerchantApplications::class)->approve($this->checked($overrides), $this->staff(), 'Independent, inside the district.');
+        $application = $this->checked($overrides);
+
+        return app(MerchantApplications::class)->approve($application, $this->staff(), 'Independent, inside the district.', $this->reviewed($application));
+    }
+
+    /** What a reviewer confirms on this application as it is now, with every open line explained. */
+    protected function reviewed(MerchantApplication $application): ReviewChecklist
+    {
+        return ReviewChecklist::from($this->checklistFields($application));
+    }
+
+    /** The same as the page's form sends it. @return array<string, mixed> */
+    protected function checklistFields(MerchantApplication $application, array $overrides = []): array
+    {
+        $open = array_filter(ApplicationChecks::newest($application->fresh()), fn ($line) => $line->needsExplanation());
+
+        return ['seen' => ReviewChecklist::key($application->fresh()), 'ticks' => array_fill_keys(array_keys(ReviewChecklist::TICKS), '1'),
+            'explanations' => array_map(fn () => 'Looked at by hand, fine.', $open), ...$overrides];
     }
 }

@@ -190,7 +190,7 @@ class AuditedActionsTest extends TestCase
         $this->assertAudited(AuditAction::ApplicationApproved, $bid, $approved);
 
         $declined = $this->checked(['business_name' => 'Second Example Shop', 'contact_email' => 'second@inbox.test']);
-        app(MerchantApplications::class)->decline($declined, $bid, 'Example reason.');
+        app(MerchantApplications::class)->decline($declined, $bid, 'Example reason.', $this->reviewed($declined));
         $this->assertAudited(AuditAction::ApplicationDeclined, $bid, $declined);
     }
 

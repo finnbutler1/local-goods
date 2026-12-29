@@ -40,7 +40,7 @@ class MerchantApplicationDistrictPipelineTest extends TestCase
         [$application] = $this->apply(['business_name' => $name, 'contact_email' => strtolower(str_replace(' ', '', $name)).'@example.com'], $district);
         $pipeline = app(MerchantApplications::class);
         $application = $pipeline->runCheck($application, $this->platformAdmin());
-        $application = $pipeline->approve($application, $this->platformAdmin(), 'Independent, inside the district.');
+        $application = $pipeline->approve($application, $this->platformAdmin(), 'Independent, inside the district.', $this->reviewed($application));
         $pipeline->startOnboarding($application);
 
         return Merchant::where('name', $name)->sole();
@@ -106,7 +106,7 @@ class MerchantApplicationDistrictPipelineTest extends TestCase
         $this->actingAs($platform)->get(route('bid-admin.applications'))->assertOk()
             ->assertSee('Real Shop')->assertSee('Demo Shop')->assertSee('No BID Shop')->assertSee($noBid->name);
         $this->actingAs($platform)->post(route('bid-admin.applications.check', $inNoBid))->assertSessionHas('status');
-        $this->actingAs($platform)->post(route('bid-admin.applications.approve', $inNoBid), ['reason' => 'Independent, inside the district.'])->assertSessionHas('status');
+        $this->actingAs($platform)->post(route('bid-admin.applications.approve', $inNoBid), ['reason' => 'Independent, inside the district.', ...$this->checklistFields($inNoBid)])->assertSessionHas('status');
         $this->assertSame(MerchantApplication::BID_APPROVED, $inNoBid->fresh()->status);
     }
 }

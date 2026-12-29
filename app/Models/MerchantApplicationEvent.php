@@ -22,7 +22,12 @@ class MerchantApplicationEvent extends Model
 
     public const ACTOR_SEED = 'seed';
 
-    protected $fillable = ['merchant_application_id', 'from_status', 'to_status', 'actor', 'actor_user_id', 'reason', 'created_at'];
+    protected $fillable = ['merchant_application_id', 'from_status', 'to_status', 'actor', 'actor_user_id', 'reason', 'checklist', 'created_at'];
+
+    protected function casts(): array
+    {
+        return ['checklist' => 'array'];
+    }
 
     protected static function booted(): void
     {
@@ -44,7 +49,7 @@ class MerchantApplicationEvent extends Model
     public function title(): string
     {
         return match (true) {
-            $this->from_status === $this->to_status => 'Correction asked for',
+            $this->from_status === $this->to_status && $this->actor === self::ACTOR_STAFF => 'Correction asked for',
             $this->to_status === MerchantApplication::APPLIED && $this->from_status !== null => 'Answers corrected',
             default => MerchantApplication::STEPS[$this->to_status] ?? 'Declined',
         };

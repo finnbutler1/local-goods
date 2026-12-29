@@ -68,6 +68,7 @@ class WriteRoutesDoneOnceTest extends TestCase
         'password.email' => 'Laravel sends one a minute', 'apply.status.email' => 'slowed down, and only a fresh link', 'verification.send' => 'slowed down, and only a fresh link', 'admin.email.test' => 'a test email to oneself', 'admin.alerts.sample' => 'a sample email, marked as one',
         'admin.reviewers.link' => 'replaces the link; the newest works', 'two-factor.regenerate-recovery-codes' => 'replaces the codes; the newest work',
         'admin.solvency.run' => 'another check, which changes nothing', 'bid-admin.applications.check' => 'asks the AI again, on purpose; it only suggests',
+        'bid-admin.applications.recheck' => 'asks DC again, on purpose; it only reports',
         'bid-admin.reset' => 'local demo only; off on the live site',
         'adjudication.start' => 'retired', 'adjudication.more' => 'retired', 'adjudication.submit' => 'retired', 'adjudication.finish' => 'retired',
         'admin.adjudication.store' => 'retired', 'admin.adjudication.cases.store' => 'retired',

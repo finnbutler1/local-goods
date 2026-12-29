@@ -151,7 +151,7 @@ class DoubleSubmitRecordsTest extends TestCase
         $shop = $route === 'apply.store';
         $this->signIn(Role::PlatformAdmin);
         $decline = fn () => $this->messageAfter($this->post(route($shop ? 'bid-admin.applications.decline' : 'bid-admin.employer-applications.decline', $application),
-            ['reason' => self::WHY, 'confirmed' => $shop ? Confirmations::DECLINE_APPLICATION : Confirmations::DECLINE_EMPLOYER_APPLICATION]));
+            ['reason' => self::WHY, ...($shop ? $this->checklistFields($application) : []), 'confirmed' => $shop ? Confirmations::DECLINE_APPLICATION : Confirmations::DECLINE_EMPLOYER_APPLICATION]));
 
         [$first, $second] = [$decline(), $decline()];
 

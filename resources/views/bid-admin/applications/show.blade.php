@@ -1,6 +1,10 @@
 @php
     use App\Models\MerchantApplication;
     use App\Services\Districts\ApplicantAnswers;
+    use App\Services\Districts\Checks\ApplicationChecks;
+    use App\Services\Districts\Checks\DcLicences;
+    use App\Services\Districts\Checks\Duplicates;
+    use App\Services\Districts\Checks\ReviewChecklist;
     use App\Services\Districts\MerchantApplications;
 
     $input = 'block w-full rounded-lg border-2 border-edge bg-surface px-3 py-2 focus-visible:border-primary';
@@ -9,7 +13,8 @@
     $unanswered = 'Not answered';
     $hidden = 'Hidden from reviewers';
     $canCheck = in_array($a->status, [MerchantApplication::APPLIED, MerchantApplication::ELIGIBILITY_CHECKED], true);
-    $canApprove = $a->status === MerchantApplication::ELIGIBILITY_CHECKED && $a->inside_district === true;
+    $cannot = $a->status !== MerchantApplication::ELIGIBILITY_CHECKED ? null : ($a->inside_district !== true ? MerchantApplications::NEEDS_INSIDE : $blocked);
+    $canApprove = $a->status === MerchantApplication::ELIGIBILITY_CHECKED && $cannot === null;
     $canDecline = in_array($a->status, [MerchantApplication::APPLIED, MerchantApplication::ELIGIBILITY_CHECKED], true);
     $confidenceWords = fn (float $c) => $c >= 0.9 ? 'high' : ($c >= 0.7 ? 'medium' : 'low');
 @endphp
@@ -78,6 +83,66 @@
         </section>
     </div>
 
+    <section aria-labelledby="checks-heading" class="rule-heavy">
+        <h2 id="checks-heading" class="stop-subtitle">Automatic checks</h2>
+        @if ($checks === [])
+            <p class="mt-2 text-muted">Not run yet. They run with the eligibility check below.</p>
+        @else
+            <x-rtable label="Automatic checks table">
+                <table data-rtable="stack" class="w-full text-left" data-application-checks>
+                    <caption class="sr-only">Each automatic check, its result and when it ran</caption>
+                    <thead class="border-b border-line/70 text-sm text-muted">
+                        <tr>
+                            <th scope="col" class="px-5 py-3 font-semibold sm:px-6">Check</th>
+                            <th scope="col" class="px-5 py-3 font-semibold">Result</th>
+                            <th scope="col" class="px-5 py-3 font-semibold">What we found</th>
+                            <th scope="col" class="px-5 py-3 font-semibold">When (DC time)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line/70">
+                        @foreach ($checks as $name => $line)
+                            <tr data-check="{{ $name }}" data-result="{{ $line->result }}">
+                                <th scope="row" data-primary class="px-5 py-3 text-left font-semibold sm:px-6">{{ $line->label() }}</th>
+                                <td data-label="Result" class="px-5 py-3 whitespace-nowrap font-semibold {{ $line->passed() ? 'text-ok' : 'text-hold' }}"><span aria-hidden="true">{{ $line->passed() ? '✓' : ($line->result === 'failed' ? '✕' : '–') }}</span> {{ $line->resultLabel() }}</td>
+                                <td data-label="What we found" class="px-5 py-3">{{ $line->sentence() }}</td>
+                                <td data-label="When (DC time)" class="px-5 py-3 whitespace-nowrap tabular">{{ $line->checked_at?->setTimezone(config('fraud.timezone'))->format('M j, Y g:i A') ?? 'Not yet' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </x-rtable>
+            <p class="mt-3 max-w-[60rem] text-sm text-muted">These checks only report. The names on DC's license record are compared and never saved or shown, and none of this goes to the AI.</p>
+        @endif
+        @if ($duplicates !== [])
+            <h3 class="mt-5 font-bold text-ink">Who else has the same details</h3>
+            <ul class="mt-2 list-disc space-y-1 pl-5" data-duplicates>
+                @foreach ($duplicates as $match)
+                    @php
+                        $other = $match['application'] ?? $match['merchant'];
+                        $same = collect($match['kinds'])->map(fn ($k) => Duplicates::KINDS[$k])->join(', ', ' and ');
+                    @endphp
+                    <li>Same {{ $same }}:
+                        @if ($other === null) a Local Goods login that isn't a shop's. The shop needs another email to sign in with.
+                        @elseif ($other->district_id !== $a->district_id) {{ $match['application'] ? 'an application' : 'a shop' }} in another district.
+                        @elseif ($match['application']) <a href="{{ route('bid-admin.applications.show', $other) }}" class="{{ $link }}">{{ $other->business_name }}, application #{{ $other->id }}</a> ({{ lcfirst($other->statusLabel()) }}).
+                        @else {{ $other->name }}, {{ $other->address }}.
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+        @if ($decide && $a->licence_number !== null && ! \App\Services\Sandbox\Sandbox::active())
+            <p class="mt-3"><a href="{{ DcLicences::recordUrl($a->licence_number) }}" target="_blank" rel="noopener noreferrer" class="tap-target {{ $link }}">See DC's record for this license (opens in a new tab)</a></p>
+        @endif
+        @if ($a->status === MerchantApplication::ELIGIBILITY_CHECKED)
+            <form method="POST" action="{{ route('bid-admin.applications.recheck', $a) }}" data-busy="Checking again…" class="mt-4">
+                @csrf
+                <x-button type="submit" variant="secondary" :disabled="! $decide">Run these checks again</x-button>
+                <p class="mt-1 text-sm text-muted">For example, when DC didn't answer. The AI is not asked again.</p>
+            </form>
+        @endif
+    </section>
+
     <section aria-labelledby="ai-heading" class="rule-heavy">
         <h2 id="ai-heading" class="stop-subtitle">Merchant Eligibility Matching: a suggestion</h2>
         @if ($a->ai_classification === null)
@@ -105,7 +170,7 @@
                     <form method="POST" action="{{ route('bid-admin.applications.check', $a) }}" data-busy="Checking the address and asking the AI…">
                         @csrf
                         <x-button type="submit" variant="secondary" :disabled="! $decide">{{ $a->status === MerchantApplication::APPLIED ? 'Run the eligibility check' : 'Run the check again' }}</x-button>
-                        <p class="mt-1 text-sm text-muted">Looks the address up in DC's Master Address Repository, checks the boundary and asks the AI once.</p>
+                        <p class="mt-1 text-sm text-muted">Looks up the address and the license in DC's records, looks for duplicates, and asks the AI once.</p>
                     </form>
                 @endif
                 @if ($canCheck)
@@ -121,32 +186,56 @@
                         <x-button type="submit" variant="secondary" :disabled="! $decide">Ask for a correction</x-button>
                     </form>
                 @endif
-                @if ($canApprove || $canDecline)
-                    <div class="grid gap-6 md:grid-cols-2">
-                        @if ($a->status === MerchantApplication::ELIGIBILITY_CHECKED)
-                            <form method="POST" action="{{ route('bid-admin.applications.approve', $a) }}" data-busy="Approving…" class="space-y-3">
-                                @csrf
-                                <x-error-summary bag="approve" :fields="['reason' => ['Reason to approve', 'approve-reason']]" />
-                                <x-field name="reason" id="approve-reason" label="Reason to approve" hint="The shop sees this." :error="$errors->approve->first('reason') ?: null">
-                                    <textarea id="approve-reason" name="reason" rows="2" required minlength="5" maxlength="1000" class="{{ $input }}" @disabled(! $canApprove)></textarea>
-                                </x-field>
+                @if ($canDecline)
+                    @php
+                        $declineThis = \App\Support\Confirmations::declineApplication($a);
+                        $declineRoute = route('bid-admin.applications.decline', $a);
+                        $open = $canApprove ? array_filter($checks, fn ($line) => $line->needsExplanation()) : [];
+                        $bag = $errors->decide;
+                        $fields = ['reason' => ['Reason', 'decide-reason']];
+                        foreach (array_keys(ReviewChecklist::TICKS) as $tick) { $fields['ticks.'.$tick] = ['Checklist', 'tick-'.$tick]; }
+                        foreach ($open as $name => $line) { $fields['explanations.'.$name] = [$line->label(), 'explain-'.$name]; }
+                    @endphp
+                    <form method="POST" data-busy="Saving your decision…" action="{{ $canApprove ? route('bid-admin.applications.approve', $a) : $declineRoute }}" id="{{ $declineThis->formId() }}" class="max-w-2xl space-y-5 border-t border-line pt-6">
+                        @csrf
+                        <x-error-summary bag="decide" :fields="$fields" :others="true" />
+                        <input type="hidden" name="seen" value="{{ $seen }}">
+                        <fieldset data-review-checklist>
+                            <legend class="font-bold text-ink">Before you approve or decline, tick what you looked at</legend>
+                            <div class="mt-1">
+                                @foreach (ReviewChecklist::TICKS as $tick => $words)
+                                    <label class="flex min-h-11 items-center gap-3 py-1">
+                                        <input type="checkbox" id="tick-{{ $tick }}" name="ticks[{{ $tick }}]" value="1" required class="size-5 shrink-0 accent-primary" @checked(old('ticks.'.$tick))
+                                               @if ($bag->has('ticks.'.$tick)) aria-invalid="true" aria-describedby="ticks-error" @endif>
+                                        {{ $words }}
+                                    </label>
+                                @endforeach
+                            </div>
+                            @if ($bag->has('ticks.*'))<p id="ticks-error" class="mt-1 text-sm font-semibold text-hold"><span aria-hidden="true">⚑</span> {{ ReviewChecklist::TICK_ALL }}</p>@endif
+                        </fieldset>
+                        @if ($open !== [])
+                            <fieldset class="space-y-4" data-open-lines>
+                                <legend class="font-bold text-ink">Open lines: to approve, say why you accept each one</legend>
+                                @foreach ($open as $name => $line)
+                                    <x-field name="explanations[{{ $name }}]" id="explain-{{ $name }}" :label="$line->label().': '.lcfirst($line->resultLabel())" :hint="$line->sentence()" :error="$bag->first('explanations.'.$name) ?: null">
+                                        <textarea id="explain-{{ $name }}" name="explanations[{{ $name }}]" rows="2" maxlength="500" class="{{ $input }}">{{ old('explanations.'.$name) }}</textarea>
+                                    </x-field>
+                                @endforeach
+                                <p class="text-sm text-muted">Only staff who decide applications see these.</p>
+                            </fieldset>
+                        @endif
+                        <x-field name="reason" id="decide-reason" label="Reason to approve or decline" hint="The shop sees this." :error="$bag->first('reason') ?: null">
+                            <textarea id="decide-reason" name="reason" rows="2" required minlength="5" maxlength="1000" class="{{ $input }}">{{ old('reason') }}</textarea>
+                        </x-field>
+                        @if ($cannot)<p class="font-semibold text-hold" data-cannot-approve>{{ $cannot }}</p>@endif
+                        <div class="flex flex-wrap gap-3">
+                            @if ($a->status === MerchantApplication::ELIGIBILITY_CHECKED)
                                 <x-button type="submit" :disabled="! $decide || ! $canApprove">Approve for the district</x-button>
-                                @unless ($canApprove)<p class="text-sm text-muted">{{ MerchantApplications::NEEDS_INSIDE }}</p>@endunless
-                            </form>
-                        @endif
-                        @if ($canDecline)
-                            @php $declineThis = \App\Support\Confirmations::declineApplication($a); @endphp
-                            <form method="POST" action="{{ route('bid-admin.applications.decline', $a) }}" data-busy="Declining…" class="space-y-3" id="{{ $declineThis->formId() }}">
-                                @csrf
-                                <x-error-summary bag="decline" :fields="['reason' => ['Reason to decline', 'decline-reason']]" />
-                                <x-field name="reason" id="decline-reason" label="Reason to decline" hint="The shop sees this." :error="$errors->decline->first('reason') ?: null">
-                                    <textarea id="decline-reason" name="reason" rows="2" required minlength="5" maxlength="1000" class="{{ $input }}"></textarea>
-                                </x-field>
-                                <x-button type="submit" variant="secondary" :disabled="! $decide" data-confirm="{{ $declineThis->dialogId() }}">Decline</x-button>
-                            </form>
-                            <x-confirm :confirmation="$declineThis" />
-                        @endif
-                    </div>
+                            @endif
+                            <x-button type="submit" variant="secondary" :disabled="! $decide" formaction="{{ $declineRoute }}" data-confirm="{{ $declineThis->dialogId() }}">Decline</x-button>
+                        </div>
+                    </form>
+                    <x-confirm :confirmation="$declineThis" :formaction="$declineRoute" />
                 @endif
                 @if (! $canCheck && ! $canDecline)
                     <p class="text-muted">
@@ -182,7 +271,18 @@
                             <td data-primary class="px-5 py-3 whitespace-nowrap [font-variant-numeric:tabular-nums] sm:px-6">{{ $event->created_at->setTimezone(config('fraud.timezone'))->format('M j, Y g:i A') }}</td>
                             <td data-label="Step" class="px-5 py-3">{{ $event->title() }}</td>
                             <td data-label="Who" class="px-5 py-3">{{ $event->actorLabel() === 'You (the applicant)' ? 'Applicant' : $event->actorLabel() }}</td>
-                            <td data-label="Why" class="px-5 py-3">{{ $event->reason }}</td>
+                            <td data-label="Why" class="px-5 py-3">
+                                {{ $event->reason }}
+                                @if ($event->checklist)
+                                    <details class="mt-1 text-sm" data-saved-checklist>
+                                        <summary class="tap-target cursor-pointer font-semibold text-primary">The checklist</summary>
+                                        <ul class="mt-1 list-disc space-y-1 pl-5">
+                                            @foreach ($event->checklist['ticks'] as $tick)<li>{{ ReviewChecklist::TICKS[$tick] ?? $tick }}</li>@endforeach
+                                            @foreach ($event->checklist['explanations'] as $name => $why)<li>{{ ApplicationChecks::LINES[$name] ?? $name }}, accepted because: {{ $seesEmail ? $why : $hidden }}</li>@endforeach
+                                        </ul>
+                                    </details>
+                                @endif
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>

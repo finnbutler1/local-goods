@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\District;
 use App\Models\MerchantApplication;
 use App\Services\Districts\ApplicantAnswers;
+use App\Services\Districts\Checks\ApplicationChecks;
 use App\Services\Districts\MerchantApplications;
 use App\Services\Email\ApplicationEmailConfirmation;
 use App\Services\Email\EmailVerification;
@@ -182,9 +183,13 @@ class ApplyController extends Controller
         return view('apply.confirm-email', ['done' => null, 'action' => $request->fullUrl()]);
     }
 
-    public function confirmEmail(MerchantApplication $application, string $hash): View
+    public function confirmEmail(MerchantApplication $application, string $hash, ApplicationChecks $checks): View
     {
-        return view('apply.confirm-email', ['done' => ApplicationEmailConfirmation::confirm($application, $hash), 'action' => null]);
+        if ($done = ApplicationEmailConfirmation::confirm($application, $hash)) {
+            $checks->emailConfirmed($application);
+        }
+
+        return view('apply.confirm-email', ['done' => $done, 'action' => null]);
     }
 
     /** The link's key ("<id>.<token>", or the whole link pasted) opens the status page for this browser session. */

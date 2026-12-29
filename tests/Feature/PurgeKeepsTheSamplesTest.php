@@ -58,7 +58,7 @@ class PurgeKeepsTheSamplesTest extends TestCase
         [$sent] = $this->apply();
         $waiting = $this->checked(['contact_email' => 'waiting@example.com']);
         $approved = $this->approved(['contact_email' => 'approved@example.com']);
-        $declined = app(MerchantApplications::class)->decline($this->checked(['contact_email' => 'declined@example.com']), $this->staff(), 'Outside control.');
+        $declined = app(MerchantApplications::class)->decline($checked = $this->checked(['contact_email' => 'declined@example.com']), $this->staff(), 'Outside control.', $this->reviewed($checked));
         // A real shop may use a sample's name: the name must not save it.
         [$sameName] = $this->apply(['business_name' => self::SAMPLES[0], 'contact_email' => 'same-name@example.com']);
         $real = [$sent->id, $waiting->id, $approved->id, $declined->id, $sameName->id];

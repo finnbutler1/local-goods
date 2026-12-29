@@ -10,6 +10,8 @@ use App\Models\MerchantApplicationEvent as Event;
 use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Services\Applications\ApplicationPipeline;
+use App\Services\Districts\Checks\ApplicationChecks;
+use App\Services\Districts\Checks\ReviewChecklist;
 use App\Services\Eligibility\MerchantEligibilityMatcher;
 use App\Services\Geo\AddressLookup;
 use App\Services\Geo\GeocodeResult;
@@ -70,7 +72,7 @@ class MerchantApplications
 
     public const STATUS_LINK_PATH = '/apply/status';
 
-    public function __construct(private AddressLookup $lookup, private MerchantEligibilityMatcher $matcher, private DistrictCheck $check) {}
+    public function __construct(private AddressLookup $lookup, private MerchantEligibilityMatcher $matcher, private DistrictCheck $check, private ApplicationChecks $checks) {}
 
     /**
      * A new application from the public form or the sandbox's (ADR 0047
@@ -231,12 +233,14 @@ class MerchantApplications
 
         $district = $application->district;
         $inside = $place->isFound() && DistrictRules::isInside($district, $place->latitude, $place->longitude);
+        $matched = $place->isFound() ? $place->matchedAddress : null;
+        $licence = $this->checks->askDc($application, $matched);   // never passed to the AI
         $suggestion = $this->matcher->assess([
             'name' => $application->business_name, 'address' => $application->address,
             'category' => $application->category, 'business_activity' => '',
         ]);
 
-        return DB::transaction(function () use ($application, $by, $place, $inside, $suggestion, $signed) {
+        return DB::transaction(function () use ($application, $by, $place, $inside, $suggestion, $signed, $licence) {
             $from = $application->status;
             // The AI takes seconds: answers corrected meanwhile are not the ones that were checked.
             Application::whereKey($application->id)->lockForUpdate()->first();
@@ -263,13 +267,39 @@ class MerchantApplications
             };
             $this->log($application, $from, Application::ELIGIBILITY_CHECKED, Event::ACTOR_STAFF, $by,
                 $where.'. AI suggestion: '.str_replace('_', ' ', $suggestion->classification).' (a suggestion only; a BID admin decides).');
+            $this->checks->record($fresh = $application->fresh(), $licence);
 
-            return $application->fresh();
+            return $fresh;
         });
     }
 
-    /** Step 3: a BID admin approves. Only after the check, and only inside the district. */
-    public function approve(Application $application, User $by, string $reason): Application
+    /** The automatic checks again on the same answers, for example after DC's license service was down. The AI is not asked. */
+    public function recheck(Application $application, User $by): Application
+    {
+        $this->ensureStaff($by);
+        if ($application->status !== Application::ELIGIBILITY_CHECKED) {
+            throw new InvalidArgumentException(self::MOVED_ON);
+        }
+        $signed = $application->statement()?->id;
+        $licence = $this->checks->askDc($application, $application->matched_address);
+
+        return DB::transaction(function () use ($application, $signed, $licence) {
+            $fresh = Application::whereKey($application->id)->lockForUpdate()->first();
+            if ($fresh?->status !== Application::ELIGIBILITY_CHECKED || $fresh->statement()?->id !== $signed) {
+                throw new InvalidArgumentException(self::MOVED_ON);
+            }
+            $this->checks->record($fresh, $licence);
+
+            return $fresh;
+        });
+    }
+
+    /**
+     * Step 3: a BID admin approves. Only after the checks, only inside the
+     * district, only answers that were signed and meet the independence rule,
+     * and with a written explanation for every other open line (ADR 0058).
+     */
+    public function approve(Application $application, User $by, string $reason, ReviewChecklist $checklist): Application
     {
         $this->ensureStaff($by);
         $reason = $this->reason($reason);
@@ -285,17 +315,43 @@ class MerchantApplications
         // The boundary rule itself, on the stored point, not only the stored answer.
         DistrictRules::ensureInside($application->district, $application->latitude, $application->longitude);
 
-        return $this->move($application, Application::ELIGIBILITY_CHECKED, Application::BID_APPROVED, Event::ACTOR_STAFF, $by, $reason);
+        return $this->decide($application, $checklist, function (Application $fresh) use ($by, $reason, $checklist) {
+            if (($blocked = ReviewChecklist::blocked($fresh)) !== null) {
+                throw new InvalidArgumentException($blocked);
+            }
+            if ($checklist->unexplained($fresh) !== []) {
+                throw new InvalidArgumentException(ReviewChecklist::EXPLAIN);
+            }
+
+            return $this->move($fresh, Application::ELIGIBILITY_CHECKED, Application::BID_APPROVED, Event::ACTOR_STAFF, $by, $reason, logged: ['checklist' => $checklist->toSave($fresh)]);
+        });
     }
 
     /** A BID admin declines, before or after the check. Final; the applicant sees the reason. */
-    public function decline(Application $application, User $by, string $reason): Application
+    public function decline(Application $application, User $by, string $reason, ReviewChecklist $checklist): Application
     {
         $this->ensureStaff($by);
         $reason = $this->reason($reason);
-        $from = in_array($application->status, [Application::APPLIED, Application::ELIGIBILITY_CHECKED], true) ? $application->status : '-';
+        if (! $application->isOpen()) {
+            throw new InvalidArgumentException(self::MOVED_ON);
+        }
 
-        return $this->move($application, $from, Application::DECLINED, Event::ACTOR_STAFF, $by, $reason, ['decline_reason' => $reason]);
+        return $this->decide($application, $checklist, fn (Application $fresh) => $this->move($fresh, $fresh->status, Application::DECLINED, Event::ACTOR_STAFF, $by, $reason,
+            ['decline_reason' => $reason], ['checklist' => $checklist->toSave($fresh)]));
+    }
+
+    /** One decision, on the answers and results the reviewer had on the page and no others. */
+    private function decide(Application $application, ReviewChecklist $checklist, Closure $move): Application
+    {
+        return DB::transaction(function () use ($application, $checklist, $move) {
+            $fresh = Application::whereKey($application->id)->lockForUpdate()->first();
+            if ($fresh?->status !== $application->status) {
+                throw new InvalidArgumentException(self::MOVED_ON);
+            }
+            $checklist->ensureFor($fresh, self::MOVED_ON);
+
+            return $move($fresh);
+        });
     }
 
     /**

@@ -75,7 +75,7 @@ class PurgeApplicationsTest extends TestCase
         $this->travelTo('2027-02-01 12:00');
         $decided = $this->checked(['contact_email' => 'decided@example.com']);
         $this->travelTo('2027-06-01 12:00');
-        app(MerchantApplications::class)->approve($decided, $this->staff(), 'Independent, inside the district.');   // last step in June
+        app(MerchantApplications::class)->approve($decided, $this->staff(), 'Independent, inside the district.', $this->reviewed($decided));   // last step in June
 
         $this->travelTo('2028-02-01 11:59');
         $this->artisan('applications:purge')->expectsOutputToContain('Deleted 0 merchant application(s)')->assertSuccessful();

@@ -42,7 +42,7 @@ class ApplicationEligibilitySuggestionTest extends TestCase
         $this->assertSame(Application::ELIGIBILITY_CHECKED, $checked->status);
         $this->assertTrue($checked->ai_eligible);
         $this->assertSame('independent', $checked->ai_classification);
-        $declined = app(MerchantApplications::class)->decline($checked, $this->staff(), 'We know this shop is one of a chain of eight.');
+        $declined = app(MerchantApplications::class)->decline($checked, $this->staff(), 'We know this shop is one of a chain of eight.', $this->reviewed($checked));
         $this->assertSame(Application::DECLINED, $declined->status);
     }
 
@@ -54,7 +54,7 @@ class ApplicationEligibilitySuggestionTest extends TestCase
 
         $this->assertSame(Application::ELIGIBILITY_CHECKED, $checked->status);
         $this->assertFalse($checked->ai_eligible);
-        $approved = app(MerchantApplications::class)->approve($checked, $this->staff(), 'Checked: the name is shared but the owner is local with one shop.');
+        $approved = app(MerchantApplications::class)->approve($checked, $this->staff(), 'Checked: the name is shared but the owner is local with one shop.', $this->reviewed($checked));
         $this->assertSame(Application::BID_APPROVED, $approved->status);
     }
 

@@ -101,6 +101,11 @@ class MerchantApplication extends Model
         return $this->hasMany(MerchantApplicationStatement::class)->orderBy('id');
     }
 
+    public function checks(): HasMany
+    {
+        return $this->hasMany(MerchantApplicationCheck::class)->orderBy('id');
+    }
+
     /** The signature that counts: a correction needs a new one (ADR 0058). None on the samples and on applications from before. */
     public function statement(): ?MerchantApplicationStatement
     {

@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use LogicException;
 use Tests\Concerns\FakesDcAddresses;
+use Tests\Concerns\MakesApplications;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\Concerns\UsesSandboxes;
 use Tests\Fakes\FakeClaudeClient;
@@ -43,7 +44,7 @@ use Tests\TestCase;
  */
 class SandboxMerchantApplicationTest extends TestCase
 {
-    use FakesDcAddresses, RefreshDatabase, UsesFakeStripe, UsesSandboxes;
+    use FakesDcAddresses, MakesApplications, RefreshDatabase, UsesFakeStripe, UsesSandboxes;
 
     private FakeClaudeClient $claude;
 
@@ -134,7 +135,7 @@ class SandboxMerchantApplicationTest extends TestCase
         $this->assertSame(1, $this->insideSandbox(fn () => app(SandboxAiBudget::class)->usedInThisSandbox()));
 
         // Approve: live at once, with the sentence about the simulated steps.
-        $this->sandboxPost(route('bid-admin.applications.approve', $application->id), ['reason' => 'Independent, inside the district.'])
+        $this->sandboxPost(route('bid-admin.applications.approve', $application->id), ['reason' => 'Independent, inside the district.', ...$this->insideSandbox(fn () => $this->checklistFields($application))])
             ->assertRedirect(route('bid-admin.applications.show', $application->id))
             ->assertSessionHas('status', 'Kettle & Crumb approved for the district and live in this sandbox. '.MerchantApplications::SANDBOX_STEPS_SIMULATED);
         $this->sandboxGet(route('bid-admin.applications.show', $application->id))->assertOk()
@@ -195,7 +196,7 @@ class SandboxMerchantApplicationTest extends TestCase
         $this->assertSame(2, $this->mapRequests(), 'One lookup per address sent');
         $this->sandboxPost(route('bid-admin.applications.check', $application->id))->assertSessionHas('status');
         $this->assertSame(2, $this->mapRequests(), 'The check reuses the lookup made when it was sent');
-        $this->sandboxPost(route('bid-admin.applications.approve', $application->id), ['reason' => 'Independent, inside the district.'])
+        $this->sandboxPost(route('bid-admin.applications.approve', $application->id), ['reason' => 'Independent, inside the district.', ...$this->insideSandbox(fn () => $this->checklistFields($application))])
             ->assertSessionHas('status');
 
         $merchant = $this->insideSandbox(fn () => Merchant::find($application->fresh()->merchant_id));
@@ -231,11 +232,11 @@ class SandboxMerchantApplicationTest extends TestCase
         $this->assertFalse($this->insideSandbox(fn () => $application->fresh()->inside_district));
         $this->sandboxGet(route('bid-admin.applications.show', $application->id))->assertOk()->assertSee(MerchantApplications::NEEDS_INSIDE);
 
-        $this->sandboxPost(route('bid-admin.applications.approve', $application->id), ['reason' => 'Trying anyway.'])
+        $this->sandboxPost(route('bid-admin.applications.approve', $application->id), ['reason' => 'Trying anyway.', ...$this->insideSandbox(fn () => $this->checklistFields($application))])
             ->assertSessionHas('error', MerchantApplications::NEEDS_INSIDE);
         $this->assertSame(MerchantApplication::ELIGIBILITY_CHECKED, $this->insideSandbox(fn () => $application->fresh()->status));
 
-        $this->sandboxPost(route('bid-admin.applications.decline', $application->id), ['reason' => 'Outside the district.', 'confirmed' => Confirmations::DECLINE_APPLICATION])
+        $this->sandboxPost(route('bid-admin.applications.decline', $application->id), ['reason' => 'Outside the district.', ...$this->insideSandbox(fn () => $this->checklistFields($application)), 'confirmed' => Confirmations::DECLINE_APPLICATION])
             ->assertSessionHas('status');
         $declined = $this->insideSandbox(fn () => $application->fresh());
         $this->assertSame(MerchantApplication::DECLINED, $declined->status);
@@ -255,7 +256,7 @@ class SandboxMerchantApplicationTest extends TestCase
         $this->assertSame([], $this->claude->calls);
         $this->assertSame(MerchantApplication::APPLIED, $this->insideSandbox(fn () => $application->fresh()->status));
 
-        $this->sandboxPost(route('bid-admin.applications.decline', $application->id), ['reason' => 'Could not check the address.', 'confirmed' => Confirmations::DECLINE_APPLICATION])
+        $this->sandboxPost(route('bid-admin.applications.decline', $application->id), ['reason' => 'Could not check the address.', ...$this->insideSandbox(fn () => $this->checklistFields($application)), 'confirmed' => Confirmations::DECLINE_APPLICATION])
             ->assertSessionHas('status');
         $this->assertSame(MerchantApplication::DECLINED, $this->insideSandbox(fn () => $application->fresh()->status));
     }

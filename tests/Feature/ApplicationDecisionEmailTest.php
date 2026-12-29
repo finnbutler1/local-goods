@@ -43,7 +43,7 @@ class ApplicationDecisionEmailTest extends TestCase
         $this->emailOn();
         $application = $this->checked(['contact_email' => 'kettle.owner@inbox.test']);
 
-        $this->actingAs($this->signIn(Role::BidAdmin))->post(route('bid-admin.applications.approve', $application), ['reason' => self::REASON])
+        $this->actingAs($this->signIn(Role::BidAdmin))->post(route('bid-admin.applications.approve', $application), ['reason' => self::REASON, ...$this->checklistFields($application)])
             ->assertSessionHas('status', fn ($s) => str_contains($s, 'We emailed them'));
 
         Mail::assertSent(MerchantApplicationDecisionEmail::class, function (MerchantApplicationDecisionEmail $m) {
@@ -59,7 +59,7 @@ class ApplicationDecisionEmailTest extends TestCase
         $this->emailOn();
         $application = $this->checked(['contact_email' => 'kettle.owner@inbox.test']);
 
-        $this->actingAs($this->signIn(Role::BidAdmin))->post(route('bid-admin.applications.decline', $application), ['reason' => self::REASON, 'confirmed' => Confirmations::DECLINE_APPLICATION]);
+        $this->actingAs($this->signIn(Role::BidAdmin))->post(route('bid-admin.applications.decline', $application), ['reason' => self::REASON, ...$this->checklistFields($application), 'confirmed' => Confirmations::DECLINE_APPLICATION]);
 
         Mail::assertSent(MerchantApplicationDecisionEmail::class, fn ($m) => ! $m->approved);
     }
@@ -69,7 +69,7 @@ class ApplicationDecisionEmailTest extends TestCase
         $this->emailOn();
         $application = $this->approved();
 
-        $this->actingAs($this->signIn(Role::BidAdmin))->post(route('bid-admin.applications.approve', $application), ['reason' => self::REASON])->assertSessionHas('error');
+        $this->actingAs($this->signIn(Role::BidAdmin))->post(route('bid-admin.applications.approve', $application), ['reason' => self::REASON, ...$this->checklistFields($application)])->assertSessionHas('error');
 
         Mail::assertNothingSent();
     }
@@ -79,12 +79,12 @@ class ApplicationDecisionEmailTest extends TestCase
         $this->emailOn();
         EmailOptOuts::stop('kettle.owner@inbox.test', EmailCategory::ApplicationUpdates);
         $application = $this->checked(['contact_email' => 'kettle.owner@inbox.test']);
-        $this->actingAs($this->signIn(Role::BidAdmin))->post(route('bid-admin.applications.approve', $application), ['reason' => self::REASON]);
+        $this->actingAs($this->signIn(Role::BidAdmin))->post(route('bid-admin.applications.approve', $application), ['reason' => self::REASON, ...$this->checklistFields($application)]);
         Mail::assertNothingSent();
 
         $this->emailOff();
         $other = $this->checked(['contact_email' => 'second.owner@inbox.test', 'business_name' => 'Second Shop']);
-        $this->actingAs($this->signIn(Role::BidAdmin))->post(route('bid-admin.applications.approve', $other), ['reason' => self::REASON])
+        $this->actingAs($this->signIn(Role::BidAdmin))->post(route('bid-admin.applications.approve', $other), ['reason' => self::REASON, ...$this->checklistFields($other)])
             ->assertSessionHas('status', fn ($s) => ! str_contains($s, 'We emailed'));
         Mail::assertNothingSent();
     }

@@ -289,6 +289,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/applications/{application}/check', [ApplicationController::class, 'check'])->whereNumber('application')->middleware('throttle:10,1,bid-admin.applications.check')->name('applications.check');
         Route::post('/applications/{application}/approve', [ApplicationController::class, 'approve'])->whereNumber('application')->middleware('throttle:30,1,bid-admin.applications.approve')->name('applications.approve');
         Route::post('/applications/{application}/decline', [ApplicationController::class, 'decline'])->whereNumber('application')->middleware('throttle:30,1,bid-admin.applications.decline')->name('applications.decline');
+        Route::post('/applications/{application}/recheck', [ApplicationController::class, 'recheck'])->whereNumber('application')->middleware('throttle:10,1,bid-admin.applications.recheck')->name('applications.recheck');
         Route::post('/applications/{application}/correction', [ApplicationController::class, 'askForCorrection'])->whereNumber('application')->middleware('throttle:10,1,bid-admin.applications.correction')->name('applications.correction');
         // Employer applications (ADR 0047 step 8): the district's BID admin (when it has a BID row) or the
         // platform admin approves or declines. No AI. The platform admin also opens real districts to sign-up.

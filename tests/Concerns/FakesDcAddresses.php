@@ -20,6 +20,15 @@ trait FakesDcAddresses
         '1400 M STREET NW' => [38.9057, -77.0322],                 // inside the sandbox's Larkspur Row, outside the Golden Triangle
     ];
 
+    /** License number => its records, as DC's license layer sends them. Change it in a test. */
+    protected array $dcLicences = [
+        '400399990001' => [['LICENSESTATUS' => 'Active', 'LICENSEENDDATE' => 4102462800000, 'PREMISEADDRESS' => '1700 K ST NW, 100, WASHINGTON, DC, 20006, USA',
+            'ENTITYTRADENAME' => null, 'ENTITYNAME' => 'KETTLE AND CRUMB, L.L.C.']],
+    ];
+
+    /** DC's license layer alone doesn't answer. */
+    protected bool $dcLicencesDown = false;
+
     /** Set by fakeDcAddresses(down: true); a later call changes it, since the first fake stays registered. */
     protected bool $dcAddressesDown = false;
 
@@ -40,6 +49,10 @@ trait FakesDcAddresses
                     return Http::response('Service Unavailable', 503);
                 }
 
+                if (str_starts_with($request->url(), config('eligibility.licenses_url'))) {
+                    return $this->dcLicencesDown ? Http::response('Service Unavailable', 503) : Http::response(['features' => $this->licenceFeatures($request->data())]);
+                }
+
                 parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
                 $features = [];
                 foreach (self::DC_ADDRESSES as $address => [$lat, $lng]) {
@@ -55,5 +68,16 @@ trait FakesDcAddresses
                 return Http::response(['features' => $features]);
             },
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $sent
+     * @return list<array{attributes: array<string, mixed>}>
+     */
+    private function licenceFeatures(array $sent): array
+    {
+        $number = preg_match("/^CUSTOMERNUMBER='([A-Z0-9-]+)'$/", $sent['where'] ?? '', $m) ? $m[1] : '';
+
+        return array_map(fn (array $row) => ['attributes' => ['CUSTOMERNUMBER' => $number, ...$row]], $this->dcLicences[$number] ?? []);
     }
 }

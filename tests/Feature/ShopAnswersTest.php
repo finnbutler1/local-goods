@@ -161,14 +161,24 @@ class ShopAnswersTest extends TestCase
         $this->assertSame([2, 3], [$fresh->statements()->count(), $fresh->events()->count()]);
     }
 
+    public function test_a_correction_before_the_first_check_is_not_called_a_request(): void
+    {
+        [$application] = $this->apply();
+        app(MerchantApplications::class)->correct($application, $this->applicationData(['location_count' => '2']));
+        app(MerchantApplications::class)->askForCorrection($application->fresh(), $this->staff(), 'Please check the address.');
+
+        $this->assertSame(['Applied', 'Answers corrected', 'Correction asked for'], $application->events()->get()->map->title()->all());
+    }
+
     public function test_an_approval_of_answers_that_changed_meanwhile_is_refused(): void
     {
         $application = $this->checked();
         $staff = $this->staff();
+        $reviewed = $this->reviewed($application);
         app(MerchantApplications::class)->correct($application->fresh(), $this->applicationData(['location_count' => '9']));
 
         $this->expectException(InvalidArgumentException::class);
-        app(MerchantApplications::class)->approve($application, $staff, 'What I saw looked fine.');
+        app(MerchantApplications::class)->approve($application, $staff, 'What I saw looked fine.', $reviewed);
     }
 
     public function test_answers_corrected_while_the_ai_was_thinking_are_not_the_ones_checked(): void
@@ -255,7 +265,7 @@ class ShopAnswersTest extends TestCase
     {
         $first = $this->checked();
         $this->signIn(Role::BidAdmin);
-        $this->post(route('bid-admin.applications.decline', $first), ['reason' => 'The license has ended.', 'confirmed' => Confirmations::DECLINE_APPLICATION])->assertSessionHas('status');
+        $this->post(route('bid-admin.applications.decline', $first), ['reason' => 'The license has ended.', ...$this->checklistFields($first), 'confirmed' => Confirmations::DECLINE_APPLICATION])->assertSessionHas('status');
         auth()->logout();
 
         $this->openStatusPage($first);
@@ -272,7 +282,7 @@ class ShopAnswersTest extends TestCase
     public function test_the_form_never_opens_or_links_to_an_application_that_is_not_this_browsers(): void
     {
         $first = $this->checked();
-        app(MerchantApplications::class)->decline($first, $this->staff(), 'Not a shop.');
+        app(MerchantApplications::class)->decline($first, $this->staff(), 'Not a shop.', $this->reviewed($first));
 
         $this->get('/apply?again=1')->assertOk()->assertDontSee('data-apply-again', false)->assertDontSee('Robin Example');
         $this->assertNull($this->send(['again' => '1', 'previous_application_id' => (string) $first->id])->previous_application_id);

@@ -52,7 +52,7 @@ class MerchantApplicationPipelineTest extends TestCase
         $this->assertTrue($application->inside_district);
         $this->assertSame('1700 K STREET NW', $application->matched_address);
 
-        $application = $this->pipeline()->approve($application, $admin, 'Independent cafe inside the district.');
+        $application = $this->pipeline()->approve($application, $admin, 'Independent cafe inside the district.', $this->reviewed($application));
         $this->assertSame(Application::BID_APPROVED, $application->status);
         $this->assertSame('Step 4 of 5: approved. Set up payouts with Stripe.', $application->stepSentence());
 
@@ -70,17 +70,17 @@ class MerchantApplicationPipelineTest extends TestCase
         [$applied] = $this->apply();
         $admin = $this->staff();
 
-        $this->assertRefused(fn () => $this->pipeline()->approve($applied, $admin, 'Skipping the check'), MerchantApplications::CHECK_FIRST);
+        $this->assertRefused(fn () => $this->pipeline()->approve($applied, $admin, 'Skipping the check', $this->reviewed($applied)), MerchantApplications::CHECK_FIRST);
         $this->assertRefused(fn () => $this->pipeline()->startOnboarding($applied), MerchantApplications::MOVED_ON);
 
         $checked = $this->pipeline()->runCheck($applied, $admin);
         $this->assertRefused(fn () => $this->pipeline()->startOnboarding($checked), MerchantApplications::MOVED_ON);
         $this->assertFalse($this->pipeline()->goLiveIfReady(new Merchant));
 
-        $approved = $this->pipeline()->approve($checked, $admin, 'Looks right');
+        $approved = $this->pipeline()->approve($checked, $admin, 'Looks right', $this->reviewed($checked));
         $this->assertRefused(fn () => $this->pipeline()->runCheck($approved, $admin), MerchantApplications::MOVED_ON);
-        $this->assertRefused(fn () => $this->pipeline()->approve($approved, $admin, 'Again'), MerchantApplications::MOVED_ON);
-        $this->assertRefused(fn () => $this->pipeline()->decline($approved, $admin, 'Too late'), MerchantApplications::MOVED_ON);
+        $this->assertRefused(fn () => $this->pipeline()->approve($approved, $admin, 'Again', $this->reviewed($approved)), MerchantApplications::MOVED_ON);
+        $this->assertRefused(fn () => $this->pipeline()->decline($approved, $admin, 'Too late', $this->reviewed($approved)), MerchantApplications::MOVED_ON);
 
         $this->assertSame(3, $approved->events()->count());
     }
@@ -89,9 +89,9 @@ class MerchantApplicationPipelineTest extends TestCase
     {
         $checked = $this->checked();
         $stale = Application::find($checked->id);
-        $this->pipeline()->decline($checked, $this->staff(), 'Not independent: part of a group.');
+        $this->pipeline()->decline($checked, $this->staff(), 'Not independent: part of a group.', $this->reviewed($checked));
 
-        $this->assertRefused(fn () => $this->pipeline()->approve($stale, $this->staff(), 'Approving from an old tab'), MerchantApplications::MOVED_ON);
+        $this->assertRefused(fn () => $this->pipeline()->approve($stale, $this->staff(), 'Approving from an old tab', $this->reviewed($stale)), MerchantApplications::MOVED_ON);
         $this->assertSame(Application::DECLINED, $checked->fresh()->status);
     }
 
@@ -99,30 +99,30 @@ class MerchantApplicationPipelineTest extends TestCase
     {
         [$application] = $this->apply();
 
-        $this->assertRefused(fn () => $this->pipeline()->decline($application, $this->staff(), ' no '), 'Write a reason');
+        $this->assertRefused(fn () => $this->pipeline()->decline($application, $this->staff(), ' no ', $this->reviewed($application)), 'Write a reason');
 
-        $declined = $this->pipeline()->decline($application, $this->staff(), 'This address is a residence, not a shop.');
+        $declined = $this->pipeline()->decline($application, $this->staff(), 'This address is a residence, not a shop.', $this->reviewed($application));
         $this->assertSame(Application::DECLINED, $declined->status);
         $this->assertSame('This address is a residence, not a shop.', $declined->decline_reason);
         $this->assertSame('Step 3 of 5: the BID declined this application.', $declined->stepSentence());
 
         $this->assertRefused(fn () => $this->pipeline()->runCheck($declined, $this->staff()), MerchantApplications::MOVED_ON);
-        $this->assertRefused(fn () => $this->pipeline()->decline($declined, $this->staff(), 'Declined twice'), MerchantApplications::MOVED_ON);
+        $this->assertRefused(fn () => $this->pipeline()->decline($declined, $this->staff(), 'Declined twice', $this->reviewed($declined)), MerchantApplications::MOVED_ON);
     }
 
     public function test_an_address_outside_or_not_found_cannot_be_approved(): void
     {
         $outside = $this->checked(['address' => '50 Massachusetts Ave NE']);
         $this->assertFalse($outside->inside_district);
-        $this->assertRefused(fn () => $this->pipeline()->approve($outside, $this->staff(), 'Approve anyway'), MerchantApplications::NEEDS_INSIDE);
+        $this->assertRefused(fn () => $this->pipeline()->approve($outside, $this->staff(), 'Approve anyway', $this->reviewed($outside)), MerchantApplications::NEEDS_INSIDE);
 
         $unknown = $this->checked(['address' => '1 Nowhere St NW']);
         $this->assertNull($unknown->inside_district);
-        $this->assertRefused(fn () => $this->pipeline()->approve($unknown, $this->staff(), 'Approve anyway'), MerchantApplications::NEEDS_INSIDE);
+        $this->assertRefused(fn () => $this->pipeline()->approve($unknown, $this->staff(), 'Approve anyway', $this->reviewed($unknown)), MerchantApplications::NEEDS_INSIDE);
 
         // Even a tampered stored answer can't beat the boundary rule on the stored point.
         Application::whereKey($outside->id)->update(['inside_district' => true]);
-        $this->assertRefused(fn () => $this->pipeline()->approve($outside->fresh(), $this->staff(), 'Approve anyway'), 'outside the Golden Triangle BID boundary');
+        $this->assertRefused(fn () => $this->pipeline()->approve($outside->fresh(), $this->staff(), 'Approve anyway', $this->reviewed($outside->fresh())), 'outside the Golden Triangle BID boundary');
     }
 
     public function test_when_the_address_service_is_down_nothing_changes_and_the_ai_is_not_asked(): void

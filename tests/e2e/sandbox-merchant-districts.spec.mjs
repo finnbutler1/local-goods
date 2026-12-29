@@ -87,7 +87,10 @@ test('a new shop joins Larkspur Row, goes live and shows only in its wallet', as
     await page.getByRole('link', { name: new RegExp(`Open ${SHOP}`) }).click();
     await page.getByRole('button', { name: 'Run the eligibility check' }).click();
     await page.waitForLoadState('load');
-    await page.locator('#approve-reason').fill('Independent, inside the district.');
+    for (const tick of ['licence', 'independence', 'duplicates', 'open']) {
+        await page.locator(`#tick-${tick}`).check();
+    }
+    await page.locator('#decide-reason').fill('Independent, inside the district.');
     await page.getByRole('button', { name: 'Approve for the district' }).click();
     await page.waitForLoadState('load');
     await expect(page.getByText(`${SHOP} approved for the district and live in this sandbox.`).first()).toBeVisible();

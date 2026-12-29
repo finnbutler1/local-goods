@@ -53,26 +53,26 @@ class ApplicationQueueTest extends TestCase
             ->assertSee('Approve for the district');
         $this->assertSame(MerchantApplication::ELIGIBILITY_CHECKED, $application->fresh()->status, 'the AI did not approve');
 
-        $this->post("/bid-admin/applications/{$application->id}/approve", ['reason' => 'Independent cafe, inside the district.'])
+        $this->post("/bid-admin/applications/{$application->id}/approve", ['reason' => 'Independent cafe, inside the district.', ...$this->checklistFields($application)])
             ->assertSessionHas('status');
         $this->assertSame(MerchantApplication::BID_APPROVED, $application->fresh()->status);
     }
 
-    public function test_a_missing_reason_is_shown_on_the_form_that_was_sent_and_on_no_other(): void
+    public function test_a_missing_reason_is_shown_on_the_decision_form_only(): void
     {
         [$application] = $this->apply();
         $this->signIn(Role::BidAdmin);
         $this->post("/bid-admin/applications/{$application->id}/check");
 
-        foreach (['approve' => 'decline', 'decline' => 'approve'] as $sent => $other) {
+        foreach (['approve', 'decline'] as $sent) {
             $page = $this->from("/bid-admin/applications/{$application->id}")->followingRedirects()
-                ->post("/bid-admin/applications/{$application->id}/{$sent}", ['reason' => ''])->assertOk()->getContent();
+                ->post("/bid-admin/applications/{$application->id}/{$sent}", ['reason' => ''] + $this->checklistFields($application))->assertOk()->getContent();
 
             $this->assertSame([], AccessibilityAudit::problems($page));
-            $this->assertSame(1, substr_count($page, 'data-error-summary'), "only the {$sent} form shows a summary");
-            $this->assertStringContainsString("{$sent}-reason-error", $page);
-            $this->assertStringNotContainsString("{$other}-reason-error", $page);
-            $this->assertStringContainsString('href="#'.$sent.'-reason"', $page);
+            $this->assertSame(1, substr_count($page, 'data-error-summary'), 'The correction form shows none');
+            $this->assertStringContainsString('decide-reason-error', $page);
+            $this->assertStringContainsString('href="#decide-reason"', $page);
+            $this->assertStringNotContainsString('correction-note-error', $page);
         }
     }
 
@@ -81,16 +81,16 @@ class ApplicationQueueTest extends TestCase
         [$application] = $this->apply();
         $this->signIn(Role::BidAdmin);
 
-        $this->post("/bid-admin/applications/{$application->id}/decline", ['reason' => ''])->assertSessionHasErrors('reason', null, 'decline');
+        $this->post("/bid-admin/applications/{$application->id}/decline", ['reason' => ''])->assertSessionHasErrors('reason', null, 'decide');
         // Asked first: the page names the shop and sends the reason again; nothing changes yet.
         $page = $this->get("/bid-admin/applications/{$application->id}")->assertOk()->getContent();
         $this->assertStringContainsString('data-confirm="'.Confirmations::declineApplication($application)->dialogId().'"', $page);
         $this->assertSame([], AccessibilityAudit::problems($page));
-        $this->post("/bid-admin/applications/{$application->id}/decline", ['reason' => 'A residence, not a shop.'])
+        $this->post("/bid-admin/applications/{$application->id}/decline", ['reason' => 'A residence, not a shop.', ...$this->checklistFields($application)])
             ->assertOk()->assertSee('data-confirm-page', false)->assertSee("Decline the application from {$application->business_name}?")
             ->assertSee('value="A residence, not a shop."', false);
         $this->assertNotSame(MerchantApplication::DECLINED, $application->fresh()->status);
-        $this->post("/bid-admin/applications/{$application->id}/decline", ['reason' => 'A residence, not a shop.', 'confirmed' => Confirmations::DECLINE_APPLICATION])->assertSessionHas('status');
+        $this->post("/bid-admin/applications/{$application->id}/decline", ['reason' => 'A residence, not a shop.', ...$this->checklistFields($application), 'confirmed' => Confirmations::DECLINE_APPLICATION])->assertSessionHas('status');
         $this->assertSame(MerchantApplication::DECLINED, $application->fresh()->status);
     }
 
@@ -99,7 +99,7 @@ class ApplicationQueueTest extends TestCase
         [$application] = $this->apply();
         $this->signIn(Role::BidAdmin);
 
-        $this->post("/bid-admin/applications/{$application->id}/approve", ['reason' => 'Skip the check'])
+        $this->post("/bid-admin/applications/{$application->id}/approve", ['reason' => 'Skip the check', ...$this->checklistFields($application)])
             ->assertSessionHas('error', 'Run the eligibility check before approving: no step is skipped.');
         $this->assertSame(MerchantApplication::APPLIED, $application->fresh()->status);
     }

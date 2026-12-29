@@ -52,12 +52,15 @@ trait ApplicationPipeline
         return $application && hash_equals($application->status_token_hash, self::hashToken($m[2])) ? $application : null;
     }
 
-    /** @param  array<string, mixed>  $columns */
-    private function move(Model $application, string $from, string $to, string $actor, ?User $by, string $reason, array $columns = []): Model
+    /**
+     * @param  array<string, mixed>  $columns
+     * @param  array<string, mixed>  $logged  more columns of the event
+     */
+    private function move(Model $application, string $from, string $to, string $actor, ?User $by, string $reason, array $columns = [], array $logged = []): Model
     {
-        return DB::transaction(function () use ($application, $from, $to, $actor, $by, $reason, $columns) {
+        return DB::transaction(function () use ($application, $from, $to, $actor, $by, $reason, $columns, $logged) {
             $this->claim($application, $from, $to, $columns);
-            $this->log($application, $from, $to, $actor, $by, $reason);
+            $this->log($application, $from, $to, $actor, $by, $reason, $logged);
 
             return $application->fresh();
         });
@@ -73,11 +76,12 @@ trait ApplicationPipeline
         }
     }
 
-    private function log(Model $application, ?string $from, string $to, string $actor, ?User $by, string $reason): void
+    /** @param  array<string, mixed>  $more */
+    private function log(Model $application, ?string $from, string $to, string $actor, ?User $by, string $reason, array $more = []): void
     {
         static::eventClass()::create([
             static::eventForeignKey() => $application->getKey(), 'from_status' => $from, 'to_status' => $to,
-            'actor' => $actor, 'actor_user_id' => $by?->id, 'reason' => $reason,
+            'actor' => $actor, 'actor_user_id' => $by?->id, 'reason' => $reason, ...$more,
         ]);
         // A person's yes or no goes in the audit log too (ADR 0056); the reason stays in the row above.
         $decision = $by === null ? null : match ($to) {
