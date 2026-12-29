@@ -112,7 +112,7 @@ class EmailOptOutTest extends TestCase
         $this->assertTrue(EmailOptOuts::isOptedOut('shop.owner@inbox.test', EmailCategory::ApplicationUpdates));
         $this->assertFalse(EmailOptOuts::isOptedOut('shop.owner@inbox.test', EmailCategory::TermsUpdates));
 
-        $this->post(route('account.email-preferences'), ['categories' => ['application_updates', 'terms_updates']]);
+        $this->post(route('account.email-preferences'), ['categories' => ['application_updates', 'terms_updates', 'payment_updates']]);
         $this->assertSame([], EmailOptOuts::optedOutFor('shop.owner@inbox.test'));
     }
 

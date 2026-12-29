@@ -29,6 +29,7 @@ class ArtisanAsWebappScriptTest extends TestCase
         'cache:purge-expired' => 'scheduler', 'contact:purge' => 'scheduler', 'email-sends:purge' => 'scheduler', 'employer-applications:purge' => 'scheduler',
         'feedback:purge' => 'scheduler', 'form-submissions:purge' => 'scheduler', 'invitations:purge' => 'scheduler', 'memberships:purge' => 'scheduler',
         'password-resets:purge' => 'scheduler', 'sessions:purge' => 'scheduler',
+        'payments:remind-reviewers' => 'scheduler, every five minutes; by hand it would only email people early',
         'alerts:check' => 'scheduler, every five minutes, and each deploy',
         'money:daily-check' => 'scheduler, once a day; the result is on the admin pages',
         'demo-activity:tick' => 'scheduler, only while the generator is on',

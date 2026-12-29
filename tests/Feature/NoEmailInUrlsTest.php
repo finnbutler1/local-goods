@@ -74,7 +74,7 @@ class NoEmailInUrlsTest extends TestCase
         [, $links['employer status link']] = $this->submitEmployerApplication($this->realDistrict(), ['contact_email' => self::ADDRESS]);
 
         $this->assertSame([], array_keys(array_filter($links, fn ($l) => ! $l)), 'Every link was made');
-        $this->assertCount(8, $links);
+        $this->assertCount(9, $links);
         foreach ($links as $what => $url) {
             $this->assertNoAddress((string) $url, $what);
         }

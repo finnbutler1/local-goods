@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Audit\AuditLog;
 use App\Services\Payments\MerchantPayouts;
 use App\Services\Payments\StripeFunding;
+use App\Services\Reviews\DecisionEmails;
 use App\Services\Solvency\SolvencyGuard;
 use App\Support\Money;
 
@@ -37,6 +38,7 @@ class RedemptionReviewService
         private StripeFunding $funding,
         private MerchantPayouts $payouts,
         private SolvencyGuard $solvency,
+        private DecisionEmails $emails,
     ) {}
 
     public function approve(Redemption $redemption, User $reviewer, string $reason): Redemption
@@ -163,6 +165,10 @@ class RedemptionReviewService
         // Outside the transaction, as in RedemptionService. Denied: never a transfer.
         if ($redemption->isApproved()) {
             $this->payouts->sendSafely($redemption->merchant);
+        }
+        // Once per decision, because only one can ever be saved. A cancel happens at the counter: nobody needs an email.
+        if ($kind !== RedemptionDecision::CANCEL) {
+            $this->emails->decided($redemption);
         }
 
         return $redemption;

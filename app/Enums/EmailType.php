@@ -16,6 +16,8 @@ enum EmailType: string
     case EmployerApplicationDeclined = 'employer_application_declined';
     case EmployerTermsChanged = 'employer_terms_changed';
     case Alert = 'alert';
+    case ReviewReminder = 'review_reminder';
+    case PaymentDecided = 'payment_decided';
 
     /** Null = essential: always sent, no unsubscribe. */
     public function category(): ?EmailCategory
@@ -23,6 +25,7 @@ enum EmailType: string
         return match ($this) {
             self::MerchantApplicationDecision, self::MerchantApplicationCorrection, self::EmployerApplicationDeclined => EmailCategory::ApplicationUpdates,
             self::EmployerTermsChanged => EmailCategory::TermsUpdates,
+            self::PaymentDecided => EmailCategory::PaymentUpdates,
             default => null,
         };
     }
@@ -41,6 +44,8 @@ enum EmailType: string
             self::EmployerApplicationDeclined => 'Decision on an employer application',
             self::EmployerTermsChanged => 'Employer terms changed',
             self::Alert => 'Alert to Local Goods',
+            self::ReviewReminder => 'Payments waiting for a decision',
+            self::PaymentDecided => 'A payment that waited was decided',
         };
     }
 }

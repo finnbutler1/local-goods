@@ -14,10 +14,11 @@
                 'At any approved independent business inside the district: cafés and restaurants, but also shops (a bookshop, a florist, a hardware store) and services (a barber, a salon, a dry cleaner, a gym). Chains and franchises do not qualify. The wallet lists every business you can pay.',
             ]],
             ['How do I pay?', [
-                'Two ways, both in the app. Order to go: pick the business, choose from its menu or enter an amount, and send the order. Pay in person: ask for a 6-character pay code, show it to the business, and they enter it to take the payment. A code works once and expires after 10 minutes.',
+                'Two ways, both in the app. Order to go: pick the business, choose from its menu or enter an amount, and send the order. Pay in person: enter the amount and get a pay code, and the business scans it from your phone or types its 6 characters. A code works once and expires after 10 minutes. The scan uses the business\'s camera, never yours, and no picture is kept.',
             ]],
-            ['What does "Waiting for review" mean?', [
-                'Every payment is checked before any money moves. Sometimes the check holds one back, and larger payments, or several close together that add up, always wait for a person. It does not mean anything is wrong. A person at the BID or Local Goods then looks at it and decides. Nothing is lost while it waits: your credits stay set aside for that payment and come back to you if it is not approved.',
+            ['What does "Waiting for a person" mean?', [
+                'Every payment is checked before any money moves. Sometimes the check holds one back, and larger payments, or several close together that add up, always wait for a person. It does not mean anything is wrong. A person at the BID or Local Goods then looks at it and decides. While it waits, your credits are set aside and the shop has not been paid. If it is not approved, they go back to you or your employer.',
+                'You can see how long it has waited and, once there have been enough reviews, how long they usually take. When it is decided, your wallet says so and we email you, unless you turned that off. If you are at the counter, you can pay another way and ask the shop to cancel the waiting payment: your credits come back at once.',
             ]],
             ['Do credits expire? What happens to unspent credits?', [
                 'Credits do not expire, and Local Goods charges no dormancy fees. Credits already in your wallet stay yours to spend, even if you stop receiving new ones. Credits an employer bought but has not yet given out can be refunded to the employer if they ask.',
@@ -64,7 +65,7 @@
                 'The <a href="'.e(route('privacy')).'" class="'.$link.'">Privacy page</a> lists everything we keep, for how long, and how it is deleted. Signed in, <strong>What we store about you</strong> in your account menu shows your own data. To delete your account, email the address on the Privacy page.',
             ]],
             ['What emails will I get?', [
-                'Only emails about something you did or asked for, sent from no-reply@uselocalgoods.com through Amazon SES: invite links, a link to confirm a new account\'s email address, password reset links, replies to messages you sent us, and (which you can turn off on Your account or with the link in the email) decisions on an application to join and changes to the employer terms. No newsletters, no tracking, and no link we send contains your email address. Replies reach hello@uselocalgoods.com.',
+                'Only emails about your own account, payments or work on Local Goods, sent from no-reply@uselocalgoods.com through Amazon SES: invite links, a link to confirm a new account\'s email address, password reset links, replies to messages you sent us, and (which you can turn off on Your account or with the link in the email) decisions on an application to join, changes to the employer terms, and word that a payment that waited for a person has been decided (never which shop, how much or what was decided). People who decide payments for a BID or Local Goods also get reminders while payments wait. No newsletters, no tracking, and no link we send contains your email address. Replies reach hello@uselocalgoods.com.',
             ]],
             ['How do I report a security problem?', [
                 'Read <a href="'.e(route('security')).'" class="'.$link.'">Security &amp; Trust</a>; it says how to reach us, and our security.txt file lists the contact.',

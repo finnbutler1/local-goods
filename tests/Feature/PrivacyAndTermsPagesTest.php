@@ -61,17 +61,18 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
-    /** Shipped 2026-12-28: the stricter merchant application (ADR 0058) on Privacy, Terms and Security. The FAQ last changed on 2026-12-27. Who does what last changed on 2026-12-26. */
+    /** Shipped 2026-12-29: faster checkout and payment status (ADR 0059) on Privacy, Terms and the FAQ. Security last changed on 2026-12-28. Who does what last changed on 2026-12-26. */
     public function test_the_shipped_date_is_the_last_deploy_that_changed_them(): void
     {
-        $this->assertSame('2026-12-28', config('localgoods.policies_updated'));
-        foreach (['faq' => '2026-12-27', 'security' => '2026-12-28', 'who-does-what' => '2026-12-26'] as $page => $date) {
+        $this->assertSame('2026-12-29', config('localgoods.policies_updated'));
+        foreach (['faq' => '2026-12-29', 'security' => '2026-12-28', 'who-does-what' => '2026-12-26'] as $page => $date) {
             $this->assertSame($date, config("localgoods.pages_updated.{$page}"), $page);
         }
-        foreach (['/privacy', '/terms', '/security'] as $uri) {
-            $this->get($uri)->assertOk()->assertSee('December 28, 2026');
+        foreach (['/privacy', '/terms'] as $uri) {
+            $this->get($uri)->assertOk()->assertSee('December 29, 2026');
         }
-        $this->get('/faq')->assertOk()->assertSee('December 27, 2026');
+        $this->get('/security')->assertOk()->assertSee('December 28, 2026');
+        $this->get('/faq')->assertOk()->assertSee('December 29, 2026');
         $this->get('/who-does-what')->assertOk()->assertSee('December 26, 2026');
     }
 
@@ -85,7 +86,7 @@ class PrivacyAndTermsPagesTest extends TestCase
             '/security' => ['the Where the Money Is page shows the result to signed-in BID and Local Goods admins', 'without keys the live site takes no payments',
                 'the search runs on every push to the main branch and every pull request', 'Small ones go through if it finds nothing wrong.'],
             '/privacy' => ['a held payment is approved only by a person at the BID or Local Goods'],
-            '/terms' => ['A person at the BID or Local Goods approves or denies every payment waiting for review'],
+            '/terms' => ['A person at the BID or Local Goods approves or denies every payment that waits'],
             '/who-does-what' => ['real examples visitors can see on the live site'],
         ];
         $old = ['The AI never moves money', 'The AI helps. People decide.', 'on one invoice', 'contest judges get', 'a public page shows the result',

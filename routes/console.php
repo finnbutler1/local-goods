@@ -144,6 +144,11 @@ Schedule::command('money:daily-check --if-needed')->hourlyAt(20)->timezone('UTC'
 // knows the scheduler is alive. After the money check, so it sees its result.
 Schedule::command('alerts:check')->everyFiveMinutes()->withoutOverlapping(10)->appendOutputTo(storage_path('logs/alerts.log'));
 
+// Payments waiting for a person (ADR 0059): reminds the people who decide, 8 AM to
+// 8 PM DC time. Only reads and sends; it never decides one. ReviewReminders keeps
+// the pace, so a late or repeated run never sends more.
+Schedule::command('payments:remind-reviewers')->everyFiveMinutes()->withoutOverlapping(10)->appendOutputTo(storage_path('logs/reminders.log'));
+
 // Retention (/privacy "How long we keep things"): each purge deletes only
 // rows past their date and prints counts, never personal data. Every day at
 // 03:30 DC time; scripts/run-scheduler.sh runs the scheduler whatever the

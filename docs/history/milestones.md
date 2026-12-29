@@ -2,6 +2,14 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**Faster checkout and clear payment status (ADR 0059, 2026-12-29) — not deployed.**
+Branch `faster-checkout`. Migration `2026_12_31_000001_add_pay_code_timings` (three empty columns on `pay_codes`).
+`PaymentStatus` (every status, never why it waited), `PayCodeQr`, `CounterStage` with `/merchant/counter`, `counter.js` and
+`qr-reader.js` (the only file that knows the QR library), `NoCameraByDefault`, "Pay in person again at", `payments:timings`,
+`ReviewTimes`, `PaymentDecisions` with `decisions.js`, `ReviewReminders` with `payments:remind-reviewers`, `DecisionEmails`.
+Tests: `CounterPageTest`, `WhyItWaitedIsHiddenTest`, `PaymentTimingsTest`, `PayCodeTimingsMigrationSafetyTest`, `ReviewTimesTest`,
+`ReviewRemindersTest`, and `counter`, `counter-sandbox`, `payment-status` and `checkout-timing` (opt-in) in `tests/e2e`.
+
 **A stricter merchant application, steps 5 to 7 (ADR 0058, 2026-12-28) — deployed in `2d33738` (2026-12-29 UTC).**
 Same branch, no further migration. `ShopStatus` (suspend, reopen, close, pause payouts) and `ShopNotTakingSales`, with
 `/bid-admin/shops`; `ShopChanges` with `/merchant/details`; `applications:purge` keeps a joined shop's application 7 years

@@ -1,6 +1,6 @@
 # 0059. Faster checkout and clear payment status
 
-**Status:** Accepted (Finn, 2026-12-29). Being built on branch `faster-checkout`. Not deployed.
+**Status:** Accepted (Finn, 2026-12-29). All 8 steps built. Not deployed yet.
 
 ## Context
 
@@ -61,6 +61,31 @@ Target: under 10 seconds with the wallet and the counter page open and the price
 the second. In 20 browser runs with a stand-in AI that answers at once, the app's own part took 2.5 seconds, 1.9 of them the
 wallet's wait to ask again. The fraud check's own time may be most of the rest. Its time limit doesn't change here: a shorter one would hold more honest payments.
 
+### Review times
+
+`App\Support\ReviewTimes`: under every waiting payment, for the employee, the shop and on Fraud Review: how long it has waited,
+the usual time, and "This is taking longer than usual." past it. The usual time is the median of real decisions in that
+district over 90 days. Cancels, the seeded history and backfilled rows don't count. Under 10: "not enough reviews yet". Who
+decides is "the BID or Local Goods", or "Local Goods" where there is no BID partner.
+
+### Reminders, never an automatic decision
+
+`payments:remind-reviewers`, every five minutes, only reads and sends. From 8 AM to 8 PM DC time, for each district and person:
+first after the oldest payment has waited 30 minutes, again 4 hours after that email, then once a day. One email covers
+everything waiting: a count, the longest wait, the district and a link. To the BID admins; to Local Goods too after a day, or
+from the start if no BID admin there can get email.
+
+**No bursts.** What is due is worked out from the last email that went (`email_sends`), not from how many were missed, so a
+quiet night, a weekend or a stopped scheduler ends in one email. Never two to one person about one district within an hour,
+sent or failed: added while building, for a day when payments come and go. These can't be turned off: they are the reviewer's work.
+
+### When it is decided
+
+- An open wallet or shop page asks every 8 seconds and shows a pop-up and a line that stays. "Decided recently" lists 7 days.
+- An optional email to the employee and the shop (`payment_updates`, on by default, one-click unsubscribe). It gives only the
+  day of the payment: no shop, amount, outcome or reason, because it may reach a work inbox. Not for a cancel, which happens at
+  the counter.
+
 ### Libraries
 
 - `qr` 0.7.2 (reads the picture in the browser): exact version, no dependencies, in `dependencies` so `npm audit` covers it.
@@ -72,3 +97,5 @@ wallet's wait to ask again. The fraud check's own time may be most of the rest. 
 
 - Someone can still show a photo of another customer's code at the same shop, for the same amount, before it is used. The
   shop sees the initials and amount, and the real owner's screen changes at once. Typed codes have this today.
+- It isn't proven on real phones until `docs/runbooks/real-phone-checkout-test.md` is done, and the real fraud check's time isn't
+  measured until `payments:timings` runs on live.

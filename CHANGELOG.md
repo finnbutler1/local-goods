@@ -3,6 +3,18 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-29: Faster checkout and clear payment status (ADR 0059)
+
+Not deployed yet.
+
+- **The shop scans the employee's phone.** A new Counter page scans or takes the typed code, one customer after another.
+- **5 taps instead of 9,** with buttons to pay again at the last shops.
+- **"Approved" means saved.** If the connection drops, the screen says so, and pressing Confirm again never charges twice.
+- **Every waiting payment reads the same.** Why it waited is shown only to the people who decide.
+- **A waiting payment shows** how long it has waited and the usual review time.
+- **Reminders** go to the BID, then Local Goods, while a payment waits. Nothing is approved automatically.
+- **When it is decided,** open pages say so, and an optional email says where to look.
+
 ## 2026-12-28: A stricter merchant application (ADR 0058)
 
 Deployed 2026-12-29 (UTC).
