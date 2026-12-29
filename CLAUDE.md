@@ -335,7 +335,7 @@ Use these exact names in code, UI, and docs.
 ### Release notes
 
 - `policies_updated` (Privacy and Terms share it) and `pages_updated.faq` are 2026-12-29 (ADR 0059); `.security` is 2026-12-28 (ADR 0058); `.who-does-what` is 2026-12-26; change `PrivacyAndTermsPagesTest` with them. Before building the zip, set a page's date (`policies_updated` for Privacy and Terms, `pages_updated.*` for the others) to the deploy day (ask Finn) only for pages whose wording changed in that deploy; leave every other page's date as it is (Finn, 2026-12-23).
-- `scripts/check-advisories.sh` (both package audits; run it before each push) also runs in the CI Composer job, and both test jobs `needs` that job (never add an `if:` to them; a skipped job blocks a deploy). A new advisory fails the build: patch/minor within PHP 8.4.1, ask Finn before a major.
+- `scripts/check-advisories.sh` (everything the CI Composer job checks: `composer validate --strict`, the PHP minimum, `check-platform-reqs`, both package audits; run it before each push) also runs in that job, and both test jobs `needs` it (never add an `if:` to them; a skipped job blocks a deploy). A new advisory fails the build: patch/minor within PHP 8.4.1, ask Finn before a major.
 - Platform admin's real inbox: `admin:change-email <from> <to> [--apply]`. Then set `PLATFORM_ADMIN_EMAIL` to the same address at once, or the next deploy seeds a second platform admin at the old one.
 
 ## Notes for later

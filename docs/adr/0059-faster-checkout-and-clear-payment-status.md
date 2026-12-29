@@ -100,7 +100,8 @@ every waiting item already. `WaitingPaymentsListTest` checks all of this.
 - `qr` 0.7.2 (reads the picture in the browser): exact version, no dependencies, in `dependencies` so `npm audit` covers it.
   Only `resources/js/qr-reader.js` uses it, so it can be replaced there (it has one maintainer), and it loads only when Scan
   code is pressed. If it won't load or finds nothing, the page says to type the code, and typing never needs it.
-- `bacon/bacon-qr-code` 3.1.1 (draws it on the server): already here for two-step sign-in; now listed and pinned.
+- `bacon/bacon-qr-code` 3.1.1 (draws it on the server): already here for two-step sign-in; now listed as `^3.1.1`
+  (`composer validate --strict` refuses an exact version), and `composer.lock` keeps it at 3.1.1.
 
 ## What it doesn't do
 
