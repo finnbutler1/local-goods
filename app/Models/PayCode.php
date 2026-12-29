@@ -39,6 +39,9 @@ class PayCode extends Model
 
     public const EXPIRES_MINUTES = 10;
 
+    /** Claimed this long ago with no payment saved: the check never finished (the server stopped), so nothing was charged. */
+    public const UNFINISHED_MINUTES = 5;
+
     protected $fillable = [
         'employee_id', 'merchant_id', 'amount_cents', 'items', 'code_hash', 'code', 'status',
         'cancelled_by', 'expires_at', 'used_at', 'cancelled_at', 'redemption_id',
@@ -86,6 +89,18 @@ class PayCode extends Model
         return $this->status === self::STATUS_ACTIVE && ! $this->expires_at->isFuture()
             ? self::STATUS_EXPIRED
             : $this->status;
+    }
+
+    /** The shop pressed Confirm and the payment isn't saved yet. */
+    public function isBeingChecked(): bool
+    {
+        return $this->status === self::STATUS_USED && $this->redemption_id === null;
+    }
+
+    /** Being checked for so long that it never will be: the payment and this link are saved together (ADR 0052). */
+    public function isUnfinished(): bool
+    {
+        return $this->isBeingChecked() && $this->used_at !== null && $this->used_at->lte(now()->subMinutes(self::UNFINISHED_MINUTES));
     }
 
     /** "K7M 4PQ": easier to read out at a counter. */

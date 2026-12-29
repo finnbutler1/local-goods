@@ -80,7 +80,8 @@ class PayCodeController extends Controller
 
     /**
      * Polled by the code screen every few seconds. The status only, never
-     * the code. "confirming" while the merchant's Confirm is being checked.
+     * the code. "confirming" while the merchant's Confirm is being checked,
+     * "unfinished" if that check never ended (nothing was charged).
      */
     public function status(Request $request, PayCode $payCode, PayCodes $codes): JsonResponse
     {
@@ -88,8 +89,12 @@ class PayCodeController extends Controller
 
         $codes->expireStale();
         $payCode->refresh();
-        $status = $payCode->status === PayCode::STATUS_USED && $payCode->redemption_id === null ? 'confirming' : $payCode->status;
+        $status = match (true) {
+            $payCode->isUnfinished() => 'unfinished',
+            $payCode->isBeingChecked() => 'confirming',
+            default => $payCode->status,
+        };
 
-        return response()->json(['status' => $status]);
+        return response()->json(['status' => $status])->header('Cache-Control', 'no-store, private');
     }
 }

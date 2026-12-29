@@ -128,7 +128,7 @@ class PayInPersonWalletTest extends TestCase
 
         $this->assertMatchesRegularExpression('/<span aria-hidden="true">Expires in <span class="tabular font-semibold" data-countdown>10:00<\/span>/', $html);
         $this->assertStringNotContainsString('role="timer"', $html);
-        $js = File::get(resource_path('js/app.js'));
+        $js = File::get(resource_path('js/pay-code.js'));
         $this->assertSame(2, substr_count($js, 'announce.textContent ='));
     }
 
@@ -200,6 +200,27 @@ class PayInPersonWalletTest extends TestCase
         $expired = $codes->issue($this->jordan(), $this->grind(), 500);
         Carbon::setTestNow(now()->addMinutes(11));
         $this->get('/employee?pay_code='.$expired->id)->assertOk()->assertSee('That pay code expired before it was used. Nothing was charged.');
+    }
+
+    /** Confirmed in its last second (ADR 0059): still being checked is never "expired" or "nothing was charged". */
+    public function test_a_code_still_being_checked_at_its_expiry_keeps_asking(): void
+    {
+        $payCode = app(PayCodes::class)->issue($this->jordan(), $this->grind(), 500);
+        Carbon::setTestNow(now()->addMinutes(10)->subSecond());
+        $payCode->forceFill(['status' => PayCode::STATUS_USED, 'used_at' => now()])->save();
+        Carbon::setTestNow(now()->addSeconds(20));
+
+        $this->getJson(route('employee.pay-code.status', $payCode))->assertExactJson(['status' => 'confirming']);
+        $this->get('/employee?pay_code='.$payCode->id)->assertOk()
+            ->assertSee('data-pay-code-checking', false)
+            ->assertSee('Checking your payment. This can take a few seconds.')
+            ->assertDontSee('expired before it was used')->assertDontSee('data-pay-outcome', false);
+
+        // Five minutes on, the check can't still be running: nothing was saved, so nothing was charged.
+        Carbon::setTestNow(now()->addMinutes(PayCode::UNFINISHED_MINUTES));
+        $this->getJson(route('employee.pay-code.status', $payCode))->assertExactJson(['status' => 'unfinished']);
+        $this->get('/employee?pay_code='.$payCode->id)->assertOk()->assertDontSee('data-pay-code-checking', false)
+            ->assertSee("The check on that payment didn't finish. Nothing was charged. Get a new code to try again.");
     }
 
     public function test_pay_code_errors_stay_on_their_own_form(): void

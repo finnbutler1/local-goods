@@ -1,7 +1,8 @@
 {{--
     The pay code screen (ADR 0026). Big enough to read across a counter at 375px. Screen readers get the
     code one character at a time and a fixed expiry time; the ticking countdown is hidden from them, and a
-    polite live region speaks only at one minute left and when it expires. Polls for the merchant's answer.
+    polite live region speaks only at one minute left and when it expires. Polls for the merchant's answer (resources/js/pay-code.js);
+    only the server says a code expired, because the shop may confirm in its last second.
 --}}
 @php use App\Support\Money; $expires = $expiresAt->setTimezone('America/New_York'); @endphp
 <div @class(['print-hide mt-5 rounded-2xl border-2 p-5 text-center sm:p-6', 'border-primary bg-primary-tint' => ! $sample, 'border-dashed border-edge bg-page' => $sample])

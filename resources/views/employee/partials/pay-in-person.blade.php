@@ -23,19 +23,26 @@
             'sample' => false,
         ])
     @else
-        @if ($payResult && ! $payResult->redemption)
+        @if ($payResult?->isBeingChecked() && ! $payResult->isUnfinished())
+            {{-- The shop pressed Confirm and the answer isn't saved yet. Asks until it is, then shows the payment (resources/js/pay-code.js). --}}
+            <div class="ledger-note mt-4" data-pay-code data-pay-code-checking data-pay-code-status-url="{{ route('employee.pay-code.status', $payResult) }}" data-pay-code-result-url="{{ route('employee.wallet', ['pay_code' => $payResult->id]) }}#wallet-tabs">
+                <p class="font-semibold">{{ $payResult->merchant->name }} pressed Confirm.</p>
+                <p class="mt-1" role="status" data-pay-code-waiting>Checking your payment. This can take a few seconds.</p>
+                <noscript><p class="mt-2 text-sm">Refresh this page to see the result.</p></noscript>
+            </div>
+        @elseif ($payResult && ! $payResult->redemption)
             @php
                 $outcome = match (true) {
                     $payResult->currentStatus() === PayCode::STATUS_EXPIRED => 'That pay code expired before it was used.',
                     $payResult->cancelled_by === PayCode::BY_MERCHANT => $payResult->merchant->name.' declined that pay code.',
                     $payResult->cancelled_by === PayCode::BY_SHOP_STOPPED => $payResult->merchant->name.' isn\'t taking Local Goods credits, so your pay code was cancelled. Your credits are still yours.',
                     $payResult->cancelled_by === PayCode::BY_BALANCE => 'There weren\'t enough credits for that payment.',
-                    $payResult->status === PayCode::STATUS_USED => 'That pay code is being confirmed.',
+                    $payResult->isUnfinished() => 'The check on that payment didn\'t finish.',
                     default => 'That pay code was cancelled.',
                 };
             @endphp
             <p class="ledger-note mt-4" data-pay-outcome>
-                {{ $outcome.($payResult->status !== PayCode::STATUS_USED ? ' Nothing was charged.' : '') }}
+                {{ $outcome }} Nothing was charged.{{ $payResult->isUnfinished() ? ' Get a new code to try again.' : '' }}
             </p>
         @endif
 
