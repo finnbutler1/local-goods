@@ -1,7 +1,7 @@
 # 0058. A stricter merchant application
 
 **Status:** Accepted (Finn, 2026-12-28). All 7 steps are built, with the new Privacy, Terms and Security page
-wording. Not deployed yet.
+wording. Deployed in `2d33738` (2026-12-29 UTC).
 
 ## Context
 

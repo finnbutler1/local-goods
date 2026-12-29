@@ -3,10 +3,11 @@
 Read this first in every session. It is the source of truth for what we are
 building, for whom, and the rules for working in this repo.
 
-## Current state (2026-12-28)
+## Current state (2026-12-29)
 
-- ADR 0058 (a stricter merchant application): all 7 steps on `main`, with the Privacy, Terms and Security wording, not deployed. One additive migration.
-- `applications:check-unfinished` runs on live through `scripts/artisan-as-webapp.sh`: on `main`, not deployed. No migration, no hurry.
+- ADR 0059 (faster checkout, clear payment status): being built on branch `faster-checkout`, not on `main`, not deployed. One additive migration.
+- ADR 0058 (a stricter merchant application): all 7 steps, with the Privacy, Terms and Security wording, deployed in `2d33738` (2026-12-29 UTC, `.deploy-log`). One additive migration.
+- `applications:check-unfinished` runs on live through `scripts/artisan-as-webapp.sh`: deployed in `2d33738` (2026-12-29 UTC, `.deploy-log`). No migration.
 - Package updates (email-validator 4.0.7, commonmark 2.12.0, nette/utils 4.1.7), one rule for typed email addresses, and a shop finishing after its application is deleted (ADR 0031 addendum): deployed in `b208a1a` (2026-12-28, `.deploy-log`), before the January 1 deletion. No migration. `applications:check-unfinished` is read-only and must stay so.
 - ADR 0057 (money rules in more places, the deploy check on the AI model, no inline styles): deployed in `04566e2` (2026-12-28, `.deploy-log`). One additive migration, which stops the deploy, changing nothing, if live already holds a repeated one-time line: then tell Finn, never fix it alone. `ANTHROPIC_MODEL` must be unset or the tested model. What waits for real money: `docs/before-real-money.md`.
 - ADR 0056 (staff security: required two-step sign-in, 30-minute and 12-hour timeouts, password again, audit log, three alerts): deployed in `5edd24f` (2026-12-28, `.deploy-log`). One additive migration.

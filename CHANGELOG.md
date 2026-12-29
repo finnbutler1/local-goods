@@ -5,7 +5,7 @@ commit history.
 
 ## 2026-12-28: A stricter merchant application (ADR 0058)
 
-Not deployed yet.
+Deployed 2026-12-29 (UTC).
 
 - **The form asks more:** legal name, DC business license number, who is applying, a phone number, and each part of the independence rule. The applicant signs the answers.
 - **A shop can correct its answers** before a decision, and apply again after a decline with the form filled in.
@@ -20,7 +20,7 @@ Not deployed yet.
 
 ## 2026-12-28: Counting unfinished shops works on the live server
 
-Not deployed yet.
+Deployed 2026-12-29 (UTC).
 
 - **`applications:check-unfinished`** was refused on live because it was missing from the list of commands allowed there. It is on it now.
 - **A test** fails when a command is neither on that list nor marked, with a reason, as one nobody runs there by hand.
