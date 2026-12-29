@@ -10,6 +10,7 @@
         @include('sandbox.merchant-picker')
     @endif
 
+    @include('partials.decided-now', ['url' => route('merchant.dashboard').'#decided-heading'])
     <p class="sr-only" role="status" data-counter-say></p>
     <section aria-label="Take a payment" class="counter-panel p-5 sm:p-6" data-counter-stage>
         @include('merchant.partials.counter-stage', ['stage' => $stage])

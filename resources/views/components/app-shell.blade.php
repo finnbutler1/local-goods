@@ -109,6 +109,11 @@
         <div hidden data-sale-alert data-sale-alert-url="{{ $saleAlert['url'] }}" data-sale-alert-merchant="{{ $saleAlert['merchant'] }}" data-sale-alert-after="{{ $saleAlert['after'] }}" data-sale-alert-scope="{{ $saleAlert['scope'] }}" data-sale-alert-since="{{ $saleAlert['since'] }}" @if ($saleAlert['own']) data-sale-alert-own="{{ $saleAlert['own'] }}" @endif></div>
     @endif
 
+    @if ($decisions = \App\Services\Reviews\PaymentDecisions::forPage($user))
+        {{-- Says when a waiting payment is decided (resources/js/decisions.js). Without JavaScript: reload. --}}
+        <div hidden data-decisions data-decisions-url="{{ $decisions['url'] }}" data-decisions-after="{{ $decisions['after'] }}" data-decisions-scope="{{ $decisions['scope'] }}"></div>
+    @endif
+
     {{-- Desktop sidebar --}}
     <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-night text-on-night lg:flex">
         <div class="px-6 pt-6 pb-8">

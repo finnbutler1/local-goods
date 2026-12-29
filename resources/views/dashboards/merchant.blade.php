@@ -25,6 +25,7 @@
     @if (\App\Services\Sandbox\Sandbox::active())
         @include('sandbox.merchant-picker')
     @endif
+    @include('partials.decided-now', ['url' => route('merchant.dashboard').'#decided-heading'])
     {{-- New sales pop up as a toast on every merchant page (resources/js/sale-alert.js); this sets the optional sound for all of them. --}}
     <label class="sale-alert-sound min-h-11 items-center gap-2 text-sm text-muted">
         <input type="checkbox" data-sale-alert-sound class="size-5"> Play a short sound for new sales
@@ -180,7 +181,7 @@
             <dt class="figure-label text-hold">Waiting for a person, not owed yet</dt>
             <dd class="money mt-2 text-5xl text-hold">{{ Money::format($heldCents) }}</dd>
             <dd class="mt-1.5 text-sm text-hold">
-                {{ $heldCount }} {{ Str::plural('redemption', $heldCount) }}. A person at the BID or Local Goods decides; only approved ones are owed. Larger payments always wait for that check.
+                {{ $heldCount }} {{ Str::plural('redemption', $heldCount) }}. A person at {{ app(\App\Support\ReviewTimes::class)->decider($merchant->district_id) }} decides; only approved ones are owed. Larger payments always wait for that check.
             </dd>
         </div>
         <div class="rule-heavy">
@@ -223,6 +224,8 @@
         </details>
         <p class="mt-3"><a href="{{ route('merchant.redemptions.csv') }}" class="tap-target font-semibold text-primary underline decoration-accent decoration-2 underline-offset-4 hover:decoration-primary">Download all redemptions (CSV, with subtotal, tax and total)</a></p>
     </section>
+
+    @include('partials.decided-recently', ['decided' => $decided, 'class' => 'rule-top'])
 
     <section id="received" aria-labelledby="received-heading" class="rule-top scroll-mt-24">
         <h2 id="received-heading" class="stop-subtitle text-2xl">Redemptions received</h2>
@@ -269,6 +272,7 @@
                                 <td data-label="Status" class="py-3 pr-4">
                                     @if ($redemption->isUnderReview())
                                         <x-badge tone="hold" :wrap="true" class="max-w-36">Waiting for a person, not owed yet</x-badge>
+                                        <p class="mt-1 max-w-48 text-xs text-muted" data-review-time>{{ \App\Support\PaymentStatus::of($redemption)->reviewTime() }}</p>
                                     @elseif ($redemption->isCancelled())
                                         <x-badge tone="neutral">{{ $redemption->cancelledLabel() }}, not owed</x-badge>
                                     @elseif ($redemption->isRejected())

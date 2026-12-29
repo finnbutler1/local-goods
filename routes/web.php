@@ -71,6 +71,7 @@ use App\Http\Controllers\MerchantEvalController;
 use App\Http\Controllers\Money\StripeChangesController;
 use App\Http\Controllers\Money\WhereTheMoneyIsController;
 use App\Http\Controllers\OtherDevicesController;
+use App\Http\Controllers\PaymentDecisionsController;
 use App\Http\Controllers\Projections\BusinessModelController;
 use App\Http\Controllers\Projections\ProjectionController;
 use App\Http\Controllers\SandboxApplyController;
@@ -242,6 +243,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:employee')->group(function () {
         Route::get('/employee', [EmployeeWalletController::class, 'show'])->name('employee.wallet');
         // Receiving credits (ADR 0046): stop (asks first) or start again. Credits already given stay theirs.
+        Route::get('/employee/decisions', [PaymentDecisionsController::class, 'forEmployee'])->middleware('throttle:60,1,employee.decisions')->name('employee.decisions');
         Route::get('/account/credits', [ReceivingCreditsController::class, 'show'])->name('employee.credits');
         Route::post('/account/credits', [ReceivingCreditsController::class, 'update'])->middleware('throttle:10,1,employee.credits.update')->name('employee.credits.update');
         // Demo controls kept off the wallet (ADR 0038 batch): the suspicious-redemption button.
@@ -382,6 +384,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/merchant/orders/new', NewOrdersController::class)->middleware('throttle:60,1,merchant.orders.new')->name('merchant.orders.new');
     Route::middleware('role:merchant')->group(function () {
         Route::get('/merchant', MerchantDashboardController::class)->name('merchant.dashboard');
+        // Has a payment that waited been decided? (ADR 0059) JSON, reads only.
+        Route::get('/merchant/decisions', [PaymentDecisionsController::class, 'forMerchant'])->middleware('throttle:60,1,merchant.decisions')->name('merchant.decisions');
         // Redemptions with subtotal, DC sales tax and total, for the merchant's records (ADR 0027). Reads only.
         Route::get('/merchant/redemptions.csv', RedemptionsExportController::class)->middleware(['throttle:30,1,merchant.redemptions.csv', 'record-download:redemptions'])->name('merchant.redemptions.csv');
         // The merchant's own product menu (ADR 0023). Display only; never sent to the fraud AI.

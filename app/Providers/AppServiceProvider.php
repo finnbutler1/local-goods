@@ -25,6 +25,7 @@ use App\Support\DemoMailGuard;
 use App\Support\PlainEmailValidator;
 use App\Support\ProductionConfig;
 use App\Support\RequiredTwoStep;
+use App\Support\ReviewTimes;
 use App\Support\StaffTimeout;
 use Egulias\EmailValidator\EmailValidator;
 use Illuminate\Auth\Events\Login;
@@ -64,6 +65,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // One per run, so the daily summary knows what the look for problems couldn't read (ADR 0055).
         $this->app->scoped(AlertProblems::class);
+        $this->app->scoped(ReviewTimes::class);
         // Only ever reached in Stripe test mode; tests bind a fake (ADR 0015).
         // Wrapped so a Stripe notice can never crash a request (StripeNotices).
         // One per request: it counts nested money operations so each is checked once (ADR 0033).

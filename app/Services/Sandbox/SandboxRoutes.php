@@ -59,6 +59,8 @@ final class SandboxRoutes
         // Merchant
         'merchant.dashboard',
         'merchant.orders.new',
+        'merchant.decisions',
+        'employee.decisions',
         'merchant.menu',
         'merchant.menu.store',
         'merchant.menu.update',

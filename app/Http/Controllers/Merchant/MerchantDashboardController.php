@@ -12,6 +12,7 @@ use App\Services\CompletedRefunds;
 use App\Services\EmployerProgram;
 use App\Services\MerchantTaxSummary;
 use App\Services\PayCodes;
+use App\Services\Reviews\PaymentDecisions;
 use App\Support\CurrentOrganization;
 use App\Support\MerchantFee;
 use App\Support\MerchantSales;
@@ -63,6 +64,7 @@ class MerchantDashboardController extends Controller
             // The Local Goods merchant fee now (ADR 0029); each redemption shows its own snapshot.
             'fee' => MerchantFee::current(),
             'payResult' => $payResult,
+            'decided' => PaymentDecisions::ofMerchant($merchant)->recent(),
             // Held in-person payments stay here with "Cancel this payment" until a BID admin decides (ADR 0026).
             'heldAtCounter' => (clone $redemptions)->with(['employee', 'items'])->where('channel', Redemption::CHANNEL_IN_PERSON)
                 ->where('status', Redemption::STATUS_UNDER_REVIEW)->latest()->latest('id')->get(),

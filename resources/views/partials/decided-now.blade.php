@@ -1,0 +1,2 @@
+{{-- Shown by resources/js/decisions.js when a waiting payment is decided while this page is open. The pop-up says which; this stays. --}}
+<p hidden data-decided-now class="ledger-note font-semibold">A payment that was waiting has been decided. <a href="{{ $url }}" data-decided-now-link class="tap-target font-semibold text-primary underline decoration-accent decoration-2 underline-offset-4 hover:decoration-primary">Show it</a></p>

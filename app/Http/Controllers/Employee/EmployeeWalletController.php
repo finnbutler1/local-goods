@@ -11,6 +11,7 @@ use App\Services\Forms\FormSubmissions;
 use App\Services\PayCodes;
 use App\Services\RedemptionBasket;
 use App\Services\RedemptionService;
+use App\Services\Reviews\PaymentDecisions;
 use App\Support\MerchantGroups;
 use App\Support\Money;
 use App\Support\ShowMore;
@@ -113,6 +114,7 @@ class EmployeeWalletController extends Controller
             'liveCode' => $liveCode,
             'payResult' => $payResult,
             'payAgain' => $payAgain,
+            'decided' => PaymentDecisions::ofEmployee($employee)->recent(),
             'payMerchant' => $payMerchant,
             'payMenu' => $payMerchant?->products()->available()->get() ?? collect(),
             'payErrors' => $payErrors ?? new MessageBag,

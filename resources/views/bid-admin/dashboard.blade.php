@@ -169,6 +169,7 @@
                             <p class="text-sm">
                                 <span class="font-bold">@can('review', $redemption) Waiting for your decision. @else Waiting for a decision by the BID or Local Goods. @endcan</span>
                                 The {{ Money::format($redemption->amount_cents) }} is reserved from the employee's balance.
+                                <span data-review-time>{{ app(\App\Support\ReviewTimes::class)->line($redemption) }}</span>
                             </p>
                         </div>
                         @can('review', $redemption)

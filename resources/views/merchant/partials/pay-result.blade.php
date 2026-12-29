@@ -7,4 +7,5 @@
     @include('partials.tax-breakdown', ['tax' => $payment->taxBreakdown(), 'compact' => true, 'class' => 'text-sm text-ink'])
     @if ($status->shopNext() !== '') <p class="mt-2 text-lg font-bold text-ink">{{ $status->shopNext() }}</p> @endif
     <p class="mt-1 text-ink">{{ $status->shopCharged() }}</p>
+    @if ($time = $status->reviewTime()) <p class="mt-1 text-ink" data-review-time>{{ $time }}</p> @endif
 </div>

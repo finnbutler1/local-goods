@@ -11,8 +11,10 @@
     @endif
 </header>
 <div class="wallet-desk max-w-2xl space-y-6">
+    <div class="wallet-live">
+    @include('partials.decided-now', ['url' => route('employee.wallet').'#decided-heading'])
     {{-- Confirmation of the redemption just made, announced to screen readers. Show it at the counter. --}}
-    <div aria-live="polite" class="wallet-live">
+    <div aria-live="polite">
         @if ($result)
             @php
                 $status = \App\Support\PaymentStatus::of($result);
@@ -63,6 +65,7 @@
                 @endif
                 <p class="mx-auto mt-4 max-w-sm font-semibold text-ink" data-charged>{{ $status->employeeCharged() }}</p>
                 <p class="mx-auto mt-1 max-w-sm text-ink" data-next>{{ $status->employeeNext() }}</p>
+                @if ($time = $status->reviewTime()) <p class="mx-auto mt-2 max-w-sm font-semibold text-ink" data-review-time>{{ $time }}</p> @endif
                 <x-button :href="route('employee.wallet')" variant="secondary" class="mt-5 bg-surface">Done</x-button>
                 @if (\App\Services\Sandbox\Sandbox::active())
                     {{-- Sandbox only (ADR 0045 addendum): see this sale from the merchant's side. --}}
@@ -75,6 +78,7 @@
                 @endif
             </section>
         @endif
+    </div>
     </div>
 
     <section aria-labelledby="balance-heading" class="wallet-balance">
@@ -273,7 +277,9 @@
         </div>
     </div>
 
-    <section aria-labelledby="recent-heading" class="wallet-recent pt-4">
+    <div class="wallet-recent space-y-8 pt-4">
+    @include('partials.decided-recently', ['decided' => $decided])
+    <section aria-labelledby="recent-heading">
         <x-station-sign heading-id="recent-heading">Recent redemptions</x-station-sign>
         <ul id="recent-rows" class="ruled-rows mt-4 border-t-0">
             @forelse ($recent as $redemption)
@@ -294,6 +300,7 @@
                     <div class="shrink-0 text-right">
                         <p class="ledger-num text-lg font-semibold">{{ Money::format($redemption->amount_cents) }}</p>
                         <x-status-badge :redemption="$redemption" class="mt-1" />
+                        @if ($time = \App\Support\PaymentStatus::of($redemption)->reviewTime()) <p class="mt-1 max-w-36 text-xs text-muted" data-review-time>{{ $time }}</p> @endif
                         @if ($redemption->isRejected())
                             <p class="mt-1 max-w-36 text-xs text-muted">{{ \App\Support\PaymentStatus::of($redemption)->creditsLine() }}</p>
                         @endif
@@ -306,6 +313,7 @@
         <x-show-more target="recent-rows" :limit="\App\Support\ShowMore::RECENT_REDEMPTIONS" :loaded="$recent->count()" noun="redemptions"
             :total="$showAllRecent ? null : $recentCount" :reload="route('employee.wallet', ['all_recent' => 1]).'#recent-heading'" />
     </section>
+    </div>
 
     <section id="history" aria-labelledby="history-heading" class="wallet-history scroll-mt-24 pt-4">
         <x-station-sign heading-id="history-heading">Transaction history</x-station-sign>

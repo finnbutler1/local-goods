@@ -82,7 +82,7 @@ final class PaymentStatus
             self::APPROVED => $this->payment->isInPerson()
                 ? "{$shop} confirmed it at the counter and sees it on their Local Goods dashboard."
                 : "Show this screen at the counter. The clock is live, so it can't be a saved screenshot. {$shop} also sees this payment on their Local Goods dashboard.",
-            self::WAITING => 'A person at the BID or Local Goods will decide. Some payments wait like this, and it doesn\'t mean anything is wrong. If it isn\'t approved, the credits go back to you or your employer.'
+            self::WAITING => $this->whoDecides().' Some payments wait like this, and it doesn\'t mean anything is wrong. If it isn\'t approved, the credits go back to you or your employer.'
                 .($this->payment->isInPerson() ? ' If you pay another way, ask the shop to cancel this payment and your credits come back.' : ''),
             self::NOT_APPROVED => 'You can spend them again.',
             self::NOT_APPROVED_EMPLOYER => 'Questions? Contact Local Goods.',
@@ -95,7 +95,7 @@ final class PaymentStatus
     {
         return match ($this->key) {
             self::APPROVED => 'You\'re owed it on Local Goods.',
-            self::WAITING => 'You aren\'t owed this yet. A person at the BID or Local Goods will decide.',
+            self::WAITING => 'You aren\'t owed this yet. '.$this->whoDecides(),
             self::CANCELLED => 'You aren\'t owed this. The credits went back to the customer.',
             default => 'You aren\'t owed this.',
         };
@@ -109,6 +109,25 @@ final class PaymentStatus
             self::WAITING => $this->payment->isInPerson() ? self::AT_THE_COUNTER : 'Hold the order until it\'s approved.',
             default => '',
         };
+    }
+
+    /** Under a waiting payment: how long so far and how long it usually takes. Null once decided. */
+    public function reviewTime(): ?string
+    {
+        return $this->isWaiting() ? app(ReviewTimes::class)->line($this->payment) : null;
+    }
+
+    /** To the employee once a waiting payment is decided: which one, and what happened to the credits. */
+    public function decidedForEmployee(): string
+    {
+        return "{$this->payment->merchant->name}, {$this->amount()}: {$this->heading()}. {$this->employeeCharged()}";
+    }
+
+    /** The same to the shop: initials only. */
+    public function decidedForShop(): string
+    {
+        return "{$this->amount()} from {$this->payment->employee->initials()}: {$this->heading()}. {$this->shopCharged()}"
+            .($this->isApproved() ? ' If you held the order, you can hand it over now.' : '');
     }
 
     /** One line in the wallet's lists under a payment that didn't go through, or null. */
@@ -129,6 +148,12 @@ final class PaymentStatus
     public function isWaiting(): bool
     {
         return $this->key === self::WAITING;
+    }
+
+    /** Never a name; "Local Goods" alone where the district has no BID partner. */
+    private function whoDecides(): string
+    {
+        return 'A person at '.app(ReviewTimes::class)->decider($this->payment->merchant->district_id).' will decide.';
     }
 
     private function amount(): string
