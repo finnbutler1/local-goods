@@ -36,7 +36,7 @@
             <dt class="text-muted">License number</dt><dd class="tabular">{{ $seesNames ? ($shop->licence_number ?? 'Not given') : $hidden }}</dd>
             <dt class="text-muted">Address</dt><dd>{{ $shop->address ?? 'None' }}</dd>
             <dt class="text-muted">Owed to it now</dt><dd class="tabular" data-owed>{{ Money::format($owedCents) }}</dd>
-            <dt class="text-muted">Waiting for review</dt><dd class="tabular">{{ Money::format($heldCents) }}</dd>
+            <dt class="text-muted">Waiting for a person</dt><dd class="tabular">{{ Money::format($heldCents) }}</dd>
         </dl>
     </section>
 

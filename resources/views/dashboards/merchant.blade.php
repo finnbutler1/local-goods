@@ -57,31 +57,14 @@
         </div>
         <div class="grid gap-6 p-5 sm:p-6 xl:grid-flow-dense xl:grid-cols-12 xl:gap-x-6">
         @if ($payResult)
-            @php $paidOk = $payResult->isApproved(); @endphp
-            <div @class(['rounded-2xl border-2 p-4 xl:col-span-12', 'border-ok bg-ok-bg text-ok' => $paidOk, 'border-hold bg-hold-bg text-hold' => ! $paidOk]) data-pay-result>
-                <p class="font-display text-2xl font-semibold">{{ $paidOk ? 'Payment confirmed' : 'Payment not completed yet' }}</p>
-                <p class="tabular mt-1 text-lg font-semibold text-ink">{{ Money::format($payResult->amount_cents) }} · {{ $payResult->employee->initials() }}</p>
-                @if ($for = $payResult->itemsSummary()) <p class="text-ink" data-items>{{ $for }}</p> @endif
-                @include('partials.tax-breakdown', ['tax' => $payResult->taxBreakdown(), 'compact' => true, 'class' => 'text-sm text-ink'])
-                <p class="mt-2 text-ink">
-                    @if ($paidOk)
-                        Cleared. You're owed it on Local Goods; hand over the order.
-                    @elseif ($payResult->isUnderReview())
-                        @if ($why = $payResult->plainWaitingReason()) {{ $why }} You aren't owed it until it's approved. @else It's being held for a quick review, and no money moves until the BID or Local Goods decides. @endif
-                        If they pay another way, press Cancel this payment; otherwise wait for the review.
-                    @else
-                        Cancelled: the credits went back to the customer. You aren't owed it.
-                    @endif
-                </p>
-                @unless ($paidOk) <p class="mt-2"><x-status-badge :redemption="$payResult" /></p> @endunless
-            </div>
+            @include('merchant.partials.pay-result', ['payment' => $payResult, 'class' => 'xl:col-span-12'])
         @endif
 
         @if ($heldAtCounter->isNotEmpty())
             {{-- Held in-person payments: if the customer paid another way, cancel so the hold can never be approved later. --}}
             <div class="xl:col-span-5 xl:col-start-8">
                 <h3 class="text-lg font-bold tracking-tight text-ink">Held at the counter</h3>
-                <p class="text-sm text-muted">Not completed yet: no money moves until the BID or Local Goods decides. If the customer paid another way, cancel it here.</p>
+                <p class="text-sm text-muted">You aren't owed these yet: the BID or Local Goods decides.@can('take-payments') {{ \App\Support\PaymentStatus::AT_THE_COUNTER }}@endcan</p>
                 <ul class="ruled-rows mt-3">
                     @foreach ($heldAtCounter as $held)
                         <li id="held-{{ $held->id }}" class="flex flex-wrap items-center justify-between gap-3 scroll-mt-24">
@@ -89,7 +72,7 @@
                                 <p class="font-semibold"><span class="ledger-num">{{ Money::format($held->amount_cents) }}</span> · {{ $held->employee->initials() }}</p>
                                 @if ($for = $held->itemsSummary()) <p class="text-sm break-words" data-items>{{ $for }}</p> @endif
                                 @include('partials.tax-breakdown', ['tax' => $held->taxBreakdown(), 'compact' => true, 'class' => 'text-sm text-muted'])
-                                <p class="text-sm text-muted">{{ $held->created_at->setTimezone('America/New_York')->format('M j, g:i A') }} · <x-badge tone="hold">Under review</x-badge></p>
+                                <p class="text-sm text-muted">{{ $held->created_at->setTimezone('America/New_York')->format('M j, g:i A') }} · <x-badge tone="hold">Waiting for a person</x-badge></p>
                             </div>
                             @if ($held->mayBeCancelledBy(auth()->user()))
                                 @php $cancelHeld = \App\Support\Confirmations::cancelHeldPayment($held); @endphp
@@ -121,7 +104,7 @@
                     @include('partials.merchant-fee', ['sale' => $lookedUp->amount_cents, 'fee' => $fee->centsOn($lookedUp->amount_cents), 'class' => 'mt-3 grid max-w-xs grid-cols-[1fr_auto] gap-x-3 rounded-xl bg-band p-3 text-sm text-ink'])
                 @endif
                 <div class="mt-4 grid gap-2 sm:grid-cols-2">
-                    <form method="POST" action="{{ route('merchant.pay-code.confirm', $lookedUp) }}" data-busy="Checking with Redemption Fraud Detection…">
+                    <form method="POST" action="{{ route('merchant.pay-code.confirm', $lookedUp) }}" data-busy="{{ \App\Support\PaymentStatus::CHECKING_SHOP }}">
                         @csrf
                         <input type="hidden" name="fee_change" value="{{ $fee->changeId }}">
                         <x-button type="submit" variant="accent" size="lg" class="w-full">Confirm payment</x-button>
@@ -190,7 +173,7 @@
             <dd class="mt-3 text-sm text-muted" data-fee-now>Local Goods fee: {{ $figures ? $fee->label() : $fee->wordsLabel() }}</dd>
         </div>
         <div class="rule-heavy border-hold">
-            <dt class="figure-label text-hold">Waiting for review, not owed yet</dt>
+            <dt class="figure-label text-hold">Waiting for a person, not owed yet</dt>
             <dd class="money mt-2 text-5xl text-hold">{{ Money::format($heldCents) }}</dd>
             <dd class="mt-1.5 text-sm text-hold">
                 {{ $heldCount }} {{ Str::plural('redemption', $heldCount) }}. A person at the BID or Local Goods decides; only approved ones are owed. Larger payments always wait for that check.
@@ -271,7 +254,7 @@
                                         @include('partials.merchant-fee', ['sale' => $redemption->amount_cents, 'fee' => (int) $redemption->merchant_fee_cents])
                                     @endif
                                     @if ($redemption->scored_by !== 'seed')
-                                        <p class="text-muted" data-audit-trail>{{ implode(' → ', $redemption->merchantTrail()) }}</p>
+                                        <p class="text-muted" data-audit-trail>{{ implode(' → ', $redemption->plainTrail()) }}</p>
                                     @endif
                                     @include('partials.correction-request', [
                                         'for' => 'redemption:'.$redemption->id, 'context' => \App\Support\CorrectionReasons::MERCHANT_REDEMPTION,
@@ -281,11 +264,11 @@
                                 </td>
                                 <td data-label="Status" class="py-3 pr-4">
                                     @if ($redemption->isUnderReview())
-                                        <x-badge tone="hold" :wrap="true" class="max-w-36">Waiting for review, not owed yet</x-badge>
+                                        <x-badge tone="hold" :wrap="true" class="max-w-36">Waiting for a person, not owed yet</x-badge>
                                     @elseif ($redemption->isCancelled())
                                         <x-badge tone="neutral">{{ $redemption->cancelledLabel() }}, not owed</x-badge>
                                     @elseif ($redemption->isRejected())
-                                        <x-badge tone="neutral">Denied, not owed</x-badge>
+                                        <x-badge tone="neutral">Not approved, not owed</x-badge>
                                     @else
                                         <x-badge tone="ok">Cleared</x-badge>
                                     @endif
@@ -407,7 +390,7 @@
                                         @endif
                                         @if ($payout->redemption)
                                             <p class="mt-1 text-muted" data-audit-trail>
-                                                Redemption #{{ $payout->redemption->id }} ({{ $payout->redemption->employee->initials() }}): {{ implode(' → ', $payout->redemption->merchantTrail()) }}
+                                                Redemption #{{ $payout->redemption->id }} ({{ $payout->redemption->employee->initials() }}): {{ implode(' → ', $payout->redemption->plainTrail()) }}
                                             </p>
                                         @endif
                                         @if ($payout->status === 'sent' && $payout->wasReversedInStripe())

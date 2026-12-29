@@ -60,8 +60,8 @@ class RedemptionsExportController extends Controller
             $redemption->channelLabel(),
             match (true) {
                 $redemption->isApproved() => 'Cleared',
-                $redemption->isUnderReview() => 'Waiting for review, not owed yet',
-                default => ($redemption->cancelledLabel() ?? 'Denied').', not owed',
+                $redemption->isUnderReview() => 'Waiting for a person, not owed yet',
+                default => ($redemption->cancelledLabel() ?? 'Not approved').', not owed',
             },
             $redemption->employee->initials(),
             $redemption->itemsSummary() ?? '',

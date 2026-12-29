@@ -77,7 +77,7 @@ test.describe('Try it yourself: the second demo district', () => {
         const order = await orderToGo(employee, CAFE);
 
         // The merchant's open page pops up, held for review, never "paid".
-        const toast = merchant.locator('[data-toasts] [data-toast]').filter({ hasText: INITIALS }).filter({ hasText: order.amount }).filter({ hasText: 'Waiting for review' });
+        const toast = merchant.locator('[data-toasts] [data-toast]').filter({ hasText: INITIALS }).filter({ hasText: order.amount }).filter({ hasText: 'Waiting for a person' });
         await expect(toast.first()).toBeVisible({ timeout: TOAST_WAIT });
         expect((await toast.first().innerText()).toLowerCase()).not.toContain('paid');
         await merchant.goto('/merchant');

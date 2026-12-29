@@ -12,6 +12,7 @@ use App\Models\PayCode;
 use App\Models\Redemption;
 use App\Support\CurrentOrganization;
 use App\Support\Money;
+use App\Support\PaymentStatus;
 use App\Support\PayoutOutcome;
 use App\Support\StripeMode;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -98,10 +99,8 @@ class FormResults
         return [redirect()->route('employee.wallet')->with('redemption_id', $redemption->id), ...match (true) {
             $redemption->isApproved() => ['status', "{$at} approved. ".PayoutOutcome::sentence($redemption)],
             // Only a late repeat can find this: a person has decided since.
-            $redemption->isRejected() => ['notice', "{$at} was held for review and then not approved."],
-            default => ['notice', ($why = $redemption->plainWaitingReason())
-                ? "{$at} is waiting for review. {$why} It doesn't mean anything is wrong."
-                : "{$at} held for a quick review: no money moves until the BID or Local Goods decides."],
+            $redemption->isRejected() => ['notice', "{$at} waited for a person and was not approved. ".PaymentStatus::of($redemption)->employeeCharged()],
+            default => ['notice', "{$at} is waiting for a person. ".PaymentStatus::of($redemption)->employeeCharged()],
         }];
     }
 

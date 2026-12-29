@@ -159,11 +159,11 @@ class MerchantNewOrdersTest extends TestCase
 
         $order = $this->poll(['after' => $seen])->json('orders.0');
         $this->assertSame('waiting_for_review', $order['state']);
-        $this->assertSame('Waiting for review: $20.00 from '.$sale->employee->initials().' (in person)', $order['message']);
+        $this->assertSame('Waiting for a person: $20.00 from '.$sale->employee->initials().' (in person)', $order['message']);
         $this->assertDoesNotMatchRegularExpression('/paid|bought|received|fraud|suspicious/i', $order['message']);
 
         $toGo = $this->order($this->grind(), 1500, Redemption::STATUS_UNDER_REVIEW);
-        $this->assertSame('Waiting for review: $15.00 from '.$toGo->employee->initials().' (to go)', $this->poll(['after' => $sale->id])->json('orders.0.message'));
+        $this->assertSame('Waiting for a person: $15.00 from '.$toGo->employee->initials().' (to go)', $this->poll(['after' => $sale->id])->json('orders.0.message'));
     }
 
     /** The tab that took the payment doesn't alert for it; every other tab and device does. */
@@ -223,7 +223,7 @@ class MerchantNewOrdersTest extends TestCase
         $this->assertSame([$cancelled->id, $denied->id], array_column($orders, 'id'));
         $this->assertSame(['cancelled', 'denied'], array_column($orders, 'state'));
         $this->assertSame("Cancelled: \$8.50 from {$who} (in person), not owed", $orders[0]['message']);
-        $this->assertSame("Denied: 1× {$product->name} · ".Money::format($denied->amount_cents)." from {$who} (to go), not owed", $orders[1]['message']);
+        $this->assertSame("Not approved: 1× {$product->name} · ".Money::format($denied->amount_cents)." from {$who} (to go), not owed", $orders[1]['message']);
         foreach ($orders as $order) {
             $this->assertDoesNotMatchRegularExpression('/paid|bought|fraud|suspicious/i', $order['message']);
         }
@@ -325,7 +325,7 @@ class MerchantNewOrdersTest extends TestCase
         $this->assertInstanceOf(Redemption::class, $landed, 'the sale never landed');
         $this->assertSame($landed->id, $answer['latest']);
         $this->assertSame([$landed->id], array_column($answer['orders'], 'id'), 'Every sale up to `latest` is listed');
-        $this->assertSame('Waiting for review: $18.50 from J.R. (to go)', $answer['orders'][0]['message']);
+        $this->assertSame('Waiting for a person: $18.50 from J.R. (to go)', $answer['orders'][0]['message']);
     }
 
     /** A sale that lands just after `latest` was read waits for the next poll: not listed, not in `latest`. */

@@ -114,7 +114,7 @@ test('a new shop joins Larkspur Row, goes live and makes its first sale and show
     await page.waitForLoadState('load');
     await page.locator('form[data-basket] input[name="amount"]').fill('4.25');
     await page.locator('form[data-basket]').getByRole('button', { name: 'Confirm redemption' }).click();
-    await expect(page.locator('[data-toasts] [data-toast]').first()).toContainText(`$4.25 at ${SHOP} held for a quick review`);
+    await expect(page.locator('[data-toasts] [data-toast]').first()).toContainText(`$4.25 at ${SHOP} is waiting for a person`);
     await switchRole(page, 'BID admin');
     await page.goto('/bid-admin');
     const held = page.locator('[id^="redemption-"]').filter({ hasText: SHOP }).first();

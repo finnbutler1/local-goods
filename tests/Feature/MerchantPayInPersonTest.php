@@ -79,7 +79,7 @@ class MerchantPayInPersonTest extends TestCase
 
         $html = $this->get('/merchant')->assertOk()
             ->assertSeeInOrder(['Amount', '$11.50', 'Items', '2× Latte', 'Customer', 'J.R.', 'Code expires', '12:10 PM', 'Confirm payment', 'Decline', 'Enter a different code'])
-            ->assertSee('data-busy="Checking with Redemption Fraud Detection…"', false)
+            ->assertSee('data-busy="Checking. Don&#039;t hand over the order yet."', false)
             ->assertSee('Quincy Thackeray') // the cashier's own account name
             ->getContent();
         $this->assertStringNotContainsString('Jordan', $html);
@@ -102,7 +102,7 @@ class MerchantPayInPersonTest extends TestCase
         $this->assertSame(Redemption::STATUS_APPROVED, $redemption->status);
         $this->assertSame($this->jordan()->id, $redemption->employee_id);
         $this->assertCount(1, $this->claude->calls);
-        $this->get('/merchant')->assertOk()->assertSeeInOrder(['Payment confirmed', '$8.50 · J.R.', 'hand over the order', 'Enter pay code']);
+        $this->get('/merchant')->assertOk()->assertSeeInOrder(['data-pay-result="approved"', 'Approved', '$8.50 · J.R.', 'Hand over the order.', 'Enter pay code'], false);
     }
 
     public function test_a_held_payment_shows_neutral_words_and_the_under_review_badge(): void
@@ -113,9 +113,9 @@ class MerchantPayInPersonTest extends TestCase
         $this->post(route('merchant.pay-code.confirm', $payCode));
 
         $card = html_entity_decode((string) str($this->get('/merchant')->assertOk()->getContent())->after('data-pay-result')->before('</section>'), ENT_QUOTES);
-        $this->assertStringContainsString('Payment not completed yet', $card);
-        $this->assertStringContainsString("It's being held for a quick review, and no money moves until the BID or Local Goods decides.", $card);
-        $this->assertStringContainsString('Under review', $card);
+        $this->assertStringContainsString('Ask them to pay another way and press Cancel this payment, or hold the order until it\'s approved.', $card);
+        $this->assertStringContainsString("You aren't owed this yet. A person at the BID or Local Goods will decide.", $card);
+        $this->assertStringContainsString('Waiting for a person', $card);
         foreach (['fraud', 'suspic'] as $word) {
             $this->assertStringNotContainsStringIgnoringCase($word, $card);
         }

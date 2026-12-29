@@ -28,7 +28,7 @@ class JudgeController extends Controller
         return [
             [
                 'title' => 'Employee wallet',
-                'look_for' => 'Your phone is the wallet: a balance funded by the employer, spent only at independent merchants in the BID. Confirming is switched off for reviewers; step 2 shows redemptions the AI already held. Try paying in person: open the wallet\'s Pay in person tab, then view as the merchant and enter the code. (Reviewers see a sample code and a disabled code field; the demo employee and merchant logins do it for real.)',
+                'look_for' => 'Your phone is the wallet: a balance funded by the employer, spent only at independent merchants in the BID. Confirming is switched off for reviewers; step 2 shows payments already waiting for a person. Try paying in person: open the wallet\'s Pay in person tab, then view as the merchant and enter the code. (Reviewers see a sample code and a disabled code field; the demo employee and merchant logins do it for real.)',
                 'url' => route('judge.view-as', Role::Employee->value),
                 'available' => true,
             ],
@@ -42,7 +42,7 @@ class JudgeController extends Controller
             ],
             [
                 'title' => 'Fraud Review',
-                'look_for' => 'Every redemption scored by Redemption Fraud Detection, with the anonymous signals it saw, its explanation and risk score, and the separate final decision a person made.',
+                'look_for' => 'Every redemption scored by Redemption Fraud Detection, with the anonymous signals it saw, its explanation and risk score. For a payment that waited for a person, only the outcome shows: why it waited is for the people who decide.',
                 'url' => route('judge.view-as', Role::BidAdmin->value),
                 'available' => true,
             ],

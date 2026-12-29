@@ -110,7 +110,7 @@ class EmployeeWalletTest extends TestCase
         $this->followingRedirects()
             ->post('/employee/redeem', ['merchant_id' => $this->merchant('Press Room Deli')->id, 'amount' => '120'])
             ->assertOk()
-            ->assertSee('Under review')
+            ->assertSee('Waiting for a person')
             ->assertSee('$0.00');
 
         $redemption = Redemption::latest('id')->firstOrFail();
@@ -125,7 +125,7 @@ class EmployeeWalletTest extends TestCase
 
         $this->followingRedirects()
             ->post('/employee/redeem', ['merchant_id' => $this->merchant('Farragut Grind')->id, 'amount' => '6.50'])
-            ->assertSee('Under review');
+            ->assertSee('Waiting for a person');
 
         $redemption = Redemption::latest('id')->firstOrFail();
         $this->assertSame(Redemption::STATUS_UNDER_REVIEW, $redemption->status);
@@ -225,7 +225,7 @@ class EmployeeWalletTest extends TestCase
             ->assertSee('data-live-clock', false)
             ->assertSee('role="timer"', false)
             ->assertSee('motion-safe:animate-ping', false)
-            ->assertSee('Farragut Grind also sees this redemption on their Local Goods dashboard.');
+            ->assertSee('Farragut Grind also sees this payment on their Local Goods dashboard.');
     }
 
     public function test_an_under_review_screen_has_no_live_clock(): void
@@ -234,7 +234,7 @@ class EmployeeWalletTest extends TestCase
 
         $this->followingRedirects()
             ->post('/employee/redeem', ['merchant_id' => $this->merchant('Press Room Deli')->id, 'amount' => '120'])
-            ->assertSee('Under review')
+            ->assertSee('Waiting for a person')
             ->assertDontSee('data-live-clock', false);
     }
 }

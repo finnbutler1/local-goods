@@ -3,11 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Http\Controllers\Employee\PayCodeController;
 use App\Models\CreditLedgerEntry;
 use App\Models\Employee;
 use App\Models\Merchant;
 use App\Models\PayCode;
-use App\Models\Redemption;
 use App\Services\Ai\ClaudeClient;
 use App\Services\PayCodes;
 use Database\Seeders\DatabaseSeeder;
@@ -172,7 +172,7 @@ class PayInPersonWalletTest extends TestCase
 
         $this->getJson(route('employee.pay-code.status', $payCode))->assertExactJson(['status' => 'used']);
         $this->get('/employee?pay_code='.$payCode->id)->assertOk()
-            ->assertSeeInOrder(['Approved', '$8.50', 'Farragut Grind', 'LG-'.str_pad((string) $redemption->id, 6, '0', STR_PAD_LEFT), 'In person', 'Done. Farragut Grind confirmed it at the counter'])
+            ->assertSeeInOrder(['Approved', '$8.50', 'Farragut Grind', 'LG-'.str_pad((string) $redemption->id, 6, '0', STR_PAD_LEFT), 'In person', 'Farragut Grind confirmed it at the counter'])
             ->assertSee('data-live-clock', false);
     }
 
@@ -183,7 +183,7 @@ class PayInPersonWalletTest extends TestCase
         app(PayCodes::class)->confirm($payCode, $this->grind());
 
         $html = $this->get('/employee?pay_code='.$payCode->id)->assertOk()
-            ->assertSeeInOrder(['Under review', '$8.50', 'In person', 'Your payment is being held for a quick review. Your credits are set aside, and come back to you if it isn&#039;t approved.'], false)
+            ->assertSeeInOrder(['Waiting for a person', '$8.50', 'In person', '$8.50 of your credits is set aside, and Farragut Grind hasn&#039;t been paid.', 'A person at the BID or Local Goods will decide.', 'If you pay another way, ask the shop to cancel this payment'], false)
             ->getContent();
         $confirmation = str($html)->after('id="confirmation-heading"')->before('</section>');
         $this->assertStringNotContainsStringIgnoringCase('fraud', $confirmation);
@@ -238,7 +238,7 @@ class PayInPersonWalletTest extends TestCase
     public function test_more_than_the_balance_is_refused_before_any_code_is_made(): void
     {
         $this->post('/employee/pay-code', ['pay_merchant_id' => $this->grind()->id, 'amount' => '9999'])
-            ->assertSessionHasErrorsIn(\App\Http\Controllers\Employee\PayCodeController::ERRORS, ['amount' => 'That is more than the available balance.']);
+            ->assertSessionHasErrorsIn(PayCodeController::ERRORS, ['amount' => 'That is more than the available balance.']);
         $this->assertSame(0, PayCode::where('status', PayCode::STATUS_ACTIVE)->count());
     }
 

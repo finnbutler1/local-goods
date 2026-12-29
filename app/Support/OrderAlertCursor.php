@@ -58,8 +58,8 @@ final class OrderAlertCursor
      * What the pop-up says about one sale, as its row in the list stands now.
      * Only what the merchant dashboard already shows: initials, the items,
      * the amount and the kind of sale. "just bought" only once it cleared; a
-     * held sale says "Waiting for review" and never "paid"; a cancelled or
-     * denied one says so with the list's own "not owed". No fraud words.
+     * held sale says "Waiting for a person" and never "paid"; a cancelled one
+     * or one not approved says so with the list's own "not owed". No fraud words.
      * Load `decision` (cancelled or denied), `employee` and `items`.
      */
     public static function message(Redemption $sale): string
@@ -72,9 +72,9 @@ final class OrderAlertCursor
         return match (true) {
             $sale->isApproved() && $summary === null => "{$who} just paid {$what} ({$kind})",
             $sale->isApproved() => "{$who} just bought {$what} ({$kind})",
-            $sale->isUnderReview() => "Waiting for review: {$what} from {$who} ({$kind})",
+            $sale->isUnderReview() => "Waiting for a person: {$what} from {$who} ({$kind})",
             $sale->isCancelled() => "Cancelled: {$what} from {$who} ({$kind}), not owed",
-            default => "Denied: {$what} from {$who} ({$kind}), not owed",
+            default => "Not approved: {$what} from {$who} ({$kind}), not owed",
         };
     }
 }

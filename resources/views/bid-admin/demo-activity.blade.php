@@ -21,6 +21,8 @@
         DemoActivityAction::STATUS_SKIPPED => 'Skipped',
         default => 'Running',
     };
+    // Which check stopped a payment is only for the people who decide, never a judge (ADR 0059).
+    $showsWhy = Gate::allows('see-payment-limits');
     $time = fn ($at) => $at?->setTimezone('America/New_York')->format('M j, g:i A');
 @endphp
 
@@ -88,6 +90,7 @@
     </section>
 
     <section aria-labelledby="holds-heading" class="max-w-3xl space-y-2">
+        @if ($showsWhy)
         <h2 id="holds-heading" class="text-2xl font-semibold text-primary">How often the AI held a generated payment</h2>
         <p>
             Held {{ $s['holds']['held'] }} of {{ $s['holds']['redemptions'] }} generated payments.
@@ -99,6 +102,10 @@
             The automatic payment limit held {{ $s['holds']['limit_only'] }} more that the AI had cleared. These don't count as caught by the AI.
             At most one payment a day is made over the limit, and none while {{ config('demo_activity.queue.over_limit_waiting') }} or more payments are waiting, so the people who decide aren't left with a long queue; the rest are skipped.
         </p>
+        @else
+            <h2 id="holds-heading" class="text-2xl font-semibold text-primary">How often a generated payment waited</h2>
+            <p data-waited>{{ $s['holds']['held'] + $s['holds']['limit_only'] }} of {{ $s['holds']['redemptions'] }} generated payments waited for a person. Why each one waited is shown only to the people who decide.</p>
+        @endif
     </section>
 
     <section aria-labelledby="days-heading" class="space-y-3">
@@ -115,8 +122,12 @@
                             <th scope="col" class="px-4 py-3 font-semibold">Payments</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Spent</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Credits bought</th>
-                            <th scope="col" class="px-4 py-3 font-semibold">Held by the AI</th>
-                            <th scope="col" class="px-4 py-3 font-semibold">Held by the limit only</th>
+                            @if ($showsWhy)
+                                <th scope="col" class="px-4 py-3 font-semibold">Held by the AI</th>
+                                <th scope="col" class="px-4 py-3 font-semibold">Held by the limit only</th>
+                            @else
+                                <th scope="col" class="px-4 py-3 font-semibold">Waited for a person</th>
+                            @endif
                             <th scope="col" class="px-4 py-3 font-semibold">Stripe transfers</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Failed</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Reconciliation</th>
@@ -132,8 +143,12 @@
                                 <td data-label="Payments" class="tabular px-4 py-3">{{ $d['redemptions'] }} ({{ $d['in_person'] }} in person)</td>
                                 <td data-label="Spent" class="tabular px-4 py-3">{{ Money::format($d['spend_cents']) }}</td>
                                 <td data-label="Credits bought" class="tabular px-4 py-3">{{ $d['purchase_cents'] > 0 ? Money::format($d['purchase_cents']) : '—' }}</td>
-                                <td data-label="Held by the AI" class="tabular px-4 py-3">{{ $d['held'] }}</td>
-                                <td data-label="Held by the limit only" class="tabular px-4 py-3">{{ $d['limit_only'] }}</td>
+                                @if ($showsWhy)
+                                    <td data-label="Held by the AI" class="tabular px-4 py-3">{{ $d['held'] }}</td>
+                                    <td data-label="Held by the limit only" class="tabular px-4 py-3">{{ $d['limit_only'] }}</td>
+                                @else
+                                    <td data-label="Waited for a person" class="tabular px-4 py-3">{{ $d['held'] + $d['limit_only'] }}</td>
+                                @endif
                                 <td data-label="Stripe transfers" class="tabular px-4 py-3">{{ $d['transfers'] }}</td>
                                 <td data-label="Failed" class="tabular px-4 py-3">{{ $d['failed'] }}</td>
                                 <td data-label="Reconciliation" class="px-4 py-3">{{ $d['reconciliation'] === null ? 'Not checked' : ($d['reconciliation'] ? 'Matches' : 'Did not match') }}</td>
@@ -168,7 +183,7 @@
                                 <td data-label="When" class="px-4 py-3 text-sm">{{ $time($a->ran_at) }}</td>
                                 <td data-primary class="px-4 py-3 font-semibold">
                                     {{ $kind($a) }}
-                                    @if ($a->unusual) <span class="block text-sm font-normal text-muted">Planned as unusual</span> @endif
+                                    @if ($a->unusual && $showsWhy) <span class="block text-sm font-normal text-muted">Planned as unusual</span> @endif
                                 </td>
                                 <td data-label="Where and who" class="px-4 py-3 text-sm">
                                     {{ collect([$a->merchant?->name, $a->employee?->initials()])->filter()->implode(' · ') ?: '—' }}
@@ -176,12 +191,12 @@
                                 <td data-label="Amount" class="tabular px-4 py-3">{{ $a->amount_cents > 0 ? Money::format($a->amount_cents) : '—' }}</td>
                                 <td data-label="Result" class="px-4 py-3 text-sm">
                                     <x-badge :tone="$tone($a->status)">{{ $statusLabel($a->status) }}</x-badge>
-                                    @if ($a->redemption?->isUnderReview()) <span class="block">{{ $a->redemption->stoppedOnlyByLimit() ? 'Over the automatic limit' : 'Held by the AI' }}: waiting for a person</span>
-                                    @elseif ($a->redemption?->reviewed_at) <span class="block">{{ $a->redemption->stoppedOnlyByLimit() ? 'Over the automatic limit' : 'Held by the AI' }}, then decided by a person</span>
+                                    @if ($a->redemption?->isUnderReview()) <span class="block">{{ ! $showsWhy ? 'Waiting for a person' : ($a->redemption->stoppedOnlyByLimit() ? 'Over the automatic limit' : 'Held by the AI').': waiting for a person' }}</span>
+                                    @elseif ($a->redemption?->reviewed_at) <span class="block">{{ ! $showsWhy ? 'Waited, then decided by a person' : ($a->redemption->stoppedOnlyByLimit() ? 'Over the automatic limit' : 'Held by the AI').', then decided by a person' }}</span>
                                     @elseif ($a->redemption) <span class="block">Cleared by the AI</span>
                                     @endif
                                     @if ($a->correction) <span class="block">{{ $a->correction->statusLabel() }}</span> @endif
-                                    @if ($a->status === DemoActivityAction::STATUS_SKIPPED && $a->note) <span class="block text-muted">{{ $a->note }}</span> @endif
+                                    @if ($a->status === DemoActivityAction::STATUS_SKIPPED && $a->note && $showsWhy) <span class="block text-muted">{{ $a->note }}</span> @endif
                                     @if ($a->status === DemoActivityAction::STATUS_FAILED) <span class="block text-danger">Failed; details are in the server log.</span> @endif
                                 </td>
                             </tr>

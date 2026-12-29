@@ -95,10 +95,12 @@ class PaymentLimitWordingTest extends TestCase
         $this->assertStringContainsString('AI cleared (risk 12) → over the $50.00 automatic limit', $page);
         $this->assertStringContainsString('Waits for a person: Over the $50.00 automatic limit', $page);
 
-        // A judge reads why, without the figures.
+        // A judge isn't told why (ADR 0059): only that it waited.
         $this->signIn(Role::Judge);
         $html = $this->get(route('bid-admin.dashboard'))->assertOk()->getContent();
-        $this->assertStringContainsString('larger payments wait for a person', $html);
+        $this->assertStringContainsString('Waited for a person', $html);
+        $this->assertStringNotContainsString('data-limit-reason', $html);
+        $this->assertStringNotContainsString('AI cleared (risk 12)', $html);
         $this->assertStringNotContainsString('$50.00 automatic limit', $html);
     }
 
@@ -112,7 +114,6 @@ class PaymentLimitWordingTest extends TestCase
         $both = $this->pay(6000);
         $this->assertSame(['AI held (risk 88)', 'over the $50.00 automatic limit'], array_slice($both->auditTrail(true), 0, 2));
         $this->assertFalse($both->stoppedOnlyByLimit());
-        $this->assertNull($both->plainWaitingReason());
 
         // The limits as they were for this payment, not today's.
         $this->highPaymentLimits();
@@ -123,7 +124,8 @@ class PaymentLimitWordingTest extends TestCase
     {
         foreach ([Redemption::CHANNEL_TO_GO, Redemption::CHANNEL_IN_PERSON] as $channel) {
             $text = $this->confirmation($this->pay(6000, $channel));
-            $this->assertStringContainsString("Larger payments, or several close together that add up, wait for a person at the BID or Local Goods to check them. It doesn't mean anything is wrong. Your credits are set aside, and come back to you if it isn't approved.", $text, $channel);
+            $this->assertStringContainsString('Waiting for a person $60.00 Farragut Grind', $text, $channel);
+            $this->assertStringContainsString("\$60.00 of your credits is set aside, and Farragut Grind hasn't been paid. A person at the BID or Local Goods will decide. Some payments wait like this, and it doesn't mean anything is wrong.", $text, $channel);
             $this->assertPlain($text);
         }
     }
@@ -144,30 +146,29 @@ class PaymentLimitWordingTest extends TestCase
 
         $html = $this->withSession([PayCodeController::RESULT_KEY => $over->id])->get('/merchant')->assertOk()->getContent();
         $page = $this->text($html);
-        $this->assertStringContainsString('Cleared by the automatic check → larger payments wait for a person', $page);
+        $this->assertStringContainsString('Waited for a person → waiting for the BID or Local Goods', $page);
         $this->assertStringNotContainsString('$50.00 automatic limit', $page);
         $this->assertStringNotContainsString('held by Redemption Fraud Detection', $page);
         $this->assertStringContainsString('Larger payments always wait for that check.', $page);
-        $this->assertStringContainsString("Larger payments, or several close together that add up, wait for a person at the BID or Local Goods to check them. You aren't owed it until it's approved.", $page);
-        $this->assertPlain($over->plainWaitingReason());
+        $this->assertStringContainsString("You aren't owed this yet. A person at the BID or Local Goods will decide.", $page);
+        $this->assertStringContainsString("Ask them to pay another way and press Cancel this payment, or hold the order until it's approved.", $page);
     }
 
-    public function test_with_no_limit_set_the_words_do_not_call_a_small_payment_large(): void
+    public function test_with_no_limit_set_every_payment_waits_and_only_deciders_see_that(): void
     {
         $this->setPaymentLimits(9000, 100);
         $small = $this->pay(500);
         $this->assertTrue($small->stoppedOnlyByLimit());
         $this->assertSame('no automatic limit was set, so every payment waits', $small->limitLabel(true));
-        $this->assertStringNotContainsString('Larger', $small->plainWaitingReason());
-        $this->assertPlain($small->plainWaitingReason());
+        $this->assertPlain(implode(' ', $small->plainTrail()));
     }
 
     public function test_a_payment_that_cleared_says_nothing_about_a_limit(): void
     {
         $ok = $this->pay(5000);
         $this->assertNull($ok->limitLabel(true));
-        $this->assertNull($ok->plainWaitingReason());
         $this->assertStringNotContainsString('limit', implode(' ', $ok->auditTrail(true)));
+        $this->assertSame('Checked and cleared', $ok->plainTrail()[0]);
     }
 
     public function test_no_page_says_the_ai_alone_decides_what_waits_and_public_pages_give_no_figure(): void

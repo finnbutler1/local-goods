@@ -206,9 +206,9 @@ class Redemption extends Model
     }
 
     /**
-     * Why the automatic limit made it wait, or null. The dollar limits only
-     * for the people who decide ($figures, the see-payment-limits gate):
-     * never an employee, a merchant or a judge.
+     * Why the automatic limit made it wait, or null. Only for the people who
+     * decide (the see-payment-limits gate, which also gives $figures): never
+     * an employee, a merchant or a judge (ADR 0059).
      */
     public function limitLabel(bool $figures = false): ?string
     {
@@ -222,14 +222,13 @@ class Redemption extends Model
         };
     }
 
-    /** For its employee and its merchant: why it waits, when it is only the limit. No fraud words and no figures. */
-    public function plainWaitingReason(): ?string
+    /**
+     * Not cleared on its own: it waits, or a person decided it. Never why.
+     * Seeded history that was simply approved didn't wait.
+     */
+    public function neededAPerson(): bool
     {
-        return match (true) {
-            ! $this->stoppedOnlyByLimit() => null,
-            $this->limit_reason === PaymentLimits::NOT_SET => 'Every payment waits for a person at the BID or Local Goods to check it right now.',
-            default => 'Larger payments, or several close together that add up, wait for a person at the BID or Local Goods to check them.',
-        };
+        return $this->isUnderReview() || $this->reviewed_at !== null || $this->isRejected();
     }
 
     /** Who made the final call, e.g. "approved by Sam Taylor on Oct 12, 3:04 PM". */
@@ -248,28 +247,28 @@ class Redemption extends Model
     }
 
     /**
-     * The path as its merchant reads it: the same steps, but never the AI's
-     * risk score or a dollar limit.
+     * The path as its shop and a judge read it: the same steps, but never why
+     * it waited, the AI's answer or score, a limit, or where the credits went
+     * (only suspected abuse sends them to the employer). ADR 0059.
      *
      * @return list<string>
      */
-    public function merchantTrail(): array
+    public function plainTrail(): array
     {
         return [match (true) {
             $this->scored_by === 'seed' => 'Seeded history (before AI scoring)',
-            $this->scored_by === 'fallback' => 'Held because the automatic check did not finish',
-            $this->ai_decision === FraudVerdict::CLEAR => 'Cleared by the automatic check',
-            default => 'Held by the automatic check',
-        }, ...array_slice($this->auditTrail(), 1)];
+            $this->neededAPerson() => 'Waited for a person',
+            default => 'Checked and cleared',
+        }, ...$this->laterSteps(plain: true)];
     }
 
     /**
-     * The redemption's path, one step at a time, for the review page (a
-     * merchant gets merchantTrail, with no score), e.g. ["AI held (risk 88)", "approved by BID
-     * admin S.T. · Oct 17", "transferred tr_…"]. Staff by initials; the
-     * employee is never named here. Load decision and stripePayout first.
+     * The redemption's path, one step at a time, for the people who decide,
+     * e.g. ["AI held (risk 88)", "approved by BID admin S.T. · Oct 17",
+     * "transferred tr_…"]. Staff by initials; the employee is never named
+     * here. Load decision and stripePayout first. Everyone else: plainTrail().
      *
-     * $figures: with the dollar limits, for the people who decide (limitLabel).
+     * $figures: with the dollar limits (limitLabel).
      *
      * @return list<string>
      */
@@ -286,6 +285,13 @@ class Redemption extends Model
             $steps[] = $this->limitLabel($figures);
         }
 
+        return [...$steps, ...$this->laterSteps()];
+    }
+
+    /** @return list<string> what happened after the check */
+    private function laterSteps(bool $plain = false): array
+    {
+        $steps = [];
         $decision = $this->decision;
 
         if ($decision !== null) {
@@ -293,14 +299,14 @@ class Redemption extends Model
             $steps[] = match (true) {
                 $decision->isApproval() => 'approved',
                 $decision->isCancel() => 'cancelled at the counter',
-                default => 'denied',
+                default => $plain ? 'not approved' : 'denied',
             }.' by '.$decision->deciderLabel().' · '.$when;
         } elseif ($this->isUnderReview()) {
             $steps[] = 'waiting for the BID or Local Goods';
         }
 
         if ($this->isRejected()) {
-            $steps[] = 'no transfer · '.Money::format($this->amount_cents).' credit back to the '.($decision?->credit_returned_to ?? 'employee');
+            $steps[] = $plain ? 'no transfer' : 'no transfer · '.Money::format($this->amount_cents).' credit back to the '.($decision?->credit_returned_to ?? 'employee');
 
             return $steps;
         }

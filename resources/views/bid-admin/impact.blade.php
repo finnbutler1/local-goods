@@ -64,7 +64,7 @@
                         'label' => 'Spent at independent merchants',
                         'value' => Money::format($month['spent_cents']),
                         'unit' => $impact['refunded']['this_month'] > 0 ? 'net of refunds' : null,
-                        'detail' => Money::format($all['spent_cents']).' since launch'.($impact['refunded']['all_time'] > 0 ? ' (net of refunds)' : '').($impact['held_count'] > 0 ? ' · '.Money::format($impact['held_cents']).' more waiting for review' : ''),
+                        'detail' => Money::format($all['spent_cents']).' since launch'.($impact['refunded']['all_time'] > 0 ? ' (net of refunds)' : '').($impact['held_count'] > 0 ? ' · '.Money::format($impact['held_cents']).' more waiting for a person' : ''),
                         'how' => 'The total of cleared redemptions: each is one "merchant earned" entry in the ledger, written only when a redemption clears. Held and denied redemptions are left out. A redemption counts in the month it happened, in Washington, DC time, even if a person cleared it later. A completed refund comes off in the month it completed; one still being processed isn\'t taken off yet. The same total as "Spent locally" on the employer dashboards, added up.',
                         'night' => true,
                     ],

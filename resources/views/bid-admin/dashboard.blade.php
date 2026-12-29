@@ -1,4 +1,9 @@
-@php use App\Support\Money; use App\Support\SignalPresenter; @endphp
+@php
+    use App\Support\Money;
+    use App\Support\SignalPresenter;
+    // Why a payment waited is only for the people who decide, never a judge (ADR 0059).
+    $showsWhy = Gate::allows('see-payment-limits');
+@endphp
 
 <x-app-shell title="Fraud Review" active="fraud-review"
              :context="$bid ? $bid->name.' BID · '.$bid->city : $district->name">
@@ -95,6 +100,7 @@
         @else
         <ul class="entry-list mt-4">
             @foreach ($redemptions as $redemption)
+                @php $why = $showsWhy || ! $redemption->neededAPerson(); @endphp
                 <li id="redemption-{{ $redemption->id }}" @class(['scroll-mt-24', 'border-b-[3px]! border-b-ink! pb-8!' => $redemption->isUnderReview(), 'py-4!' => $redemption->scored_by === 'seed'])>
                     <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
                         <div class="min-w-0">
@@ -109,7 +115,7 @@
                             <p class="text-sm text-muted" data-channel>Channel: {{ $redemption->channelLabel() }} <span>(not sent to Redemption Fraud Detection)</span></p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
-                            @if ($redemption->risk_score !== null)
+                            @if ($why && $redemption->risk_score !== null)
                                 <span class="money text-sm">Risk {{ $redemption->risk_score }}/100</span>
                             @endif
                             @if ($redemption->isGeneratedDemoActivity()) <x-demo-activity-badge /> @endif
@@ -118,11 +124,13 @@
                     </div>
 
                     <p class="mt-2 text-sm" data-audit-trail>
-                        <span class="font-semibold">Path:</span> {{ implode(' → ', $redemption->auditTrail(Gate::allows('see-payment-limits'))) }}
+                        <span class="font-semibold">Path:</span> {{ implode(' → ', $why ? $redemption->auditTrail($showsWhy) : $redemption->plainTrail()) }}
                     </p>
 
                     @if ($redemption->scored_by === 'seed')
                         <p class="mt-1 text-sm text-muted">Historical demo data, recorded before AI scoring was switched on.</p>
+                    @elseif (! $why)
+                        <p class="mt-2 text-sm text-muted" data-why-hidden>This payment waited for a person. Why it waited, and the reason for the decision, are shown only to the people who decide.</p>
                     @else
                         <div class="mt-5 grid gap-x-8 gap-y-6 md:grid-cols-12">
                             <div class="md:col-span-7">
@@ -131,7 +139,7 @@
                                 <dl class="mt-3 space-y-0.5 text-sm">
                                     <div><dt class="inline font-semibold">AI decision:</dt> <dd class="inline">{{ $redemption->aiDecisionLabel() }}</dd>@if ($redemption->scored_by !== 'fallback')<span class="text-muted"> · scored by {{ $redemption->scored_by }}</span>@endif</div>
                                     @if ($redemption->limit_reason !== null)
-                                        <div data-limit-reason="{{ $redemption->limit_reason }}"><dt class="inline font-semibold">{{ $redemption->isUnderReview() ? 'Waits for a person:' : 'Waited for a person:' }}</dt> <dd class="inline">{{ ucfirst($redemption->limitLabel(Gate::allows('see-payment-limits'))) }}</dd></div>
+                                        <div data-limit-reason="{{ $redemption->limit_reason }}"><dt class="inline font-semibold">{{ $redemption->isUnderReview() ? 'Waits for a person:' : 'Waited for a person:' }}</dt> <dd class="inline">{{ ucfirst($redemption->limitLabel($showsWhy)) }}</dd></div>
                                     @endif
                                     <div><dt class="inline font-semibold">Final decision:</dt> <dd class="inline">{{ $redemption->finalDecisionLabel() }}</dd></div>
                                     @if ($redemption->decision)
@@ -207,6 +215,7 @@
                             {{ match (true) {
                                 $redemption->isApproved() => 'The reserved credits were spent.',
                                 $redemption->isCancelled() => $redemption->cancelledLabel().' at the counter (paid another way, not a fraud denial): the credits went back to the employee.',
+                                ! $why => 'Not approved: no money went to the merchant.',
                                 default => 'Denied: the credits went back to the '.($redemption->decision?->credit_returned_to ?? 'employee').'.',
                             } }}
                         </p>

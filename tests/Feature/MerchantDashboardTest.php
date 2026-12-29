@@ -25,7 +25,7 @@ use Tests\TestCase;
 
 /**
  * The merchant's view: owed = cleared redemptions minus payouts, never a
- * held one; held redemptions are "waiting for review, not owed yet";
+ * held one; held redemptions are "waiting for a person, not owed yet";
  * payouts are marked simulated until Stripe test mode.
  */
 class MerchantDashboardTest extends TestCase
@@ -63,10 +63,10 @@ class MerchantDashboardTest extends TestCase
             ->assertSee('Cleared sales this month')
             ->assertDontSee('Local Goods sales this month')
             ->assertSee(Money::format($owedBefore + 450))
-            ->assertSee('Waiting for review, not owed yet')
+            ->assertSee('Waiting for a person, not owed yet')
             ->assertSee('$12.00')
-            ->assertSee('Denied, not owed')
-            ->assertSee('Held by the automatic check → denied by BID admin')
+            ->assertSee('Not approved, not owed')
+            ->assertSee('Waited for a person → not approved by BID admin')
             ->assertDontSee('(risk 90)')
             ->assertSee('J.R.');
 

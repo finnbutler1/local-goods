@@ -5,7 +5,7 @@
 @elseif ($redemption->isCancelled())
     <x-badge tone="neutral" {{ $attributes }}><span class="size-1.5 rounded-full bg-ink" aria-hidden="true"></span>{{ $redemption->cancelledLabel() }}</x-badge>
 @elseif ($redemption->isRejected())
-    <x-badge tone="neutral" {{ $attributes }}><span class="size-1.5 rounded-full bg-ink" aria-hidden="true"></span>Denied</x-badge>
+    <x-badge tone="neutral" {{ $attributes }}><span class="size-1.5 rounded-full bg-ink" aria-hidden="true"></span>Not approved</x-badge>
 @else
-    <x-badge tone="hold" {{ $attributes }}><span class="size-1.5 rounded-full bg-hold" aria-hidden="true"></span>Under review</x-badge>
+    <x-badge tone="hold" {{ $attributes }}><span class="size-1.5 rounded-full bg-hold" aria-hidden="true"></span>Waiting for a person</x-badge>
 @endif

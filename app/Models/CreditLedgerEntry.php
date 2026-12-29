@@ -213,4 +213,20 @@ class CreditLedgerEntry extends Model
     {
         return $this->belongsTo(Correction::class);
     }
+
+    /**
+     * The entry in its employee's own history (ADR 0059). A review's entry is
+     * saved with who decided and why: neither is for the employee, so those
+     * two get plain words. The saved line never changes. Load `redemption`.
+     */
+    public function employeeDescription(): string
+    {
+        $at = $this->redemption?->merchant ? ' at '.$this->redemption->merchant->name : '';
+
+        return match ($this->type) {
+            self::TYPE_REVIEW_APPROVED => "Payment approved{$at}",
+            self::TYPE_REVIEW_REJECTED => ($this->redemption?->isCancelled() ? 'Payment cancelled' : 'Payment not approved')."{$at}, credits returned",
+            default => (string) $this->description,
+        };
+    }
 }

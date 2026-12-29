@@ -73,8 +73,8 @@
                 [
                     'label' => 'Spent locally',
                     'value' => Money::format($metrics['spent_cents']),
-                    'detail' => ($metrics['refunded_cents'] > 0 ? 'Net of refunds · ' : '').($metrics['held_count'] > 0 ? Money::format($metrics['held_cents']).' more waiting for review' : 'at independent merchants'),
-                    'how' => 'The total of cleared redemptions this month, less refunds that completed this month. Redemptions waiting for review are left out until a person at the BID or Local Goods clears them.',
+                    'detail' => ($metrics['refunded_cents'] > 0 ? 'Net of refunds · ' : '').($metrics['held_count'] > 0 ? Money::format($metrics['held_cents']).' more waiting for a person' : 'at independent merchants'),
+                    'how' => 'The total of cleared redemptions this month, less refunds that completed this month. Redemptions waiting for a person are left out until a person at the BID or Local Goods clears them.',
                 ],
             ];
         @endphp
@@ -447,7 +447,7 @@
                                         <tr class="border-b border-line align-top" data-returned-entry="{{ $r?->id }}" @if ($folded) data-more @endif>
                                             <th scope="row" data-primary class="tabular py-3 pr-4 text-right text-base font-semibold whitespace-nowrap">+{{ Money::format($entry->amount_cents) }}</th>
                                             <td data-label="Details" class="stack-block py-3 pr-4 text-muted">
-                                                Denied redemption #{{ $r?->id }}{{ ($for = $r?->itemsSummary()) ? ' ('.$for.')' : '' }} · suspected abuse · decided by {{ $r?->decision?->deciderLabel() ?? 'a BID admin' }}
+                                                {{ auth()->user()->isReadOnly() ? 'Payment not approved' : 'Denied redemption' }} #{{ $r?->id }}{{ ($for = $r?->itemsSummary()) ? ' ('.$for.')' : '' }}{{ auth()->user()->isReadOnly() ? '' : ' · suspected abuse' }} · decided by {{ $r?->decision?->deciderLabel() ?? 'a BID admin' }}
                                                 · {{ $r?->employee?->initials() }} · {{ $entry->created_at->setTimezone('America/New_York')->format('M j, Y') }}
                                             </td>
                                             <td data-label="Status" class="stack-block py-3"><span class="flex flex-wrap gap-2">@if ($r?->isGeneratedDemoActivity()) <x-demo-activity-badge /> @endif<x-badge tone="neutral">Returned credit</x-badge></span></td>

@@ -1,6 +1,6 @@
 // When an employee buys from a merchant (to go, or with a pay code), every
 // open page of that merchant shows a toast within 15 seconds: initials, what
-// they bought, the amount. A held sale says "Waiting for review", never
+// they bought, the amount. A held sale says "Waiting for a person", never
 // "paid". Another merchant's sale never shows. Run with `npm run test:e2e`.
 //
 // The scratch app has no AI key, so Redemption Fraud Detection fails closed
@@ -166,7 +166,7 @@ test.describe('Live demo logins, separate browsers', () => {
 
         // 1. To go, merchant on the dashboard.
         const order = await orderToGo(employee, GRIND);
-        await expectToast(dashboard, dashboardWatch, [INITIALS, order.item, order.amount, 'Waiting for review']);
+        await expectToast(dashboard, dashboardWatch, [INITIALS, order.item, order.amount, 'Waiting for a person']);
 
         // 2. Pay code: the merchant has the menu page open in one tab and confirms in another.
         const menu = await merchantContext.newPage();
@@ -175,9 +175,9 @@ test.describe('Live demo logins, separate browsers', () => {
         const { item, code } = await getPayCode(employee, GRIND);
         const confirmed = await takePayCode(dashboard, code);
         expect(confirmed).toContain(INITIALS);
-        expect(confirmed).toContain('Waiting for review');
+        expect(confirmed).toContain('Waiting for a person');
         const amount = confirmed.match(/\$\d[\d,]*\.\d\d/)[0];
-        await expectToast(menu, menuWatch, [INITIALS, item, amount, 'Waiting for review']);
+        await expectToast(menu, menuWatch, [INITIALS, item, amount, 'Waiting for a person']);
 
         // 3. Own sales only: a sale at another merchant never shows here.
         const other = await orderToGo(employee, NOODLE);
@@ -204,13 +204,13 @@ test.describe('Try it yourself', () => {
         await employeeTab.goto('/sandbox/home');
         await switchRole(employeeTab, 'Employee');
         const order = await orderToGo(employeeTab, GRIND);
-        await expectToast(merchantTab, watcher, [INITIALS, order.item, order.amount, 'Waiting for review']);
+        await expectToast(merchantTab, watcher, [INITIALS, order.item, order.amount, 'Waiting for a person']);
 
         const { item, code } = await getPayCode(employeeTab, GRIND);
         await switchRole(employeeTab, 'Merchant');
         const confirmed = await takePayCode(employeeTab, code);
         const amount = confirmed.match(/\$\d[\d,]*\.\d\d/)[0];
-        await expectToast(merchantTab, watcher, [INITIALS, item, amount, 'Waiting for review']);
+        await expectToast(merchantTab, watcher, [INITIALS, item, amount, 'Waiting for a person']);
 
         await context.close();
     });
@@ -234,7 +234,7 @@ test.describe('Try it yourself', () => {
         await switchRole(employee, 'Employee');
 
         const order = await orderToGo(employee, GRIND);
-        await expectToast(merchant, watcher, [INITIALS, order.item, order.amount, 'Waiting for review']);
+        await expectToast(merchant, watcher, [INITIALS, order.item, order.amount, 'Waiting for a person']);
 
         // The merchant browser takes the pay code on its dashboard; its menu tab pops up.
         const menu = await merchantContext.newPage();
@@ -243,7 +243,7 @@ test.describe('Try it yourself', () => {
         const { item, code } = await getPayCode(employee, GRIND);
         const confirmed = await takePayCode(merchant, code);
         const amount = confirmed.match(/\$\d[\d,]*\.\d\d/)[0];
-        await expectToast(menu, menuWatch, [INITIALS, item, amount, 'Waiting for review']);
+        await expectToast(menu, menuWatch, [INITIALS, item, amount, 'Waiting for a person']);
 
         await merchantContext.close();
         await employeeContext.close();
@@ -263,7 +263,7 @@ test.describe('Try it yourself', () => {
         await employeeTab.goto('/sandbox/home');
         await switchRole(employeeTab, 'Employee');
         const atNoodle = await orderToGo(employeeTab, NOODLE);
-        await expectToast(merchantTab, watcher, [INITIALS, atNoodle.item, atNoodle.amount, 'Waiting for review']);
+        await expectToast(merchantTab, watcher, [INITIALS, atNoodle.item, atNoodle.amount, 'Waiting for a person']);
 
         const atGrind = await orderToGo(employeeTab, GRIND);
         await expectNoToast(merchantTab, watcher, [atGrind.item, atGrind.amount]);

@@ -15,7 +15,8 @@
     <div aria-live="polite" class="wallet-live">
         @if ($result)
             @php
-                $approved = $result->isApproved();
+                $status = \App\Support\PaymentStatus::of($result);
+                $approved = $status->isApproved();
                 $when = $result->created_at->setTimezone('America/New_York');
             @endphp
             <section aria-labelledby="confirmation-heading" tabindex="-1" data-flash @class([
@@ -36,7 +37,7 @@
                         @endif
                     </span>
                 </span>
-                <h2 id="confirmation-heading" class="mt-3 text-title font-extrabold tracking-[-0.035em]">{{ $approved ? 'Approved' : ($result->isRejected() ? ($result->cancelledLabel() ?? 'Denied') : 'Under review') }}</h2>
+                <h2 id="confirmation-heading" class="mt-3 text-title font-extrabold tracking-[-0.035em]">{{ $status->heading() }}</h2>
                 @if ($approved)
                     <p class="mt-2 inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1 text-sm font-semibold text-ink">
                         <span class="relative flex size-2.5" aria-hidden="true">
@@ -60,24 +61,8 @@
                 @if ($result->isInPerson())
                     <p class="mt-2"><x-badge>In person</x-badge></p>
                 @endif
-                <p class="mx-auto mt-4 max-w-sm">
-                    @if ($result->isInPerson() && $approved)
-                        Done. {{ $result->merchant->name }} confirmed it at the counter and sees it on their Local Goods dashboard.
-                    @elseif ($result->isRejected())
-                        {{ $result->decision?->credit_returned_to === 'employer' ? 'The credits went back to your employer.' : 'Your credits are back in your balance.' }}
-                    @elseif ($result->isInPerson())
-                        {{ ($why = $result->plainWaitingReason()) ? $why." It doesn't mean anything is wrong." : 'Your payment is being held for a quick review.' }} Your credits are set aside, and come back to you if it isn't approved. If you pay another way, the shop can cancel this payment and your credits come back.
-                    @elseif ($approved)
-                        Show this screen at the counter. The clock is live, so it can't be a saved screenshot.
-                        {{ $result->merchant->name }} also sees this redemption on their Local Goods dashboard.
-                    @elseif ($why = $result->plainWaitingReason())
-                        {{ $why }} It doesn't mean anything is wrong.
-                        Your credits are set aside, and come back to you if it isn't approved.
-                    @else
-                        Redemption Fraud Detection asked for a quick check by a person at the BID before the merchant is paid.
-                        Your credits are reserved meanwhile, and come back to you if it isn't approved.
-                    @endif
-                </p>
+                <p class="mx-auto mt-4 max-w-sm font-semibold text-ink" data-charged>{{ $status->employeeCharged() }}</p>
+                <p class="mx-auto mt-1 max-w-sm text-ink" data-next>{{ $status->employeeNext() }}</p>
                 <x-button :href="route('employee.wallet')" variant="secondary" class="mt-5 bg-surface">Done</x-button>
                 @if (\App\Services\Sandbox\Sandbox::active())
                     {{-- Sandbox only (ADR 0045 addendum): see this sale from the merchant's side. --}}
@@ -175,7 +160,7 @@
             @else
                 @php $quantities = old('items', []); @endphp
                 {{-- Step 2: pick from the menu (display only: Redemption Fraud Detection sees just the total, ADR 0023). --}}
-                <form method="POST" action="{{ route('employee.redeem') }}" data-busy="Checking with Redemption Fraud Detection…" data-basket class="mt-5 space-y-5">
+                <form method="POST" action="{{ route('employee.redeem') }}" data-busy="Checking your payment. This can take a few seconds." data-basket class="mt-5 space-y-5">
                     @csrf
                     <x-request-key action="order" />
                     <x-error-summary :others="true" :fields="['items' => ['Menu', 'items'], 'amount' => ['Amount', 'amount']]" />
@@ -298,7 +283,7 @@
                         <p class="ledger-num text-lg font-semibold">{{ Money::format($redemption->amount_cents) }}</p>
                         <x-status-badge :redemption="$redemption" class="mt-1" />
                         @if ($redemption->isRejected())
-                            <p class="mt-1 max-w-36 text-xs text-muted">{{ $redemption->isCancelled() ? 'Cancelled, credits returned' : ($redemption->decision?->credit_returned_to === 'employer' ? 'Credit returned to your employer' : 'Credit back in your balance') }}</p>
+                            <p class="mt-1 max-w-36 text-xs text-muted">{{ \App\Support\PaymentStatus::of($redemption)->creditsLine() }}</p>
                         @endif
                     </div>
                 </li>
@@ -317,7 +302,7 @@
             @forelse ($history as $row)
                 <li class="flex items-start justify-between gap-3 py-3!" @if ($loop->index >= \App\Support\ShowMore::HISTORY) data-more @endif>
                     <div class="min-w-0">
-                        <p class="text-[0.9375rem] font-bold">{{ $row['entry']->description }}</p>
+                        <p class="text-[0.9375rem] font-bold">{{ $row['entry']->employeeDescription() }}</p>
                         @if ($row['entry']->type === \App\Models\CreditLedgerEntry::TYPE_REDEMPTION && $row['entry']->redemption)
                             <p class="text-sm text-muted" data-channel>{{ $row['entry']->redemption->channelLabel() }}</p>
                         @endif

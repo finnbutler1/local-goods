@@ -415,7 +415,8 @@ class FraudGateTest extends TestCase
         $this->actingAs($judge)->get('/bid-admin')->assertOk()
             ->assertDontSee('Run a collusion example')
             ->assertDontSee('name="reason"', false)
-            ->assertSee('AI held (risk 85) → waiting for the BID or Local Goods → no transfer while held');
+            ->assertSee('Waited for a person → waiting for the BID or Local Goods → no transfer while held')
+            ->assertSee('data-why-hidden', false)->assertDontSee('risk 85')->assertDontSee('85/100');
         $this->actingAs($judge)->post(route('bid-admin.approve', $held), ['reason' => 'Looks fine to me.'])->assertForbidden();
         $this->actingAs($judge)->post(route('bid-admin.deny', $held), ['reason' => 'Looks wrong.', 'denial' => 'no_purchase'])->assertForbidden();
         $this->actingAs($judge)->post(route('bid-admin.collusion-example'))->assertForbidden();

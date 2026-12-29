@@ -68,7 +68,7 @@
                             <tr>
                                 <th scope="row" data-primary class="font-normal">
                                     Held waiting for a person:
-                                    {{ $now->heldRedemptions }} {{ Str::plural('redemption', $now->heldRedemptions) }} waiting for review,
+                                    {{ $now->heldRedemptions }} {{ Str::plural('redemption', $now->heldRedemptions) }} waiting for a person,
                                     {{ $now->refundHolds }} employer {{ Str::plural('refund', $now->refundHolds) }} going through
                                 </th>
                                 <td data-label="Amount" class="tabular">{{ Money::format($now->heldPendingCents()) }}</td>

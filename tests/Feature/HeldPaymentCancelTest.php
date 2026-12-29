@@ -145,7 +145,7 @@ class HeldPaymentCancelTest extends TestCase
         $this->assertFalse(RedemptionDecision::mayCancel($this->employeeUser, $held));
 
         $this->actingAs($this->employeeUser)->get('/employee?pay_code='.$payCode->id)->assertOk()
-            ->assertSee("Your payment is being held for a quick review. Your credits are set aside, and come back to you if it isn't approved. If you pay another way, the shop can cancel this payment and your credits come back.", false)
+            ->assertSee("If it isn't approved, the credits go back to you or your employer. If you pay another way, ask the shop to cancel this payment and your credits come back.")
             ->assertDontSee('Cancel this payment');
         $this->assertTrue($held->fresh()->isUnderReview());
         $this->assertSame($balance, $this->jordan->balanceCents());
@@ -294,7 +294,7 @@ class HeldPaymentCancelTest extends TestCase
 
         $problems = array_filter([
             'merchant, held at the counter' => AccessibilityAudit::problems($this->actingAs($this->merchantUser)->get('/merchant')->assertOk()->assertSee('Held at the counter')->getContent()),
-            'wallet, held confirmation' => AccessibilityAudit::problems($this->actingAs($this->employeeUser)->get('/employee?pay_code='.$payCode->id)->assertOk()->assertSee('the shop can cancel this payment')->getContent()),
+            'wallet, held confirmation' => AccessibilityAudit::problems($this->actingAs($this->employeeUser)->get('/employee?pay_code='.$payCode->id)->assertOk()->assertSee('ask the shop to cancel this payment')->getContent()),
         ]);
 
         $this->assertSame([], $problems);

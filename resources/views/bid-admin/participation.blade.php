@@ -10,7 +10,7 @@
         <p class="mt-3 text-2xl font-bold tracking-tight text-ink">Dollars kept in the district</p>
         <p class="page-lede">
             Who takes part in Local Goods and how much employer money was spent at independent businesses in the BID.
-            Only cleared redemptions count; anything waiting for review needs a person's decision first.
+            Only cleared redemptions count; anything waiting for a person needs a person's decision first.
         </p>
     </header>
 

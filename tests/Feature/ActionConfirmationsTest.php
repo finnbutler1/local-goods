@@ -153,7 +153,7 @@ class ActionConfirmationsTest extends TestCase
     {
         $toast = $this->toast($this->redeemAsJordan('8', 'hold'), 'notice');
 
-        $this->assertStringContainsString('$8.00 at Farragut Grind held for a quick review: no money moves until the BID or Local Goods decides.', $toast);
+        $this->assertStringContainsString('$8.00 at Farragut Grind is waiting for a person. $8.00 of your credits is set aside, and Farragut Grind hasn\'t been paid.', $toast);
         $this->assertStringNotContainsString('approved', $toast);
     }
 
@@ -178,7 +178,7 @@ class ActionConfirmationsTest extends TestCase
 
         $toast = $this->toast($this->followingRedirects()->post(route('merchant.pay-code.confirm', $payCode)));
 
-        $this->assertStringContainsString('Payment confirmed: $8.50 from J.R. at Farragut Grind. Now owed to the merchant (simulated, no money moved).', $toast);
+        $this->assertStringContainsString('Approved: $8.50 from J.R. at Farragut Grind. Now owed to the merchant (simulated, no money moved).', $toast);
         $this->assertStringNotContainsString('Jordan', $toast);
         $this->assertStringNotContainsString('paid', $toast);
     }
@@ -192,7 +192,7 @@ class ActionConfirmationsTest extends TestCase
 
         $toast = $this->toast($this->followingRedirects()->post(route('merchant.pay-code.confirm', $payCode)), 'notice');
 
-        $this->assertStringContainsString("Waiting for review: payment of \$8.50 from J.R. at Farragut Grind. It's being held for a quick review, and no money moves until the BID or Local Goods decides.", $toast);
+        $this->assertStringContainsString("Waiting for a person: \$8.50 from J.R. at Farragut Grind. You aren't owed this yet. A person at the BID or Local Goods will decide. Ask them to pay another way and press Cancel this payment, or hold the order until it's approved.", $toast);
         foreach (['fraud', 'suspic', 'Jordan'] as $word) {
             $this->assertStringNotContainsStringIgnoringCase($word, $toast);
         }

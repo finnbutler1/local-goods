@@ -80,10 +80,10 @@ class SaleAlertScriptTest extends TestCase
 
     public function test_several_sales_make_one_toast_saying_how_many_and_the_latest(): void
     {
-        $held = self::order(478, 'Waiting for review: $20.00 from J.R. (in person)');
+        $held = self::order(478, 'Waiting for a person: $20.00 from J.R. (in person)');
         $result = $this->play([self::answer(478, [self::order(477), $held])]);
 
-        $this->assertSame(['2 new sales · latest: Waiting for review: $20.00 from J.R. (in person)'], $this->toasts($result));
+        $this->assertSame(['2 new sales · latest: Waiting for a person: $20.00 from J.R. (in person)'], $this->toasts($result));
         $this->assertSame(1, $result['report'][1]['shown']);
     }
 

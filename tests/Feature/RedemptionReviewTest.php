@@ -283,7 +283,7 @@ class RedemptionReviewTest extends TestCase
         $this->get('/bid-admin')->assertSee('denied by Sam Taylor on')->assertSee('Denied: the credits went back to the employee.')
             ->assertSee('denied by BID admin S.T.');
         $this->signIn(Role::Employee);
-        $this->get('/employee')->assertSee('Denied')->assertSee('Credit back in your balance');
+        $this->get('/employee')->assertSee('Not approved')->assertSee('Credits back in your balance');
     }
 
     public function test_a_second_click_is_refused_and_changes_nothing(): void

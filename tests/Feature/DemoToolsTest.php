@@ -51,7 +51,7 @@ class DemoToolsTest extends TestCase
         $merchant = Redemption::orderByDesc('id')->firstOrFail()->merchant_id;
 
         $this->followingRedirects()->post('/employee/redeem', ['merchant_id' => $merchant, 'amount' => '120'])
-            ->assertOk()->assertSee('Under review');
+            ->assertOk()->assertSee('Waiting for a person');
         $this->assertSame(Redemption::STATUS_UNDER_REVIEW, Redemption::latest('id')->firstOrFail()->status);
     }
 

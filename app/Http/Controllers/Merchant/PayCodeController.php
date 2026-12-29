@@ -14,6 +14,7 @@ use App\Services\RedemptionReviewService;
 use App\Support\Confirmations;
 use App\Support\MerchantFee;
 use App\Support\Money;
+use App\Support\PaymentStatus;
 use App\Support\PayoutOutcome;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -114,10 +115,10 @@ class PayCodeController extends Controller
         $what = Money::format($redemption->amount_cents).($for ? " ({$for})" : '')." from {$redemption->employee->initials()} at {$redemption->merchant->name}";
 
         return redirect()->to($this->back())->with(self::RESULT_KEY, $redemption->id)->with(...match (true) {
-            $redemption->isApproved() => ['status', "Payment confirmed: {$what}. ".PayoutOutcome::sentence($redemption).$also],
+            $redemption->isApproved() => ['status', "Approved: {$what}. ".PayoutOutcome::sentence($redemption).$also],
             // Only a late second press can find this: someone has decided or cancelled since.
-            $redemption->isRejected() => ['notice', "Not approved: payment of {$what}. You aren't owed it.".$also],
-            default => ['notice', "Waiting for review: payment of {$what}. ".(($why = $redemption->plainWaitingReason()) ? "{$why} You aren't owed it until it's approved." : "It's being held for a quick review, and no money moves until the BID or Local Goods decides.").' If they pay another way, press Cancel this payment; otherwise wait for the review.'.$also],
+            $redemption->isRejected() => ['notice', PaymentStatus::of($redemption)->heading().": {$what}. ".PaymentStatus::of($redemption)->shopCharged().$also],
+            default => ['notice', "Waiting for a person: {$what}. ".PaymentStatus::of($redemption)->shopCharged().' '.PaymentStatus::of($redemption)->shopNext().$also],
         });
     }
 
