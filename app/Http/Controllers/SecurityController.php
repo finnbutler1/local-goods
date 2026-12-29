@@ -30,6 +30,7 @@ class SecurityController extends Controller
                 ['Stripe runs in test mode only. Live keys are refused, and without keys the live site takes no payments.', 'Stripe mode', 'app/Support/StripeMode.php'],
                 ['Employers can pay by card, Apple Pay or Google Pay through Stripe Checkout. Bank debits and other delayed payment methods are deliberately switched off, and credits are added only when Stripe reports the payment succeeded (payment_intent.succeeded).', 'Checkout and webhook', ['app/Services/Payments/StripeCheckout.php', 'app/Services/Payments/StripeWebhookHandler.php']],
                 ['A payment that is held, by the fraud check or by a dollar limit, can never be paid out until a person approves it.', 'Transfer gate', 'app/Services/Payments/TransferGate.php'],
+                ['A suspended shop can\'t take a payment, even one that is being checked at that moment. What it already earned stays owed and is paid once.', 'Shop status', ['app/Services/Districts/ShopStatus.php', 'tests/Feature/ShopStatusTest.php']],
                 ['A dollar limit caps what one payment, and one employee in 24 hours, can spend without a person looking, even if the AI clears it. Only Local Goods can change the limit, and raising it needs the password again.', 'Payment limit', ['app/Services/AutomaticPaymentLimit.php', 'app/Services/PaymentLimitSettings.php', 'tests/Feature/PaymentLimitTest.php']],
                 ['Employees can\'t spend more than their balance. The check includes sales tax, happens inside a locked transaction so two purchases at once can\'t use the same credits, and payments held for review keep their credits set aside.', 'Balance tests', 'tests/Feature/EmployeeBalanceSafetyTest.php'],
             ],
@@ -56,7 +57,9 @@ class SecurityController extends Controller
             'intro' => 'We keep and show as little about people as we can.',
             'items' => [
                 ['Merchants see an employee\'s initials, never a full name. The BID sees totals only. A test opens every page as every role and looks for names.', 'Name sweep test', 'tests/Feature/EmployeeNamePrivacyTest.php'],
-                ['Merchant records are public business information only: no owner names or personal details.', 'Privacy test', 'tests/Feature/MerchantOutputPrivacyTest.php'],
+                ['The real businesses we studied are public business information only: no owner names or personal details.', 'Privacy test', 'tests/Feature/MerchantOutputPrivacyTest.php'],
+                ['A shop\'s legal name can be a person\'s name. Only the shop, its BID and Local Goods can see it, and the applicant\'s name and license number too. A test opens every page as nine kinds of visitor and looks for them.', 'Legal name test', 'tests/Feature/LegalNamePrivacyTest.php'],
+                ['When we look up a license, the names on DC\'s record are compared and never saved or shown.', 'License check', ['app/Services/Districts/Checks/DcLicences.php', 'tests/Feature/ApplicationChecksTest.php']],
                 ['Names and other text people type are shown as plain text on every page. The few places that show raw markup are listed with the reason, and a test plants code in every name, address, note and message, then opens every page as every role.', 'Escaping test', 'tests/Feature/XssNamesTest.php'],
                 ['Spreadsheet downloads can\'t carry formulas: a cell that starts like one (=, +, - or @) is shown as plain text.', 'Spreadsheet cells', ['app/Support/SpreadsheetCell.php', 'tests/Feature/SpreadsheetCellTest.php']],
                 ['Settings, logs and the database can\'t be downloaded from the site. A test checks the files the site serves and the paths attackers try first.', 'Sensitive paths test', 'tests/Feature/SensitivePathsTest.php'],
@@ -72,6 +75,8 @@ class SecurityController extends Controller
                 ['Only a BID or platform admin can approve or deny a held payment, and must give a reason that is kept.', 'Review service', 'app/Services/RedemptionReviewService.php'],
                 ['The fraud check receives anonymous signals only: no names, and no items, tax or corrections.', 'Input tests', 'tests/Feature/FraudInputTaxTest.php'],
                 ['Merchant Eligibility Matching only suggests, with its reasoning and a confidence. A person makes every decision.', 'Review decisions', 'app/Models/MerchantReviewDecision.php'],
+                ['A new shop goes live only after its BID approves it with a checklist and a person at Local Goods confirms it. Finishing Stripe\'s setup is not enough.', 'Shop checks', ['app/Services/Districts/ShopConfirmations.php', 'tests/Feature/ShopChecksTest.php']],
+                ['Neither AI gets a shop\'s legal name, license number, signed statement or DC\'s license data. A test compares what each AI receives, letter for letter, with a recording from before we asked for them.', 'AI input test', 'tests/Feature/NothingNewReachesTheAiTest.php'],
             ],
         ],
         'infrastructure' => [

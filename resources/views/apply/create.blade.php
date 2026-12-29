@@ -95,7 +95,7 @@
                             <li>The address and the license number are looked up in DC's public records. We save whether the license matches, not what else DC has on it.</li>
                             <li>Please don't enter Social Security numbers, tax IDs or bank details. Stripe asks for what it needs on its own page.</li>
                             <li>Nothing else is shared, and nothing is sold.</li>
-                            <li>Applications are deleted {{ config('retention.application_months') }} months after their last step, or sooner on request.</li>
+                            <li>If you don't join, your application is deleted {{ config('retention.application_months') }} months after its last step. If you join, we keep it with your shop, and for {{ config('retention.financial_record_years') }} years after you leave. You can ask us to delete it sooner.</li>
                         </ul>
                     </section>
 

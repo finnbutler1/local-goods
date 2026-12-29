@@ -163,7 +163,8 @@
         <x-card as="section" aria-labelledby="data-work-heading">
             <h2 id="data-work-heading" class="text-2xl font-semibold text-primary">Your shop</h2>
             <ul class="mt-3 list-disc space-y-1.5 pl-5">
-                <li>Your shop's public business details: name, category, address and map point.</li>
+                <li>Your shop's public business details: trading name, category, address and map point.</li>
+                <li>Its legal name and license number, your application with the statement you signed, and any request for a new name or address. Only you, your BID and Local Goods see these.</li>
                 <li>Your menu, and your sales, payouts and refunds. Customers show as initials.</li>
                 <li>Your Stripe connection status. The bank details you gave Stripe stay with Stripe, not here.</li>
             </ul>

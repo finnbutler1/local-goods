@@ -871,15 +871,22 @@ join form keep, and where the AI fits
 - **Apply to join.** The form says, before any field, that Local Goods is
   a student prototype in Stripe test mode and that applying enrolls no
   business in a real program; applicants must tick "I understand this is
-  a prototype". We store what they type: business name, address,
-  category, contact email and their answer about independence.
-  - The name, address and category go to Claude for an eligibility
-    suggestion. The email and the applicant's own answer never do.
-  - The address is checked with DC GIS; nothing else is shared, and
-    nothing is sold.
-  - Applications are deleted 12 months after their last step, or on
-    request; every application sent in 2026 is deleted on 2027-01-01, as
-    first promised (`applications:purge`, daily from the scheduler;
+  a prototype". We store what they type: trading name, legal name, DC
+  business license number, address, category, the applicant's name, role,
+  email and phone, their answers about independence, and the statement
+  they sign ([ADR 0058](docs/adr/0058-a-stricter-merchant-application.md)).
+  - The trading name, address and category go to Claude for an eligibility
+    suggestion. Nothing else they type does, and neither does DC's license
+    data.
+  - The address and the license number are looked up in DC's public
+    records. The names on DC's license record are compared and never saved
+    or shown. Nothing else is shared, and nothing is sold.
+  - A legal name can be a person's name. Only the shop, its BID and Local
+    Goods can see it.
+  - Applications that are declined or never finished are deleted 12 months
+    after their last step, or on request. A joined shop's application is
+    kept with the shop, then for 7 years after it leaves. Every
+    application sent in 2026 is deleted on 2027-01-01, as first promised (`applications:purge`, daily from the scheduler;
     sample applications are kept). Reset demo also deletes them.
   - The applicant's private status link is shown once and never emailed;
     we keep only a fingerprint of it, and its secret part never reaches
@@ -889,7 +896,8 @@ join form keep, and where the AI fits
   classification, a confidence and its reasoning, with the same frozen
   prompt as for candidates. Whatever it says, the application waits for a
   BID admin, who approves (inside the district only) or declines with a
-  reason the shop sees. A failed AI call becomes "undetermined" for a
+  reason the shop sees. A person at Local Goods then confirms an approved
+  shop before it goes live. A failed AI call becomes "undetermined" for a
   person. Suggestions for applications were not measured: the prompt
   expects license facts, and an application has self-reported ones with no
   license activity.

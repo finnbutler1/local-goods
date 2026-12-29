@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Services\Districts\SignedStatement;
 use App\Services\Forms\FormKey;
 use App\Services\Sandbox\Sandbox;
 use Database\Seeders\DatabaseSeeder;
@@ -60,17 +61,17 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
-    /** Shipped 2026-12-27: staff security (ADR 0056) on Privacy (Terms shares its date), and who reviews held payments on the FAQ. Security: inline styles blocked (ADR 0057). Who does what last changed on 2026-12-26. */
+    /** Shipped 2026-12-28: the stricter merchant application (ADR 0058) on Privacy, Terms and Security. The FAQ last changed on 2026-12-27. Who does what last changed on 2026-12-26. */
     public function test_the_shipped_date_is_the_last_deploy_that_changed_them(): void
     {
-        $this->assertSame('2026-12-27', config('localgoods.policies_updated'));
+        $this->assertSame('2026-12-28', config('localgoods.policies_updated'));
         foreach (['faq' => '2026-12-27', 'security' => '2026-12-28', 'who-does-what' => '2026-12-26'] as $page => $date) {
             $this->assertSame($date, config("localgoods.pages_updated.{$page}"), $page);
         }
-        foreach (['/privacy', '/terms', '/faq'] as $uri) {
-            $this->get($uri)->assertOk()->assertSee('December 27, 2026');
+        foreach (['/privacy', '/terms', '/security'] as $uri) {
+            $this->get($uri)->assertOk()->assertSee('December 28, 2026');
         }
-        $this->get('/security')->assertOk()->assertSee('December 28, 2026');
+        $this->get('/faq')->assertOk()->assertSee('December 27, 2026');
         $this->get('/who-does-what')->assertOk()->assertSee('December 26, 2026');
     }
 
@@ -190,6 +191,21 @@ class PrivacyAndTermsPagesTest extends TestCase
             'audit logs', 'scheduler.log', 'demo-activity.log', 'laravel.log', "visitor's IP address", 'keyed to your IP address',
             'addresses typed into the address checker, the Apply form and, when it\'s open, the employer sign-up form', 'For the Apply form we keep the address as typed'] as $phrase) {
             $this->assertStringContainsString($phrase, $text);
+        }
+    }
+
+    /** ADR 0058: the new answers, the signature, DC's license records, a legal name that is a person's, suspensions and the periods. */
+    public function test_both_pages_cover_the_stricter_merchant_application(): void
+    {
+        $privacy = $this->text('/privacy');
+        foreach (['DC business license number', '"'.SignedStatement::current().'"', 'passed, failed or not checked', 'legal name may be your name', 'left out of our alerts and audit log',
+            'The names DC sends back are never saved or shown.', 'suspended, reopened or closed the shop or paused its payouts', 'never why',
+            "or what DC's license records say", 'As long as the shop is here, then 7 years after it leaves', 'even if the shop joined'] as $phrase) {
+            $this->assertStringContainsString($phrase, $privacy);
+        }
+        $terms = $this->text('/terms');
+        foreach (['For shops', '"'.SignedStatement::current().'"', 'New sales stop at once', 'Refunds and corrections still apply, as they do for any shop. What you are owed is still paid.', 'A new owner applies as a new shop', 'not an endorsement'] as $phrase) {
+            $this->assertStringContainsString($phrase, $terms);
         }
     }
 

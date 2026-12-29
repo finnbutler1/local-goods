@@ -58,7 +58,7 @@ class ApplyFormTest extends TestCase
             ->assertSee('The address and the license number are looked up in DC\'s public records.', false)
             ->assertSee('Please don\'t enter Social Security numbers, tax IDs or bank details.', false)
             ->assertSee('Nothing else is shared, and nothing is sold.')
-            ->assertSee('Applications are deleted 12 months after their last step, or sooner on request.');
+            ->assertSee('If you don\'t join, your application is deleted 12 months after its last step. If you join, we keep it with your shop, and for 7 years after you leave.', false);
     }
 
     public function test_applying_stores_the_application_and_shows_the_private_link_once(): void

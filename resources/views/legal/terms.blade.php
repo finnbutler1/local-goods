@@ -55,6 +55,19 @@
                 </ul>
             </section>
 
+            <section id="shops" aria-labelledby="shops-heading" class="scroll-mt-24">
+                <h2 id="shops-heading" class="{{ $h2 }}">For shops</h2>
+                <p class="{{ $prose }}">A shop joins by applying, being approved by its district's BID (or by Local Goods), setting up payouts with Stripe in test mode, and being confirmed by a person at Local Goods. Nobody can spend credits there before that.</p>
+                <ul class="{{ $list }}">
+                    <li><strong>What you sign:</strong> "{{ \App\Services\Districts\SignedStatement::current() }}" Only the owner, or a manager who may act for the business, signs it. If an answer turns out not to be true, we may decline the application, or suspend or close the shop.</li>
+                    <li><strong>What we check:</strong> we look up your address and license number in DC's public records, and people look at your answers. Our checks are not an endorsement, and they don't replace anything DC requires of you.</li>
+                    <li><strong>Tell us about changes:</strong> ask for a new name or address on your Shop Details page. The old details stay until a person approves the new ones, and your payouts wait until a person has checked the shop again. A new owner applies as a new shop.</li>
+                    <li><strong>Suspending:</strong> your BID or Local Goods can suspend a shop, for example if it seems closed or its license has ended. New sales stop at once. You can read the reason on your dashboard, and a suspension can be lifted.</li>
+                    <li><strong>Money you earned stays yours:</strong> a suspension or closing doesn't take it away. Refunds and corrections still apply, as they do for any shop. What you are owed is still paid. Local Goods can pause payouts while it checks something: the money stays owed to you and is sent when the pause ends. A payment held for review is still decided by a person.</li>
+                    <li><strong>How to stop:</strong> email <a href="mailto:{{ $email }}" class="{{ $link }}">{{ $email }}</a> to close your shop. What you are owed is still paid. To come back later, apply again.</li>
+                </ul>
+            </section>
+
             <section aria-labelledby="ai-heading">
                 <h2 id="ai-heading" class="{{ $h2 }}">AI decisions and asking for a review</h2>
                 <div class="{{ $prose }}">
