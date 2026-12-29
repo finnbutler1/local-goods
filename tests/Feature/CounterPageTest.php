@@ -263,6 +263,7 @@ class CounterPageTest extends TestCase
         $wallet = $this->actingAs($this->signIn(Role::Employee))->get(route('employee.wallet'))->assertOk()->getContent();
         $this->assertStringContainsString(PayCodeQr::of($code->code)->path, $wallet);
         $this->assertDoesNotMatchRegularExpression('/(href|src|action)="[^"]*'.$code->code.'/i', $wallet);
+        $this->assertMatchesRegularExpression('/<\/svg>\s*<p[^>]*>Show this to the cashier\. They scan it from their Local Goods Counter page\.<\/p>/', $wallet);
         // Inside the card that is never printed.
         $this->assertMatchesRegularExpression('/<div class="print-hide[^>]*data-pay-code/', $wallet);
     }

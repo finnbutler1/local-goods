@@ -13,6 +13,7 @@
     @php $qr = \App\Support\PayCodeQr::of($sample ? 'SAMPLE' : $code); @endphp
     <svg viewBox="0 0 {{ $qr->size }} {{ $qr->size }}" role="img" aria-label="QR code for the cashier to scan. It holds the same code as below." shape-rendering="crispEdges" data-pay-code-qr
          class="pay-code-qr mx-auto mt-3 block w-full max-w-60 rounded-xl"><path d="{{ $qr->path }}"/></svg>
+    <p class="mx-auto mt-2 max-w-xs text-sm text-ink" data-qr-help>Show this to the cashier. They scan it from their Local Goods Counter page.</p>
     <p class="mt-3 whitespace-nowrap font-display text-[clamp(2rem,12.5vw,4rem)] font-bold leading-none tracking-[0.12em] text-ink" aria-hidden="true">{{ $code }}</p>
     <p class="sr-only">{{ $sample ? 'Sample pay code' : 'Pay code' }}: {{ $spoken }}</p>
     <p class="money mt-4 text-3xl text-ink">{{ Money::format($amountCents) }}</p>
