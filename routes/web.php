@@ -48,6 +48,7 @@ use App\Http\Controllers\Employee\EmployeeWalletController;
 use App\Http\Controllers\Employee\PayCodeController;
 use App\Http\Controllers\Employee\ReceivingCreditsController;
 use App\Http\Controllers\Employer\EmployerDashboardController;
+use App\Http\Controllers\Employer\EmployerReportController;
 use App\Http\Controllers\Employer\PayrollReportController;
 use App\Http\Controllers\Employer\PeopleController;
 use App\Http\Controllers\Employer\TermsController as EmployerTermsController;
@@ -363,6 +364,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/allocations', [EmployerDashboardController::class, 'allocate'])->middleware([EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('allocations.store');
         // Payroll report: credits given to each employee in a date range, as a CSV. Reads only.
         Route::get('/payroll.csv', PayrollReportController::class)->middleware(['throttle:30,1,employer.payroll.csv', 'record-download:payroll'])->name('payroll.csv');
+        // The impact report for a month or quarter, to print or as a CSV (ADR 0060). Reads only.
+        Route::get('/reports', [EmployerReportController::class, 'show'])->name('reports');
+        Route::get('/reports.csv', [EmployerReportController::class, 'csv'])->middleware(['throttle:30,1,employer.reports.csv', 'record-download:employer-report'])->name('reports.csv');
         // Refund of unspent credits (ADR 0028): a request only; a platform admin decides.
         Route::post('/corrections', [CorrectionRequestController::class, 'employerCredits'])->middleware('throttle:5,1,employer.correction.store')->name('correction.store');
 

@@ -9,8 +9,10 @@ use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\Redemption;
 use App\Services\CreditLedger;
+use App\Services\Reports\EmployerReport;
 use App\Services\Reports\EmployerSpending;
 use App\Services\Reports\Measures;
+use App\Services\Reports\Period;
 use App\Services\Reports\SmallGroups;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -104,7 +106,7 @@ class NosyHrAdminTest extends TestCase
     }
 
     /** Opens everything HR can, and keeps every amount on it. */
-    private function look(): void
+    private function look(bool $everyReport = true): void
     {
         $this->signIn(Role::EmployerAdmin);
         $now = now()->setTimezone('America/New_York');
@@ -112,12 +114,17 @@ class NosyHrAdminTest extends TestCase
             ->flatMap(fn (Carbon $m) => [[$m, $m->copy()->endOfMonth()], [$m->copy()->startOfQuarter(), $m->copy()->endOfQuarter()]])
             ->map(fn ($r) => '/employer/payroll.csv?from='.$r[0]->toDateString().'&to='.$r[1]->toDateString());
 
+        // Every month and quarter of the report (ADR 0060), as a page and as a file.
+        $reports = collect((new EmployerReport($this->employer->fresh(), true))->choices())
+            ->when(! $everyReport, fn ($all) => $all->filter(fn (Period $p) => $p->end()->gte($now->copy()->startOfMonth()->subMonth())))
+            ->flatMap(fn (Period $p) => ["/employer/reports?period={$p->key}", "/employer/reports.csv?period={$p->key}"]);
+
         $total = (int) (new EmployerSpending($this->employer->fresh()))->month($now)['rows']->sum('cents');
         $new = $total !== 0 && ! isset($this->seen[$total]);
         $first = $this->open === null;
 
         // The home page is the demo's own totals, of fictional people only (HonestyLabelsWorldTest).
-        foreach (collect($this->open ?? $this->pages())->reject(fn ($uri) => $uri === '/')->concat($ranges)->push('/employer?all_given=1&all_purchases=1') as $uri) {
+        foreach (collect($this->open ?? $this->pages())->reject(fn ($uri) => $uri === '/')->concat($ranges)->concat($reports)->push('/employer?all_given=1&all_purchases=1') as $uri) {
             $response = $this->get($uri);
             if ($first && $response->isOk() && ! str_contains($uri, '?')) {
                 $this->open[] = $uri;
@@ -200,6 +207,7 @@ class NosyHrAdminTest extends TestCase
         $spent = Measures::employer($this->employer);
 
         $this->assertGreaterThan(3, $this->totals, 'It did look: the months\' updates are there');
+        $this->assertContains($spent->spentCents($this->dc('2026-12-01'), $this->dc('2027-01-01')), $amounts, 'December opened complete on January 5');
         $this->assertNotContains($spent->spentCents($this->dc('2026-08-01'), $this->dc('2026-09-01')), $amounts, 'August had 3 people');
         $this->assertGreaterThan(100, count($secrets));
         $this->assertSame([], $this->workedOut($amounts, $secrets));

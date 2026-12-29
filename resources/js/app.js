@@ -600,6 +600,11 @@ document.addEventListener('click', (event) => {
     });
 })();
 
+// "Print or save as PDF" on a report: the browser's own print window.
+document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-print]')) window.print();
+});
+
 // Invite links: /invite#<id>.<token> (ADR 0047 step 6). Same as the status
 // links: the part after # goes into the form body, never a URL the server
 // logs, and is cleared from the address bar. Without a #, or without

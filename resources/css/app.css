@@ -2541,6 +2541,18 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
     display: none !important;
   }
 
+  /* Impact reports (ADR 0060): one or two pages, readable in black and white: the bars
+     are the only color, each with an outline and its number in print. */
+  .report { font-size: 10pt; }
+  .report > * + * { margin-top: 0.16in !important; }
+  .report h1 { font-size: 16pt; }
+  .report h2 { font-size: 12.5pt; }
+  .report .report-figures { grid-template-columns: repeat(3, 1fr); gap: 0.1in; }
+  .report .report-figures > div { padding: 0.08in; break-inside: avoid; }
+  .report .report-section dl > div { break-inside: avoid; }
+  .report .report-section dl:not(.report-figures) > div { padding-block: 0.03in; }
+  .report .report-bar { height: 0.11in; background: #0a6b67 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+
   .print-only {
     display: block;
   }
