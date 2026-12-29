@@ -54,7 +54,7 @@ class EmployerDashboardTest extends TestCase
             ->assertSee('Your team got out into the neighborhood.')
             ->assertSee('Employees who spent')
             ->assertSee('How we count this')
-            ->assertSee('Payments per week, last 8 weeks')
+            ->assertSee('Employees who spent per week, last 8 weeks')
             ->assertSee('Buy credits')
             ->assertSee("Stripe isn't connected on this server, so buying is simulated: the credits are added straight away with no real money.", false)
             ->assertSee('Buy credits (simulated, no real money)')

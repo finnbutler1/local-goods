@@ -49,6 +49,11 @@ class Employee extends Model
         return $this->hasMany(CreditLedgerEntry::class);
     }
 
+    public function creditAllocations(): HasMany
+    {
+        return $this->hasMany(CreditAllocation::class);
+    }
+
     public function redemptions(): HasMany
     {
         return $this->hasMany(Redemption::class);

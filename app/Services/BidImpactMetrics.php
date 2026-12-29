@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\Merchant;
 use App\Services\Reports\Measures;
+use App\Services\Reports\SmallGroups;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -17,6 +18,8 @@ use Illuminate\Support\Collection;
  * and HR dashboards always agree. Employees are only ever counted, never
  * named. Counts of payments, people and shops are unchanged by a refund.
  *
+ * A week or an employer about too few people has no figures (SmallGroups).
+ *
  * With a district (ADR 0047 step 2), everything counts only spending at
  * merchants in that district and only its employers, employees and
  * merchants: what that district's BID admin sees. Without one, every
@@ -24,8 +27,6 @@ use Illuminate\Support\Collection;
  */
 class BidImpactMetrics
 {
-    public function __construct(private EmployerMetrics $employerMetrics) {}
-
     /**
      * @return array{
      *     month: Carbon, has_activity: bool,
@@ -33,8 +34,8 @@ class BidImpactMetrics
      *     all_time: array{spent_cents: int, visits: int, merchants: int, employees: int, employers: int},
      *     refunded: array{this_month: int, all_time: int},
      *     enrolled: int, employers_total: int, merchants_total: int, held_count: int, held_cents: int,
-     *     weeks: list<array{start: Carbon, visits: int, cents: int, refunded_cents: int}>,
-     *     employers: list<array{employer: Employer, metrics: array<string, mixed>}>,
+     *     weeks: list<array{start: Carbon, enough: bool, visits: ?int, cents: ?int, refunded_cents: ?int}>,
+     *     employers: list<array{employer: Employer, enrolled: int, figures: ?array{spent_cents: int, visits: int, merchants: int, employees: int, employers: int}}>,
      *     recirculation_cents: ?int
      * }
      */
@@ -64,10 +65,8 @@ class BidImpactMetrics
             'merchants_total' => Merchant::query()->when($district, fn ($q) => $q->inDistrict($district))->takingSales()->count(),
             'held_count' => $waiting['count'],
             'held_cents' => $waiting['cents'],
-            'weeks' => EmployerMetrics::weeks($rows, $trendStart),
-            'employers' => $employers()->orderBy('id')->get()
-                ->map(fn (Employer $employer) => ['employer' => $employer, 'metrics' => $this->employerMetrics->for($employer, $asOf)])
-                ->all(),
+            'weeks' => self::weeks($rows, $trendStart),
+            'employers' => self::employers($employers()->withCount('employees')->orderBy('id')->get(), $thisMonth),
             'recirculation_cents' => $allTime['spent_cents'] > 0 ? self::recirculationCents($allTime['spent_cents']) : null,
         ];
     }
@@ -88,6 +87,47 @@ class BidImpactMetrics
     public static function recirculationCents(int $spentCents): int
     {
         return (int) round($spentCents * config('impact.recirculation.independent_rate'));
+    }
+
+    /**
+     * Monday-to-Sunday weeks, oldest first; the last is this week so far. A
+     * week about too few people has no figures (SmallGroups), nor has the next
+     * smallest where the month's total would give it away.
+     *
+     * @return list<array{start: Carbon, enough: bool, visits: ?int, cents: ?int, refunded_cents: ?int}>
+     */
+    private static function weeks(Collection $rows, Carbon $trendStart): array
+    {
+        $weeks = EmployerMetrics::byWeek($rows, $trendStart);
+        $labelled = collect($weeks)->flatMap(fn (Collection $in, string $start) => $in->map(fn ($row) => (object) [...(array) $row, 'week' => $start]));
+        $shown = SmallGroups::split($labelled, fn ($row) => $row->week)['shown'];
+
+        return collect($weeks)->map(function (Collection $in, string $start) use ($shown, $trendStart) {
+            $enough = $in->isEmpty() || $shown->has($start);
+
+            return [
+                'start' => Carbon::parse($start, $trendStart->getTimezone()), 'enough' => $enough,
+                'visits' => $enough ? $in->where('refund', false)->count() : null, 'cents' => $enough ? (int) $in->sum('cents') : null,
+                'refunded_cents' => $enough ? -(int) $in->where('refund', true)->sum('cents') : null,
+            ];
+        })->values()->all();
+    }
+
+    /**
+     * This month by employer. No figures for one with too few people, nor for
+     * the next smallest where the district's total would give it away.
+     *
+     * @param  Collection<int, Employer>  $employers
+     * @return list<array{employer: Employer, enrolled: int, figures: ?array<string, int>}>
+     */
+    private static function employers(Collection $employers, Collection $thisMonth): array
+    {
+        $shown = SmallGroups::split($thisMonth, fn ($row) => $row->employer_id)['shown'];
+
+        return $employers->map(fn (Employer $employer) => [
+            'employer' => $employer, 'enrolled' => (int) $employer->employees_count,
+            'figures' => $shown->has($employer->id) ? self::summarise($shown[$employer->id]) : null,
+        ])->values()->all();
     }
 
     /** @return array{spent_cents: int, visits: int, merchants: int, employees: int, employers: int} */

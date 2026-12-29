@@ -59,12 +59,13 @@
             <h2 id="totals-heading" class="stop-subtitle text-2xl">{{ $monthName }} so far, and since launch</h2>
 
             @php
+                $tooFew = fn (array $in) => $in['visits'] > 0 && $in['employees'] < \App\Services\Reports\SmallGroups::MINIMUM;
                 $tiles = [
                     [
                         'label' => 'Spent at independent merchants',
-                        'value' => Money::format($month['spent_cents']),
-                        'unit' => $impact['refunded']['this_month'] > 0 ? 'net of refunds' : null,
-                        'detail' => Money::format($all['spent_cents']).' since launch'.($impact['refunded']['all_time'] > 0 ? ' (net of refunds)' : '').($impact['held_count'] > 0 ? ' · '.Money::format($impact['held_cents']).' more waiting for a person' : ''),
+                        'value' => $tooFew($month) ? 'Not shown' : Money::format($month['spent_cents']),
+                        'unit' => $tooFew($month) ? 'too few people' : ($impact['refunded']['this_month'] > 0 ? 'net of refunds' : null),
+                        'detail' => ($tooFew($all) ? 'too few people to show' : Money::format($all['spent_cents'])).' since launch'.($impact['refunded']['all_time'] > 0 ? ' (net of refunds)' : '').($impact['held_count'] > 0 ? ' · '.Money::format($impact['held_cents']).' more waiting for a person' : ''),
                         'how' => 'The total of cleared redemptions: each is one "merchant earned" entry in the ledger, written only when a redemption clears. Held and denied redemptions are left out. A payment counts on the day it cleared, in Washington, DC time, so a decision made today never changes a month that is over. A completed refund comes off in the month it completed; one still being processed isn\'t taken off yet. The same total as "Spent through Local Goods" on the employer dashboards, added up. "Waiting for a person" is everything that waits, however old.',
                         'night' => true,
                     ],
@@ -129,7 +130,7 @@
                             <div class="h-[{{ max(2, (int) round(100 * $week['cents'] / $max)) }}%] w-full max-w-14 bg-primary transition-colors group-hover:bg-primary-hover group-data-open:bg-primary-hover"></div>
                             <div @class(['pointer-events-none absolute bottom-full z-10 mb-2 hidden w-max rounded-lg bg-night px-2.5 py-1.5 text-xs text-on-night group-hover:block group-data-open:block', 'left-0' => $loop->first, 'right-0' => $loop->last, 'left-1/2 -translate-x-1/2' => ! $loop->first && ! $loop->last])>
                                 <span class="font-semibold">Week of {{ $week['start']->format('M j') }}</span><br>
-                                {{ Money::format($week['cents']) }}{{ $week['refunded_cents'] > 0 ? ' net of refunds' : '' }} · {{ $week['visits'] }} {{ Str::plural('payment', $week['visits']) }}
+                                @if ($week['enough']){{ Money::format($week['cents']) }}{{ $week['refunded_cents'] > 0 ? ' net of refunds' : '' }} · {{ $week['visits'] }} {{ Str::plural('payment', $week['visits']) }}@else Too few people to show @endif
                             </div>
                         </div>
                     @endforeach
@@ -141,7 +142,7 @@
                 </div>
                 @php $peak = collect($weeks)->sortByDesc('cents')->first(); @endphp
                 <p class="mt-3 text-sm">
-                    <span class="money">{{ Money::format($weeks[count($weeks) - 1]['cents']) }}</span> so far this week,
+                    @if ($weeks[count($weeks) - 1]['enough'])<span class="money">{{ Money::format($weeks[count($weeks) - 1]['cents']) }}</span> so far this week,@else Too few people this week to show,@endif
                     out of a peak of <span class="money">{{ Money::format($peak['cents']) }}</span> (week of {{ $peak['start']->format('M j') }}).
                 </p>
             @endif
@@ -153,43 +154,45 @@
                     <thead class="text-muted"><tr><th scope="col" class="py-1 font-semibold">Week of</th><th scope="col" class="py-1 text-right font-semibold">Payments</th><th scope="col" class="py-1 text-right font-semibold">Spent</th></tr></thead>
                     <tbody class="tabular divide-y divide-line/70">
                         @foreach ($weeks as $week)
-                            <tr><th scope="row" class="py-1 font-normal">{{ $week['start']->format('M j') }}</th><td class="py-1 text-right">{{ $week['visits'] }}</td><td class="py-1 text-right">{{ Money::format($week['cents']) }}@if ($week['refunded_cents'] > 0) <span class="text-muted">(net of {{ Money::format($week['refunded_cents']) }} refunded)</span>@endif</td></tr>
+                            <tr><th scope="row" class="py-1 font-normal">{{ $week['start']->format('M j') }}</th>@if ($week['enough'])<td class="py-1 text-right">{{ $week['visits'] }}</td><td class="py-1 text-right">{{ Money::format($week['cents']) }}@if ($week['refunded_cents'] > 0) <span class="text-muted">(net of {{ Money::format($week['refunded_cents']) }} refunded)</span>@endif</td>@else<td colspan="2" class="py-1 text-right text-muted">Too few people to show</td>@endif</tr>
                         @endforeach
                     </tbody>
                 </table>
             </details>
             <details class="mt-2 text-sm">
                 <summary class="cursor-pointer font-semibold text-primary">How we count this</summary>
-                <p class="mt-1 text-muted">Payments by the week they cleared, in Washington, DC time, less refunds in the week they completed: the employer dashboards' weekly trend, added up across employers.</p>
+                <p class="mt-1 text-muted">Payments by the week they cleared, in Washington, DC time, less refunds in the week they completed. A week with fewer than 5 people, or where one person is over half of it, is not shown; sometimes the next smallest week isn't either, so nobody can work it out.</p>
             </details>
         </section>
 
         <section aria-labelledby="employers-heading" class="rule-heavy">
             <h2 id="employers-heading" class="stop-subtitle">Employer engagement, {{ $monthName }} so far</h2>
-            <p class="mt-1 text-sm text-muted">Each row is the employer's own HR dashboard, unchanged, so the numbers match what HR sees.</p>
+            <p class="mt-1 text-sm text-muted">The same numbers HR sees. An employer with too few people who spent is not shown, so nobody's own spending can be worked out.</p>
 
             <x-rtable class="mt-3" label="Employer engagement table">
                 <table data-rtable="stack" class="w-full min-w-2xl text-left">
-                    <caption class="sr-only">Each employer's engagement this month, as shown on its HR dashboard</caption>
+                    <caption class="sr-only">Each employer's engagement this month</caption>
                     <thead class="border-b border-line/70 text-sm text-muted">
                         <tr>
                             <th scope="col" class="px-5 py-3 font-semibold">Employer</th>
                             <th scope="col" class="px-5 py-3 text-right font-semibold">Employees who spent</th>
                             <th scope="col" class="px-5 py-3 text-right font-semibold">Payments</th>
                             <th scope="col" class="px-5 py-3 text-right font-semibold">Local businesses used</th>
-                            <th scope="col" class="px-5 py-3 text-right font-semibold">First times at a business</th>
                             <th scope="col" class="px-5 py-3 text-right font-semibold">Spent through Local Goods</th>
                         </tr>
                     </thead>
                     <tbody class="tabular divide-y divide-line/70">
-                        @foreach ($impact['employers'] as ['employer' => $employer, 'metrics' => $m])
+                        @foreach ($impact['employers'] as ['employer' => $employer, 'enrolled' => $enrolled, 'figures' => $m])
                             <tr>
                                 <th scope="row" data-primary class="px-5 py-3 font-semibold">{{ $employer->name }}</th>
-                                <td data-label="Employees who spent" class="px-5 py-3 text-right">{{ $m['redeemers'] }} of {{ $m['enrolled'] }} <span class="text-sm text-muted">({{ $m['participation_pct'] }}%)</span></td>
-                                <td data-label="Payments" class="px-5 py-3 text-right">{{ $m['visits'] }}</td>
-                                <td data-label="Local businesses used" class="px-5 py-3 text-right">{{ $m['businesses'] }}</td>
-                                <td data-label="First times at a business" class="px-5 py-3 text-right">{{ $m['first_visits'] }}</td>
-                                <td data-label="Spent through Local Goods" class="px-5 py-3 text-right">{{ Money::format($m['spent_cents']) }}@if ($m['refunded_cents'] > 0)<span class="block text-sm text-muted" data-net-of-refunds>net of refunds</span>@endif</td>
+                                @if ($m === null)
+                                    <td data-label="Employees who spent" colspan="4" class="px-5 py-3 text-right text-muted" data-too-few>None, or too few to show</td>
+                                @else
+                                    <td data-label="Employees who spent" class="px-5 py-3 text-right">{{ $m['employees'] }} of {{ $enrolled }} <span class="text-sm text-muted">({{ $enrolled === 0 ? 0 : (int) round(100 * $m['employees'] / $enrolled) }}%)</span></td>
+                                    <td data-label="Payments" class="px-5 py-3 text-right">{{ $m['visits'] }}</td>
+                                    <td data-label="Local businesses used" class="px-5 py-3 text-right">{{ $m['merchants'] }}</td>
+                                    <td data-label="Spent through Local Goods" class="px-5 py-3 text-right">{{ Money::format($m['spent_cents']) }}</td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>
@@ -199,8 +202,8 @@
                 <summary class="cursor-pointer font-semibold text-primary">How we count this</summary>
                 <p class="mt-1 text-muted">
                     The same definitions as the employer dashboard: employees with at least one payment cleared this month, out of those enrolled;
-                    payments that cleared, in person and to go; different businesses paid; a first time is someone paying at a business where they never
-                    had a cleared payment before; and the total of cleared payments, less refunds completed this month.
+                    payments that cleared, in person and to go; different businesses paid;
+                    and the total of cleared payments, less refunds completed this month.
                 </p>
             </details>
         </section>

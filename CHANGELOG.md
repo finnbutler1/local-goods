@@ -3,6 +3,14 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-29: One set of numbers, and small groups stay private (ADR 0060)
+
+Not deployed yet. The impact reports themselves come next.
+
+- **The same word is the same number** on every page and download, and past months no longer change.
+- **Employers never see what one person spent.** Spending shows once 5 people have spent; wallet balances are gone from the page.
+- **`reports:check`** proves the numbers add up, and names the sum that doesn't and by how much.
+
 ## 2026-12-29: Faster checkout and clear payment status (ADR 0059)
 
 Not deployed yet.

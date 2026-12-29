@@ -16,6 +16,7 @@ use App\Services\CreditLedger;
 use App\Services\EmployerMetrics;
 use App\Services\RedemptionReviewService;
 use App\Services\RedemptionService;
+use App\Services\Reports\Measures;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -87,26 +88,47 @@ class BidImpactMetricsTest extends TestCase
         $this->assertSame($all, app(BidImpactMetrics::class)->totals(), 'The landing page reads the same totals');
     }
 
-    public function test_this_month_and_the_trend_are_the_sum_of_every_employer_dashboard(): void
+    public function test_each_employer_has_the_figures_its_own_dashboard_shows(): void
     {
         $second = $this->secondEmployer();
+        foreach (range(3, 6) as $n) {
+            $person = Employee::create(['employer_id' => $second->id, 'display_name' => "Test Extra{$n}"]);
+            app(CreditLedger::class)->allocate($second, $person, 5000);
+            $this->redeem($person, 'Farragut Grind', 1000 + $n, 'clear');
+        }
         $this->redeem(Employee::where('display_name', 'Test One')->sole(), 'Farragut Grind', 1250, 'clear');
-        $this->redeem(Employee::where('display_name', 'Test Two')->sole(), 'Page & Quill Books', 3000, 'clear');
+        $this->redeem(Employee::where('display_name', 'Test Two')->sole(), 'Page & Quill Books', 1300, 'clear');
 
         $m = $this->metrics();
-        $hr = Employer::orderBy('id')->get()->map(fn (Employer $e) => app(EmployerMetrics::class)->for($e));
 
         $this->assertCount(2, $m['employers']);
         $this->assertSame($second->id, $m['employers'][1]['employer']->id);
-        $this->assertSame($hr->sum('spent_cents'), $m['this_month']['spent_cents']);
-        $this->assertSame($hr->sum('visits'), $m['this_month']['visits']);
-        $this->assertSame($hr->sum('redeemers'), $m['this_month']['employees']);
-        $this->assertSame($hr->sum('held_cents'), $m['held_cents']);
-        foreach ($m['weeks'] as $i => $week) {
-            $this->assertSame($hr->sum(fn ($e) => $e['weeks'][$i]['cents']), $week['cents'], 'Week of '.$week['start']->toDateString());
-            $this->assertSame($hr->sum(fn ($e) => $e['weeks'][$i]['visits']), $week['visits']);
+        foreach ($m['employers'] as ['employer' => $employer, 'enrolled' => $enrolled, 'figures' => $figures]) {
+            $hr = app(EmployerMetrics::class)->for($employer);
+            $this->assertSame([$hr['enrolled'], $hr['redeemers'], $hr['visits'], $hr['businesses'], $hr['spent_cents']], [$enrolled, $figures['employees'], $figures['visits'], $figures['merchants'], $figures['spent_cents']]);
         }
-        $this->assertEquals($hr->all(), array_column($m['employers'], 'metrics'), 'The rollup is each HR dashboard, unchanged');
+        $this->assertSame($m['this_month']['spent_cents'], array_sum(array_column(array_column($m['employers'], 'figures'), 'spent_cents')));
+    }
+
+    /** Two people at the second employer: taking the first from the district's total would give them away, so neither is shown. */
+    public function test_an_employer_with_too_few_people_cannot_be_worked_out_from_the_total(): void
+    {
+        $this->secondEmployer();
+        $this->redeem(Employee::where('display_name', 'Test One')->sole(), 'Farragut Grind', 1250, 'clear');
+        $this->redeem(Employee::where('display_name', 'Test Two')->sole(), 'Page & Quill Books', 3000, 'clear');
+
+        $this->assertSame([null, null], array_column($this->metrics()['employers'], 'figures'));
+    }
+
+    /** Weeks with too few people are blank, and so is enough else that the shown ones never give them away. */
+    public function test_a_shown_week_is_the_ledgers_week(): void
+    {
+        $shown = array_filter($this->metrics()['weeks'], fn ($week) => $week['enough']);
+
+        $this->assertGreaterThan(3, count($shown));
+        foreach ($shown as $week) {
+            $this->assertSame(Measures::district()->spentCents($week['start'], $week['start']->copy()->addWeek()), $week['cents']);
+        }
     }
 
     public function test_held_and_denied_redemptions_never_count(): void
@@ -127,18 +149,15 @@ class BidImpactMetricsTest extends TestCase
     public function test_a_held_payment_counts_when_it_clears_so_a_week_that_is_over_never_changes(): void
     {
         $held = $this->redeem(Employee::orderBy('id')->firstOrFail(), 'Press Room Deli', 2000, 'hold');
+        $week = EmployerMetrics::trendStart(now())->addWeeks(EmployerMetrics::TREND_WEEKS - 1);
+        $spent = fn (int $after) => Measures::district()->spentCents($week->copy()->addWeeks($after), $week->copy()->addWeeks($after + 1));
+
         $this->travel(8)->days();
-        $before = $this->metrics();
+        [$before, $lastWeek, $thisWeek] = [$this->metrics(), $spent(0), $spent(1)];
         $this->assertSame([1, 2000], [$before['held_count'], $before['held_cents']], 'It still waits, however old');
         app(RedemptionReviewService::class)->approve($held, User::factory()->role(Role::BidAdmin)->create(), 'Receipt checked.');
-        $weeks = $this->metrics()['weeks'];
-
-        $this->assertEquals($before['weeks'][6], $weeks[6], 'The week of the sale is over: unchanged');
-        $this->assertSame([$before['weeks'][7]['cents'] + 2000, $before['weeks'][7]['visits'] + 1], [$weeks[7]['cents'], $weeks[7]['visits']]);
-        $this->assertSame(
-            app(EmployerMetrics::class)->for(Employer::orderBy('id')->firstOrFail())['weeks'][7]['cents'],
-            $weeks[7]['cents'],
-        );
+        $this->assertSame($lastWeek, $spent(0), 'The week of the sale is over: unchanged');
+        $this->assertSame($thisWeek + 2000, $spent(1));
     }
 
     public function test_the_recirculation_estimate_is_the_outside_rate_times_the_ledger_total(): void

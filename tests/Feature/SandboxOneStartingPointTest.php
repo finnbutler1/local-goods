@@ -210,7 +210,7 @@ class SandboxOneStartingPointTest extends TestCase
 
         $html = $this->sandboxGet(route('employer.dashboard'))->assertOk()->assertSee("The employee you'll pay", false)->assertDontSee('Jordan Rivera', false)->getContent();
         $playerId = $this->insideSandbox(fn () => Employee::whereHas('user', fn ($q) => $q->where('email', SandboxRoutes::email('employee')))->value('id'));
-        $this->assertMatchesRegularExpression('/<option value="">Choose an employee<\/option>\s*<option value="'.$playerId.'"[^>]*>\s*J\.R\. · #001\s*·\s*The employee you\'ll pay\s*·\s*balance \$120\.00/s', $html);
+        $this->assertMatchesRegularExpression('/<option value="">Choose an employee<\/option>\s*<option value="'.$playerId.'"[^>]*>\s*J\.R\. · #001\s*·\s*The employee you\'ll pay\s*·\s*\$[\d.,]+ given this month/s', $html);
     }
 
     public function test_the_live_employer_page_has_no_play_label(): void

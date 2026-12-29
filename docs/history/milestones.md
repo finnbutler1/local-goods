@@ -2,6 +2,12 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**Impact reports, commits 1 to 6 of 11 (ADR 0060, 2026-12-29) — not pushed, not deployed.**
+Branch `impact-reports`, no migration. `Measures`, `AddingUp`, `reports:check` (on the live list), `SmallGroups`. Today's pages
+and CSVs moved onto `Measures`; employee balances left the employer page. Also: a line under the pay code's QR, waiting name and
+address changes in their own section of Shops, and the FAQ on who decides held payments. Tests: `MeasuresTest`,
+`OneSetOfNumbersTest`, `NosyHrAdminTest`. Left: the three reports, print styles, sandbox history, policy wording.
+
 **Faster checkout and clear payment status (ADR 0059, 2026-12-29) — not deployed.**
 Branch `faster-checkout`. Migration `2026_12_31_000001_add_pay_code_timings` (three empty columns on `pay_codes`).
 `PaymentStatus` (every status, never why it waited), `PayCodeQr`, `CounterStage` with `/merchant/counter`, `counter.js` and

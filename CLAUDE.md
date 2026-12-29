@@ -5,6 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-29)
 
+- ADR 0060 (impact reports): on branch `impact-reports`, not pushed. Done: one set of numbers (`Measures`), today's pages and CSVs on it, the minimum group of 5. To build: the three reports. No migration.
 - ADR 0059 (faster checkout, clear payment status): on `main`, all 8 steps, not deployed yet (planned for 2026-12-29). One additive migration. After the deploy: `docs/runbooks/real-phone-checkout-test.md`, then `payments:timings` on live.
 - ADR 0058 (a stricter merchant application): all 7 steps, with the Privacy, Terms and Security wording, deployed in `2d33738` (2026-12-29 UTC, `.deploy-log`). One additive migration.
 - `applications:check-unfinished` runs on live through `scripts/artisan-as-webapp.sh`: deployed in `2d33738` (2026-12-29 UTC, `.deploy-log`). No migration.
@@ -143,6 +144,12 @@ Use these exact names in code, UI, and docs.
 - _Cancel a held payment:_ held in-person only, by its own merchant login or a BID/platform admin, never the employee. Approve/deny stay admin only.
 - _Operating account screens:_ never "ongoing income" with fees off.
 - Append-only `redemption_decisions`, one per redemption (unique index), reason required, keeps the AI's original answer.
+
+### One set of numbers (ADR 0060)
+
+- A figure about credits or spending on a page, CSV or report comes only from `App\Services\Reports\Measures`, dated by its ledger line (a payment counts the day it clears). "Participating" is only for who the employer fee counts.
+- `AddingUp` proves both sums; `reports:check` is read-only and must stay so. A new entry type that moves credits must keep both true (`MeasuresTest`, `DisputesTest`).
+- What an employer or the Impact page shows about spending goes through `SmallGroups` (at least 5 people, nobody over half, what is left out can't be subtracted). Never show an employer a balance, a shop's name, the amount waiting, dollars by week, or categories of a month that isn't finished. A new employer page or file is swept by `NosyHrAdminTest`; one with a date range goes in its `look()`.
 
 ### AI (frozen prompts and inputs)
 

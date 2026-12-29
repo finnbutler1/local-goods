@@ -79,7 +79,8 @@ class EmployerDashboardController extends Controller
         }
 
         $employees = $employer->employees()->orderBy('id')
-            ->withSum('ledgerEntries as balance_cents', 'amount_cents')
+            // What they were given this month, never a balance: given less balance is what one person spent (ADR 0060).
+            ->withSum(['creditAllocations as given_cents' => fn ($q) => $q->where('allocated_at', '>=', EmployerProgram::month(now())[0])], 'amount_cents')
             ->get();
 
         // A sandbox: the employee the visitor plays comes first and is labelled as such.

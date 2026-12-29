@@ -49,7 +49,7 @@
         <h2 id="engagement-heading" class="stop-subtitle text-2xl">This month in the neighborhood</h2>
 
         @php
-            $tiles = [
+            $tiles = $metrics['enough'] ? [
                 [
                     'label' => 'Employees who spent',
                     'value' => number_format($metrics['redeemers']),
@@ -67,17 +67,24 @@
                     'label' => 'Local businesses used',
                     'value' => number_format($metrics['businesses']),
                     'unit' => Str::plural('business', $metrics['businesses']),
-                    'detail' => $metrics['participating'].' taking sales now · '.$metrics['first_visits'].' first '.Str::plural('time', $metrics['first_visits']).' at a business',
-                    'how' => 'Different businesses with at least one payment that cleared this month. "Taking sales now" leaves out a business that is still setting up, suspended or closed. A first time is someone paying at a business where they never had a cleared payment before.',
+                    'detail' => $metrics['participating'].' taking sales now'.($metrics['first_visits'] === null ? '' : ' · '.$metrics['first_visits'].' first '.Str::plural('time', $metrics['first_visits']).' at a business'),
+                    'how' => 'Different businesses with at least one payment that cleared this month. "Taking sales now" leaves out a business that is still setting up, suspended or closed. A first time is someone paying at a business where they never had a cleared payment before; 1 to 4 of them are not shown.',
                 ],
                 [
                     'label' => 'Spent through Local Goods',
                     'value' => Money::format($metrics['spent_cents']),
-                    'detail' => ($metrics['refunded_cents'] > 0 ? 'Net of refunds · ' : '').($metrics['held_count'] > 0 ? Money::format($metrics['held_cents']).' more waiting for a person' : 'at independent merchants'),
+                    'detail' => ($metrics['refunded'] ? 'Net of refunds · ' : '').($metrics['held_count'] > 0 ? $metrics['held_count'].' more '.Str::plural('payment', $metrics['held_count']).' waiting for a person' : 'at independent merchants'),
                     'how' => 'Payments that cleared this month, less shop refunds that completed this month. Payments waiting for a person, however old, are left out until a person at the BID or Local Goods clears them.',
                 ],
-            ];
+            ] : [];
         @endphp
+        @if (! $metrics['enough'])
+            <div class="ledger-note border-dashed" data-too-few>
+                <p class="font-semibold">Fewer than 5 employees have spent credits this month so far.</p>
+                <p class="mt-1 text-muted">Spending shows once at least 5 people have spent, so nobody's own spending can be worked out. Given to employees this month: {{ Money::format($allocatedThisMonth) }}. Local businesses: {{ $metrics['participating'] }} taking sales now.</p>
+            </div>
+        @endif
+        @if ($tiles !== [])
         <dl class="grid gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-4">
             @foreach ($tiles as $tile)
                 <div class="rule-heavy flex flex-col">
@@ -96,28 +103,31 @@
                 </div>
             @endforeach
         </dl>
+        <p class="text-sm text-muted" data-privacy-note>These are totals for your whole team. Local Goods never shows you what one person spent, or where.</p>
+        @endif
 
         <div class="grid gap-x-6 gap-y-12 lg:grid-cols-3">
             <section aria-labelledby="trend-heading" class="rule-top lg:col-span-2">
                 @php
                     $weeks = $metrics['weeks'];
-                    $max = max(1, max(array_column($weeks, 'visits')));
+                    $max = max(1, max(array_map(fn ($week) => $week['people'] ?? 0, $weeks)));
+                    $words = fn (array $week) => $week['people'] === null ? \App\Services\Reports\SmallGroups::FEWER : (string) $week['people'];
                 @endphp
-                <h3 id="trend-heading" class="text-xl font-bold tracking-tight">Payments per week, last {{ count($weeks) }} weeks</h3>
+                <h3 id="trend-heading" class="text-xl font-bold tracking-tight">Employees who spent per week, last {{ count($weeks) }} weeks</h3>
                 <p class="mt-1 text-sm text-muted">Monday to Sunday. The last bar is this week so far.</p>
 
-                @if (array_sum(array_column($weeks, 'visits')) === 0)
-                    <p class="ledger-note mt-6 border-dashed text-muted">No payments yet. Once your team spends credits, each week's payments show here.</p>
+                @if (collect($weeks)->every(fn ($week) => $week['people'] === 0))
+                    <p class="ledger-note mt-6 border-dashed text-muted">No payments yet. Once your team spends credits, each week shows here.</p>
                 @else
                     {{-- Bars are hidden from screen readers: the sentence under them sums them up and
                          "Show as a table" has every week's numbers. Hover or tap a bar for its week. --}}
                     <div class="mt-6 flex h-44 items-end gap-1.5 border-b border-muted/40 sm:gap-3" aria-hidden="true">
                         @foreach ($weeks as $week)
                             <div class="group relative flex h-full flex-1 items-end justify-center" data-bar>
-                                <div class="h-[{{ max(2, (int) round(100 * $week['visits'] / $max)) }}%] w-full max-w-12 rounded-t-[3px] bg-primary transition-colors group-hover:bg-primary-hover group-data-open:bg-primary-hover"></div>
+                                <div class="h-[{{ max(2, (int) round(100 * ($week['people'] ?? 0) / $max)) }}%] w-full max-w-12 rounded-t-[3px] bg-primary transition-colors group-hover:bg-primary-hover group-data-open:bg-primary-hover"></div>
                                 <div @class(['pointer-events-none absolute bottom-full z-10 mb-2 hidden w-max rounded-lg bg-night px-2.5 py-1.5 text-xs text-on-night shadow group-hover:block group-data-open:block', 'left-0' => $loop->first, 'right-0' => $loop->last, 'left-1/2 -translate-x-1/2' => ! $loop->first && ! $loop->last])>
                                     <span class="font-semibold">Week of {{ $week['start']->format('M j') }}</span><br>
-                                    {{ $week['visits'] }} {{ Str::plural('payment', $week['visits']) }} · {{ Money::format($week['cents']) }}{{ $week['refunded_cents'] > 0 ? ' net of refunds' : '' }}
+                                    {{ $words($week) }} {{ $week['people'] === 1 ? 'employee' : 'employees' }}
                                 </div>
                             </div>
                         @endforeach
@@ -128,39 +138,38 @@
                         @endforeach
                     </div>
                     <p class="mt-3 text-sm">
-                        <span class="font-semibold">{{ $weeks[count($weeks) - 1]['visits'] }}</span> payments so far this week,
-                        out of a peak of <span class="font-semibold">{{ $max }}</span>.
+                        <span class="font-semibold">{{ $words($weeks[count($weeks) - 1]) }}</span> employees spent credits so far this week.
                     </p>
                 @endif
 
                 <details class="mt-3 text-sm">
                     <summary class="cursor-pointer font-semibold text-primary">Show as a table</summary>
                     <table data-rtable="fit" class="mt-2 w-full text-left">
-                        <caption class="sr-only">Cleared payments and dollars spent per week</caption>
-                        <thead><tr><th scope="col" class="py-1.5">Week of</th><th scope="col" class="py-1.5 text-right">Payments</th><th scope="col" class="py-1.5 text-right">Spent</th></tr></thead>
+                        <caption class="sr-only">Employees who spent credits per week</caption>
+                        <thead><tr><th scope="col" class="py-1.5">Week of</th><th scope="col" class="py-1.5 text-right">Employees who spent</th></tr></thead>
                         <tbody class="divide-y divide-line">
                             @foreach ($weeks as $week)
-                                <tr><th scope="row" class="py-1.5 font-normal">{{ $week['start']->format('M j') }}</th><td class="tabular py-1.5 text-right">{{ $week['visits'] }}</td><td class="tabular py-1.5 text-right">{{ Money::format($week['cents']) }}@if ($week['refunded_cents'] > 0) <span class="text-muted">(net of {{ Money::format($week['refunded_cents']) }} refunded)</span>@endif</td></tr>
+                                <tr><th scope="row" class="py-1.5 font-normal">{{ $week['start']->format('M j') }}</th><td class="tabular py-1.5 text-right">{{ $words($week) }}</td></tr>
                             @endforeach
                         </tbody>
                     </table>
-                    <p class="mt-2 text-muted">How we count this: payments by the week they cleared, in Washington, DC time, less refunds in the week they completed.</p>
+                    <p class="mt-2 text-muted">How we count this: employees with at least one payment that cleared that week, in Washington, DC time. 1 to 4 people show as "Fewer than 5", and weeks have no dollars, so nobody's own spending can be worked out.</p>
                 </details>
             </section>
 
             <section aria-labelledby="categories-heading" class="rule-top">
                 <h3 id="categories-heading" class="text-xl font-bold tracking-tight">Top categories</h3>
-                <p class="mt-1 text-sm text-muted">By dollars spent this month.</p>
+                <p class="mt-1 text-sm text-muted">By dollars spent in {{ $metrics['categories_month']->format('F Y') }}, the last finished month.</p>
                 @if ($metrics['categories'] === [])
-                    <p class="ledger-note mt-4 border-dashed text-muted">Nothing spent yet this month.</p>
+                    <p class="ledger-note mt-4 border-dashed text-muted">Nothing to show: no spending, or too few people to split it.</p>
                 @else
-                    @php $top = max(1, $metrics['categories'][0]['cents']); @endphp
-                    <ol class="mt-4 space-y-3">
-                        @foreach (array_slice($metrics['categories'], 0, 5) as $category)
+                    @php $top = max(1, max(array_column($metrics['categories'], 'cents'))); @endphp
+                    <ol class="mt-4 space-y-3" data-categories>
+                        @foreach ($metrics['categories'] as $category)
                             <li>
                                 <div class="flex items-baseline justify-between gap-2">
-                                    <span class="font-semibold capitalize">{{ $category['category'] }}</span>
-                                    <span class="tabular text-sm">{{ Money::format($category['cents']) }}{{ ($metrics['refunded_by_category'][$category['category']] ?? 0) > 0 ? ' net of refunds' : '' }} · {{ $category['visits'] }} {{ Str::plural('payment', $category['visits']) }}</span>
+                                    <span class="font-semibold">{{ $category['label'] }}</span>
+                                    <span class="tabular text-sm">{{ Money::format($category['cents']) }}</span>
                                 </div>
                                 <div class="mt-1.5 h-2 rounded-[2px] bg-band" aria-hidden="true">
                                     <div class="h-2 w-[{{ max(2, (int) round(100 * $category['cents'] / $top)) }}%] rounded-[2px] bg-primary"></div>
@@ -171,7 +180,7 @@
                 @endif
                 <details class="mt-4 text-sm">
                     <summary class="cursor-pointer font-semibold text-primary">How we count this</summary>
-                    <p class="mt-1 text-muted">Payments that cleared this month, grouped by the merchant's category and added up, less refunds that completed this month.</p>
+                    <p class="mt-1 text-muted">Payments that cleared that month, less refunds that completed in it, by kind of business. A kind with fewer than 5 people, or where one person is over half of it, joins "Other". A month opens on the 5th of the next one.</p>
                 </details>
             </section>
         </div>
@@ -603,7 +612,7 @@
                                         <option value="">Choose an employee</option>
                                         @foreach ($employees as $employee)
                                             <option value="{{ $employee->id }}" @selected((string) old('employee_id') === (string) $employee->id) @disabled($employee->hasOptedOutOfCredits()) @if ($employee->hasOptedOutOfCredits()) data-opted-out @endif>
-                                                {{ $employee->publicLabel() }}@if (($sandboxPlayerId ?? null) === $employee->id) · The employee you'll pay @endif · balance {{ Money::format((int) $employee->balance_cents) }}@if ($employee->hasOptedOutOfCredits()) · Opted out @endif @if (isset($noAccess[$employee->id])) · No access @endif
+                                                {{ $employee->publicLabel() }}@if (($sandboxPlayerId ?? null) === $employee->id) · The employee you'll pay @endif · {{ Money::format((int) $employee->given_cents) }} given this month @if ($employee->hasOptedOutOfCredits()) · Opted out @endif @if (isset($noAccess[$employee->id])) · No access @endif
                                             </option>
                                         @endforeach
                                     </select>

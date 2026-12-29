@@ -49,6 +49,14 @@ paper. dompdf, mPDF and TCPDF need a second design; Browsershot needs Chrome on 
 - Employers never see shop names, or the amount waiting for a person.
 - The same rules are on the employer page and the Impact page, and employee balances are no longer on the employer page:
   given minus balance is what one person spent.
+- The employer page has categories for the last finished month only, and weeks count people, never dollars: two days, or a
+  month and its weeks, could otherwise be subtracted. `SmallGroups` holds the rule; `EmployerMetrics` applies it before a page
+  sees a figure.
+- On the Impact page and its CSV, a week with too few people has no figures, and nor does an employer in the page's table.
+  Neither has the next smallest, where the total would give the first away.
+- `NosyHrAdminTest` opens every page and file HR can for six months and tries every amount, sum and difference of two.
+- **Known limit:** this month's total goes up as payments clear. Someone who reloads the page all day can see one payment's
+  amount, never whose it is.
 
 ## Consequences
 

@@ -8,6 +8,7 @@ use App\Models\MerchantPayout;
 use App\Services\BidImpactMetrics;
 use App\Services\Corrections\CorrectionDecisions;
 use App\Services\EmployerMetrics;
+use App\Services\Reports\Measures;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -42,7 +43,7 @@ class SpendingNetOfRefundsTest extends TestCase
         parent::tearDown();
     }
 
-    /** @return array{impact_month: int, impact_all: int, impact_week: int, hr_month: int, hr_week: int, hr_cafe: int, estimate: ?int} */
+    /** @return array{impact_month: int, impact_all: int, ledger_week: int, hr_month: int, estimate: ?int} */
     private function figures(): array
     {
         $impact = app(BidImpactMetrics::class)->for();
@@ -51,10 +52,8 @@ class SpendingNetOfRefundsTest extends TestCase
         return [
             'impact_month' => $impact['this_month']['spent_cents'],
             'impact_all' => $impact['all_time']['spent_cents'],
-            'impact_week' => $impact['weeks'][7]['cents'],
+            'ledger_week' => Measures::district()->spentCents(now()->setTimezone('America/New_York')->startOfWeek(Carbon::MONDAY)),
             'hr_month' => $hr['spent_cents'],
-            'hr_week' => $hr['weeks'][7]['cents'],
-            'hr_cafe' => collect($hr['categories'])->firstWhere('category', 'cafe')['cents'],
             'estimate' => $impact['recirculation_cents'],
         ];
     }
@@ -78,7 +77,7 @@ class SpendingNetOfRefundsTest extends TestCase
         app(CorrectionDecisions::class)->approveRedemptionRefund($this->refundRequest($redemption), $this->admin(), 'Charged too much.', amountCents: 450);
 
         $after = $this->figures();
-        foreach (['impact_month', 'impact_all', 'impact_week', 'hr_month', 'hr_week', 'hr_cafe'] as $figure) {
+        foreach (['impact_month', 'impact_all', 'ledger_week', 'hr_month'] as $figure) {
             $this->assertSame($before[$figure] - 450, $after[$figure], $figure);
         }
         $this->assertSame(BidImpactMetrics::recirculationCents($after['impact_all']), $after['estimate'], 'The estimate uses the net total');
@@ -88,21 +87,20 @@ class SpendingNetOfRefundsTest extends TestCase
         $this->get(route('bid-admin.impact'))->assertOk()->assertSee('net of refunds')->assertSee('(net of $4.50 refunded)', false);
         $this->get('/')->assertOk()->assertSee('Spent at independent merchants, net of refunds');
         $this->signIn(Role::EmployerAdmin);
-        $this->get(route('employer.dashboard'))->assertOk()->assertSee('Net of refunds')->assertSee('(net of $4.50 refunded)', false);
+        $this->get(route('employer.dashboard'))->assertOk()->assertSee('Net of refunds')->assertDontSee('$4.50');
     }
 
     public function test_a_refund_comes_off_the_week_it_completed_not_the_week_of_the_visit(): void
     {
         $redemption = $this->cleared(1250);
         $this->travel(7)->days();
-        $before = app(BidImpactMetrics::class)->for()['weeks'];
+        $monday = now()->setTimezone('America/New_York')->startOfWeek(Carbon::MONDAY);
+        $weeks = fn () => [Measures::district()->spentCents($monday->copy()->subWeek(), $monday), Measures::district()->spentCents($monday)];
+        $before = $weeks();
 
         app(CorrectionDecisions::class)->approveRedemptionRefund($this->refundRequest($redemption), $this->admin(), 'Charged too much.', amountCents: 450);
 
-        $after = app(BidImpactMetrics::class)->for()['weeks'];
-        $this->assertSame($before[6]['cents'], $after[6]['cents'], 'The visit\'s week is unchanged');
-        $this->assertSame($before[7]['cents'] - 450, $after[7]['cents'], 'This week, when it completed');
-        $this->assertSame(450, $after[7]['refunded_cents']);
+        $this->assertSame([$before[0], $before[1] - 450], $weeks(), 'The visit\'s week is unchanged; it comes off this week, when it completed');
     }
 
     public function test_a_refund_still_processing_at_stripe_changes_nothing_until_it_completes(): void
@@ -125,7 +123,7 @@ class SpendingNetOfRefundsTest extends TestCase
         $this->postWebhook($event)->assertOk();
 
         $after = $this->figures();
-        $this->assertSame([$before['impact_month'] - 450, $before['hr_week'] - 450], [$after['impact_month'], $after['hr_week']]);
+        $this->assertSame([$before['impact_month'] - 450, $before['hr_month'] - 450], [$after['impact_month'], $after['hr_month']]);
     }
 
     public function test_visits_and_people_are_not_changed_by_a_refund(): void
