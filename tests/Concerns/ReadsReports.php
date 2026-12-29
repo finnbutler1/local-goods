@@ -4,6 +4,7 @@ namespace Tests\Concerns;
 
 use App\Services\Reports\Report;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\AccessibilityAudit;
 
 /** Reads an impact report (ADR 0060) the way its tests need it. */
 trait ReadsReports
@@ -21,6 +22,7 @@ trait ReadsReports
 
     private function assertPageAndFileAgree(TestResponse $page, TestResponse $file, Report $report): void
     {
+        $this->assertSame([], AccessibilityAudit::problems($page->getContent()));
         $csv = array_map(fn ($line) => str_getcsv($line, escape: ''), array_filter(explode("\n", $file->streamedContent())));
         $this->assertSame(Report::CSV_HEADERS, $csv[0]);
         $text = html_entity_decode(strip_tags($page->getContent()), ENT_QUOTES);
