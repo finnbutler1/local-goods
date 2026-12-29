@@ -34,6 +34,7 @@ class MerchantChecksMigrationSafetyTest extends TestCase
 
     public function test_it_only_adds_and_no_row_changes(): void
     {
+        $added = self::MERCHANT_CHECK_COLUMNS + ['pay_codes' => self::PAY_CODE_TIMINGS];
         [$columns, $rows] = [$this->columns(), $this->rows()];
         $this->assertNotEmpty($rows['merchants']);
         $this->assertNotEmpty($rows['merchant_applications']);
@@ -45,14 +46,14 @@ class MerchantChecksMigrationSafetyTest extends TestCase
         $this->assertSame(self::MERCHANT_CHECK_TABLES, array_values(array_diff(array_keys($after), array_keys($columns))));
         foreach ($columns as $table => $names) {
             $this->assertSame([], array_diff($names, $after[$table]), "{$table}: no column gone");
-            $this->assertEqualsCanonicalizing(self::MERCHANT_CHECK_COLUMNS[$table] ?? [], array_values(array_diff($after[$table], $names)), $table);
+            $this->assertEqualsCanonicalizing($added[$table] ?? [], array_values(array_diff($after[$table], $names)), $table);
         }
         $new = array_diff_key($this->rows(), $rows);
         $this->assertSame(array_fill_keys(self::MERCHANT_CHECK_TABLES, []), $new);
         foreach ($this->rows() as $table => $same) {
             foreach ($same as $i => $row) {
-                $this->assertSame([], array_filter(array_intersect_key($row, array_flip(self::MERCHANT_CHECK_COLUMNS[$table] ?? [])), fn ($v) => $v !== null), "{$table}: the new columns are empty");
-                $this->assertEquals($rows[$table][$i], array_diff_key($row, array_flip(self::MERCHANT_CHECK_COLUMNS[$table] ?? [])), $table);
+                $this->assertSame([], array_filter(array_intersect_key($row, array_flip($added[$table] ?? [])), fn ($v) => $v !== null), "{$table}: the new columns are empty");
+                $this->assertEquals($rows[$table][$i], array_diff_key($row, array_flip($added[$table] ?? [])), $table);
             }
         }
         $this->artisan('ledger:check-solvency', ['--no-record' => true])->assertSuccessful();

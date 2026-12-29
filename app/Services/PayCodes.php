@@ -112,6 +112,14 @@ class PayCodes
         return PayCode::where('employee_id', $employee->id)->where('status', PayCode::STATUS_ACTIVE)->latest('id')->first();
     }
 
+    /** The newest live code made for this shop: only for the sandbox's one-browser button. */
+    public function newestLiveAt(Merchant $merchant): ?PayCode
+    {
+        $this->expireStale();
+
+        return PayCode::where('merchant_id', $merchant->id)->where('status', PayCode::STATUS_ACTIVE)->latest('id')->first();
+    }
+
     /** The employee cancels their own live code. A code that's no longer live is left as it is. */
     public function cancelByEmployee(PayCode $payCode): void
     {
@@ -122,9 +130,9 @@ class PayCodes
     /**
      * The merchant typed a code: their own live code, or NOT_VALID. Misses
      * count towards the per-merchant limit; nothing about why it missed is
-     * ever shown.
+     * ever shown. $by is only for the timings (ADR 0059).
      */
-    public function lookup(Merchant $merchant, string $typed): PayCode
+    public function lookup(Merchant $merchant, string $typed, string $by = PayCode::BY_TYPING): PayCode
     {
         $key = self::failureKey($merchant);
 
@@ -145,6 +153,9 @@ class PayCodes
             throw ValidationException::withMessages(['pay_code' => self::NOT_VALID]);
         }
 
+        // The first time only, for the timings.
+        PayCode::whereKey($payCode->id)->whereNull('looked_up_at')->update(['looked_up_at' => now(), 'looked_up_by' => $by]);
+
         return $payCode;
     }
 
@@ -163,6 +174,7 @@ class PayCodes
             throw ValidationException::withMessages(['pay_code' => self::SHOP_NOT_TAKING_SALES]);
         }
 
+        $started = hrtime(true);
         $claimed = PayCode::whereKey($payCode->id)
             ->where('merchant_id', $merchant->id)
             ->where('status', PayCode::STATUS_ACTIVE)
@@ -198,6 +210,8 @@ class PayCodes
             throw $e;
         }
 
+        // How long the shop waited. The payment is saved: a number we couldn't write down must not look like a failed one.
+        rescue(fn () => PayCode::whereKey($payCode->id)->update(['check_ms' => intdiv(hrtime(true) - $started, 1_000_000)]));
         $payCode->refresh();
 
         return $redemption;

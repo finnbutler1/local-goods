@@ -25,11 +25,15 @@ trait RollsBackMigrations
         'merchants' => ['legal_name', 'licence_number', 'confirmation_needed_at', 'confirmed_at', 'suspended_at', 'payouts_paused_at', 'left_at'],
     ];
 
+    /** The pay code timings (ADR 0059), later still, checked by PayCodeTimingsMigrationSafetyTest. */
+    protected const PAY_CODE_TIMINGS = ['looked_up_at', 'looked_up_by', 'check_ms'];
+
     /** Every column a later migration than the payment limits adds to an older table, for tests that compare whole rows. */
     protected const LATER_COLUMNS = [
         'once_ref' => 1, 'legal_name' => 1, 'licence_number' => 1, 'applicant_name' => 1, 'applicant_role' => 1, 'phone' => 1, 'location_count' => 1, 'is_franchise' => 1,
         'outside_control' => 1, 'dc_area_based' => 1, 'email_confirmed_at' => 1, 'previous_application_id' => 1, 'correction_requested_at' => 1, 'correction_note' => 1,
         'checklist' => 1, 'confirmation_needed_at' => 1, 'confirmed_at' => 1, 'suspended_at' => 1, 'payouts_paused_at' => 1, 'left_at' => 1,
+        'looked_up_at' => 1, 'looked_up_by' => 1, 'check_ms' => 1,
     ];
 
     /** Rolls back $migration and every migration after it, newest first. */
@@ -79,7 +83,7 @@ trait RollsBackMigrations
             $columns['redemptions'] = array_values(array_diff($columns['redemptions'], ['limit_reason', 'limit_payment_cents', 'limit_daily_cents', 'limit_daily_total_cents']));
         }
 
-        foreach (self::MERCHANT_CHECK_COLUMNS as $table => $later) {
+        foreach (self::MERCHANT_CHECK_COLUMNS + ['pay_codes' => self::PAY_CODE_TIMINGS] as $table => $later) {
             if (isset($columns[$table])) {
                 $columns[$table] = array_values(array_diff($columns[$table], $later));
             }

@@ -73,6 +73,7 @@ class ArtisanAsWebappScriptTest extends TestCase
             ['stripe:check-app-refunds'],
             ['credits:check-mixed'],
             ['purchases:check-references'],
+            ['payments:timings'],
             ['payments:limit-preview'],
             ['applications:check-unfinished'],
             ['retention:preview'], ['reviewers:retire'], ['reviewers:retire --apply'], ['reviewers:retire --anonymize'], ['reviewers:retire --anonymize --apply'],

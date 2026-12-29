@@ -37,6 +37,11 @@ class PayCode extends Model
     /** The shop was suspended or closed (ADR 0058). */
     public const BY_SHOP_STOPPED = 'shop_stopped';
 
+    /** How the shop opened the code (ADR 0059). For timings only: never sent to the AI, never shown. */
+    public const BY_SCAN = 'scan';
+
+    public const BY_TYPING = 'typed';
+
     public const EXPIRES_MINUTES = 10;
 
     /** Claimed this long ago with no payment saved: the check never finished (the server stopped), so nothing was charged. */
@@ -59,6 +64,8 @@ class PayCode extends Model
             'expires_at' => 'datetime',
             'used_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'looked_up_at' => 'datetime',
+            'check_ms' => 'integer',
         ];
     }
 
