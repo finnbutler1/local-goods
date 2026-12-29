@@ -45,6 +45,7 @@ class ApplicationChecks
         'address.inside' => 'In DC\'s address records and inside the district.',
         'address.outside' => 'Outside the district.',
         'address.not_found' => 'Not in DC\'s address records.',
+        'address.dc_down' => 'DC\'s address service didn\'t answer. Run the checks again in a minute.',
         'licence.active' => 'In DC\'s license records, active, and not past its end date.',
         'licence.not_active' => 'DC has this license, but it is not active.',
         'licence.ended' => 'DC has this license, but its end date has passed.',
@@ -177,7 +178,7 @@ class ApplicationChecks
     }
 
     /** @return array{0: string, 1: string} */
-    private static function duplicates(MerchantApplication $application): array
+    public static function duplicates(MerchantApplication $application): array
     {
         $kinds = array_merge(...array_column(Duplicates::of($application), 'kinds'));
 

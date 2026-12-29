@@ -5,6 +5,7 @@ namespace App\Http\Controllers\BidAdmin;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Merchant;
+use App\Models\MerchantChangeRequest;
 use App\Models\MerchantStatusChange as Change;
 use App\Models\Redemption;
 use App\Services\Districts\ShopStatus;
@@ -41,6 +42,8 @@ class ShopController extends Controller
                 ->orderByRaw('CASE WHEN left_at IS NOT NULL THEN 2 WHEN suspended_at IS NOT NULL OR payouts_paused_at IS NOT NULL THEN 0 ELSE 1 END')
                 ->orderBy('name')->orderBy('id')->get(),
             'everyDistrict' => $district === null,
+            // Shops with a new name or address waiting for a person.
+            'changes' => MerchantChangeRequest::where('status', MerchantChangeRequest::REQUESTED)->pluck('kind', 'merchant_id'),
         ]);
     }
 
@@ -53,6 +56,8 @@ class ShopController extends Controller
         return view('bid-admin.shops.show', [
             'shop' => $merchant,
             'history' => Change::with('changedBy')->where('merchant_id', $merchant->id)->orderBy('id')->get(),
+            'change' => MerchantChangeRequest::where('merchant_id', $merchant->id)->where('status', MerchantChangeRequest::REQUESTED)->first()?->setRelation('merchant', $merchant),
+            'pastChanges' => MerchantChangeRequest::with('decidedBy')->where('merchant_id', $merchant->id)->where('status', '!=', MerchantChangeRequest::REQUESTED)->orderBy('id')->get(),
             'owedCents' => $merchant->payableCents(),
             'heldCents' => (int) $merchant->redemptions()->where('status', Redemption::STATUS_UNDER_REVIEW)->sum('amount_cents'),
             // The people who decide. Never a judge.

@@ -44,6 +44,8 @@ class FormSubmissions
 
     public const MENU_ITEM = 'menu-item';
 
+    public const SHOP_CHANGE = 'shop-change';
+
     public const CHANGELOG = 'changelog';
 
     public const CONTACT_REPLY = 'contact-reply';
@@ -88,6 +90,7 @@ class FormSubmissions
         'feedback.store' => self::FEEDBACK,
         'employer.roster.store' => self::ROSTER,
         'merchant.menu.store' => self::MENU_ITEM,
+        'merchant.details.store' => self::SHOP_CHANGE,
         'admin.changelog.store' => self::CHANGELOG,
         'admin.contact.reply' => self::CONTACT_REPLY,
         'bid-admin.collusion-example' => self::COLLUSION_EXAMPLE,

@@ -16,6 +16,7 @@ use App\Models\Employer;
 use App\Models\EmployerApplication;
 use App\Models\EmployerTermsAcceptance;
 use App\Models\Merchant;
+use App\Models\MerchantChangeRequest;
 use App\Models\MerchantPayout;
 use App\Models\MerchantProduct;
 use App\Models\OrganizationMembership;
@@ -191,6 +192,7 @@ trait TwoTenants
             'district' => District::default(),
             'ids' => [
                 'merchant' => $farragut->id,
+                'merchantChangeRequest' => $this->shopChange($farragut, self::MARKER_A),
                 'redemption' => $held->id,
                 'purchase' => $pending->id,
                 'application' => $application->id,
@@ -292,6 +294,7 @@ trait TwoTenants
             'bid' => $bid,
             'ids' => [
                 'merchant' => $merchant->id,
+                'merchantChangeRequest' => $this->shopChange($merchant, $m),
                 'redemption' => $held->id,
                 'purchase' => $pending->id,
                 'application' => $application->id,
@@ -369,5 +372,12 @@ trait TwoTenants
             'eligible' => true, 'classification' => 'independent', 'confidence' => 0.9,
             'reasoning' => 'A single shop run by a local owner, as far as I know.', 'needs_human_review' => false,
         ])));
+    }
+
+    /** An open request for a new name (ADR 0058), so each tenant has one the other must not reach. */
+    private function shopChange(Merchant $merchant, string $m): int
+    {
+        return MerchantChangeRequest::create(['merchant_id' => $merchant->id, 'kind' => MerchantChangeRequest::NAME, 'old_details' => ['name' => $merchant->name],
+            'new_details' => ['name' => "{$m} New Name", 'licence_number' => '400300000001', 'checks' => []], 'status' => MerchantChangeRequest::REQUESTED, 'requested_by_user_id' => $merchant->user_id])->id;
     }
 }

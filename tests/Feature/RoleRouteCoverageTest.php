@@ -10,6 +10,7 @@ use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\EmployerApplication;
 use App\Models\Merchant;
+use App\Models\MerchantChangeRequest;
 use App\Services\Adjudication\AdjudicationSetBuilder;
 use App\Services\CreditLedger;
 use App\Services\Districts\MerchantApplications;
@@ -232,6 +233,10 @@ class RoleRouteCoverageTest extends TestCase
         ContactMessage::create(['name' => 'Sam Example', 'email' => 'sam@inbox.test', 'sender_type' => 'employer', 'message' => 'Fake message for the route sweep.']);
         $admin->feedback()->create(['page_url' => url('/admin'), 'category' => 'functionality', 'rating' => 3, 'severity' => 'should_fix', 'comment' => 'Synthetic.']);
         app(Invitations::class)->create($admin, $employer, Role::EmployerAdmin, 'invited.hr@inbox.test');
+        // A shop's open request for a new name (ADR 0058), so deciding and withdrawing have one to change.
+        $asking = Merchant::where('name', 'Farragut Grind')->sole();
+        MerchantChangeRequest::create(['merchant_id' => $asking->id, 'kind' => MerchantChangeRequest::NAME, 'old_details' => ['name' => $asking->name],
+            'new_details' => ['name' => 'Example New Name', 'licence_number' => '400300000001', 'checks' => []], 'status' => MerchantChangeRequest::REQUESTED, 'requested_by_user_id' => $asking->user_id]);
         // A refund in Stripe with money still missing, so Collect and Cover have one to settle (ADR 0051).
         $this->stripeMovement($this->stripeChange());
         $this->app['auth']->forgetGuards();

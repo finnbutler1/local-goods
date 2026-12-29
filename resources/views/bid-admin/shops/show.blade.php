@@ -40,6 +40,10 @@
         </dl>
     </section>
 
+    @if ($change && $seesNames)
+        @include('bid-admin.shops.change')
+    @endif
+
     @if ($actions !== [])
         <section aria-labelledby="change-heading" class="decision-panel space-y-8 p-5 sm:p-6">
             <h2 id="change-heading" class="stop-subtitle">Change something</h2>
@@ -76,6 +80,15 @@
                     <li data-status-change><span class="font-semibold">{{ $change->label() }}</span>, {{ $when($change->created_at) }}, {{ $change->who() }}: {{ $seesNames ? $change->reason : $hidden }}</li>
                 @endforeach
             </ol>
+        @endif
+        @if ($pastChanges->isNotEmpty() && $seesNames)
+            <h3 class="mt-6 font-bold">Requests for a new name or address</h3>
+            <ul class="mt-2 space-y-3">
+                @foreach ($pastChanges as $past)
+                    <li data-past-change><span class="font-semibold">{{ $past->kindLabel() }}: {{ lcfirst($past->statusLabel()) }}</span>, {{ $when($past->decided_at) }}@if ($past->decidedBy), {{ \App\Models\User::initialsOf($past->decidedBy->name) }}@endif{{ $past->reason ? ': '.$past->reason : '.' }}
+                        @foreach ($past->differences() as $label => [$old, $new])<br><span class="text-sm text-muted">{{ $label }}: {{ $old ?? 'not given' }}, then {{ $new }}</span>@endforeach</li>
+                @endforeach
+            </ul>
         @endif
     </section>
 </div>

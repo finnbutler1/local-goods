@@ -39,8 +39,8 @@ class Duplicates
             }
         }
 
-        // A shop whose application is on the list already is not said twice.
-        $listed = $others->pluck('merchant_id')->filter()->all();
+        // Its details may have changed since it applied, so shops are looked at too. One already found is not said twice.
+        $listed = array_filter(array_map(fn ($f) => $f['application']->merchant_id, $found));
         foreach (Merchant::whereNotIn('id', [...$listed, (int) $application->merchant_id])->orderBy('id')->get() as $merchant) {
             $kinds = array_keys(array_filter([
                 'licence' => $contact && $application->licence_number !== null && $application->licence_number === $merchant->licence_number,

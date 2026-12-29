@@ -22,6 +22,7 @@ class WriteRoutesDoneOnceTest extends TestCase
         'bid-admin.employer-applications.approve', 'bid-admin.employer-applications.decline',
         'merchant.pay-code.confirm', 'admin.shop-checks.confirm', 'admin.shop-checks.tell',
         'bid-admin.shops.suspend', 'bid-admin.shops.reopen', 'bid-admin.shops.pause-payouts', 'bid-admin.shops.resume-payouts', 'bid-admin.shops.close',
+        'bid-admin.shop-changes.approve', 'bid-admin.shop-changes.decline',
     ];
 
     /** The form's own key is kept on the decision, in a unique column (ADR 0051). */
@@ -32,6 +33,7 @@ class WriteRoutesDoneOnceTest extends TestCase
         'employer.purchases.pay' => 'only a pending purchase', 'employer.purchases.cancel' => 'only a pending purchase',
         'employer.purchases.checkout' => 'the purchase\'s own payment page again', 'bid-admin.program-fee.pay' => 'one payment per program year (unique)',
         'employee.pay-code.cancel' => 'only an open code', 'merchant.pay-code.decline' => 'only an open code', 'invite.accept' => 'an invite works once',
+        'merchant.details.withdraw' => 'only an open request', 'bid-admin.shop-changes.recheck' => 'runs the same checks on an open request',
         'merchant.pay-code.clear' => 'closes what is on screen',
         'bid-admin.corrections.retry' => 'the same refund, with its own Stripe key', 'admin.reconciliation.retry' => 'the same transfers, with their own Stripe keys',
         'admin.stripe-changes.record' => 'once per Stripe balance transaction', 'merchant.stripe.onboard' => 'one Stripe account per merchant',

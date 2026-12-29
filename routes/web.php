@@ -33,6 +33,7 @@ use App\Http\Controllers\BidAdmin\PeopleController as BidPeopleController;
 use App\Http\Controllers\BidAdmin\ProgramFeeController;
 use App\Http\Controllers\BidAdmin\ResetDemoController;
 use App\Http\Controllers\BidAdmin\ReviewRedemptionController;
+use App\Http\Controllers\BidAdmin\ShopChangeController;
 use App\Http\Controllers\BidAdmin\ShopController;
 use App\Http\Controllers\ChooseMembershipController;
 use App\Http\Controllers\ChoosePasswordController;
@@ -63,6 +64,7 @@ use App\Http\Controllers\Merchant\MerchantDashboardController;
 use App\Http\Controllers\Merchant\NewOrdersController;
 use App\Http\Controllers\Merchant\PayCodeController as MerchantPayCodeController;
 use App\Http\Controllers\Merchant\RedemptionsExportController;
+use App\Http\Controllers\Merchant\ShopDetailsController;
 use App\Http\Controllers\Merchant\StripeOnboardingController;
 use App\Http\Controllers\MerchantEvalController;
 use App\Http\Controllers\Money\StripeChangesController;
@@ -301,6 +303,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/shops/{merchant}/pause-payouts', [ShopController::class, 'pausePayouts'])->whereNumber('merchant')->middleware('throttle:20,1,bid-admin.shops.pause-payouts')->name('shops.pause-payouts');
         Route::post('/shops/{merchant}/resume-payouts', [ShopController::class, 'resumePayouts'])->whereNumber('merchant')->middleware('throttle:20,1,bid-admin.shops.resume-payouts')->name('shops.resume-payouts');
         Route::post('/shops/{merchant}/close', [ShopController::class, 'close'])->whereNumber('merchant')->middleware('throttle:20,1,bid-admin.shops.close')->name('shops.close');
+        // A shop's new name or address: the same people decide.
+        Route::post('/shop-changes/{merchantChangeRequest}/recheck', [ShopChangeController::class, 'recheck'])->whereNumber('merchantChangeRequest')->middleware('throttle:10,1,bid-admin.shop-changes.recheck')->name('shop-changes.recheck');
+        Route::post('/shop-changes/{merchantChangeRequest}/approve', [ShopChangeController::class, 'approve'])->whereNumber('merchantChangeRequest')->middleware('throttle:20,1,bid-admin.shop-changes.approve')->name('shop-changes.approve');
+        Route::post('/shop-changes/{merchantChangeRequest}/decline', [ShopChangeController::class, 'decline'])->whereNumber('merchantChangeRequest')->middleware('throttle:20,1,bid-admin.shop-changes.decline')->name('shop-changes.decline');
         // Employer applications (ADR 0047 step 8): the district's BID admin (when it has a BID row) or the
         // platform admin approves or declines. No AI. The platform admin also opens real districts to sign-up.
         Route::get('/employer-applications', [EmployerApplicationController::class, 'index'])->name('employer-applications');
@@ -378,6 +384,10 @@ Route::middleware('auth')->group(function () {
         // Redemptions with subtotal, DC sales tax and total, for the merchant's records (ADR 0027). Reads only.
         Route::get('/merchant/redemptions.csv', RedemptionsExportController::class)->middleware(['throttle:30,1,merchant.redemptions.csv', 'record-download:redemptions'])->name('merchant.redemptions.csv');
         // The merchant's own product menu (ADR 0023). Display only; never sent to the fraud AI.
+        // Shop Details (ADR 0058): the shop asks for a new name or address; a person decides.
+        Route::get('/merchant/details', [ShopDetailsController::class, 'show'])->name('merchant.details');
+        Route::post('/merchant/details', [ShopDetailsController::class, 'store'])->middleware('throttle:10,1,merchant.details.store')->name('merchant.details.store');
+        Route::post('/merchant/details/{merchantChangeRequest}/withdraw', [ShopDetailsController::class, 'withdraw'])->whereNumber('merchantChangeRequest')->middleware('throttle:10,1,merchant.details.withdraw')->name('merchant.details.withdraw');
         Route::get('/merchant/menu', [MenuController::class, 'show'])->name('merchant.menu');
         Route::post('/merchant/menu', [MenuController::class, 'store'])->middleware('throttle:20,1,merchant.menu.store')->name('merchant.menu.store');
         Route::post('/merchant/menu/{product}', [MenuController::class, 'update'])->middleware('throttle:30,1,merchant.menu.update')->name('merchant.menu.update');

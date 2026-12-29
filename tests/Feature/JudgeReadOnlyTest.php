@@ -15,6 +15,7 @@ use App\Models\Employer;
 use App\Models\EmployerApplication;
 use App\Models\Merchant;
 use App\Models\MerchantApplication;
+use App\Models\MerchantChangeRequest;
 use App\Models\MerchantProduct;
 use App\Models\OrganizationMembership;
 use App\Models\PayCode;
@@ -110,6 +111,10 @@ class JudgeReadOnlyTest extends TestCase
         // A pending invite (ADR 0047 step 6), so revoke and new link have one to change.
         app(Invitations::class)->create($admin, Employer::firstOrFail(), Role::EmployerAdmin, 'invited.hr@example.com');
 
+        // A shop's open request for a new name (ADR 0058), so deciding and withdrawing have one to change.
+        $asking = Merchant::where('name', 'Farragut Grind')->sole();
+        MerchantChangeRequest::create(['merchant_id' => $asking->id, 'kind' => MerchantChangeRequest::NAME, 'old_details' => ['name' => $asking->name],
+            'new_details' => ['name' => 'Example New Name', 'licence_number' => '400300000001', 'checks' => []], 'status' => MerchantChangeRequest::REQUESTED, 'requested_by_user_id' => $asking->user_id]);
         // A refund in Stripe with money still missing, so Collect and Cover have one to settle (ADR 0051).
         $this->stripeMovement($this->stripeChange());
 

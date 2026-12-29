@@ -75,7 +75,7 @@ class FormKeyTest extends TestCase
     /** Forms two of which, exactly alike, are two things on purpose. The rest allow one open invite, request or sweep at a time. */
     public static function routesThatCanRepeat(): array
     {
-        return array_filter(self::routesWithAKey(), fn ($route) => ! preg_match('/invitations|correction|sweep/', $route[0]));
+        return array_filter(self::routesWithAKey(), fn ($route) => ! preg_match('/invitations|correction|sweep|details/', $route[0]));
     }
 
     /** @return array<string, mixed> the form on its real page, filled in */

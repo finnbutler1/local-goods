@@ -42,6 +42,7 @@ trait FillsRealForms
     /** @return array{string, array<string, mixed>} the address it posts to, and every field */
     protected function realForm(string $route): array
     {
+        $this->fakeDcAddresses();
         $grind = Merchant::where('name', 'Farragut Grind')->value('id');
         $open = function (Role $role, string $page, array $with, array $having = [], array $parameters = []) use ($route): array {
             $this->signIn($role);
@@ -66,6 +67,8 @@ trait FillsRealForms
             'feedback.store' => $open(Role::Employee, route('employee.wallet'), ['category' => 'ux_design', 'rating' => '4', 'severity' => 'nice_to_have', 'comment' => 'Example comment.']),
             'employer.roster.store' => $open(Role::EmployerAdmin, route('employer.people'), ['display_name' => 'Wren Okafor']),
             'merchant.menu.store' => $open(Role::Merchant, route('merchant.menu'), ['name' => 'Example Muffin', 'price' => '4.25']),
+            'merchant.details.store' => $open(Role::Merchant, route('merchant.details'),
+                ['name' => 'Example Grind', 'legal_name' => 'Example Grind LLC', 'licence_number' => '400399990001'], ['kind' => 'name']),
             'admin.changelog.store' => $open(Role::PlatformAdmin, route('admin.changelog.index'), ['title' => 'Example entry', 'body' => 'Example body.']),
             'admin.contact.reply' => $open(Role::PlatformAdmin, route('admin.contact.index'),
                 ['body' => 'Thanks for writing. We would be glad to show you a demo.', 'confirmed' => Confirmations::REPLY_TO_CONTACT], [], [$this->contactMessage()]),

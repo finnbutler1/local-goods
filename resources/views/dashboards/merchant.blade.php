@@ -43,6 +43,9 @@
             @endif
         </p>
         <p class="mt-4"><a href="{{ route('merchant.menu') }}" class="font-semibold text-primary underline decoration-accent decoration-2 underline-offset-4 hover:decoration-primary">See and change your menu</a> ({{ $merchant->products()->count() }} {{ Str::plural('product', $merchant->products()->count()) }})</p>
+        @unless (\App\Services\Sandbox\Sandbox::active())
+            <p class="mt-2"><a href="{{ route('merchant.details') }}" class="font-semibold text-primary underline decoration-accent decoration-2 underline-offset-4 hover:decoration-primary">Your shop's name and address</a></p>
+        @endunless
         <x-money-mode class="mt-3" />
     </header>
 

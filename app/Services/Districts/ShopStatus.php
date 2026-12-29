@@ -119,6 +119,7 @@ class ShopStatus
             }
             $locked->left_at = now();
             PayCodes::cancelAllAt($locked);
+            ShopChanges::withdrawAllAt($locked);
         });
     }
 

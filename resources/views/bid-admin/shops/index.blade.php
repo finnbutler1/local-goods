@@ -1,4 +1,5 @@
 @php
+    use App\Models\MerchantChangeRequest;
     $link = 'font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4 hover:decoration-primary-hover';
 @endphp
 <x-app-shell title="Shops" active="shops">
@@ -28,7 +29,7 @@
                     @foreach ($shops as $shop)
                         <tr class="card-link" data-shop-row="{{ $shop->id }}">
                             <td data-primary class="px-5 py-3 sm:px-6"><span class="font-semibold">{{ $shop->name }}</span>@if ($everyDistrict)<span class="block text-sm text-muted">{{ $shop->district?->name }}</span>@endif</td>
-                            <td data-label="Status" class="px-5 py-3"><x-badge :tone="$shop->isTakingSales() ? 'ok' : ($shop->suspended_at ? 'hold' : 'neutral')" :wrap="true">{{ $shop->statusLabel() }}</x-badge></td>
+                            <td data-label="Status" class="px-5 py-3"><x-badge :tone="$shop->isTakingSales() ? 'ok' : ($shop->suspended_at ? 'hold' : 'neutral')" :wrap="true">{{ $shop->statusLabel() }}</x-badge>@if ($changes->has($shop->id))<span class="mt-1 block text-sm font-semibold text-hold" data-change-waiting>{{ MerchantChangeRequest::KINDS[$changes[$shop->id]] }} waiting for you</span>@endif</td>
                             <td data-label="Payouts" class="px-5 py-3">{{ $shop->payouts_paused_at ? 'Paused' : ($shop->confirmation_needed_at ? 'Wait for a check' : 'Not paused') }}</td>
                             <td data-label="Address" class="px-5 py-3">{{ $shop->address ?? 'None' }}</td>
                             <td data-label="" class="px-5 py-3"><a href="{{ route('bid-admin.shops.show', $shop) }}" class="stretched-link tap-target {{ $link }}">Open<span class="sr-only"> {{ $shop->name }}</span></a></td>

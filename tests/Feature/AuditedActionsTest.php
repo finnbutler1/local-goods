@@ -20,6 +20,7 @@ use App\Services\Ai\ClaudeClient;
 use App\Services\CreditLedger;
 use App\Services\Districts\DistrictProgramSettings;
 use App\Services\Districts\MerchantApplications;
+use App\Services\Districts\ShopChanges;
 use App\Services\Districts\ShopConfirmations;
 use App\Services\Districts\ShopStatus;
 use App\Services\Employers\DistrictSignupSettings;
@@ -41,6 +42,7 @@ use Tests\Concerns\MakesApplications;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\MakesEmployerApplications;
 use Tests\Concerns\MakesInvitations;
+use Tests\Concerns\MakesShopChanges;
 use Tests\Concerns\PaysBidProgramFee;
 use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\Concerns\SendsEmail;
@@ -63,6 +65,7 @@ class AuditedActionsTest extends TestCase
     use MakesCorrections;
     use MakesEmployerApplications;
     use MakesInvitations;
+    use MakesShopChanges;
     use PaysBidProgramFee;
     use RefreshDatabase;
     use SeedsOnAFixedDate;
@@ -221,6 +224,16 @@ class AuditedActionsTest extends TestCase
         $this->assertAudited(AuditAction::PayoutsResumed, $admin, $shop);
         app(ShopStatus::class)->close($shop, $admin, 'Example reason.');
         $this->assertAudited(AuditAction::ShopClosed, $admin, $shop);
+    }
+
+    public function test_a_shops_new_name_approved_or_not(): void
+    {
+        $shop = $this->farragut();
+        $admin = $this->staff(Role::PlatformAdmin);
+        app(ShopChanges::class)->decline($this->askForChange(), $admin, 'Example reason.');
+        $this->assertAudited(AuditAction::ShopChangeDeclined, $admin, $shop);
+        $this->approveChange($this->askForChange());
+        $this->assertAudited(AuditAction::ShopChangeApproved, $admin, $shop);
     }
 
     public function test_an_employer_application_approved_is_an_approval_and_an_invite(): void

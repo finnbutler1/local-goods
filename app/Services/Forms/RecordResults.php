@@ -13,6 +13,7 @@ use App\Models\EmployerApplication;
 use App\Models\FormSubmission;
 use App\Models\Invitation;
 use App\Models\MerchantApplication;
+use App\Models\MerchantChangeRequest;
 use App\Models\MerchantProduct;
 use App\Models\MerchantReviewDecision;
 use App\Models\OperatingSweep;
@@ -60,6 +61,7 @@ class RecordResults
             FormSubmissions::SANDBOX_EMPLOYER => [$home, null, null],
             FormSubmissions::ROSTER => [$home, 'status', 'Added '.Employee::findOrFail($id)->publicLabel().' to the roster. You can now invite them.'],
             FormSubmissions::MENU_ITEM => $this->menuItem(MerchantProduct::findOrFail($id)),
+            FormSubmissions::SHOP_CHANGE => [$home, ...self::shopChange(MerchantChangeRequest::findOrFail($id))],
             FormSubmissions::CHANGELOG => [$home, 'status', 'Published. Reviewers will see it on their next visit.'],
             FormSubmissions::CONTACT_REPLY => $this->reply(ContactReply::findOrFail($id)),
             FormSubmissions::COLLUSION_EXAMPLE => [redirect()->to(route('bid-admin.dashboard').'#redemption-'.$id)->with('collusion_example', $id), null, null],
@@ -88,6 +90,7 @@ class RecordResults
             FormSubmissions::ROSTER => $employer(Employee::whereKey($id)->value('employer_id')),
             FormSubmissions::REFUND_CREDITS => $employer(Correction::whereKey($id)->value('employer_id')),
             FormSubmissions::MENU_ITEM => $merchant(MerchantProduct::whereKey($id)->value('merchant_id')),
+            FormSubmissions::SHOP_CHANGE => $merchant(MerchantChangeRequest::whereKey($id)->value('merchant_id')),
             FormSubmissions::REFUND_SALE, FormSubmissions::PAYOUT_QUESTION => $merchant(Correction::whereKey($id)->value('merchant_id')),
             FormSubmissions::REFUND_ORDER => $current->forRole(Role::Employee) !== null,
             FormSubmissions::EMPLOYER_INVITE, FormSubmissions::EMPLOYER_NEW_LINK => $employer(Invitation::whereKey($id)
@@ -112,6 +115,7 @@ class RecordResults
             FormSubmissions::FEEDBACK => str_contains(url()->previous(), '/checking/') ? route('dashboard') : url()->previous(route('dashboard')),
             FormSubmissions::ROSTER => route('employer.people').'#roster',
             FormSubmissions::MENU_ITEM => route('merchant.menu').'#add',
+            FormSubmissions::SHOP_CHANGE => route('merchant.details'),
             FormSubmissions::CHANGELOG => route('admin.changelog.index'),
             FormSubmissions::CONTACT_REPLY => route('admin.contact.index'),
             FormSubmissions::COLLUSION_EXAMPLE => route('bid-admin.dashboard'),
@@ -138,6 +142,12 @@ class RecordResults
             'application' => $application,
             'repeat' => $repeat,
         ]);
+    }
+
+    /** @return array{RedirectResponse, string, string} */
+    private static function shopChange(MerchantChangeRequest $change): array
+    {
+        return $change->isOpen() ? ['status', 'Sent. Nothing changes until a person approves it.'] : ['notice', $change->kindLabel().': '.lcfirst($change->statusLabel()).'.'];
     }
 
     /** @return array{RedirectResponse, string, string} */
