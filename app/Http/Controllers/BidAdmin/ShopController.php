@@ -14,6 +14,7 @@ use App\Services\Sandbox\Sandbox;
 use App\Support\Confirmation;
 use App\Support\Confirmations;
 use App\Support\CurrentOrganization;
+use App\Support\WaitingForAPerson;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -42,8 +43,8 @@ class ShopController extends Controller
                 ->orderByRaw('CASE WHEN left_at IS NOT NULL THEN 2 WHEN suspended_at IS NOT NULL OR payouts_paused_at IS NOT NULL THEN 0 ELSE 1 END')
                 ->orderBy('name')->orderBy('id')->get(),
             'everyDistrict' => $district === null,
-            // Shops with a new name or address waiting for a person.
-            'changes' => MerchantChangeRequest::where('status', MerchantChangeRequest::REQUESTED)->pluck('kind', 'merchant_id'),
+            // New names and addresses nobody has decided yet: every one, the longest wait first.
+            'changes' => $noBid ? collect() : WaitingForAPerson::changes($district)->with('merchant.district')->oldest()->oldest('id')->get(),
         ]);
     }
 

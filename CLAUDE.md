@@ -295,7 +295,7 @@ Use these exact names in code, UI, and docs.
 - Held payments, Fraud Review, corrections, applications are never folded; a pending purchase never is.
 - The counter page (ADR 0059): `/merchant/counter` alone may use the camera (`SecurityHeaders`; `NoCameraByDefault` covers every page that middleware misses), and only `counter.js` asks for it, after a press. `CounterStage` works out each step from the saved pay code; "Hand over the order" comes only from `PaymentStatus` for a saved payment, never from a script. A scan uses the typed code's routes, limits and failure counter, and never confirms by itself. The QR code holds `LG:` + the code, never a web address (`CounterPageTest`, `counter.spec.mjs`). Only `qr-reader.js` imports the QR library (one maintainer: replace it there), loaded for a scan; typing must work without it.
 - Waiting payments (ADR 0059): `ReviewTimes` is the only place for the usual time and who decides; `PaymentDecisions` for "Decided recently" and open pages. `payments:remind-reviewers` (`ReviewReminders`) only reads and sends, never decides; what is due comes from the last email that went, never from a count of missed ones (`ReviewRemindersTest`: a quiet night or weekend = one email). `PaymentDecidedEmail` never names a shop, amount, outcome or reason.
-- What waits for a person comes only from `WaitingForAPerson::payments()` and `refunds()` (count, Fraud Review, reminders, daily summary). A queue never cuts off waiting items: page them, oldest first, apart from the recent ones (`WaitingPaymentsListTest`).
+- What waits for a person comes only from `WaitingForAPerson::payments()`, `refunds()` and `changes()` (count, Fraud Review, Shops, reminders, daily summary). A queue never cuts off waiting items: page them, oldest first, apart from the recent ones (`WaitingPaymentsListTest`).
 - _Wallet tabs:_ keep the attribute line layout that `PayInPersonWalletTest` matches.
 - A new page a sandbox must open goes in `SandboxRoutes::ALLOWED`.
 - `ActivityStatus::today()` stays an array (the demo activity page needs it).
@@ -340,7 +340,6 @@ Use these exact names in code, UI, and docs.
 
 ## Notes for later
 
-- Readiness step 12, still to build (Finn, 2026-12-29): name and address change requests need their own waiting section, oldest first, like the other queues. Today each is only a note beside its shop on `/bid-admin/shops`, which mostly runs A to Z.
 - Dependabot alerts and security updates are on (GitHub settings, Finn, 2026-12-21).
 - Handle returned or failed bank payments (disputes are handled, ADR 0051), and show a clear pending or failed state for employers, before enabling any bank debit or other delayed payment method. Stripe payment methods are limited to cards, Apple Pay and Google Pay on purpose (a Dashboard setting, not code; the webhook credits only on `payment_intent.succeeded`).
 - `TrustCloudFront` trusts X-Forwarded-For only (`$headers`; `BehindCloudFrontTest` checks Prefix/Host/Proto/Port are ignored): never widen it. Two audit ignores in `composer.json` `config.policy.advisories.ignore-id` Check monthly whether Packagist has fixed the ranges (`composer audit --locked` with the entries removed); remove the entries once it has. Never add another ignore without Finn's say-so.

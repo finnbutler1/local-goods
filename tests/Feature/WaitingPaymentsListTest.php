@@ -147,6 +147,30 @@ class WaitingPaymentsListTest extends TestCase
             $this->assertDoesNotMatchRegularExpression("/where\('status', Redemption::STATUS_UNDER_REVIEW\)/", $code, $file);
         }
         $this->assertSame(WaitingForAPerson::summary()['held'], WaitingForAPerson::payments()->count());
+        $this->assertStringContainsString('WaitingForAPerson::changes(', File::get(app_path('Http/Controllers/BidAdmin/ShopController.php')));
+    }
+
+    /** New names and addresses have their own section on Shops: all of them, oldest first, each district's own, and the home counts the same ones. */
+    public function test_waiting_names_and_addresses_are_listed_oldest_first_and_counted_on_the_home(): void
+    {
+        [$a, $b] = [$this->tenantIds('A'), $this->tenantIds('B')];
+        $shops = $this->copies('merchants', $a['merchant'], 30, fn (int $i) => ['name' => 'Aardvark example '.$i, 'user_id' => null, 'stripe_account_id' => null]);
+        $new = $this->copies('merchant_change_requests', $a['merchantChangeRequest'], 30, fn (int $i) => ['merchant_id' => $shops[$i], 'created_at' => now()->subMinutes(60 - $i), 'updated_at' => now()]);
+        DB::table('merchant_change_requests')->where('id', $a['merchantChangeRequest'])->update(['created_at' => now()->subDays(30)]);
+        DB::table('merchant_change_requests')->where('id', $b['merchantChangeRequest'])->update(['created_at' => now()->subDays(20)]);
+        $platform = $this->signIn(Role::PlatformAdmin);
+
+        foreach ([[$this->tenantUser('A', Role::BidAdmin), [$a['merchantChangeRequest'], ...$new]], [$this->tenantUser('B', Role::BidAdmin), [$b['merchantChangeRequest']]],
+            [$platform, [$a['merchantChangeRequest'], $b['merchantChangeRequest'], ...$new]]] as [$user, $expected]) {
+            $html = $this->actingAs($user)->get(route('bid-admin.shops'))->assertOk()->getContent();
+            preg_match_all('/data-change-waiting="(\d+)"/', $html, $found);
+            $this->assertSame($expected, array_map('intval', $found[1]));
+            $this->assertLessThan(strpos($html, 'data-shop-row'), strpos($html, 'data-waiting-changes="'.count($expected).'"'), 'Above the table of shops');
+            $home = $this->get(route($user->is($platform) ? 'admin.dashboard' : 'bid-admin.home'))->assertOk()
+                ->assertSee(count($expected).' new shop '.(count($expected) === 1 ? 'name or address' : 'names or addresses'))
+                ->assertSee(route('bid-admin.shops').'#waiting-changes-heading', false)->getContent();
+            $this->assertStringContainsString('data-waiting-overdue', $home);
+        }
     }
 
     /** @return array<string, array{string}> */
