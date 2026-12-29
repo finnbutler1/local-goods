@@ -11,6 +11,7 @@ use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Support\CurrentOrganization;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\SandboxEarlierMonthsSeeder;
 use Database\Seeders\SandboxSecondDistrictSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -38,9 +39,10 @@ class SandboxTemplateBuilder
     /**
      * Bumped when the template's contents change without a migration, so the
      * template file name changes and the scheduler builds a new one (2: the
-     * second demo district, ADR 0047 step 4).
+     * second demo district, ADR 0047 step 4; 3: four earlier months for the
+     * reports, ADR 0060).
      */
-    public const CONTENT_VERSION = 2;
+    public const CONTENT_VERSION = 3;
 
     /** Fictional names for the sandbox logins (the live demo names come from settings). */
     private const USERS = [
@@ -88,6 +90,7 @@ class SandboxTemplateBuilder
 
             DB::transaction(function () {
                 (new DatabaseSeeder)->run();
+                (new SandboxEarlierMonthsSeeder)->run();
                 $this->addSandboxLogins();
                 $this->addSecondDistrict((new SandboxSecondDistrictSeeder)->run());
                 $this->ensureDemoOnly();
