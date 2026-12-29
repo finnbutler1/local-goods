@@ -30,6 +30,15 @@ class FaqPageTest extends TestCase
         $this->get('/faq')->assertSee('a bookshop, a florist', false)->assertSee('a barber, a salon', false);
     }
 
+    /** Held payments are decided by "the BID or Local Goods", never by "a person" alone (ADR 0059). */
+    public function test_the_faq_and_the_home_page_say_who_decides_held_payments(): void
+    {
+        $this->get('/faq')->assertSee('A person at the BID or Local Goods then looks at it and decides.', false)
+            ->assertSee('A person at the BID or Local Goods decides every shop and every held payment.', false)
+            ->assertDontSee('A person decides every', false)->assertDontSee('A person at the BID decides', false);
+        $this->get('/')->assertSee('it waits for review by the BID or Local Goods', false)->assertSee('anything the check holds wait for the BID or Local Goods', false);
+    }
+
     public function test_it_links_to_privacy_and_security(): void
     {
         $this->get('/faq')->assertSee(route('privacy'), false)->assertSee(route('security'), false);

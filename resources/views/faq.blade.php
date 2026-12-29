@@ -46,7 +46,7 @@
                 'Joining costs nothing, and there is no fee for a business today. You are paid for each sale through Stripe once it clears.',
             ]],
             ['Which businesses qualify?', [
-                'An independent business inside the district: owned and operated locally, with five or fewer locations, and not a franchise. If ownership cannot be established from public sources, it is labeled undetermined. An AI only suggests an answer and shows its reasoning and confidence. A person at the BID decides every application. <a href="'.e(route('apply')).'" class="'.$link.'">Apply to join</a>.',
+                'An independent business inside the district: owned and operated locally, with five or fewer locations, and not a franchise. If ownership cannot be established from public sources, it is labeled undetermined. An AI only suggests an answer and shows its reasoning and confidence. A person at the BID or Local Goods decides every application. <a href="'.e(route('apply')).'" class="'.$link.'">Apply to join</a>.',
             ]],
         ]],
         'bids' => ['For BIDs', [
@@ -56,7 +56,7 @@
         ]],
         'money' => ['Money and safety', [
             ['How does Local Goods use AI?', [
-                'In two places. Merchant Eligibility Matching suggests whether a business meets the independence rule. Redemption Fraud Detection scores each payment and holds unusual ones; it sees anonymous signals only, no names, and any failure means hold, never approve. A person decides every shop and every held payment. Small payments go through without a person if the AI finds nothing wrong. Larger ones always wait for one.',
+                'In two places. Merchant Eligibility Matching suggests whether a business meets the independence rule. Redemption Fraud Detection scores each payment and holds unusual ones; it sees anonymous signals only, no names, and any failure means hold, never approve. A person at the BID or Local Goods decides every shop and every held payment. Small payments go through without one if the AI finds nothing wrong. Larger ones always wait for a person.',
             ]],
             ['Is this real money?', [
                 'No. Local Goods is a working prototype running on Stripe test mode. The public demo\'s businesses, people and transactions are fictional. An organization in a pilot is real, but its payments are tests too: no real money is involved.',

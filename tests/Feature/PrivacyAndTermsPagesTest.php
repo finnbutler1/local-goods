@@ -82,7 +82,7 @@ class PrivacyAndTermsPagesTest extends TestCase
         $now = [
             '/' => ['Buy credits by card and give each employee a monthly allowance.', 'are available on request. Already have a login?'],
             '/faq' => ['You see the exact amount before you pay.',
-                'A person decides every shop and every held payment. Small payments go through without a person if the AI finds nothing wrong. Larger ones always wait for one.'],
+                'A person at the BID or Local Goods decides every shop and every held payment. Small payments go through without one if the AI finds nothing wrong. Larger ones always wait for a person.'],
             '/security' => ['the Where the Money Is page shows the result to signed-in BID and Local Goods admins', 'without keys the live site takes no payments',
                 'the search runs on every push to the main branch and every pull request', 'Small ones go through if it finds nothing wrong.'],
             '/privacy' => ['a held payment is approved only by a person at the BID or Local Goods'],
