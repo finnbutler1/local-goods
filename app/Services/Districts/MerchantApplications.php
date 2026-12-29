@@ -54,7 +54,7 @@ class MerchantApplications
     public const ADDRESS_NOT_CHECKED = 'The address couldn\'t be checked right now. Nothing changed and the AI was not asked: try again later, or decline the application.';
 
     /** Shown with the approval inside a sandbox, where the last two steps happen at once. */
-    public const SANDBOX_STEPS_SIMULATED = 'On the live site, the shop would now create its own login and finish Stripe onboarding. In the sandbox those steps are simulated.';
+    public const SANDBOX_STEPS_SIMULATED = 'On the live site, the shop would now create its own login and finish Stripe onboarding, and a person at Local Goods would check it before it goes live. In the sandbox those steps are simulated.';
 
     public const EMAIL_TAKEN = 'That contact email already has a Local Goods login. Ask the BID to sort it out; nothing changed.';
 

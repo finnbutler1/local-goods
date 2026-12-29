@@ -5,7 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-28)
 
-- ADR 0058 (a stricter merchant application): steps 1 to 4 of 7 are built on the branch `merchant-application-checks`, not merged, not deployed. Don't deploy before step 7 (Privacy, Terms, Security page). One additive migration.
+- ADR 0058 (a stricter merchant application): built on the branch `merchant-application-checks`, not merged, not deployed. Don't deploy without its Privacy, Terms and Security page wording. One additive migration.
 - `applications:check-unfinished` runs on live through `scripts/artisan-as-webapp.sh`: on `main`, not deployed. No migration, no hurry.
 - Package updates (email-validator 4.0.7, commonmark 2.12.0, nette/utils 4.1.7), one rule for typed email addresses, and a shop finishing after its application is deleted (ADR 0031 addendum): deployed in `b208a1a` (2026-12-28, `.deploy-log`), before the January 1 deletion. No migration. `applications:check-unfinished` is read-only and must stay so.
 - ADR 0057 (money rules in more places, the deploy check on the AI model, no inline styles): deployed in `04566e2` (2026-12-28, `.deploy-log`). One additive migration, which stops the deploy, changing nothing, if live already holds a repeated one-time line: then tell Finn, never fix it alone. `ANTHROPIC_MODEL` must be unset or the tested model. What waits for real money: `docs/before-real-money.md`.
@@ -190,6 +190,9 @@ Use these exact names in code, UI, and docs.
 
 - Merchant application (ADR 0058): what the applicant signs is `SignedStatement`: never edit an old wording, add a version; a correction needs a new signature. `ApplicationChecks` writes the check lines (append-only; passed, failed or not checked with a reason code). DC's owner or legal names are compared in memory only: never saved, logged or shown. Neither the new answers nor the checks go to the AI. Every decision takes a `ReviewChecklist`; an address not confirmed inside, unsigned answers or a broken independence rule can never be approved.
 - Only `ShopConfirmations` sets or clears `merchants.confirmation_needed_at` and calls `MerchantApplications::goLive` (platform admin, reason, password). Stripe alone never makes a shop live. While it is set, `MerchantPayouts::sendOne` sends nothing and the money stays owed. A shop from before these checks has neither time and is never asked.
+- Suspending, pausing payouts and closing (ADR 0058): only `ShopStatus`, which never writes to the ledger; `MerchantPayouts::sendOne` asks `ShopStatus::payoutHold` before every transfer. Where employees may spend is `Merchant::takingSales()`, never `live_at` alone. `DistrictRules::lockStillRedeemable` (shared lock on the shop, last in the lock order) stays inside the transaction that saves a sale. An employee never reads the reason.
+- A live shop's name, legal name, license number or address changes only through `ShopChanges` (a person approves, then `ShopConfirmations::askAgain`).
+- A legal name can be a person's name: only the shop, its own district's BID admin and the platform admin see it, never a judge, alert, email, audit line or AI. A new file that reads `legal_name` goes in `LegalNamePrivacyTest`.
 
 ### Flags and Beanstalk settings
 

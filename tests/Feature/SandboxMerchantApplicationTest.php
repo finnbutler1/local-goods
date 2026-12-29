@@ -10,6 +10,7 @@ use App\Models\MerchantApplication;
 use App\Models\Redemption;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
+use App\Services\Districts\Checks\ApplicationChecks;
 use App\Services\Districts\MerchantApplications;
 use App\Services\Geo\Geocoder;
 use App\Services\Sandbox\CappedGeocoder;
@@ -133,6 +134,15 @@ class SandboxMerchantApplicationTest extends TestCase
         $this->assertCount(1, $this->claude->calls);
         $this->assertSame(1, $this->insideSandbox(fn () => app(SandboxAddressBudget::class)->usedInThisSandbox()));
         $this->assertSame(1, $this->insideSandbox(fn () => app(SandboxAiBudget::class)->usedInThisSandbox()));
+
+        // What wasn't checked is said in plain words, and never looks like a pass.
+        $checks = $this->insideSandbox(fn () => array_map(fn ($c) => [$c->result, $c->reason], ApplicationChecks::newest($application->fresh())));
+        foreach (['licence', 'licence_address', 'licence_name', 'email'] as $line) {
+            $this->assertSame([ApplicationChecks::NOT_CHECKED, ApplicationChecks::SANDBOX], $checks[$line], $line);
+        }
+        $this->assertSame([ApplicationChecks::PASSED, 'inside'], $checks['address']);
+        $this->sandboxGet(route('bid-admin.applications.show', $application->id))->assertOk()->assertSee('data-not-checked-in-sandbox', false)
+            ->assertSee('Not checked in the sandbox: it asks for no real contact details or license.');
 
         // Approve: live at once, with the sentence about the simulated steps.
         $this->sandboxPost(route('bid-admin.applications.approve', $application->id), ['reason' => 'Independent, inside the district.', ...$this->insideSandbox(fn () => $this->checklistFields($application))])

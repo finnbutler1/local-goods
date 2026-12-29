@@ -3,9 +3,9 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
-## 2026-12-28: A stricter merchant application, steps 1 to 4 (ADR 0058)
+## 2026-12-28: A stricter merchant application (ADR 0058)
 
-Not deployed yet. It waits until Privacy, Terms and the Security page match it (step 7).
+Not deployed yet.
 
 - **The form asks more:** legal name, DC business license number, who is applying, a phone number, and each part of the independence rule. The applicant signs the answers.
 - **A shop can correct its answers** before a decision, and apply again after a decline with the form filled in.
@@ -13,6 +13,10 @@ Not deployed yet. It waits until Privacy, Terms and the Security page match it (
 - **The BID ticks a checklist** and gives a reason. Anything that failed or wasn't checked needs a written explanation, and some things can't be approved at all.
 - **A person at Local Goods confirms each shop** before it goes live. We can't read the business name a shop gives Stripe, so a person compares it.
 - **A shop being checked again** can keep selling. Its payouts wait, and the money stays owed.
+- **A shop can be suspended, reopened or closed.** New sales stop at once. What it already earned stays owed and is still paid, once.
+- **A shop can ask for a new name or address.** The old details stay until a person approves, and then a person checks the shop again.
+- **A legal name can be a person's name,** so only the shop, its BID and Local Goods see it.
+- **Records of a shop that joined** are kept with the shop, then for 7 years after it leaves. Everything else goes 12 months after its last step, as before.
 
 ## 2026-12-28: Counting unfinished shops works on the live server
 

@@ -1,7 +1,7 @@
 # 0058. A stricter merchant application
 
-**Status:** Accepted (Finn, 2026-12-28). Steps 1 to 4 of 7 are built. Not deployed, and not to be deployed before step 7,
-which updates Privacy, Terms and the Security page.
+**Status:** Accepted (Finn, 2026-12-28). All 7 steps are built. Not deployed. The new Privacy, Terms and Security page
+wording must be in the same deploy.
 
 ## Context
 
@@ -67,6 +67,42 @@ checks instead.
 - `MerchantPayouts::sendOne` reads the shop again just before every transfer and sends nothing while a check is open.
 - A waiting shop is an alert (`ShopToConfirm`).
 
+### Suspending, reopening, closing, and pausing payouts
+
+- The BID admin of the shop's district, or the platform admin, suspends or reopens a shop, with a reason and the password.
+  New sales and pay codes stop at once, and open pay codes are cancelled.
+- A sale that is with the fraud check at that moment is checked again before it is saved. The sale takes a shared lock on
+  the shop's row and a suspension takes the full one, so one always waits for the other. Two sales never wait for each other.
+- **A suspension writes nothing to the ledger.** What the shop earned stays owed and is still paid. A held payment can still
+  be approved or denied, and refunds and records keep working.
+- Pausing payouts is separate, and only the platform admin does it. The money stays owed and is sent once after it ends.
+- Only the platform admin closes a shop. That can't be undone here: a shop that comes back applies again.
+- Employees read "This shop isn't taking Local Goods credits. Nothing was charged, and your credits are still yours." The
+  shop reads the reason. Employees never do.
+
+### A new name or address
+
+- The shop asks from its own page, one request at a time. The old details stay in use until a person approves.
+- The application's own checks run on the new details: license, duplicates and, for a move, the address and the district
+  line. An address outside the district is refused at once. No AI is asked.
+- After an approval a person at Local Goods checks the shop again, and its payouts wait until then.
+- A new owner isn't a change. They apply as a new shop, and the old one is closed with what it is owed still paid.
+
+### Who sees a legal name
+
+- A sole trader's legal name can be a person's name. The shop itself, its district's BID admin and the platform admin see
+  it, on four pages. Nobody else does: not employees, employers, judges, another district or the public.
+- It is never in an alert, an email, the audit log or anything sent to the AI. `LegalNamePrivacyTest` opens every page as
+  nine kinds of visitor and lists the files that read it.
+
+### How long we keep it
+
+- Declined or never finished: 12 months after the last step, as before.
+- A shop that joined: its application, signed statement and checks stay with the shop, then 7 years after it leaves. Then
+  its legal name, license number, requests and suspensions go too. The trading name stays on the money records.
+- **Older promises win.** Applications sent in 2026 still go on January 1, 2027. One sent on the old form, with nothing
+  signed, still goes after 12 months, even if the shop joined.
+
 ### What does not change
 
 - Merchant Eligibility Matching gets exactly what it got before: name, address, category. Neither the new answers nor DC's
@@ -75,7 +111,6 @@ checks instead.
 
 ## Consequences
 
-- One additive migration, `2026_12_30_000001_add_merchant_checks`, so the deploy needs an RDS snapshot. Some of its columns
-  and two of its tables are for steps 5 and 6 and stay empty until then.
+- One additive migration, `2026_12_30_000001_add_merchant_checks`, so the deploy needs an RDS snapshot.
 - One person can still approve and confirm the same shop. Before real money that must be two: `docs/before-real-money.md`.
 - "Not checked" is common: with email off, every application needs a sentence about the email.

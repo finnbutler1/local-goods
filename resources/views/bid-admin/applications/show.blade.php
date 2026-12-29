@@ -85,6 +85,9 @@
 
     <section aria-labelledby="checks-heading" class="rule-heavy">
         <h2 id="checks-heading" class="stop-subtitle">Automatic checks</h2>
+        @if (\App\Services\Sandbox\Sandbox::active())
+            <p class="ledger-note mt-3 max-w-[52rem]" data-not-checked-in-sandbox><span class="font-semibold">Not checked in the sandbox: the license and the email address.</span> The sandbox uses made-up ones, so it never asks DC about a license. The address, the independence answers and duplicates are checked.</p>
+        @endif
         @if ($checks === [])
             <p class="mt-2 text-muted">Not run yet. They run with the eligibility check below.</p>
         @else

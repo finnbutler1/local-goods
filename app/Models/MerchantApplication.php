@@ -51,7 +51,8 @@ class MerchantApplication extends Model
         'previous_application_id',
     ];
 
-    protected $hidden = ['status_token_hash'];
+    /** The names and contacts too, so they are never in JSON by accident. */
+    protected $hidden = ['status_token_hash', 'legal_name', 'licence_number', 'applicant_name', 'contact_email', 'phone'];
 
     protected function casts(): array
     {

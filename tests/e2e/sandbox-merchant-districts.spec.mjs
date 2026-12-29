@@ -1,6 +1,6 @@
 // A new shop joins Larkspur Row in Try it yourself (ADR 0047 step 9): apply as a new shop in the
 // sandbox's current district, approve it as Larkspur Row's BID admin (live at once in a sandbox),
-// then the Larkspur Row employee sees it in the wallet and the Golden Triangle employee doesn't.
+// then the Larkspur Row employee sees it in the wallet, buys something there (the shop's first sale), and the Golden Triangle employee doesn't.
 // Run with `npm run test:e2e` (scratch SQLite and sandbox folder only).
 //
 // The form looks the address up with DC's address service. Nothing may leave this machine, so
@@ -59,7 +59,7 @@ async function fillShop(page, address) {
     await page.waitForLoadState('load');
 }
 
-test('a new shop joins Larkspur Row, goes live and shows only in its wallet', async ({ page }) => {
+test('a new shop joins Larkspur Row, goes live and makes its first sale and shows only in its wallet', async ({ page }) => {
     cacheTheAddressesInTheTemplates();
 
     await page.goto('/sandbox');
@@ -87,6 +87,13 @@ test('a new shop joins Larkspur Row, goes live and shows only in its wallet', as
     await page.getByRole('link', { name: new RegExp(`Open ${SHOP}`) }).click();
     await page.getByRole('button', { name: 'Run the eligibility check' }).click();
     await page.waitForLoadState('load');
+    // What a sandbox can't check says so, and never looks like a pass.
+    await expect(page.locator('[data-not-checked-in-sandbox]')).toContainText('Not checked in the sandbox: the license and the email address.');
+    for (const line of ['licence', 'licence_address', 'licence_name', 'email']) {
+        await expect(page.locator(`[data-check="${line}"]`)).toContainText('Not checked in the sandbox');
+        await expect(page.locator(`[data-check="${line}"]`)).toHaveAttribute('data-result', 'not_checked');
+    }
+    await expect(page.locator('[data-check="address"]')).toHaveAttribute('data-result', 'passed');
     for (const tick of ['licence', 'independence', 'duplicates', 'open']) {
         await page.locator(`#tick-${tick}`).check();
     }
@@ -99,6 +106,28 @@ test('a new shop joins Larkspur Row, goes live and shows only in its wallet', as
     await switchRole(page, 'Employee');
     await page.goto('/employee');
     await expect(page.locator('#merchant_id option').filter({ hasText: SHOP })).toHaveCount(1);
+
+    // The first sale. With no AI key the fraud check fails closed, so a person approves it, and the shop sees it.
+    const option = page.locator('#merchant_id option').filter({ hasText: SHOP });
+    await page.locator('#merchant_id').selectOption(await option.getAttribute('value'));
+    await page.getByRole('button', { name: 'Show menu' }).click();
+    await page.waitForLoadState('load');
+    await page.locator('form[data-basket] input[name="amount"]').fill('4.25');
+    await page.locator('form[data-basket]').getByRole('button', { name: 'Confirm redemption' }).click();
+    await expect(page.locator('[data-toasts] [data-toast]').first()).toContainText(`$4.25 at ${SHOP} held for a quick review`);
+    await switchRole(page, 'BID admin');
+    await page.goto('/bid-admin');
+    const held = page.locator('[id^="redemption-"]').filter({ hasText: SHOP }).first();
+    await held.locator('textarea[name="reason"]').fill('First sale, checked with the shop.');
+    await held.getByRole('button', { name: /^Approve/ }).click();
+    await page.waitForLoadState('load');
+    await expect(page.locator('[data-toasts] [data-toast]').first()).toContainText(`Approved $4.25 at ${SHOP}`);
+    await switchRole(page, 'Merchant');
+    await page.goto('/merchant');
+    await expect(page.locator('main')).toContainText(SHOP);
+    await expect(page.locator('main')).toContainText('$4.25');
+
+    await switchRole(page, 'Employee');
     await chooseDistrict(page, 'Golden Triangle');
     await page.goto('/employee');
     await expect(page.locator('#merchant_id option').filter({ hasText: SHOP })).toHaveCount(0);

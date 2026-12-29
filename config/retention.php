@@ -10,7 +10,9 @@ return [
     'address_lookup_days' => 30,
 
     // applications:purge: deleted this many months after the application's
-    // last step (its newest status change, or when it was sent).
+    // last step (its newest status change, or when it was sent). The application
+    // of a shop that joined is kept with the shop instead, then
+    // financial_record_years after it left (ADR 0058).
     'application_months' => 12,
 
     // /privacy and the Apply form promised, until 2026-12-09, that

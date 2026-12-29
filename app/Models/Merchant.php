@@ -24,6 +24,9 @@ class Merchant extends Model
         'district_approved_by_user_id', 'live_at', 'is_demo', 'legal_name', 'licence_number',
     ];
 
+    /** A sole trader's legal name is a person's name: never in JSON by accident (ADR 0058, LegalNamePrivacyTest). */
+    protected $hidden = ['legal_name', 'licence_number'];
+
     protected function casts(): array
     {
         return [
