@@ -63,7 +63,7 @@ class WriteRoutesDoneOnceTest extends TestCase
     /** Shows, checks or signs in: nothing that lasts is made, or a second one is what the person asked for. */
     private const NOTHING_TO_DOUBLE = [
         'admin.operating.sweep.review' => 'a preview', 'bid-admin.fees.review' => 'a preview', 'bid-admin.partnership.review' => 'a preview', 'admin.payment-limits.review' => 'a preview',
-        'merchant.pay-code.lookup' => 'looks a code up', 'apply.status.open' => 'opens a status page', 'employers.apply.status.open' => 'opens a status page',
+        'merchant.pay-code.lookup' => 'looks a code up', 'merchant.pay-code.mine' => 'looks a code up', 'apply.status.open' => 'opens a status page', 'employers.apply.status.open' => 'opens a status page',
         'apply.status.sign-in' => 'makes the one login the application has', 'employers.apply.status.sign-in' => 'opens the application\'s own invite',
         'sandbox.employers.sign-in' => 'opens the application\'s own invite', 'invite.open' => 'opens an invite',
         'login.store' => 'signs in', 'two-factor.login.store' => 'signs in', 'judge-access.store' => 'signs in', 'password.confirm.store' => 'asks for the password',

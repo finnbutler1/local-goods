@@ -172,6 +172,7 @@ enum Role: string
             'inbox' => 'M2.25 13.5h4.5l1.5 2.25h7.5l1.5-2.25h4.5M4.5 6.75 2.25 13.5v4.5a1.5 1.5 0 0 0 1.5 1.5h16.5a1.5 1.5 0 0 0 1.5-1.5v-4.5L19.5 6.75a1.5 1.5 0 0 0-1.42-1H5.92a1.5 1.5 0 0 0-1.42 1Z',
             'people' => 'M15 19.5v-1.5a3.75 3.75 0 0 0-3.75-3.75h-4.5A3.75 3.75 0 0 0 3 18v1.5M9 10.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm12 9v-1.5a3.75 3.75 0 0 0-2.81-3.63M15.75 4.6a3 3 0 0 1 0 5.8',
             'scales' => 'M12 3.75v16.5M7.5 20.25h9M4.5 7.5h15M6.75 7.5 3.75 13.5a3 3 0 0 0 6 0L6.75 7.5Zm10.5 0-3 6a3 3 0 0 0 6 0l-3-6Z',
+            'scan' => 'M4.5 8.25V4.5h3.75M15.75 4.5h3.75v3.75M19.5 15.75v3.75h-3.75M8.25 19.5H4.5v-3.75M4.5 12h15',
             'store' => 'M3.75 9.75 5.25 4.5h13.5l1.5 5.25M3.75 9.75a2.25 2.25 0 0 0 4.5 0 2.25 2.25 0 0 0 4.5 0 2.25 2.25 0 0 0 4.5 0 2.25 2.25 0 0 0 4.5 0M5.25 12v7.5h13.5V12M9.75 19.5v-4.5h4.5v4.5',
             'trend' => 'M3.75 17.25 9 12l3.75 3.75 7.5-7.5M15 8.25h5.25v5.25',
             'ledger' => 'M3.75 4.5h16.5v15H3.75v-15ZM3.75 9h16.5M9 9v10.5M12.75 12.75h4.5M12.75 15.75h4.5',
@@ -188,7 +189,7 @@ enum Role: string
 
         return match ($this) {
             self::Employee => ['wallet' => ['label' => 'My Wallet', 'short' => 'Wallet', 'route' => 'employee.wallet', 'icon' => $i['wallet']]],
-            self::Merchant => ['dashboard' => $dashboard, 'menu' => ['label' => 'Menu', 'short' => 'Menu', 'route' => 'merchant.menu', 'icon' => $i['store']]],
+            self::Merchant => ['dashboard' => $dashboard, 'counter' => ['label' => 'Counter', 'short' => 'Counter', 'route' => 'merchant.counter', 'icon' => $i['scan']], 'menu' => ['label' => 'Menu', 'short' => 'Menu', 'route' => 'merchant.menu', 'icon' => $i['store']]],
             self::Judge => [
                 'dashboard' => $dashboard,
                 'business-model' => $businessModel,

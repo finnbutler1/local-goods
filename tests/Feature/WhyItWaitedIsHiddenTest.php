@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Http\Controllers\Merchant\PayCodeController;
 use App\Models\Employee;
 use App\Models\Merchant;
+use App\Models\PayCode;
 use App\Models\Redemption;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
@@ -118,7 +119,7 @@ class WhyItWaitedIsHiddenTest extends TestCase
         $seen = [];
         $visits = [
             'employee' => [$this->employeeLogin, [$wallet, $wallet.'?tab=in-person', $wallet.'?history=1', route('employee.credits'), route('account.data')], ['redemption_id' => $code]],
-            'shop' => [$this->shopLogin, [route('merchant.dashboard'), route('merchant.dashboard', ['all' => 1]), route('merchant.redemptions.csv'), route('merchant.orders.new', ['after' => $code - 1, 'scope' => 'live']), route('account.data')], [PayCodeController::RESULT_KEY => $code]],
+            'shop' => [$this->shopLogin, [route('merchant.dashboard'), route('merchant.dashboard', ['all' => 1]), route('merchant.counter'), route('merchant.counter.now'), route('merchant.redemptions.csv'), route('merchant.orders.new', ['after' => $code - 1, 'scope' => 'live']), route('account.data')], [PayCodeController::RESULT_KEY => $code, PayCodeController::SESSION_KEY => PayCode::where('redemption_id', $code)->value('id')]],
             'judge' => [$this->judge, [$wallet, route('merchant.dashboard'), route('merchant.redemptions.csv'), route('bid-admin.dashboard'), route('bid-admin.home'), route('bid-admin.impact'), route('bid-admin.participation'), route('bid-admin.demo-activity'), route('bid-admin.corrections'), route('employer.dashboard')], ['redemption_id' => $code, PayCodeController::RESULT_KEY => $code]],
         ];
         foreach ($visits as $who => [$user, $urls, $session]) {
@@ -128,6 +129,8 @@ class WhyItWaitedIsHiddenTest extends TestCase
                 $seen["{$who} {$url}"] = $this->withoutRandomCodes($body);
             }
         }
+
+        $this->assertStringContainsString('data-stage="result"', $seen['shop '.route('merchant.counter')]);
 
         return $seen;
     }

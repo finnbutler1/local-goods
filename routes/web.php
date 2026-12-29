@@ -59,6 +59,7 @@ use App\Http\Controllers\InvitationAcceptController;
 use App\Http\Controllers\JudgeController;
 use App\Http\Controllers\JudgeLinkController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\Merchant\CounterController;
 use App\Http\Controllers\Merchant\MenuController;
 use App\Http\Controllers\Merchant\MerchantDashboardController;
 use App\Http\Controllers\Merchant\NewOrdersController;
@@ -393,6 +394,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/merchant/menu/{product}', [MenuController::class, 'update'])->middleware('throttle:30,1,merchant.menu.update')->name('merchant.menu.update');
         // Pay in person (ADR 0026): the customer's pay code. Misses are also limited to 5 a minute (PayCodes).
         // Confirm makes the redemption through RedemptionService, so one Redemption Fraud Detection call each.
+        // The counter page (ADR 0059): the only page that may use the camera. Both only read.
+        Route::get('/merchant/counter', [CounterController::class, 'show'])->name('merchant.counter');
+        Route::get('/merchant/counter/now', [CounterController::class, 'now'])->middleware('throttle:90,1,merchant.counter.now')->name('merchant.counter.now');
+        // Sandbox only: one browser can't scan its own screen.
+        Route::post('/merchant/pay-code/mine', [MerchantPayCodeController::class, 'useMine'])->middleware('throttle:30,1,merchant.pay-code.mine')->name('merchant.pay-code.mine');
         Route::post('/merchant/pay-code', [MerchantPayCodeController::class, 'lookup'])->middleware('throttle:30,1,merchant.pay-code.lookup')->name('merchant.pay-code.lookup');
         Route::post('/merchant/pay-code/clear', [MerchantPayCodeController::class, 'clear'])->middleware('throttle:30,1,merchant.pay-code.clear')->name('merchant.pay-code.clear');
         Route::post('/merchant/pay-code/{payCode}/confirm', [MerchantPayCodeController::class, 'confirm'])->middleware('throttle:20,1,merchant.pay-code.confirm')->name('merchant.pay-code.confirm');

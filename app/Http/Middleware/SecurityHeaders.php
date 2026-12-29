@@ -41,7 +41,9 @@ class SecurityHeaders
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('X-Frame-Options', 'DENY');
         // "payment" is left alone: Stripe's embedded Checkout uses it.
-        $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        // Only the counter page may ask for the camera, to scan a pay code (ADR 0059).
+        $camera = $request->routeIs('merchant.counter') && $response->getStatusCode() === 200 ? 'camera=(self)' : 'camera=()';
+        $response->headers->set('Permissions-Policy', $camera.', microphone=(), geolocation=()');
         $strict = (bool) config('security.csp_strict_styles');
         if (config('security.csp_enforce')) {
             $response->headers->set('Content-Security-Policy', $this->policy($nonce, $request->isSecure(), $strict));

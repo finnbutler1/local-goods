@@ -117,6 +117,21 @@ export default async function globalSetup() {
     for (const name of ['http_proxy', 'https_proxy', 'all_proxy']) env[name] = env[name.toUpperCase()] = `http://127.0.0.1:${outside.address().port}`;
     env.no_proxy = env.NO_PROXY = ['127.0.0.1', 'localhost', ...(process.env.E2E_SANDBOX_STRIPE ? ['api.stripe.com'] : [])].join(',');
 
+    // Opt-in (checkout-timing.spec): a stand-in Redemption Fraud Detection on this computer, which
+    // clears every payment after E2E_FAKE_AI_MS milliseconds. Not a real key, never the real service.
+    if (process.env.E2E_FAKE_AI_MS !== undefined) {
+        const verdict = { risk_score: 5, decision: 'clear', explanation: 'Stand-in answer for a browser test.' };
+        const ai = createServer((request, response) => {
+            request.resume().on('end', () => setTimeout(() => response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+                id: 'msg_example', type: 'message', role: 'assistant', model: 'claude-example', stop_reason: 'end_turn', stop_sequence: null,
+                content: [{ type: 'text', text: JSON.stringify(verdict) }], usage: { input_tokens: 1, output_tokens: 1 },
+            })), Number(process.env.E2E_FAKE_AI_MS)));
+        });
+        await new Promise((listening) => ai.listen(0, '127.0.0.1', listening));
+        ai.unref();
+        Object.assign(env, { ANTHROPIC_API_KEY: 'fake-not-a-real-key', ANTHROPIC_BASE_URL: `http://127.0.0.1:${ai.address().port}` });
+    }
+
     // Live-like run (opt-in): MySQL, as on Beanstalk (.ebextensions/laravel.config;
     // the app and MySQL are on UTC in config). Only a local server and an empty database whose name
     // starts with e2e_ are accepted. The cache stays in the scratch database: the file store would

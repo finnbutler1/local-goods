@@ -33,12 +33,14 @@ camera on every employee's phone, and can be covered by a fake one.
 
 `/merchant/counter`. Every other page still answers `camera=()`. The camera starts only when the shop presses Scan code. It
 stops after a scan, after 60 seconds, when the page is hidden and when the page is left. Pictures are read in memory: never
-saved, never sent. The page doesn't reload between customers, because a phone may ask for the camera again after a reload.
+saved, never sent. Pages that end before our security step (a 404) now say `camera=()` too. The page doesn't reload between customers, because a phone may ask for the camera again after a reload.
 
 ### "Approved" is true
 
 The counter says "Hand over the order" only from the saved payment. If the connection drops, the screen says it doesn't know
 yet and asks for the result. Pressing Confirm again shows the real result: the code is its own one-time key (ADR 0052).
+`App\Support\CounterStage` works out each step from the saved pay code, not from what the browser thinks. A result leaves the
+screen after two minutes, so an old one can't be taken for the next customer's.
 
 ### One place writes every status
 
@@ -55,7 +57,15 @@ Three empty columns on `pay_codes` (`2026_12_31_000001_add_pay_code_timings`): w
 or typed, and how long Confirm took. How a code was entered is never sent to the AI.
 
 Target: under 10 seconds with the wallet and the counter page open and the price known, until both screens show the result.
-The fraud check's own time may be most of it. Its time limit doesn't change here: a shorter one would hold more honest payments.
+`payments:timings` (read-only) reports the real times on live, also for past pay codes: Confirm's time was already saved to
+the second. In 20 browser runs with a stand-in AI that answers at once, the app's own part took 2.5 seconds, 1.9 of them the
+wallet's wait to ask again. The fraud check's own time may be most of the rest. Its time limit doesn't change here: a shorter one would hold more honest payments.
+
+### Libraries
+
+- `qr` 0.7.2 (reads the picture in the browser): exact version, no dependencies, in `dependencies` so `npm audit` covers it.
+  Loaded only on the counter page.
+- `bacon/bacon-qr-code` 3.1.1 (draws it on the server): already here for two-step sign-in; now listed and pinned.
 
 ## What it doesn't do
 

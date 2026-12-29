@@ -5,6 +5,7 @@ use App\Http\Middleware\EndReviewerSessions;
 use App\Http\Middleware\EndStaffSessions;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\KeepPersonalContactsToAdjudication;
+use App\Http\Middleware\NoCameraByDefault;
 use App\Http\Middleware\RecordDownload;
 use App\Http\Middleware\RequireCloudFrontOrigin;
 use App\Http\Middleware\RequireSandbox;
@@ -52,6 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn (Request $request) => Sandbox::active() ? route('sandbox.home') : route('login'));
         // A mail app's one-click unsubscribe (RFC 8058) posts with no session: the signature is the check (ADR 0047 step 10).
         $middleware->validateCsrfTokens(except: ['email/unsubscribe']);
+        $middleware->append(NoCameraByDefault::class);
         $middleware->appendToGroup('web', [UseSandbox::class, EndReviewerSessions::class, RequireTwoStepSignIn::class, EndStaffSessions::class, ResolveMembership::class, BlockJudgeWrites::class, KeepPersonalContactsToAdjudication::class, TrackLastSeen::class, SecurityHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

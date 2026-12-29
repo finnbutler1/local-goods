@@ -100,6 +100,18 @@
         </section>
     @endif
 
+    @if ($payAgain->isNotEmpty())
+        {{-- Straight to the amount at a shop paid lately (ADR 0059). --}}
+        <nav aria-labelledby="pay-again-heading" data-pay-again class="wallet-again">
+            <h2 id="pay-again-heading" class="font-semibold">Pay in person again at</h2>
+            <ul class="mt-2 flex flex-wrap gap-2">
+                @foreach ($payAgain as $shop)
+                    <li><x-button :href="route('employee.wallet', ['tab' => 'in-person', 'pay_merchant' => $shop->id]).'#pay'" variant="secondary" class="bg-surface"><span class="sr-only">Pay in person again at </span>{{ $shop->name }}</x-button></li>
+                @endforeach
+            </ul>
+        </nav>
+    @endif
+
     {{-- Two ways to pay (ADR 0026). Real tabs with arrow keys when JavaScript runs; plain links to ?tab= without it. --}}
     <div id="wallet-tabs" class="wallet-tabs scroll-mt-24" data-tabs>
         <div role="tablist" aria-label="How to pay" class="grid grid-cols-2 overflow-hidden rounded-2xl border-2 border-frame bg-surface">

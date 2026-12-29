@@ -139,7 +139,9 @@ class XssNamesTest extends TestCase
     {
         foreach (Finder::create()->files()->in(resource_path('js'))->name('*.js') as $file) {
             $code = $file->getContents();
-            $this->assertDoesNotMatchRegularExpression('~insertAdjacentHTML|outerHTML\s*=|document\.write~', $code, $file->getFilename());
+            $this->assertDoesNotMatchRegularExpression('~insertAdjacentHTML|outerHTML\s*=|document\.write|createContextualFragment|setHTMLUnsafe~', $code, $file->getFilename());
+            // The counter page swaps in a part the server rendered, escaped by Blade (ADR 0059): one function, one script.
+            $this->assertSame($file->getFilename() === 'counter.js' ? 1 : 0, substr_count($code, 'parseFromString'), $file->getFilename());
             preg_match_all('~\.innerHTML\s*=\s*([^;]+);~', $code, $m);
             foreach ($m[1] as $value) {
                 // app.js puts a busy button's own markup back, saved from that same button.

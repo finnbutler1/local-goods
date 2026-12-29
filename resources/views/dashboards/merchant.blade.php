@@ -127,12 +127,16 @@
                     <p>{{ $merchant->left_at !== null ? 'Your shop is closed on Local Goods, so it can\'t take payments.' : 'Your shop can\'t take payments while it is suspended.' }}</p>
                 </div>
             @elsecan('take-payments')
-                <form method="POST" action="{{ route('merchant.pay-code.lookup') }}" data-busy="Checking the code…" class="max-w-xl space-y-3 xl:col-span-6 xl:col-start-1">
+                <div class="max-w-xl space-y-4 xl:col-span-6 xl:col-start-1">
+                <x-button :href="route('merchant.counter')" variant="accent" size="lg" class="w-full">Scan codes on the Counter page</x-button>
+                @include('sandbox.use-my-code', ['merchant' => $merchant])
+                <form method="POST" action="{{ route('merchant.pay-code.lookup') }}"  data-busy="Checking the code…" class="space-y-3">
                     @csrf
                     <x-error-summary :fields="['pay_code' => ['Pay code', 'pay_code']]" />
                     @include('dashboards.partials.pay-code-field', ['disabled' => false])
                     <x-button type="submit" size="lg" class="w-full">Check code</x-button>
                 </form>
+                </div>
                 @if ($errors->first('pay_code') === \App\Services\PayCodes::NOT_VALID)
                     @include('dashboards.partials.pay-code-not-valid-dialog')
                 @endif

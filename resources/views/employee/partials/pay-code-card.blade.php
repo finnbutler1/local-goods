@@ -9,7 +9,11 @@
      @if ($statusUrl) data-pay-code data-pay-code-status-url="{{ $statusUrl }}" data-pay-code-result-url="{{ $resultUrl }}" @endif
      data-expires-at="{{ $expiresAt->toIso8601String() }}">
     <p class="font-semibold text-ink">Show this code to the cashier at {{ $merchantName }}</p>
-    <p class="mt-3 whitespace-nowrap font-display text-[clamp(2.75rem,15vw,4.5rem)] font-bold leading-none tracking-[0.12em] text-ink" aria-hidden="true">{{ $code }}</p>
+    {{-- For the shop's Scan code button (ADR 0059): dark on white in both themes, or a camera can't read it. --}}
+    @php $qr = \App\Support\PayCodeQr::of($sample ? 'SAMPLE' : $code); @endphp
+    <svg viewBox="0 0 {{ $qr->size }} {{ $qr->size }}" role="img" aria-label="QR code for the cashier to scan. It holds the same code as below." shape-rendering="crispEdges" data-pay-code-qr
+         class="pay-code-qr mx-auto mt-3 block w-full max-w-60 rounded-xl"><path d="{{ $qr->path }}"/></svg>
+    <p class="mt-3 whitespace-nowrap font-display text-[clamp(2rem,12.5vw,4rem)] font-bold leading-none tracking-[0.12em] text-ink" aria-hidden="true">{{ $code }}</p>
     <p class="sr-only">{{ $sample ? 'Sample pay code' : 'Pay code' }}: {{ $spoken }}</p>
     <p class="money mt-4 text-3xl text-ink">{{ Money::format($amountCents) }}</p>
     @if ($items) <p class="mt-1 text-ink" data-items>{{ $items }}</p> @endif
@@ -21,7 +25,7 @@
     <p class="sr-only" aria-live="polite" data-countdown-announce></p>
 
     @if ($sample)
-        <p class="mt-3 text-sm text-muted">Sample only: judges can't get pay codes. The cashier types the code in on their Local Goods dashboard.</p>
+        <p class="mt-3 text-sm text-muted">Sample only: judges can't get pay codes. The cashier scans or types the code on their Counter page.</p>
     @else
         <p class="mt-3 flex items-center justify-center gap-2 text-sm text-ink" role="status">
             <svg viewBox="0 0 24 24" fill="none" class="size-4 motion-safe:animate-spin" aria-hidden="true" data-pay-code-spinner><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".25" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>

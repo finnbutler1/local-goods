@@ -24,6 +24,9 @@ class EmployeeWalletController extends Controller
 {
     use ResolvesEmployee;
 
+    /** Shops in "Pay again". */
+    public const PAY_AGAIN = 3;
+
     public function show(Request $request, PayCodes $codes): View
     {
         $employee = $this->employee($request);
@@ -70,6 +73,11 @@ class EmployeeWalletController extends Controller
         $tab = $request->query('tab') === 'in-person' || $liveCode || $payResult || $payMerchant || $payErrors?->any()
             ? 'in-person' : 'to-go';
 
+        // "Pay again" (ADR 0059): the last few shops they paid and can still pay, straight to the amount.
+        $payAgain = $liveCode || $payMerchant ? collect() : $employee->redemptions()
+            ->whereIn('status', [Redemption::STATUS_APPROVED, Redemption::STATUS_UNDER_REVIEW])->latest()->latest('id')->take(50)->pluck('merchant_id')->unique()
+            ->map(fn (int $id) => $merchants->firstWhere('id', $id))->filter()->take(self::PAY_AGAIN)->values();
+
         // Newest first, each with the balance right after it (from the ledger).
         $showAll = $request->boolean('history');
         $entries = $employee->ledgerEntries()->with(['redemption.merchant', 'redemption.decision'])->latest('created_at')->latest('id')->when(! $showAll, fn ($q) => $q->take(ShowMore::CAP))->get();
@@ -104,6 +112,7 @@ class EmployeeWalletController extends Controller
             'tab' => $tab,
             'liveCode' => $liveCode,
             'payResult' => $payResult,
+            'payAgain' => $payAgain,
             'payMerchant' => $payMerchant,
             'payMenu' => $payMerchant?->products()->available()->get() ?? collect(),
             'payErrors' => $payErrors ?? new MessageBag,

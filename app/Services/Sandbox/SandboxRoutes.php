@@ -64,6 +64,8 @@ final class SandboxRoutes
         'merchant.menu.update',
         'merchant.redemptions.csv',
         'merchant.pay-code.*',
+        'merchant.counter',
+        'merchant.counter.now',
         'merchant.correction.*',
         'merchant.redemption.cancel',
         // BID admin and the Local Goods reviewer

@@ -2,8 +2,11 @@
 @php use App\Models\PayCode; use App\Support\Money; use App\Support\SalesTax; @endphp
 <x-card as="section" id="pay" aria-labelledby="pay-heading" class="scroll-mt-24">
     <x-station-sign heading-id="pay-heading" class="-mx-5 -mt-5 mb-4 rounded-none rounded-t-[4px] sm:-mx-6 sm:-mt-6 sm:mb-5">Pay in person</x-station-sign>
-    <p class="mt-2 text-[0.9375rem]">At the counter: get a pay code, the cashier types it in and confirms. Nothing is charged until they do.</p>
+    {{-- With a code on screen, the code comes first: no scrolling at the counter (ADR 0059). --}}
+    @unless ($liveCode)
+    <p class="mt-2 text-[0.9375rem]">At the counter: get a pay code, the cashier scans or types it and confirms. Nothing is charged until they do.</p>
     <p class="mt-2 text-[0.9375rem]" data-larger-payments>Larger payments, or several close together that add up, wait for a person at the BID or Local Goods to check them, so they may not finish at the counter. Your credits are set aside meanwhile.</p>
+    @endunless
 
     <div class="pay-body">
 

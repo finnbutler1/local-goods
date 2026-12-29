@@ -7,6 +7,9 @@ import './modal-menu.js';
 import './back-to-top.js';
 import './pay-code.js';
 
+// The counter page (ADR 0059) loads its own script, with the QR reader, only there.
+if (document.querySelector('[data-counter]')) import('./counter.js');
+
 // Theme choice (Light / Dark / Match my device): resources/js/theme.js.
 
 // Copy-a-link boxes select their whole text on focus. A delegated listener, not
