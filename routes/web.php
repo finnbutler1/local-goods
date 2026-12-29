@@ -68,6 +68,7 @@ use App\Http\Controllers\Merchant\NewOrdersController;
 use App\Http\Controllers\Merchant\PayCodeController as MerchantPayCodeController;
 use App\Http\Controllers\Merchant\RedemptionsExportController;
 use App\Http\Controllers\Merchant\ShopDetailsController;
+use App\Http\Controllers\Merchant\ShopReportController;
 use App\Http\Controllers\Merchant\StripeOnboardingController;
 use App\Http\Controllers\MerchantEvalController;
 use App\Http\Controllers\Money\StripeChangesController;
@@ -396,6 +397,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/merchant/decisions', [PaymentDecisionsController::class, 'forMerchant'])->middleware('throttle:60,1,merchant.decisions')->name('merchant.decisions');
         // Redemptions with subtotal, DC sales tax and total, for the merchant's records (ADR 0027). Reads only.
         Route::get('/merchant/redemptions.csv', RedemptionsExportController::class)->middleware(['throttle:30,1,merchant.redemptions.csv', 'record-download:redemptions'])->name('merchant.redemptions.csv');
+        // The shop's report for a month or quarter, to print or as a CSV (ADR 0060). Reads only.
+        Route::get('/merchant/reports', [ShopReportController::class, 'show'])->name('merchant.reports');
+        Route::get('/merchant/reports.csv', [ShopReportController::class, 'csv'])->middleware(['throttle:30,1,merchant.reports.csv', 'record-download:shop-report'])->name('merchant.reports.csv');
         // The merchant's own product menu (ADR 0023). Display only; never sent to the fraud AI.
         // Shop Details (ADR 0058): the shop asks for a new name or address; a person decides.
         Route::get('/merchant/details', [ShopDetailsController::class, 'show'])->name('merchant.details');

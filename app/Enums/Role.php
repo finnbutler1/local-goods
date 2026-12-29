@@ -190,7 +190,7 @@ enum Role: string
 
         return match ($this) {
             self::Employee => ['wallet' => ['label' => 'My Wallet', 'short' => 'Wallet', 'route' => 'employee.wallet', 'icon' => $i['wallet']]],
-            self::Merchant => ['dashboard' => $dashboard, 'counter' => ['label' => 'Counter', 'short' => 'Counter', 'route' => 'merchant.counter', 'icon' => $i['scan']], 'menu' => ['label' => 'Menu', 'short' => 'Menu', 'route' => 'merchant.menu', 'icon' => $i['store']]],
+            self::Merchant => ['dashboard' => $dashboard, 'counter' => ['label' => 'Counter', 'short' => 'Counter', 'route' => 'merchant.counter', 'icon' => $i['scan']], 'menu' => ['label' => 'Menu', 'short' => 'Menu', 'route' => 'merchant.menu', 'icon' => $i['store']], 'reports' => ['label' => 'Reports', 'short' => 'Reports', 'route' => 'merchant.reports', 'icon' => $i['chart']]],
             self::Judge => [
                 'dashboard' => $dashboard,
                 'business-model' => $businessModel,

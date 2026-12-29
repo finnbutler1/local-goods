@@ -68,6 +68,8 @@ final class SandboxRoutes
         'merchant.menu.store',
         'merchant.menu.update',
         'merchant.redemptions.csv',
+        'merchant.reports',
+        'merchant.reports.csv',
         'merchant.pay-code.*',
         'merchant.counter',
         'merchant.counter.now',

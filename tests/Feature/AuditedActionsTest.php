@@ -441,6 +441,9 @@ class AuditedActionsTest extends TestCase
             'the BID\'s impact data' => [Role::BidAdmin, 'bid-admin.impact.csv', 'impact', 'district'],
             'a merchant\'s sales' => [Role::Merchant, 'merchant.redemptions.csv', 'redemptions', 'merchant'],
             'the business model' => [Role::PlatformAdmin, 'business-model.csv', 'business-model', null],
+            'an employer\'s report' => [Role::EmployerAdmin, 'employer.reports.csv', 'employer-report', 'employer'],
+            'the BID\'s report' => [Role::BidAdmin, 'bid-admin.reports.csv', 'district-report', 'district'],
+            'a shop\'s report' => [Role::Merchant, 'merchant.reports.csv', 'shop-report', 'merchant'],
             'payroll, by a judge' => [Role::Judge, 'employer.payroll.csv', 'payroll', 'employer'],
         ];
     }
