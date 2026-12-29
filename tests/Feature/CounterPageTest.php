@@ -289,4 +289,18 @@ class CounterPageTest extends TestCase
         Merchant::whereKey($last[0])->update(['suspended_at' => now()]);
         $this->get(route('employee.wallet'))->assertOk()->assertDontSee('pay_merchant='.$last[0].'#', false);
     }
+
+    public function test_only_the_wrapper_knows_the_qr_library_and_it_loads_only_for_a_scan(): void
+    {
+        $uses = [];
+        foreach (File::allFiles(resource_path('js')) as $file) {
+            if (preg_match('/[\'"]qr(\/[^\'"]*)?[\'"]/', $file->getContents())) {
+                $uses[] = $file->getRelativePathname();
+            }
+        }
+
+        $this->assertSame(['qr-reader.js'], $uses);
+        $this->assertStringContainsString("await import('./qr-reader.js')", File::get(resource_path('js/counter.js')));
+        $this->assertDoesNotMatchRegularExpression('/^import .*qr-reader/m', File::get(resource_path('js/counter.js')));
+    }
 }

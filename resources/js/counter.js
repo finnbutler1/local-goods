@@ -6,7 +6,9 @@
 // The camera: starts only when Scan code is pressed. Its picture is drawn on a
 // canvas that is never put on the page, read here, and overwritten by the
 // next one. Nothing about it is saved or sent, only the 6 characters.
-import decodeQR from 'qr/decode.js';
+//
+// Reading the code is qr-reader.js, loaded only for a scan. If it fails, or
+// can't read a dirty screen, typing the code always works.
 
 const root = document.querySelector('[data-counter]');
 const stageBox = root.querySelector('[data-counter-stage]');
@@ -16,6 +18,8 @@ const NOT_REACHED = "That didn't get through. Press Confirm payment again. It ca
 const CAMERA_MS = 60_000;
 const READ_EVERY_MS = 120;
 const PICTURE = 480;
+const HINT_MS = 10_000;
+const NO_SCANNER = "Scanning isn't working right now. Type the code instead.";
 
 const say = (text) => { live.textContent = ''; setTimeout(() => { live.textContent = text; }, 50); };
 const current = () => stageBox.querySelector('[data-stage]')?.dataset.stage;
@@ -59,17 +63,32 @@ const stopScan = (text = '', focusStart = true) => {
     if (focusStart) stageBox.querySelector('[data-scan-start]')?.focus();
 };
 
+/** Scanning can't be used: the cursor goes to the typed code. */
+const typeInstead = (text) => {
+    stopScan(text, false);
+    stageBox.querySelector('#pay_code')?.focus();
+};
+
 const startScan = async () => {
     turnOff();
     message('');
     const mine = asked;
     const video = stageBox.querySelector('[data-scan-video]');
+    let readPayCode;
+    try {
+        ({ readPayCode } = await import('./qr-reader.js'));
+    } catch {
+        // Before the camera is asked for: no point turning it on.
+        if (mine === asked) typeInstead(NO_SCANNER);
+        return;
+    }
+    if (mine !== asked) return;
     let given;
     try {
         given = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
     } catch (error) {
         if (mine === asked) {
-            stopScan(error?.name === 'NotAllowedError'
+            typeInstead(error?.name === 'NotAllowedError'
                 ? 'The camera is blocked for this page. Allow it in your browser, or type the code instead.'
                 : "The camera didn't start. Type the code instead.");
         }
@@ -86,6 +105,7 @@ const startScan = async () => {
     say('Camera on. Point it at the code.');
     timers.push(setTimeout(() => stopScan('The camera turned off after a minute. Press Scan code to try again.'), CAMERA_MS));
     given.getVideoTracks()[0].addEventListener('ended', () => { if (stream === given) stopScan('The camera stopped. Press Scan code to try again.'); });
+    timers.push(setTimeout(() => { if (stream === given) message("Can't read it? Turn up the phone's brightness, or type the code below."); }, HINT_MS));
     await video.play().catch(() => {});
 
     const canvas = document.createElement('canvas');
@@ -96,18 +116,14 @@ const startScan = async () => {
         const side = Math.min(video.videoWidth, video.videoHeight);
         if (side > 0) {
             picture.drawImage(video, (video.videoWidth - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, PICTURE, PICTURE);
-            let text = null;
-            try {
-                text = decodeQR(picture.getImageData(0, 0, PICTURE, PICTURE));
-            } catch { /* no code in this picture */ }
-            const code = /^LG:([A-Z2-9]{6})$/.exec(text ?? '')?.[1];
+            const { code, other } = readPayCode(picture.getImageData(0, 0, PICTURE, PICTURE));
             if (code) {
                 picture.clearRect(0, 0, PICTURE, PICTURE);
                 stopScan('', false);
                 lookUp(code);
                 return;
             }
-            if (text !== null) message("That isn't a Local Goods pay code. Ask the customer to open Pay in person.");
+            if (other) message("That isn't a Local Goods pay code. Ask the customer to open Pay in person.");
         }
         timers.push(setTimeout(read, READ_EVERY_MS));
     };

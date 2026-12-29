@@ -151,3 +151,52 @@ test('the connection drops during Confirm: it says so, and finds the one real pa
     const count = spawnSync('php', ['-r', "echo (new PDO('sqlite:'.$argv[1]))->query(\"select count(*) from redemptions where amount_cents = 425 and channel = 'in_person' and scored_by != 'seed'\")->fetchColumn();", join(process.env.E2E_SCRATCH_DIR, 'db.sqlite')], { encoding: 'utf8' }).stdout;
     expect(count).toBe('1');
 });
+
+/** The typed way, start to finish, on the page the scanner just failed on. */
+const payByTyping = async (merchant, code) => {
+    await expect(merchant.locator('#pay_code')).toBeEditable();
+    await merchant.locator('#pay_code').fill(code);
+    await merchant.getByRole('button', { name: 'Check code' }).click();
+    await merchant.getByRole('button', { name: 'Confirm payment' }).click();
+    await expect(merchant.locator('[data-pay-result]')).toBeVisible({ timeout: 20_000 });
+};
+const typedCode = async (employee) => (await employee.locator('[data-pay-code] [aria-hidden="true"].font-display').textContent()).trim();
+
+test("the QR reader won't load: the camera stays off and typing the code still pays", async ({ browser }) => {
+    const [employee, merchant] = [await employeeOf(browser), await merchantOf(browser)];
+    await watchCamera(merchant);
+    await newCode(employee, '3.10');
+    await merchant.route('**/qr-reader-*.js', (route) => route.abort());
+    await merchant.goto('/merchant/counter');
+    await merchant.getByRole('button', { name: 'Scan code' }).click();
+    await expect(merchant.locator('[data-stage-message]')).toHaveText("Scanning isn't working right now. Type the code instead.");
+    await expect(merchant.locator('#pay_code')).toBeFocused();
+    expect(await cameras(merchant)).toEqual([]);
+    await payByTyping(merchant, await typedCode(employee));
+});
+
+test('the QR reader breaks on every picture: it says to type, and typing still pays', async ({ browser }) => {
+    const [employee, merchant] = [await employeeOf(browser), await merchantOf(browser)];
+    await watchCamera(merchant);
+    await newCode(employee, '3.20');
+    await film(employee, employee.locator('[data-pay-code-qr]'));
+    // A broken library: it loads, and never finds a code.
+    await merchant.route('**/qr-reader-*.js', async (route) => {
+        const name = /export\s*\{\s*\w+ as (\w+)/.exec(await (await route.fetch()).text())?.[1] ?? 'readPayCode';
+        await route.fulfill({ contentType: 'text/javascript', body: `const broken = () => ({ code: null, other: false }); export { broken as ${name} };` });
+    });
+    await merchant.goto('/merchant/counter');
+    await merchant.getByRole('button', { name: 'Scan code' }).click();
+    await expect(merchant.locator('[data-stage-message]')).toContainText('or type the code below', { timeout: 15_000 });
+    await payByTyping(merchant, await typedCode(employee));
+    expect(await cameras(merchant)).toEqual(['video ended']);
+});
+
+test('the camera is refused: the cursor goes to the typed code', async ({ browser }) => {
+    const merchant = await merchantOf(browser);
+    await merchant.addInitScript(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError')); });
+    await merchant.goto('/merchant/counter');
+    await merchant.getByRole('button', { name: 'Scan code' }).click();
+    await expect(merchant.locator('[data-stage-message]')).toContainText('type the code instead');
+    await expect(merchant.locator('#pay_code')).toBeFocused();
+});

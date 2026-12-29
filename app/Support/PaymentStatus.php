@@ -65,7 +65,7 @@ final class PaymentStatus
         $shop = $this->payment->merchant->name;
 
         return match ($this->key) {
-            self::APPROVED => "{$amount} was taken from your credits for {$shop}.",
+            self::APPROVED => "You used {$amount} of your credits at {$shop}.",
             self::WAITING => "{$amount} of your credits is set aside, and {$shop} hasn't been paid.",
             self::NOT_APPROVED => "The shop wasn't paid. {$amount} is back in your credits.",
             self::NOT_APPROVED_EMPLOYER => "The shop wasn't paid. {$amount} went back to your employer.",

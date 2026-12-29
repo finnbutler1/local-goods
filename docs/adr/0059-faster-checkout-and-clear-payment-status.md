@@ -64,7 +64,8 @@ wallet's wait to ask again. The fraud check's own time may be most of the rest. 
 ### Libraries
 
 - `qr` 0.7.2 (reads the picture in the browser): exact version, no dependencies, in `dependencies` so `npm audit` covers it.
-  Loaded only on the counter page.
+  Only `resources/js/qr-reader.js` uses it, so it can be replaced there (it has one maintainer), and it loads only when Scan
+  code is pressed. If it won't load or finds nothing, the page says to type the code, and typing never needs it.
 - `bacon/bacon-qr-code` 3.1.1 (draws it on the server): already here for two-step sign-in; now listed and pinned.
 
 ## What it doesn't do

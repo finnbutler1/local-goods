@@ -51,7 +51,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-D02ssl5k.js",
+    "file": "assets/app-DRTSRHTw.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -60,9 +60,21 @@
     ]
   },
   "resources/js/counter.js": {
-    "file": "assets/counter-D5i3Wk_c.js",
+    "file": "assets/counter-n-Lhuef3.js",
     "name": "counter",
     "src": "resources/js/counter.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js"
+    ],
+    "dynamicImports": [
+      "resources/js/qr-reader.js"
+    ]
+  },
+  "resources/js/qr-reader.js": {
+    "file": "assets/qr-reader-Cf2CfSRt.js",
+    "name": "qr-reader",
+    "src": "resources/js/qr-reader.js",
     "isDynamicEntry": true
   }
 }
