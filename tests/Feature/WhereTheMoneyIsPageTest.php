@@ -59,7 +59,7 @@ class WhereTheMoneyIsPageTest extends TestCase
             ->assertSee(Money::format($now->employerCents))
             ->assertSee(Money::format($now->employeeCents))
             ->assertSeeText('Unspent credits are customer funds held for the program, never Local Goods\' money.')
-            ->assertSeeText('can be refunded on request; credits given to an employee stay in their wallet, with no expiry.')
+            ->assertSeeText('can be refunded on request; credits given to an employee stay in their wallet. Credits have no expiry date today.')
             ->assertSee('data-operating-funds>$0.00', false)
             ->assertSee('data-in-hand>'.Money::format($now->inHandCents()), false)
             ->assertSee('Demo data: all people and transactions are fictional.')

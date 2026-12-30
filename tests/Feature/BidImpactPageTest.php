@@ -140,4 +140,13 @@ class BidImpactPageTest extends TestCase
             ->assertDontSee('How we count this')
             ->assertDontSee('Estimate from an outside study');
     }
+
+    /** Finn, 2026-12-30: the page names employers, so it says who it is for, on paper too. */
+    public function test_it_says_it_is_for_bid_staff_only_and_points_to_the_report(): void
+    {
+        $this->signIn(Role::BidAdmin);
+        $page = $this->get(route('bid-admin.impact'))->assertOk()->assertSee('For BID staff only')->assertSee('it names no employer')->assertSee(route('bid-admin.reports'))->getContent();
+        preg_match('/<div class="([^"]*)" data-staff-only>/', $page, $label);
+        $this->assertStringNotContainsString('print-hide', $label[1]);
+    }
 }

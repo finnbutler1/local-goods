@@ -107,7 +107,7 @@
                 @endif
                 <p class="mt-6 border-t-[3px] border-ink bg-band px-4 py-3 text-sm"><span class="font-semibold">Unspent credits are customer funds held for the program, never Local Goods' money.</span>
                     Credits an employer hasn't given out yet stay on its balance and can be refunded on request; credits given to an employee
-                    stay in their wallet, with no expiry. Local Goods never counts them as income and never spends or invests them.</p>
+                    stay in their wallet. Credits have no expiry date today. The rule for real money isn't decided. Local Goods never counts them as income and never spends or invests them.</p>
             </section>
 
             <section aria-labelledby="operating-heading" class="lg:border-l lg:border-ink lg:pl-12" data-account="operating">

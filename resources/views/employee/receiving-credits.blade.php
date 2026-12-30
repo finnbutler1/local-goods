@@ -27,7 +27,7 @@
         @else
             <p class="mt-3">Your employer can give you credits, for example your monthly allowance or a birthday credit.</p>
         @endif
-        <p class="mt-2">Credits already in your wallet stay yours either way, and you can still spend them. They never expire.</p>
+        <p class="mt-2">Credits already in your wallet stay yours either way, and you can still spend them. Credits have no expiry date today. The rule for real money isn't decided.</p>
 
         @if ($readOnly)
             <p id="read-only-note" class="mt-4 text-sm text-muted">Read-only: judges can't change anyone's setting.</p>

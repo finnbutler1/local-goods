@@ -18,6 +18,11 @@
             Dollars spent at independent merchants, and who took part. Every number is read from the credit ledger and uses
             the same definitions as the employer dashboards, though their pages update less often, to protect their people. Employees are counted, never named.
         </p>
+        {{-- It names employers (ADR 0061, Finn's decision): the label prints too. --}}
+        <div class="mt-4 max-w-[42rem] border-2 border-frame px-3 py-2 text-ink" data-staff-only>
+            <p class="font-bold">For BID staff only</p>
+            <p class="text-sm">This page names employers. To share results, use <a href="{{ route('bid-admin.reports') }}" class="font-semibold text-primary underline underline-offset-4">the BID's report</a>: it names no employer.</p>
+        </div>
         <p class="mt-4 inline-block border border-frame px-2 py-1 text-sm font-semibold text-ink">
             @if (\App\Support\HonestyLabels::demoForDistrict($district))
                 Demo data: all people and transactions are fictional.

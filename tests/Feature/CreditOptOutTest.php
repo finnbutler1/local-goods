@@ -79,12 +79,12 @@ class CreditOptOutTest extends TestCase
             ->assertSee('You receive credits')
             ->assertSee('Stop receiving credits')
             ->assertSee('data-confirm="'.Confirmations::stopReceivingCredits()->dialogId().'"', false)
-            ->assertSee('Credits already in your wallet stay yours either way, and you can still spend them. They never expire.');
+            ->assertSee('Credits already in your wallet stay yours either way, and you can still spend them. Credits have no expiry date today. The rule for real money isn\'t decided.');
 
         // Without the confirmation: the "are you sure?" page, and nothing changes.
         $this->post(route('employee.credits.update'), ['receive' => '0'])->assertOk()
             ->assertSee('Stop receiving credits?')
-            ->assertSee('Credits already in your wallet stay yours and you can still spend them: they never expire.');
+            ->assertSee('Credits already in your wallet stay yours and you can still spend them. Credits have no expiry date today. The rule for real money isn\'t decided.');
         $this->assertFalse($employee->fresh()->hasOptedOutOfCredits());
         $this->assertSame(0, CreditOptOutChange::count());
 

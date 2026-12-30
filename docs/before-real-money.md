@@ -33,6 +33,15 @@ It would need one more additive migration.
 
 **For the lawyer:** does unclaimed-property law apply to a gift nobody ever signed in to use? Is 60 days enough, and is the notice enough? May it go back to the employer at all?
 
+### Open questions
+
+The FAQ and the Terms list these as "not decided yet", and promise nothing about them. Each needs a lawyer's review before real money.
+
+- **Do credits ever expire?** Credits have no expiry date today. The rule for real money isn't decided.
+- **What do unclaimed-property laws ask of us** for credits nobody uses, the case above included?
+- **What happens to credits if an employer or Local Goods closes?**
+- **Are the tax sentences right?** We say credits are generally taxable wages, and that this isn't tax advice.
+
 ## Fine for now, looked at again when something changes
 
 - **One server** holds the rate limits, the cache and the sandboxes. Look again before adding a second.

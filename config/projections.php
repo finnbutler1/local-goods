@@ -157,7 +157,7 @@ return [
         'compliance_hire_at_bids' => $fixed('payroll', 'Compliance hire at', 'BIDs', 20, null, '', 'One operations person for compliance once the program is in 20 or more districts.'),
 
         // Customer money: shown separately, never revenue or operating cash.
-        'unspent_return_months' => $fixed('customer_funds', 'Unspent credits held before going back to the employer', 'months', 3, null, '', 'Unspent credits are never Local Goods revenue. In the product they don\'t expire: credits an employer hasn\'t given out can be refunded if the employer asks (ADR 0028), and credits given to an employee stay in their wallet. The model\'s return after this many months is a simplification.'),
+        'unspent_return_months' => $fixed('customer_funds', 'Unspent credits held before going back to the employer', 'months', 3, null, '', 'Unspent credits are never Local Goods revenue. Credits an employer hasn\'t given out can be refunded if the employer asks (ADR 0028), and credits given to an employee stay in their wallet. Credits have no expiry date today. The rule for real money isn\'t decided. The model\'s return after this many months is a simplification.'),
         'unspent_never_spent_share' => $fixed('customer_funds', 'Credits never spent (estimate)', 'share of credits issued', 0.08, null, '', 'Shown as "Unspent credits (estimate, not counted as revenue)". Capped at the share not spent in the month. Depending on state law, unspent balances may belong to the employer, the employee or the state (unclaimed property), so Local Goods doesn\'t rely on them. Local Goods charges no dormancy fees.'),
         'payout_lag_days' => $fixed('customer_funds', 'Days a cleared sale waits for its payout', 'days', 7, null, '', 'Weekly payouts.'),
     ],

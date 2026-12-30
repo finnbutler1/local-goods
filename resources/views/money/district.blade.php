@@ -74,7 +74,7 @@
         <p>Each account counts only while it is above zero, as in Local Goods' own check. A payment is held from the moment
             Redemption Fraud Detection or the automatic payment limit holds it until a person approves or denies it; approved, it moves to what the merchant is owed.</p>
         <p>Unspent credits are customer funds held for the program, never Local Goods' money. Credits an employer hasn't given out can be
-            refunded on request; credits given to an employee stay in their wallet, with no expiry.</p>
+            refunded on request; credits given to an employee stay in their wallet. Credits have no expiry date today. The rule for real money isn't decided.</p>
     </section>
 </div>
 </x-app-shell>

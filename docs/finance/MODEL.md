@@ -97,8 +97,8 @@ held, a promise to pay**:
 
 They are shown on their own and never counted as revenue or operating cash.
 
-**Breakage is excluded from revenue by policy.** In the product, credits
-don't expire. Credits an employer hasn't given out yet can be refunded if the
+**Breakage is excluded from revenue by policy.** Credits have no
+expiry date today. The rule for real money isn't decided. Credits an employer hasn't given out yet can be refunded if the
 employer asks (ADR 0028); credits given to an employee stay in their wallet.
 The model returns unspent credits to the employer after 3 months, a modelling
 simplification. Unspent credits never earn Local Goods anything; a test checks
@@ -278,7 +278,7 @@ check with real employers, BIDs and merchants.
 | `ops_salary` | Operations salary, loaded | dollars per year | $85,000 | $85,000 | $85,000 | Assumption: to validate in customer discovery. Support escalations, fraud review and payouts. Checked 2026-10-28. |
 | `ops_employees_per_person` | One operations person per | participating employees | 30,000 | 30,000 | 30,000 | Assumption: to validate in customer discovery. Checked 2026-10-28. |
 | `compliance_hire_at_bids` | Compliance hire at | BIDs | 20 | 20 | 20 | Assumption: to validate in customer discovery. One operations person for compliance once the program is in 20 or more districts. Checked 2026-10-28. |
-| `unspent_return_months` | Unspent credits held before going back to the employer | months | 3 | 3 | 3 | Assumption: to validate in customer discovery. Unspent credits are never Local Goods revenue. In the product they don't expire: credits an employer hasn't given out can be refunded if the employer asks (ADR 0028), and credits given to an employee stay in their wallet. The model's return after this many months is a simplification. Checked 2026-10-28. |
+| `unspent_return_months` | Unspent credits held before going back to the employer | months | 3 | 3 | 3 | Assumption: to validate in customer discovery. Unspent credits are never Local Goods revenue. Credits an employer hasn't given out can be refunded if the employer asks (ADR 0028), and credits given to an employee stay in their wallet. Credits have no expiry date today. The rule for real money isn't decided. The model's return after this many months is a simplification. Checked 2026-10-28. |
 | `unspent_never_spent_share` | Credits never spent (estimate) | share of credits issued | 8% | 8% | 8% | Assumption: to validate in customer discovery. Shown as "Unspent credits (estimate, not counted as revenue)". Capped at the share not spent in the month. Depending on state law, unspent balances may belong to the employer, the employee or the state (unclaimed property), so Local Goods doesn't rely on them. Local Goods charges no dormancy fees. Checked 2026-10-28. |
 | `payout_lag_days` | Days a cleared sale waits for its payout | days | 7 | 7 | 7 | Assumption: to validate in customer discovery. Weekly payouts. Checked 2026-10-28. |
 <!-- projection:assumptions:end -->

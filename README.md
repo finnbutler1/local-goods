@@ -208,9 +208,9 @@ below is worked out from stated assumptions, listed with sources in
   ([ADR 0044](docs/adr/0044-bid-program-fee-charged-no-pilot-year.md)). The business improvement
   district (BID) would receive a share of the employer fee (planned; no money
   goes to a BID today).
-- **Unspent credits are never revenue.** In the product they don't expire:
-  credits an employer hasn't given out yet can be refunded if the employer
-  asks and a Local Goods admin approves it, and credits given to an employee stay in their wallet. The table below
+- **Unspent credits are never revenue.** Credits an employer hasn't given out yet can be refunded if the employer
+  asks and a Local Goods admin approves it, and credits given to an employee stay in their wallet.
+  Credits have no expiry date today. The rule for real money isn't decided. The table below
   shows an estimate of credits never spent (about 8% of credits issued) next to
   revenue, but it is never counted in revenue, profit or the break-even month.
   Depending on state law, unspent balances may belong to the employer, the
@@ -394,7 +394,7 @@ its [tests](tests/Feature/RedemptionFraudDetectorTest.php) and
 
 ## Where the money is
 
-Employers pay for credits before anyone spends them, so most of the money Local Goods holds is a promise, not ours. Every line in the ledger is in one of two places, never both: **customer funds held** (employer credits not yet given out, employee balances, money owed to merchants, and anything held waiting for a person) or **operating funds** (only what Local Goods has earned: the employer platform fee and the BID program fee, both charged in Stripe test mode, and a few cents from a three-minute test of the merchant fee setting). **Unspent credits are customer funds held for the program, never Local Goods' money.** Credits an employer hasn't given out yet stay on its balance and can be refunded if the employer asks and a Local Goods admin approves it; credits given to an employee stay in their wallet, with no expiry.
+Employers pay for credits before anyone spends them, so most of the money Local Goods holds is a promise, not ours. Every line in the ledger is in one of two places, never both: **customer funds held** (employer credits not yet given out, employee balances, money owed to merchants, and anything held waiting for a person) or **operating funds** (only what Local Goods has earned: the employer platform fee and the BID program fee, both charged in Stripe test mode, and a few cents from a three-minute test of the merchant fee setting). **Unspent credits are customer funds held for the program, never Local Goods' money.** Credits an employer hasn't given out yet stay on its balance and can be refunded if the employer asks and a Local Goods admin approves it; credits given to an employee stay in their wallet. Credits have no expiry date today. The rule for real money isn't decided.
 
 **Two separate Stripe accounts.** Employer money is held in the **customer funds account** (the Stripe platform balance), which may only pay merchants and refund employers. Local Goods' own money is held in a separate Stripe test-mode account, **Local Goods Operating**. Money gets there only by a recorded **sweep**: decided by the platform admin with a reason, never edited, and refused by the solvency guard if it would leave customer funds short. Reconciliation checks both balances against Stripe, and the employer's Buy credits screen, Stripe Checkout and every merchant payout say which account the money is in ([ADR 0034](docs/adr/0034-two-separate-stripe-balances.md)).
 

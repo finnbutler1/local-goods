@@ -49,8 +49,8 @@
         </li>
         <li data-unspent-credits>
             <span class="font-semibold">Unspent credits are never revenue.</span>
-            In the product they don't expire: credits an employer hasn't given out yet can be refunded if the employer asks, and credits
-            given to an employee stay in their wallet. The projection shows an estimate of credits never spent
+            Credits an employer hasn't given out yet can be refunded if the employer asks, and credits
+            given to an employee stay in their wallet. Credits have no expiry date today. The rule for real money isn't decided. The projection shows an estimate of credits never spent
             (about {{ Figures::percent($assumed('unspent_never_spent_share'), 0) }} of credits issued) next to revenue, but never counts it in revenue,
             profit or the break-even month. Depending on state law, unspent balances may belong to the employer, the employee or the state
             (unclaimed property), so Local Goods doesn't rely on them. Local Goods charges no dormancy fees.
