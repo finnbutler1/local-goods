@@ -17,5 +17,5 @@ return [
     // last changed in substance. Changing it makes every employer that must
     // accept the terms (EmployerTerms::required) accept them again before it
     // can buy, give or invite.
-    'terms_version' => '2026-12-12',
+    'terms_version' => '2026-12-29',
 ];

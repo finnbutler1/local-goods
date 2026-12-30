@@ -77,10 +77,19 @@ paper. dompdf, mPDF and TCPDF need a second design; Browsershot needs Chrome on 
 - Employer: `EmployerReport`, everything about spending through `EmployerSpending`. A quarter leaves out a month with too few
   people and says so; a kind of shop one of its months had to hide goes to Other. A month with 1 to 4 people reads the same as one
   with nobody.
-- BID: `DistrictReport`, live, with new shops by name. No employer is named, and nothing says what Local Goods earned.
-- Shop: `ShopReport`. First-time and returning customers are counts, shown only when each is nobody or at least 5.
+- "Other" always combines at least two kinds of shop, in a month, a quarter or a district, so nobody can name it by elimination.
+- BID: `DistrictReport`, with new shops by name. No employer is named, and nothing says what Local Goods earned. It could
+  reach an employer, who can take its own part away from every total. So a month in which fewer than 3 employers' people
+  spent (`DistrictSpending`) adds up only what each employer's own report may show then: the group of 5 for each employer,
+  the daily update, the 5th. With 3 or more it is live, once 5 people spent. The BID's Impact page stays live: a BID admin
+  sees each payment anyway, to decide on held ones.
+- Shop: `ShopReport`. First-time, returning and "came back in this period" customers are counts, each shown only when it and
+  everyone else are nobody or at least 5.
+- Each opens with its title, one sentence and, in a demo, one notice: a fictional demonstration, not affiliated with or
+  endorsed by the BID it names. The page is still called Reports, like its menu item.
 - No percentage from a period under $100 or with fewer than 5 people.
-- "Try it yourself" has four earlier months, from a seeder only the sandbox template runs.
+- "Try it yourself" has four earlier months, from a seeder only the sandbox template runs: 70 to 85% take part, and some credits are left over. Ten people join in the demo seed's own first month and haven't spent yet: everyone else in that seed spends, and it can't change (the fraud evaluation reads it).
+- The employer terms say what an employer can see about spending, so their version is now 2026-12-29 and employers accept again.
 
 ## Consequences
 

@@ -51,7 +51,7 @@ final class EmployerReport
         $end = $period->end()->min($now->copy()->addSecond());
         ['rows' => $rows, 'left_out' => $leftOut] = $this->rows($period);
 
-        return new Report($this->employer->name, $period, $this->status($period), $honesty, array_values(array_filter([
+        return new Report('Employer report', $this->employer->name, $period, Report::spendingSummary($rows, $period->isOpen($now), $leftOut), $this->status($period), $honesty, array_values(array_filter([
             $this->glance($period, $end, $rows, $leftOut),
             $this->participation($end, $rows),
             $this->categories($period),
@@ -80,11 +80,11 @@ final class EmployerReport
 
     private function status(Period $period): string
     {
-        if ($this->spending->instant) {
-            return 'Updated right away, because this is a demo with fictional people. On the real site spending updates at most once a day, and only after enough people have spent.';
-        }
         if ($period->isOpen($this->spending->now())) {
-            return 'Complete.';
+            return Report::finished($period);
+        }
+        if ($this->spending->instant) {
+            return Report::INSTANT;
         }
         $latest = collect($period->months())->map(fn (Carbon $m) => $this->spending->month($m))->last(fn (array $m) => $m['updated'] !== null);
         $done = collect($period->months())->filter(fn (Carbon $m) => $this->spending->isOpen($m))->map->format('F');
@@ -92,9 +92,9 @@ final class EmployerReport
         $soFar = $done->isEmpty() ? '' : 'Counts all of '.$done->implode(' and ').'. ';
 
         return $latest === null
-            ? $soFar.($done->isEmpty() ? "This {$period->unit()}'s spending" : 'The rest')." isn't ready to show yet: it needs enough people first, so nobody's own spending can be worked out. {$complete}"
+            ? $soFar.($done->isEmpty() ? "This {$period->unit()}'s spending" : 'The rest')." isn't ready to show yet: it needs enough people first, to help keep each person's spending private. {$complete}"
             : $soFar.'Updated on '.$latest['updated']->format('F j, Y').', counting payments through '.$latest['through']->copy()->subDay()->format('F j')
-                .". Not live, on purpose: it updates at most once a day, after at least 5 more people have spent, so nobody's own spending can be worked out. {$complete}";
+                .". Not live, on purpose: it updates at most once a day, after at least 5 more people have spent, to help keep each person's spending private. {$complete}";
     }
 
     private function glance(Period $period, Carbon $end, Collection $rows, array $leftOut): array
@@ -135,15 +135,8 @@ final class EmployerReport
         if (! $period->isOpen($this->spending->now())) {
             return null;
         }
-        $months = collect($period->months())->map(fn (Carbon $m) => $this->spending->month($m)['rows'])->filter->isNotEmpty();
-        $split = $months->map(fn (Collection $rows) => collect(EmployerMetrics::categories($rows))->pluck('cents', 'label'));
-        $total = (int) $months->sum(fn (Collection $rows) => $rows->sum('cents'));
-        $shown = $split->isEmpty() ? collect() : $split->flatMap(fn (Collection $m) => $m->keys())->unique()->reject('Other')
-            ->filter(fn (string $label) => $split->every(fn (Collection $m) => $m->has($label)))
-            ->mapWithKeys(fn (string $label) => [$label => (int) $split->sum(fn (Collection $m) => $m[$label])])->sortDesc();
-        $other = $total - (int) $shown->sum();
-        $lines = $shown->map(fn (int $cents, string $label) => Report::line($label, Report::MONEY, $cents))->values()
-            ->when($shown->isNotEmpty() && $other !== 0, fn ($lines) => $lines->push(Report::line('Other', Report::MONEY, $other, 'Kinds of shop with too few people to show alone.')))->all();
+        $months = array_map(fn (Carbon $m) => $this->spending->month($m)['rows'], $period->months());
+        $lines = array_map(fn (array $c) => Report::line($c['label'], Report::MONEY, $c['cents'], $c['label'] === 'Other' ? Report::OTHER : null), EmployerMetrics::categories($months));
 
         return Report::section('Spending by kind of shop', 'bars', $lines, $lines === [] ? 'Nothing to show: no spending, or too few people to split it.' : null);
     }
@@ -154,7 +147,11 @@ final class EmployerReport
             return null;
         }
         $previous = $period->previous();
-        ['rows' => $before, 'left_out' => $leftOut] = $this->rows($previous);
+        if ($previous->end()->gt($this->first() ?? $this->spending->now())) {
+            ['rows' => $before, 'left_out' => $leftOut] = $this->rows($previous);
+        } else {
+            return Report::nothingEarlier($period);
+        }
         if ($rows->isEmpty() || $before->isEmpty() || $leftOut !== [] || $this->rows($period)['left_out'] !== []) {
             return Report::section("Change from {$previous->label()}", 'table', [], 'Nothing to compare: one of the two has no spending to show.');
         }

@@ -21,7 +21,7 @@ class ShopReportController extends Controller
         [$report, $choices] = $this->report($request);
 
         return $this->page($report, $choices, 'merchant.reports',
-            'Your sales through Local Goods, for a month or a quarter, and what has been paid to you. Customers are counted, never named.', ['kicker' => 'Merchant']);
+            'Your sales through Local Goods, for a month or a quarter, and what has been paid to you. Customers are counted, never named.');
     }
 
     public function csv(Request $request): StreamedResponse
@@ -35,6 +35,6 @@ class ShopReportController extends Controller
         $reports = new ShopReport($merchant, showFees: ! $request->user()->isReadOnly());
         $choices = $reports->choices();
 
-        return [$reports->for(Period::pick($request->query('period'), $choices, now(config('fraud.timezone'))), $this->honesty(HonestyLabels::demoForDistrict($merchant->district))), $choices];
+        return [$reports->for(Period::pick($request->query('period'), $choices, now(config('fraud.timezone'))), HonestyLabels::reportNotice($merchant->district)), $choices];
     }
 }

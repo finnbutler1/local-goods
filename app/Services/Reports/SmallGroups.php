@@ -39,18 +39,19 @@ final class SmallGroups
      * Splits a total into parts. The unsafe ones join "other"; while other is
      * itself unsafe, the next smallest part joins it, so taking the shown
      * parts from the total never leaves too few people. If that takes every
-     * part, nothing is shown.
+     * part, nothing is shown. With $kinds, other also combines at least that
+     * many parts someone paid in, so its name can't be told by elimination.
      *
      * @param  callable(object): (string|int)  $partOf
      * @return array{shown: Collection<array-key, Collection>, other: Collection}
      */
-    public static function split(Collection $rows, callable $partOf): array
+    public static function split(Collection $rows, callable $partOf, int $kinds = 1): array
     {
         [$shown, $unsafe] = $rows->groupBy($partOf)->partition(self::safePart(...));
         $other = $unsafe->flatten(1);
         $shown = $shown->sortBy(fn (Collection $part) => (int) $part->sum('cents'));
 
-        while ($other->isNotEmpty() && ! self::safePart($other) && $shown->isNotEmpty()) {
+        while ($other->isNotEmpty() && $shown->isNotEmpty() && (! self::safePart($other) || $other->where('refund', false)->unique($partOf)->count() < $kinds)) {
             $other = $other->concat($shown->first());
             $shown = $shown->slice(1);
         }

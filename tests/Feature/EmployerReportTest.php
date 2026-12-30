@@ -97,11 +97,11 @@ class EmployerReportTest extends TestCase
     {
         $before = $this->report('2026-08', '2026-09-04 23:00');
         $this->assertNull($this->figures($before)['Money at a glance']['Spending through Local Goods'], 'Only one group of 5 so far');
-        $this->assertStringContainsString("so nobody's own spending can be worked out. Complete from September 5, 2026.", $before->status);
+        $this->assertStringContainsString("to help keep each person's spending private. Complete from September 5, 2026.", $before->status);
         $this->assertArrayNotHasKey('Spending by kind of shop', $this->figures($before));
 
         $after = $this->report('2026-08', '2026-09-05 00:00');
-        $this->assertSame('Complete.', $after->status);
+        $this->assertSame('Finished month.', $after->status);
         $this->assertSame(12700, $this->figures($after)['Money at a glance']['Spending through Local Goods']);
     }
 
@@ -127,13 +127,27 @@ class EmployerReportTest extends TestCase
         $this->assertHonestWords($page);
     }
 
+    public function test_it_opens_with_a_title_and_a_summary(): void
+    {
+        $august = $this->report('2026-08', '2026-10-06 12:00');
+        $this->assertSame(['Employer report', '6 employees made 7 payments at 2 independent shops, spending $127.', 'Finished month.'], [$august->title, $august->summary, $august->status]);
+        $this->assertSame('6 employees made 19 payments at 2 independent shops, spending $217, not counting September.', $this->report('2026-Q3', '2026-10-06 12:00')->summary);
+        $this->assertStringContainsString('No earlier quarter to compare yet.', $this->notes($this->report('2026-Q3', '2026-10-06 12:00')));
+        $this->assertStringNotContainsString('No earlier', $this->notes($this->report('2026-10', '2026-11-06 12:00')), 'There is one, with nothing to show');
+
+        $this->travelTo($this->dc('2026-10-06 12:00'));
+        $this->signIn(Role::EmployerAdmin);
+        $this->employer->district->forceFill(['is_demo' => true])->saveQuietly();
+        $this->get('/employer/reports')->assertOk()->assertSee('Fictional demonstration. Not affiliated with or endorsed by the Golden Triangle BID.')->assertDontSee('Demo: fictional data');
+    }
+
     public function test_a_wrong_period_opens_the_newest_finished_month(): void
     {
         $this->travelTo($this->dc('2026-10-06 12:00'));
         $this->signIn(Role::EmployerAdmin);
 
         foreach (['', '?period=2019-01', '?period[]=x', '?period=<script>'] as $query) {
-            $this->get('/employer/reports'.$query)->assertOk()->assertSee('<p class="mt-3 text-2xl font-bold tracking-tight text-ink" data-report-period>September 2026</p>', false);
+            $this->get('/employer/reports'.$query)->assertOk()->assertSee('<span data-report-period>September 2026</span>', false);
         }
     }
 }

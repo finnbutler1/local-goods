@@ -97,6 +97,39 @@ class EmployerTermsGateTest extends TestCase
         $this->assertSame(0, EmployerTermsAcceptance::count(), 'No backfilled acceptance for the demo');
     }
 
+    /** The version of 2026-12-29 (what an employer can see about spending) closes the gate on the one before. */
+    public function test_an_employer_that_accepted_the_december_12_terms_accepts_again(): void
+    {
+        EmployerTermsAcceptance::create(['employer_id' => $this->employer->id, 'terms_version' => '2026-12-12', 'accepted_by_user_id' => $this->hr->id,
+            'accepted_by_name' => 'Jordan Ellis', 'accepted_by_title' => 'HR Director', 'accepted_at' => now()]);
+        $this->actingAs($this->hr)->get(route('employer.dashboard'))->assertOk()->assertSee('The employer terms changed on December 29, 2026');
+        $this->actingAs($this->hr)->post(route('employer.purchases.store'), ['purchase_amount' => '100'])->assertSessionHas('error');
+
+        $this->acceptAsHr();
+        $this->actingAs($this->hr)->post(route('employer.purchases.store'), ['purchase_amount' => '100'])->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $this->assertSame(1, CreditPurchase::where('employer_id', $this->employer->id)->count());
+    }
+
+    /** The shared demo login of the live site, through the real pages: nothing to accept, and buying and giving work. */
+    public function test_the_shared_demo_employer_buys_and_gives_without_accepting(): void
+    {
+        config(['demo.accounts.employer_admin.password' => 'fake-demo-password-1']);
+        $this->artisan('demo:seed-accounts');
+        $demo = User::where('email', config('demo.accounts.employer_admin.email'))->sole();
+        $meridian = Employer::where('is_demo', true)->orderBy('id')->firstOrFail();
+        $employee = $meridian->employees()->orderBy('id')->firstOrFail();
+        $before = $employee->balanceCents();
+
+        $this->actingAs($demo)->get(route('employer.dashboard'))->assertOk()->assertDontSee('Accept the employer terms')->assertDontSee('The employer terms changed');
+        $this->actingAs($demo)->get(route('employer.reports'))->assertOk();
+        $bought = CreditPurchase::where('employer_id', $meridian->id)->count();
+        $this->post(route('employer.purchases.store'), ['purchase_amount' => '100'])->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $this->assertSame($bought + 1, CreditPurchase::where('employer_id', $meridian->id)->count());
+        $this->post(route('employer.allocations.store'), ['mode' => 'individual', 'occasion' => 'recognition', 'amount' => '10', 'employee_id' => $employee->id])->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $this->assertSame($before + 1000, $employee->fresh()->balanceCents());
+        $this->assertSame(0, EmployerTermsAcceptance::where('employer_id', $meridian->id)->count());
+    }
+
     public function test_the_dashboard_opens_read_only_with_the_terms_step(): void
     {
         $this->actingAs($this->hr)->get(route('employer.dashboard'))->assertOk()
@@ -258,7 +291,7 @@ class EmployerTermsGateTest extends TestCase
 
         $this->acceptAsHr();
         $this->assertFalse(EmployerTerms::pending($this->employer));
-        $this->assertSame(['2026-12-12', '2027-03-01'], EmployerTermsAcceptance::orderBy('id')->pluck('terms_version')->all(), 'The earlier acceptance is kept');
+        $this->assertSame(['2026-12-29', '2027-03-01'], EmployerTermsAcceptance::orderBy('id')->pluck('terms_version')->all(), 'The earlier acceptance is kept');
     }
 
     public function test_no_purchase_or_fee_row_exists_before_acceptance_even_with_the_fee_on(): void

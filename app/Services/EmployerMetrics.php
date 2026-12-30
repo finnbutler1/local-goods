@@ -65,7 +65,7 @@ class EmployerMetrics
             'spent_cents' => $only(fn () => (int) $month->sum('cents')),
             'refunded' => $enough && $month->contains('refund', true),
             'categories_month' => $finished,
-            'categories' => self::categories($spending->month($finished)['rows']),
+            'categories' => self::categories([$spending->month($finished)['rows']]),
             'weeks' => collect(range(0, self::TREND_WEEKS - 1))->map(fn (int $i) => self::trendStart($now)->addWeeks($i))
                 ->map(fn (Carbon $monday) => ['start' => $monday] + $spending->week($monday))->all(),
         ];
@@ -98,15 +98,32 @@ class EmployerMetrics
 
     /**
      * The four display groups, highest first, then "Other" for what is too
-     * small to show. Empty when there are too few people to split at all.
+     * small to show, always at least two kinds of shop. Empty when there are
+     * too few people to split at all.
      *
+     * Takes the payments in parts that are also shown on their own somewhere
+     * (each month of a quarter, each employer of a district). A kind one part
+     * had to hide stays in Other, or the parts would give it away.
+     *
+     * @param  iterable<Collection>  $parts
      * @return list<array{label: string, cents: int}>
      */
-    public static function categories(Collection $rows): array
+    public static function categories(iterable $parts): array
     {
-        ['shown' => $shown, 'other' => $other] = SmallGroups::split($rows, fn ($row) => MerchantGroups::groupOf((string) $row->category));
+        $group = fn ($row) => MerchantGroups::groupOf((string) $row->category);
+        $rows = $hidden = collect();
+        foreach ($parts as $part) {
+            $hidden = $hidden->concat(SmallGroups::split($part, $group, 2)['other']->map($group));
+            $rows = $rows->concat($part);
+        }
+        [$other, $shown] = $rows->groupBy($group)->partition(fn (Collection $in, string $kind) => $hidden->contains($kind));
+        $shown = $shown->sortByDesc(fn (Collection $in) => (int) $in->sum('cents'));
+        while ($other->isNotEmpty() && $shown->isNotEmpty() && $other->filter(fn (Collection $in) => $in->contains('refund', false))->count() < 2) {
+            $smallest = $shown->keys()->last();
+            $other[$smallest] = $shown->pull($smallest);
+        }
 
-        return $shown->map(fn (Collection $in, string $group) => ['label' => MerchantGroups::label($group), 'cents' => (int) $in->sum('cents')])->values()
-            ->when($shown->isNotEmpty() && $other->isNotEmpty(), fn ($list) => $list->push(['label' => 'Other', 'cents' => (int) $other->sum('cents')]))->all();
+        return $shown->map(fn (Collection $in, string $kind) => ['label' => MerchantGroups::label($kind), 'cents' => (int) $in->sum('cents')])->values()
+            ->when($shown->isNotEmpty() && $other->isNotEmpty(), fn ($list) => $list->push(['label' => 'Other', 'cents' => (int) $other->flatten(1)->sum('cents')]))->all();
     }
 }

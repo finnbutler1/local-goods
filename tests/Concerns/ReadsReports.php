@@ -44,7 +44,7 @@ trait ReadsReports
     /** Never sold as more than it is: this spending may have happened anyway. */
     private function assertHonestWords(TestResponse $page): void
     {
-        preg_match('~data-report>(.*?)</main>~s', $page->getContent(), $report);
+        preg_match('~<article [^>]*data-report[^>]*>(.*?)</article>~s', $page->getContent(), $report);
         $text = strtolower(html_entity_decode(strip_tags($report[1] ?? ''), ENT_QUOTES));
         $this->assertStringContainsString('spending', $text.' spending');
         $this->assertGreaterThan(300, strlen($text), 'It read the report');

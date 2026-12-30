@@ -1,3 +1,4 @@
+@props(['notice' => true])
 {{-- The first line of every printout (Cmd+P), hidden on screen (.print-only).
      The date is made here, in Washington time, so it needs no JavaScript. The
      second part is the honesty line: it stands in for the sidebar's "Demo mode"
@@ -19,5 +20,7 @@
 @endphp
 <p class="print-only print-header" data-print-header>
     Local Goods · uselocalgoods.com · Printed {{ now('America/New_York')->format('F j, Y') }}
-    <br>{{ $world }} · {{ $money }}
+    @if ($notice)
+        <br>{{ $world }} · {{ $money }}
+    @endif
 </p>

@@ -42,7 +42,8 @@ final class EmployerSpending
     /** @var array<string, array{rows: Collection, through: ?Carbon, updated: ?Carbon, complete: bool}> */
     private array $months = [];
 
-    public function __construct(private Employer $employer, ?Carbon $now = null)
+    /** @param  Collection|null  $rows  its Measures::spending() rows up to now, when the caller has them (DistrictSpending) */
+    public function __construct(Employer|int $employer, ?Carbon $now = null, private ?Collection $rows = null)
     {
         $this->now = ($now ?? now())->copy()->setTimezone(config('fraud.timezone'));
         $this->instant = Sandbox::active();
@@ -86,6 +87,12 @@ final class EmployerSpending
         $start = $at->copy()->setTimezone(config('fraud.timezone'))->startOfMonth();
 
         return $this->months[$start->format('Y-m')] ??= $this->work($start);
+    }
+
+    /** Every row counted in the month containing $at, shown or not: only for DistrictSpending. */
+    public function everything(Carbon $at): Collection
+    {
+        return $this->all()->where('month', $at->copy()->setTimezone(config('fraud.timezone'))->format('Y-m'))->values();
     }
 
     /** Every row of the months before $at's, shown or not: only for counting who had been where before. */
@@ -180,7 +187,7 @@ final class EmployerSpending
         }
         $zone = config('fraud.timezone');
 
-        return $this->all = $this->measures->spending(null, $this->now->copy()->addSecond())->each(function ($row) use ($zone) {
+        return $this->all = ($this->rows ?? $this->measures->spending(null, $this->now->copy()->addSecond()))->each(function ($row) use ($zone) {
             $row->known = $row->at->copy()->setTimezone($zone);
             if ($row->refund) {
                 $written = DB::table('credit_ledger_entries')->where('id', '<', $row->line_id)->max('created_at');

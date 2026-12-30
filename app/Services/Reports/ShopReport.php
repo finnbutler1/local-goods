@@ -39,7 +39,7 @@ final class ShopReport
 
     public function for(Period $period, string $honesty): Report
     {
-        return new Report($this->merchant->name, $period, Report::liveStatus($period, $this->now), $honesty, array_values(array_filter([
+        return new Report('Shop report', $this->merchant->name, $period, $this->summary($period), Report::liveStatus($period, $this->now), $honesty, array_values(array_filter([
             $this->sales($period), $this->customers($period), $this->months($period), $this->change($period), $this->paid($period), $this->owedNow(),
         ])));
     }
@@ -47,6 +47,37 @@ final class ShopReport
     private function in(Period $period): Collection
     {
         return $this->all->filter(fn ($row) => $row->at->gte($period->start) && $row->at->lt($period->end()));
+    }
+
+    /** How many customers is said only when both groups of customers show. */
+    private function summary(Period $period): string
+    {
+        $rows = $this->in($period);
+        $payments = $rows->where('refund', false);
+        if ($payments->isEmpty()) {
+            return "No sales through Local Goods this {$period->unit()}".($period->isOpen($this->now) ? '.' : ' so far.');
+        }
+        [$first, $back] = $this->newAndBack($period);
+        $people = self::safe($first, $back) ? Report::counted($first + $back, 'customer') : 'Customers';
+
+        return ($period->isOpen($this->now) ? $people : 'So far, '.lcfirst($people)).' made '.Report::counted($payments->count(), 'payment').' at your shop, spending '
+            .Report::dollars((int) $rows->sum('cents')).($rows->contains('refund', true) ? ' after refunds.' : '.');
+    }
+
+    /** @return array{0: int, 1: int} customers here for the first time, and those who paid here before the period */
+    private function newAndBack(Period $period): array
+    {
+        $here = $this->in($period)->where('refund', false)->pluck('employee_id')->unique();
+        $before = $this->all->where('refund', false)->filter(fn ($row) => $row->at->lt($period->start))->pluck('employee_id')->flip();
+        $first = $here->reject(fn ($id) => $before->has($id))->count();
+
+        return [$first, $here->count() - $first];
+    }
+
+    /** Whether two groups of customers may be shown: each is nobody, or 5 people or more. */
+    private static function safe(int ...$groups): bool
+    {
+        return collect($groups)->every(fn (int $n) => $n === 0 || $n >= SmallGroups::MINIMUM);
     }
 
     private function sales(Period $period): array
@@ -64,17 +95,16 @@ final class ShopReport
 
     private function customers(Period $period): array
     {
-        $here = $this->in($period)->where('refund', false)->pluck('employee_id')->unique();
-        $before = $this->all->where('refund', false)->filter(fn ($row) => $row->at->lt($period->start))->pluck('employee_id')->flip();
-        $first = $here->reject(fn ($id) => $before->has($id))->count();
-        $back = $here->count() - $first;
-        $safe = fn (int $n) => $n === 0 || $n >= SmallGroups::MINIMUM;
-        $show = $safe($first) && $safe($back);
+        $visits = $this->in($period)->where('refund', false)->countBy('employee_id');
+        [$first, $back] = $this->newAndBack($period);
+        $again = $visits->filter(fn (int $n) => $n > 1)->count();
+        $line = fn (string $label, int $count, bool $show, string $note) => Report::line($label, Report::COUNT, $show ? $count : null, $show ? $note : 'Shown once each group is nobody, or 5 people or more.');
 
-        return Report::section('Customers', 'figures', $here->isEmpty() ? [] : [
-            Report::line('First time paying with Local Goods', Report::COUNT, $show ? $first : null, $show ? 'At your shop. They may have been your customers before.' : 'Shown once each group is nobody, or 5 people or more.'),
-            Report::line('Paid here with Local Goods before', Report::COUNT, $show ? $back : null, $show ? null : 'Shown once each group is nobody, or 5 people or more.'),
-        ], $here->isEmpty() ? "No customers paid with Local Goods this {$period->unit()}." : null);
+        return Report::section('Customers', 'figures', $visits->isEmpty() ? [] : [
+            $line('First time paying with Local Goods', $first, self::safe($first, $back), 'At your shop. They may have been your customers before.'),
+            $line('Paid here with Local Goods before', $back, self::safe($first, $back), "Before this {$period->unit()} began."),
+            $line('Came back in this period', $again, self::safe($again, $visits->count() - $again), "Paid here more than once this {$period->unit()}, new or not."),
+        ], $visits->isEmpty() ? "No customers paid with Local Goods this {$period->unit()}." : null);
     }
 
     private function months(Period $period): ?array
@@ -95,10 +125,14 @@ final class ShopReport
         $previous = $period->previous();
         [$rows, $before] = [$this->in($period), $this->in($previous)];
 
-        return $before->isEmpty() ? null : Report::section("Change from {$previous->label()}", 'table', [
+        if ($this->all->isEmpty() || $previous->end()->lte($this->all->first()->at)) {
+            return Report::nothingEarlier($period);
+        }
+
+        return Report::section("Change from {$previous->label()}", 'table', $before->isEmpty() ? [] : [
             Report::line('Sales, less refunds', Report::TEXT, Report::change((int) $rows->sum('cents'), (int) $before->sum('cents'), SmallGroups::people($before))),
             Report::line('Payments', Report::TEXT, number_format($rows->where('refund', false)->count()).', from '.number_format($before->where('refund', false)->count())),
-        ]);
+        ], $before->isEmpty() ? "Nothing to compare: no sales that {$period->unit()}." : null);
     }
 
     private function paid(Period $period): array

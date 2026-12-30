@@ -167,7 +167,7 @@
 
         <section aria-labelledby="employers-heading" class="rule-heavy">
             <h2 id="employers-heading" class="stop-subtitle">Employer engagement, {{ $monthName }} so far</h2>
-            <p class="mt-1 text-sm text-muted">Counted the same way as on the employer's own page, which updates less often to protect its people. An employer with too few people who spent is not shown, so nobody's own spending can be worked out.</p>
+            <p class="mt-1 text-sm text-muted">Counted the same way as on the employer's own page, which updates less often to protect its people. An employer with too few people who spent is not shown, to help keep each person's spending private.</p>
 
             <x-rtable class="mt-3" label="Employer engagement table">
                 <table data-rtable="stack" class="w-full min-w-2xl text-left">

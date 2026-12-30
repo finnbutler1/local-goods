@@ -2,6 +2,12 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**Impact reports, after Finn read the samples (ADR 0060, 2026-12-29) — not pushed, not deployed.**
+`DistrictSpending` (the BID's report follows the employer's rules below 3 employers), "Other" always two kinds of shop, "Came back in
+this period", titles and a summary sentence, one demo notice, the logo in print, a more realistic sandbox, employer terms version
+2026-12-29. Pitfall: a quarter could leave one kind of shop alone in "Other" when another month had none of it. Tests: two more in
+`NosyHrAdminTest` (the BID's report next to an employer's own; "Other"), `SandboxEarlierMonthsTest`, `EmployerTermsGateTest`.
+
 **Impact reports, finished (ADR 0060, 2026-12-29) — not pushed, not deployed.**
 `EmployerSpending` (at most one update a day, after 5 more people, one behind), `Period`, `Report`, `EmployerReport`,
 `DistrictReport`, `ShopReport`, `SendsReports`, `reports/show.blade.php`, `SandboxEarlierMonthsSeeder` (template content version 3).
@@ -15,7 +21,7 @@ and CSVs moved onto `Measures`; employee balances left the employer page. Also: 
 address changes in their own section of Shops, and the FAQ on who decides held payments. Tests: `MeasuresTest`,
 `OneSetOfNumbersTest`, `NosyHrAdminTest`. Left: the three reports, print styles, sandbox history, policy wording.
 
-**Faster checkout and clear payment status (ADR 0059, 2026-12-29) — not deployed.**
+**Faster checkout and clear payment status (ADR 0059, 2026-12-29) — deployed in `1a9fe6f` (2026-12-29, `.deploy-log`).**
 Branch `faster-checkout`. Migration `2026_12_31_000001_add_pay_code_timings` (three empty columns on `pay_codes`).
 `PaymentStatus` (every status, never why it waited), `PayCodeQr`, `CounterStage` with `/merchant/counter`, `counter.js` and
 `qr-reader.js` (the only file that knows the QR library), `NoCameraByDefault`, "Pay in person again at", `payments:timings`,

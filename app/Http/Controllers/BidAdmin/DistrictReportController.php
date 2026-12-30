@@ -23,7 +23,7 @@ class DistrictReportController extends Controller
         [$report, $choices] = $this->report($request, $current);
 
         return $this->page($report, $choices, 'bid-admin.reports',
-            'What the program did for the district, for a month or a quarter. Employers and employees are counted, never named.', ['kicker' => 'BID', 'district' => true]);
+            'What the program did for the district, for a month or a quarter. Employers and employees are counted, never named.', ['district' => true]);
     }
 
     public function csv(Request $request, CurrentOrganization $current): StreamedResponse
@@ -38,6 +38,6 @@ class DistrictReportController extends Controller
         $reports = new DistrictReport($district, $bid ? $bid->name.' BID' : $district->name);
         $choices = $reports->choices();
 
-        return [$reports->for(Period::pick($request->query('period'), $choices, now(config('fraud.timezone'))), $this->honesty(HonestyLabels::demoForDistrict($district))), $choices];
+        return [$reports->for(Period::pick($request->query('period'), $choices, now(config('fraud.timezone'))), HonestyLabels::reportNotice($district)), $choices];
     }
 }

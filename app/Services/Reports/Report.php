@@ -4,6 +4,8 @@ namespace App\Services\Reports;
 
 use App\Support\Money;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * One finished impact report (ADR 0060). The page, the printout and the CSV
@@ -19,16 +21,26 @@ final class Report
 
     public const TEXT = 'text';
 
+    /** An unfinished period inside a sandbox. */
+    public const INSTANT = 'Updated right away, because this is a demo with fictional people. On the real site spending updates at most once a day, and only after enough people have spent.';
+
+    /** The note under "Other" in a split by kind of shop. */
+    public const OTHER = 'At least two kinds of shop together, with too few people to show each alone.';
+
     /** A month or quarter smaller than this gets no percentage change: a few payments would swing it. */
     public const TOO_SMALL_FOR_PERCENT = 10000;
 
     /**
-     * @param  string  $status  one sentence: complete, or how far it goes and why
+     * @param  string  $title  "Employer report", "District report" or "Shop report"
+     * @param  string  $summary  one sentence with the main figures, first on the report
+     * @param  string  $status  "Finished quarter.", or how far it goes and why
      * @param  list<array{heading: string, type: 'figures'|'table'|'bars', intro: ?string, lines: list<array{label: string, unit: string, value: int|string|null, note: ?string}>}>  $sections
      */
     public function __construct(
+        public readonly string $title,
         public readonly string $organization,
         public readonly Period $period,
+        public readonly string $summary,
         public readonly string $status,
         public readonly string $honesty,
         public readonly array $sections,
@@ -70,10 +82,53 @@ final class Report
             ? $words.' ('.round(100 * abs($difference) / $before).'%)' : $words;
     }
 
-    /** "Complete" or how far it goes, for a report that isn't held back (the BID's and a shop's). */
+    /** "Finished month." or "Finished quarter." */
+    public static function finished(Period $period): string
+    {
+        return "Finished {$period->unit()}.";
+    }
+
+    /** $4,680 for a whole amount, $4,680.25 for any other. */
+    public static function dollars(int $cents): string
+    {
+        return str(Money::format($cents))->replaceEnd('.00', '')->toString();
+    }
+
+    /** "8 independent shops": the count and its word. */
+    public static function counted(int $count, string $word): string
+    {
+        return number_format($count).' '.Str::plural($word, $count);
+    }
+
+    /**
+     * The first sentence of an employer's or the district's report.
+     *
+     * @param  Collection  $rows  the payments that may be shown
+     * @param  list<string>  $leftOut  finished months with nothing to show
+     */
+    public static function spendingSummary(Collection $rows, bool $finished, array $leftOut): string
+    {
+        if ($rows->isEmpty()) {
+            return $finished ? 'No spending to show: nobody spent, or fewer than 5 people did.' : 'Not enough people have spent to show it yet.';
+        }
+        $payments = $rows->where('refund', false);
+        $people = self::counted(SmallGroups::people($rows), 'employee');
+
+        return ($finished ? "{$people} made " : "So far, {$people} made ").self::counted($payments->count(), 'payment')
+            .' at '.self::counted($payments->pluck('merchant_id')->unique()->count(), 'independent shop').', spending '.self::dollars((int) $rows->sum('cents'))
+            .($rows->contains('refund', true) ? ' after refunds' : '').($leftOut === [] ? '' : ', not counting '.implode(' and ', $leftOut)).'.';
+    }
+
+    /** What the "change" section says when there is nothing before this period. */
+    public static function nothingEarlier(Period $period): array
+    {
+        return self::section("Change from the {$period->unit()} before", 'table', [], "No earlier {$period->unit()} to compare yet.");
+    }
+
+    /** Finished, or how far it goes, for a report that isn't held back (the BID's and a shop's). */
     public static function liveStatus(Period $period, Carbon $now): string
     {
-        return $period->isOpen($now) ? 'Complete.'
+        return $period->isOpen($now) ? self::finished($period)
             : 'So far, up to '.$now->format('F j, Y, g:i A').' in Washington, DC. Complete from '.$period->opensOn()->format('F j, Y').'.';
     }
 
@@ -82,9 +137,11 @@ final class Report
     {
         $period = $this->period->label();
         $rows = [
+            [$period, 'About', 'Report', $this->title, self::TEXT, ''],
             [$period, 'About', 'Organization', $this->organization, self::TEXT, ''],
-            [$period, 'About', 'Up to date', $this->status, self::TEXT, ''],
             [$period, 'About', 'What this is', $this->honesty, self::TEXT, ''],
+            [$period, 'About', 'Summary', $this->summary, self::TEXT, ''],
+            [$period, 'About', 'Status', $this->status, self::TEXT, ''],
         ];
         foreach ($this->sections as $section) {
             foreach ($section['lines'] as $line) {

@@ -22,7 +22,7 @@ class EmployerReportController extends Controller
         [$report, $choices] = $this->report($request, $current);
 
         return $this->page($report, $choices, 'employer.reports',
-            'What your credits did, for a month or a quarter. Shops and employees are counted, never named.', ['kicker' => 'Employer']);
+            'What your credits did, for a month or a quarter. Shops and employees are counted, never named.');
     }
 
     public function csv(Request $request, CurrentOrganization $current): StreamedResponse
@@ -37,6 +37,6 @@ class EmployerReportController extends Controller
         $reports = new EmployerReport($employer, showFees: ! $request->user()->isReadOnly());
         $choices = $reports->choices();
 
-        return [$reports->for(Period::pick($request->query('period'), $choices, now(config('fraud.timezone'))), $this->honesty(HonestyLabels::demoForDistrict($employer->district))), $choices];
+        return [$reports->for(Period::pick($request->query('period'), $choices, now(config('fraud.timezone'))), HonestyLabels::reportNotice($employer->district)), $choices];
     }
 }

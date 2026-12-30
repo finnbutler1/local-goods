@@ -5,22 +5,19 @@
 @php
     use App\Services\Reports\Report;
     $key = $report->period->key;
+    // A demo report has one notice, its own: on paper the header's, the sandbox bar's and the footer's go.
+    $demo = $report->honesty !== \App\Support\HonestyLabels::realLine();
 @endphp
-<x-app-shell title="Reports" active="reports" :context="$context ?? $report->organization">
-<div class="report mx-auto max-w-4xl space-y-8" data-report>
+<x-app-shell title="Reports" active="reports" :context="$context ?? $report->organization" :print-notice="! $demo">
+<div class="mx-auto mb-8 max-w-4xl space-y-6 print-hide">
     <header>
-        <x-station-sign as="p">{{ $kicker ? $kicker.' · ' : '' }}{{ $report->organization }}</x-station-sign>
         <h1 class="page-title">Reports</h1>
         @if ($district ?? false)
             <x-viewing-district />
         @endif
-        <p class="mt-3 text-2xl font-bold tracking-tight text-ink" data-report-period>{{ $report->period->label() }}</p>
-        <p class="page-lede print-hide">{{ $lede }}</p>
-        <p class="mt-3 max-w-[46rem] text-sm" data-report-status><span class="font-semibold">Up to date:</span> {{ $report->status }}</p>
-        <p class="mt-3 inline-block border border-frame px-2 py-1 text-sm font-semibold text-ink" data-report-honesty>{{ $report->honesty }}</p>
+        <p class="page-lede">{{ $lede }}</p>
     </header>
-
-    <div class="print-hide flex flex-wrap items-end gap-3">
+    <div class="flex flex-wrap items-end gap-3">
         <form method="GET" action="{{ route($route) }}" class="flex max-w-full flex-wrap items-end gap-3">
             <div class="min-w-0 max-w-full">
                 <label for="period" class="block text-sm font-semibold">Month or quarter</label>
@@ -41,10 +38,21 @@
         <x-button data-print>Print or save as PDF</x-button>
         <a href="{{ route($route.'.csv', ['period' => $key]) }}" class="tap-target font-semibold text-primary underline underline-offset-4">Download as a spreadsheet (CSV)</a>
     </div>
+</div>
+
+<article class="report mx-auto max-w-4xl space-y-8" aria-labelledby="report-title" data-report @if ($demo) data-one-notice @endif>
+    <header>
+        <x-logo class="print-only mb-2" />
+        <h2 id="report-title" class="report-title text-3xl font-bold tracking-tight text-ink">{{ $report->title }}</h2>
+        <p class="mt-1 text-lg font-semibold">{{ $report->organization }} · <span data-report-period>{{ $report->period->label() }}</span></p>
+        <p class="mt-3 max-w-[46rem] text-lg text-ink" data-report-summary>{{ $report->summary }}</p>
+        <p class="mt-3 inline-block border border-frame px-2 py-1 text-sm font-semibold text-ink" data-report-honesty>{{ $report->honesty }}</p>
+        <p class="mt-3 max-w-[46rem] text-sm" data-report-status>{{ $report->status }}</p>
+    </header>
 
     @foreach ($report->sections as $n => $section)
         <section aria-labelledby="report-{{ $n }}" class="report-section" data-report-section>
-            <h2 id="report-{{ $n }}" class="stop-subtitle">{{ $section['heading'] }}</h2>
+            <h3 id="report-{{ $n }}" class="stop-subtitle">{{ $section['heading'] }}</h3>
             @if ($section['intro'])
                 <p class="mt-1 max-w-[46rem] text-sm text-muted">{{ $section['intro'] }}</p>
             @endif
@@ -89,5 +97,5 @@
             @endif
         </section>
     @endforeach
-</div>
+</article>
 </x-app-shell>

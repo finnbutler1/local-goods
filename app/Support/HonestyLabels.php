@@ -9,6 +9,7 @@ use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Services\Sandbox\Sandbox;
+use Database\Seeders\SandboxSecondDistrictSeeder;
 
 /**
  * The honesty labels follow the world (ADR 0047 step 8). "Demo: fictional
@@ -70,6 +71,25 @@ final class HonestyLabels
     public static function realLine(): string
     {
         return 'Prototype. '.self::moneyMode().': '.self::NO_REAL_MONEY.'.';
+    }
+
+    /**
+     * The one notice on a district's impact reports (ADR 0060), on screen, on
+     * paper and in the file. A demo of a real place says it isn't that
+     * place's BID. Only the sandbox's invented district has no BID to name.
+     */
+    public static function reportNotice(?District $district): string
+    {
+        if (! self::demoForDistrict($district)) {
+            return self::realLine();
+        }
+        $bid = match (true) {
+            $district === null => 'Not affiliated with or endorsed by any BID. ',
+            $district->slug === SandboxSecondDistrictSeeder::SLUG => '',
+            default => 'Not affiliated with or endorsed by the '.str($district->bid->name ?? $district->name)->finish(' BID').'. ',
+        };
+
+        return "Fictional demonstration. {$bid}Every person, shop and payment is made up: no real money.";
     }
 
     private static function everyMembershipIsDemo(User $user): bool

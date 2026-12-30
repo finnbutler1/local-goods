@@ -11,82 +11,132 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The BID's impact report (ADR 0060): the district's spending, shops and
- * people. Live, unlike an employer's: a BID admin already sees payments to
- * decide on them. Still never a table by employer, a figure about fewer than
- * 5 people, or anything about what Local Goods earned.
+ * people. Never a table by employer, a figure about fewer than 5 people, or
+ * anything about what Local Goods earned. While fewer than 3 employers'
+ * people spend it follows the employer's hiding rules (DistrictSpending),
+ * because it could reach one of them.
  */
 final class DistrictReport
 {
     /** Months in the "by month" bars. */
     private const MONTHS = 6;
 
-    private const FEW = 'Fewer than 5 people spent, so the amount is not shown.';
+    private const NOTHING = 'Nobody spent, or fewer than 5 people did.';
 
     private Measures $measures;
 
-    private Carbon $now;
+    private DistrictSpending $spending;
 
-    /** Every payment and shop refund there is, oldest first. */
-    private Collection $all;
+    private Carbon $now;
 
     public function __construct(private District $district, private string $name, ?Carbon $now = null)
     {
         $this->measures = Measures::district($district);
-        $this->now = ($now ?? now())->copy()->setTimezone(config('fraud.timezone'));
-        $this->all = $this->measures->spending(null, $this->now->copy()->addSecond());
+        $this->spending = new DistrictSpending($district, $now);
+        $this->now = $this->spending->now();
     }
 
     /** @return list<Period> */
     public function choices(): array
     {
-        return Period::choices($this->all->first()?->at, $this->now);
+        return Period::choices($this->first(), $this->now);
+    }
+
+    /** The first ledger line of the district's employers: nothing can have been spent before it. */
+    private function first(): ?Carbon
+    {
+        $first = DB::table('credit_ledger_entries')->whereIn('employer_id', DB::table('employers')->where('district_id', $this->district->id)->select('id'))->min('created_at');
+
+        return $first === null ? null : Carbon::parse($first, 'UTC');
     }
 
     public function for(Period $period, string $honesty): Report
     {
-        return new Report($this->name, $period, Report::liveStatus($period, $this->now), $honesty, array_values(array_filter([
-            $this->spending($period),
-            $this->whoTookPart($period),
+        ['rows' => $rows, 'left_out' => $leftOut] = $this->rows($period);
+
+        return new Report('District report', $this->name, $period, Report::spendingSummary($rows, $period->isOpen($this->now), $leftOut), $this->status($period), $honesty, array_values(array_filter([
+            $this->spending($period, $rows, $leftOut),
+            $this->whoTookPart($period, $rows),
             $this->months($period),
-            $this->change($period),
+            $this->change($period, $rows, $leftOut),
             $this->categories($period),
             $this->newShops($period),
         ])));
     }
 
-    private function in(Period $period): Collection
+    /** @return Collection<int, Carbon> the first day of each of its months so far */
+    private function monthsOf(Period $period): Collection
     {
-        return $this->all->filter(fn ($row) => $row->at->gte($period->start) && $row->at->lt($period->end()));
+        return collect($period->months())->filter(fn (Carbon $m) => $m->lte($this->now))->values();
     }
 
-    private function spending(Period $period): array
+    /** Fewer than 3 employers' people spent in one of its months. */
+    private function few(Period $period): bool
     {
-        $rows = $this->in($period);
-        $payments = $rows->where('refund', false);
-        $few = $payments->isNotEmpty() && ! SmallGroups::enough($rows);
-
-        return Report::section('Spending', 'figures', [
-            Report::line('Spending through Local Goods', Report::MONEY, $few ? null : (int) $rows->sum('cents'), match (true) {
-                $few => self::FEW,
-                $payments->isEmpty() => "No spending this {$period->unit()}.",
-                default => 'Payments at independent shops and services that cleared, less refunds, with any sales tax. Some of it may have been spent there anyway.',
-            }),
-            Report::line('Payments', Report::COUNT, $payments->count(), 'In person and to go. One refunded later still counts.'),
-        ]);
+        return $this->monthsOf($period)->contains(fn (Carbon $m) => $this->spending->month($m)['few']);
     }
 
-    private function whoTookPart(Period $period): array
+    /**
+     * The payments that may be counted, and the finished months left out
+     * because nobody, or fewer than 5 people, spent. Never says which.
+     *
+     * @return array{rows: Collection, left_out: list<string>}
+     */
+    private function rows(Period $period): array
     {
-        $payments = $this->in($period)->where('refund', false);
+        $months = $this->monthsOf($period);
+
+        return [
+            'rows' => $months->flatMap(fn (Carbon $m) => $this->spending->month($m)['rows']),
+            'left_out' => $months->filter(fn (Carbon $m) => Period::month($m)->isOpen($this->now) && $this->spending->month($m)['rows']->isEmpty())->map->format('F')->values()->all(),
+        ];
+    }
+
+    private function status(Period $period): string
+    {
+        if ($period->isOpen($this->now) || ! $this->few($period)) {
+            return Report::liveStatus($period, $this->now);
+        }
+        if ($this->spending->instant) {
+            return Report::INSTANT;
+        }
+        $updated = $this->monthsOf($period)->map(fn (Carbon $m) => $this->spending->month($m)['updated'])->filter()->max();
+
+        return ($updated === null ? 'Not all of it is ready to show yet' : 'Updated on '.$updated->format('F j, Y'))
+            .'. Not live, on purpose, while fewer than 3 employers take part: each employer\'s part updates at most once a day, after at least 5 more of its people have spent, to help keep each person\'s spending private. Complete from '.$period->opensOn()->format('F j, Y').'.';
+    }
+
+    private function spending(Period $period, Collection $rows, array $leftOut): array
+    {
+        $leftOut = $leftOut === [] ? '' : ' Leaves out '.implode(' and ', $leftOut).': nobody spent, or fewer than 5 people did.';
+
+        return Report::section('Spending', 'figures', $rows->isEmpty() ? [] : [
+            Report::line('Spending through Local Goods', Report::MONEY, (int) $rows->sum('cents'), 'Payments at independent shops and services that cleared, less refunds, with any sales tax. Some of it may have been spent there anyway.'.$leftOut),
+            Report::line('Payments', Report::COUNT, $rows->where('refund', false)->count(), 'In person and to go. One refunded later still counts.'),
+        ], match (true) {
+            $rows->isEmpty() => $period->isOpen($this->now) ? self::NOTHING : 'Not enough people have spent to show it yet.',
+            $this->few($period) => 'An employer is left out of any month when fewer than 5 of its people spent.',
+            default => null,
+        });
+    }
+
+    private function whoTookPart(Period $period, Collection $rows): array
+    {
         $end = $period->end()->min($this->now->copy()->addSecond());
-        $could = $this->measures->couldSpend($period->start, $end);
-        $employers = DB::table('employers')->where('district_id', $this->district->id)->where('created_at', '<', $end->copy()->utc())->count();
+        $employers = DB::table('employers')->where('district_id', $this->district->id);
+        $given = fn () => DB::table('credit_allocations')->whereIn('employer_id', $employers->clone()->select('id'))->where('allocated_at', '<', $end->copy()->utc())->distinct()->count('employee_id');
+        if ($rows->isEmpty()) {
+            return Report::section('Who took part', 'figures', [Report::line('Employees given credits so far', Report::COUNT, $given())]);
+        }
+        $payments = $rows->where('refund', false);
+        $in = $employers->clone()->where('created_at', '<', $end->copy()->utc())->count();
+        $people = SmallGroups::people($rows);
+        [$could, $who] = $this->few($period) ? [$given(), 'given credits by then'] : [$this->measures->couldSpend($period->start, $end), 'who had credits to spend'];
 
         return Report::section('Who took part', 'figures', [
             Report::line('Shops with a sale', Report::COUNT, $payments->pluck('merchant_id')->unique()->count()),
-            Report::line('Employers whose staff spent', Report::COUNT, $payments->pluck('employer_id')->unique()->count(), $employers > 0 ? 'Out of '.number_format($employers).' in the program.' : null),
-            Report::line('Employees who spent', Report::COUNT, $people = $payments->pluck('employee_id')->unique()->count(),
-                'Out of '.number_format($could).' who had credits to spend'.($could > 0 ? ' ('.round(100 * min($people, $could) / $could).'%).' : '.')),
+            Report::line('Employers whose staff spent', Report::COUNT, $payments->pluck('employer_id')->unique()->count(), $in > 0 ? 'Out of '.number_format($in).' in the program.' : null),
+            Report::line('Employees who spent', Report::COUNT, $people, 'Out of '.number_format($could).' '.$who.($could > 0 ? ' ('.round(100 * min($people, $could) / $could).'%).' : '.')),
         ]);
     }
 
@@ -94,25 +144,28 @@ final class DistrictReport
     {
         $last = Period::month($period->end()->subDay()->min($this->now))->start;
         $months = collect(range(self::MONTHS - 1, 0))->map(fn (int $back) => Period::month($last->copy()->subMonths($back)))
-            ->map(fn (Period $m) => [$m, $this->in($m)])->skipUntil(fn (array $m) => $m[1]->isNotEmpty())->values();
+            ->map(fn (Period $m) => [$m, $this->spending->month($m->start)['rows']])->skipUntil(fn (array $m) => $m[1]->isNotEmpty())->values();
 
         return $months->count() < 2 ? null : Report::section('Spending by month', 'bars', $months->map(function (array $m) {
             [$month, $rows] = $m;
-            $few = $rows->isNotEmpty() && ! SmallGroups::enough($rows);
+            $open = $month->isOpen($this->now);
 
-            return Report::line($month->label().($month->isOpen($this->now) ? '' : ', so far'), Report::MONEY, $few ? null : (int) $rows->sum('cents'), $few ? self::FEW : ($rows->isEmpty() ? 'No spending.' : null));
+            return Report::line($month->label().($open ? '' : ', so far'), Report::MONEY, $rows->isEmpty() ? null : (int) $rows->sum('cents'), $rows->isNotEmpty() ? null : ($open ? self::NOTHING : 'Not ready to show yet.'));
         })->all());
     }
 
-    private function change(Period $period): ?array
+    private function change(Period $period, Collection $rows, array $leftOut): ?array
     {
         if (! $period->isOpen($this->now)) {
             return null;
         }
         $previous = $period->previous();
-        [$rows, $before] = [$this->in($period), $this->in($previous)];
+        if ($previous->end()->lte($this->first() ?? $this->now)) {
+            return Report::nothingEarlier($period);
+        }
+        ['rows' => $before, 'left_out' => $leftOutBefore] = $this->rows($previous);
         $heading = "Change from {$previous->label()}";
-        if (! SmallGroups::enough($rows) || ! SmallGroups::enough($before)) {
+        if ($rows->isEmpty() || $before->isEmpty() || $leftOut !== [] || $leftOutBefore !== []) {
             return Report::section($heading, 'table', [], 'Nothing to compare: one of the two has no spending, or fewer than 5 people.');
         }
         $count = fn (string $of, Collection $in) => $in->where('refund', false)->pluck($of)->unique()->count();
@@ -127,18 +180,26 @@ final class DistrictReport
 
     private function categories(Period $period): ?array
     {
-        $lines = array_map(fn (array $c) => Report::line($c['label'], Report::MONEY, $c['cents']), EmployerMetrics::categories($this->in($period)));
+        if (! $period->isOpen($this->now)) {
+            return null;
+        }
+        $lines = array_map(fn (array $c) => Report::line($c['label'], Report::MONEY, $c['cents'], $c['label'] === 'Other' ? Report::OTHER : null),
+            EmployerMetrics::categories($this->monthsOf($period)->flatMap(fn (Carbon $m) => $this->spending->month($m)['parts'])));
 
-        return ! $period->isOpen($this->now) ? null
-            : Report::section('Spending by kind of shop', 'bars', $lines, $lines === [] ? 'Nothing to show: no spending, or too few people to split it.' : null);
+        return Report::section('Spending by kind of shop', 'bars', $lines, $lines === [] ? 'Nothing to show: no spending, or too few people to split it.' : null);
     }
 
-    /** New: its first day here, the day it went live or its first sale, whichever came first, is in the period. */
+    /**
+     * New: its first day here, the day it went live or its first sale,
+     * whichever came first, is in the period. While few employers take part,
+     * a real shop's first sale is never the reason: it is one person's.
+     */
     private function newShops(Period $period): array
     {
-        $first = $this->all->where('refund', false)->groupBy('merchant_id')->map(fn (Collection $rows) => $rows->min('at'));
-        $new = Merchant::inDistrict($this->district)->orderBy('name')->get(['id', 'name', 'live_at'])
-            ->map(fn (Merchant $m) => [$m->name, collect([$m->live_at, $first->get($m->id)])->filter()->min()])
+        $first = $this->spending->all->where('refund', false)->groupBy('merchant_id')->map(fn (Collection $rows) => $rows->min('at'));
+        $few = $this->few($period);
+        $new = Merchant::inDistrict($this->district)->orderBy('name')->get(['id', 'name', 'live_at', 'is_demo'])
+            ->map(fn (Merchant $m) => [$m->name, collect([$m->live_at, $few && ! $m->is_demo ? null : $first->get($m->id)])->filter()->min()])
             ->filter(fn (array $m) => $m[1] !== null && $m[1]->gte($period->start) && $m[1]->lt($period->end()))->sortBy(fn (array $m) => $m[1]->timestamp);
 
         return Report::section('New shops', 'table', $new->map(fn (array $m) => Report::line($m[0], Report::TEXT, 'Since '.$m[1]->copy()->setTimezone(config('fraud.timezone'))->format('F j, Y')))->all(),

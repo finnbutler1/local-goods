@@ -26,6 +26,9 @@
             ['Can I opt out of receiving credits?', [
                 'Yes. Open <a href="'.e(route('employee.credits')).'" class="'.$link.'">Receiving Credits</a> in your account menu to stop (or start again) at any time. Your employer sees only that you opted out, never why.',
             ]],
+            ['Can my employer see what I buy?', [
+                'No. Your employer sees the credits it gave you, and totals for at least 5 people together. It never sees your balance, the shops you used or what you bought.',
+            ]],
         ]],
         'employers' => ['For employers', [
             ['What does it cost an employer?', [
@@ -39,6 +42,10 @@
             ]],
             ['Can I give credits to some people and not others?', [
                 'Yes. You choose who gets credits and how much, from your dashboard. Staff who opt out are left out automatically.',
+            ]],
+            ['Can I see how the credits are used?', [
+                'Yes, in totals. Reports for a month or quarter show how much was spent, how many employees took part, how many shops they used and what kinds of shop. You can print them, save them as a PDF or download them as a spreadsheet.',
+                'You never see what one person spent. Spending shows only once enough people have spent, and this month\'s total updates at most once a day, after at least 5 more people have spent. That is why it isn\'t live. A finished month is complete from the 5th of the next month.',
             ]],
         ]],
         'businesses' => ['For businesses', [

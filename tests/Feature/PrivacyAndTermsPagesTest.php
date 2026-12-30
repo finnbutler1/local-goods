@@ -61,7 +61,7 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
-    /** Shipped 2026-12-29: faster checkout and payment status (ADR 0059) on Privacy, Terms and the FAQ. Security last changed on 2026-12-28. Who does what last changed on 2026-12-26. */
+    /** Shipped 2026-12-29: faster checkout (ADR 0059) and what an employer sees about spending (ADR 0060) on Privacy, Terms and the FAQ. Security last changed on 2026-12-28. Who does what last changed on 2026-12-26. */
     public function test_the_shipped_date_is_the_last_deploy_that_changed_them(): void
     {
         $this->assertSame('2026-12-29', config('localgoods.policies_updated'));
@@ -71,6 +71,9 @@ class PrivacyAndTermsPagesTest extends TestCase
         foreach (['/privacy', '/terms'] as $uri) {
             $this->get($uri)->assertOk()->assertSee('December 29, 2026');
         }
+        $this->get('/privacy')->assertSee("in a way designed to keep one person's spending private", false)->assertDontSee('without being able to work out');
+        $this->get('/terms')->assertSee('What you can see about spending:');
+        $this->get('/faq')->assertSee('Can my employer see what I buy?')->assertSee('Can I see how the credits are used?');
         $this->get('/security')->assertOk()->assertSee('December 28, 2026');
         $this->get('/faq')->assertOk()->assertSee('December 29, 2026');
         $this->get('/who-does-what')->assertOk()->assertSee('December 26, 2026');

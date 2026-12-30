@@ -12,11 +12,13 @@ Not deployed yet.
 - **Employers never see what one person spent.** Spending shows once 5 people have spent; wallet balances are gone from the page.
 - **This month's spending isn't live, on purpose.** It updates at most once a day, after at least 5 more people have spent, and says so.
 - **Returned credit shows only an amount and a date.**
+- **New employer terms:** they say what an employer can see about spending. An employer accepts them again before buying or giving; the demo employers are never asked.
+- **The BID's report hides as much as an employer's** while fewer than 3 employers take part, and "Other" always combines at least two kinds of shop.
 - **`reports:check`** proves the numbers add up, and names the sum that doesn't and by how much.
 
 ## 2026-12-29: Faster checkout and clear payment status (ADR 0059)
 
-Not deployed yet.
+Deployed 2026-12-29.
 
 - **The shop scans the employee's phone.** A new Counter page scans or takes the typed code, one customer after another.
 - **5 taps instead of 9,** with buttons to pay again at the last shops.

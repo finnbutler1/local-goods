@@ -88,7 +88,7 @@ class PrintStylesheetTest extends TestCase
         $this->assertStringNotContainsString('print-hide', File::get(resource_path('views/components/print-header.blade.php')));
         foreach (['layouts/app', 'components/guest-shell', 'components/app-shell'] as $layout) {
             $source = File::get(resource_path("views/{$layout}.blade.php"));
-            $this->assertMatchesRegularExpression('/<x-print-header \/>/', $source, $layout);
+            $this->assertMatchesRegularExpression('/<x-print-header (:notice="\$printNotice" )?\/>/', $source, $layout);
             foreach (preg_split('/\R/', $source) as $line) {
                 if (str_contains($line, 'fictional')) {
                     $this->assertStringNotContainsString('print-hide', $line, "{$layout}: the footer's honesty line must print.");
@@ -96,6 +96,18 @@ class PrintStylesheetTest extends TestCase
             }
         }
         $css = $this->printBlock();
+        // The one exception (Finn, 2026-12-29): a demo's impact report prints its own single notice instead.
+        $exception = 'body:has(.report[data-one-notice]) :is([data-sandbox-bar], footer) { display: none !important; }';
+        $this->assertSame(1, substr_count($css, $exception));
+        $css = str_replace($exception, '', $css);
+        $report = File::get(resource_path('views/reports/show.blade.php'));
+        $this->assertStringContainsString(':print-notice="! $demo"', $report);
+        $this->assertMatchesRegularExpression('/<p class="(?![^"]*print-hide)[^"]*" data-report-honesty>/', $report);
+        foreach (File::allFiles(resource_path('views')) as $view) {
+            if (preg_match('/:print-notice|data-one-notice/', $view->getContents()) === 1) {
+                $this->assertSame('reports/show.blade.php', $view->getRelativePathname());
+            }
+        }
         $this->assertDoesNotMatchRegularExpression('/footer\s*\{[^}]*display:\s*none/', $css);
         $this->assertDoesNotMatchRegularExpression('/\[data-sandbox-bar\]\s*(,|\{)/', $css, 'The whole sandbox bar must not be hidden: its Sandbox note prints.');
         $this->assertStringContainsString('[data-sandbox-bar] :is(form, nav)', $css);

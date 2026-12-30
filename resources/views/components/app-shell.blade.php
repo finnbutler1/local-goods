@@ -5,6 +5,8 @@
     'context' => null,
     // Only for the signed-out /styleguide: which role's menu to show.
     'preview' => null,
+    // False only where the page prints its own notice (a demo's impact report).
+    'printNotice' => true,
 ])
 
 {{-- Signed-in app layout: sidebar on desktop, bottom tab bar on mobile, top
@@ -275,7 +277,7 @@
         </header>
 
         <main id="main" tabindex="-1" class="wrap pt-6 pb-8 focus:outline-none lg:pt-10 lg:pb-12">
-            <x-print-header />
+            <x-print-header :notice="$printNotice" />
             @include('partials.email-verification-banner')
             @if ($viewAs)
                 <div role="status" class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-accent bg-surface px-4 py-3">

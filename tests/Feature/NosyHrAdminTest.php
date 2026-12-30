@@ -9,11 +9,14 @@ use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\Redemption;
 use App\Services\CreditLedger;
+use App\Services\EmployerMetrics;
+use App\Services\Reports\DistrictReport;
 use App\Services\Reports\EmployerReport;
 use App\Services\Reports\EmployerSpending;
 use App\Services\Reports\Measures;
 use App\Services\Reports\Period;
 use App\Services\Reports\SmallGroups;
+use App\Support\MerchantGroups;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -52,6 +55,9 @@ class NosyHrAdminTest extends TestCase
     /** How many different spending totals the pages gave them: 0 would mean this test looks at nothing. */
     private int $totals = 0;
 
+    /** Another employer in the district, whose people the HR admin is curious about; null = their own. */
+    private ?Employer $other = null;
+
     /** @var list<string>|null the pages and files that open for HR */
     private ?array $open = null;
 
@@ -76,7 +82,7 @@ class NosyHrAdminTest extends TestCase
     /** One month: everyone gets credits, then some of them spend. */
     private function month(string $month, int $spenders, Randomizer $random): void
     {
-        $people = Employee::orderBy('id')->get();
+        $people = Employee::where('employer_id', $this->employer->id)->orderBy('id')->get();
         [$gyms, $shops] = Merchant::orderBy('id')->get()->partition(fn (Merchant $m) => $m->category === 'fitness');
         $shops = $shops->values();
         $this->travelTo($this->dc("{$month}-01 09:00"));
@@ -137,18 +143,31 @@ class NosyHrAdminTest extends TestCase
                 continue;
             }
             $body = str_contains((string) $response->headers->get('Content-Disposition'), 'attachment') ? $response->streamedContent() : $response->getContent();
-            preg_match_all('/(?<![\d.])(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})(?!\d)/', (string) $body, $found, PREG_SET_ORDER);
-            foreach ($found as [, $dollars, $cents]) {
-                $this->seen[(int) str_replace(',', '', $dollars) * 100 + (int) $cents] = true;
-            }
+            $this->keep((string) $body);
+        }
+        // The BID's report could reach them too (Finn, 2026-12-29): fewer than 3 employers take part here.
+        $this->signIn(Role::BidAdmin);
+        $district = collect((new DistrictReport($this->employer->district, 'Example BID'))->choices())
+            ->when(! $everyReport, fn ($all) => $all->filter(fn (Period $p) => $p->end()->gte($now->copy()->startOfMonth()->subMonth())));
+        foreach ($district as $period) {
+            $this->keep($this->get("/bid-admin/reports?period={$period->key}")->assertOk()->getContent());
+            $this->keep($this->get("/bid-admin/reports.csv?period={$period->key}")->assertOk()->streamedContent());
         }
         $this->totals += $new && isset($this->seen[$total]) ? 1 : 0;
+    }
+
+    private function keep(string $body): void
+    {
+        preg_match_all('/(?<![\d.])(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})(?!\d)/', $body, $found, PREG_SET_ORDER);
+        foreach ($found as [, $dollars, $cents]) {
+            $this->seen[(int) str_replace(',', '', $dollars) * 100 + (int) $cents] = true;
+        }
     }
 
     /** @return array<int, string> cents => what it would give away */
     private function secrets(): array
     {
-        $rows = Measures::employer($this->employer)->spending();
+        $rows = Measures::employer($this->other ?? $this->employer)->spending();
         $dc = fn ($row, string $format) => $row->at->copy()->setTimezone('America/New_York')->format($format);
         $quarter = fn ($row) => $dc($row, 'Y').' Q'.$row->at->copy()->setTimezone('America/New_York')->quarter;
         $secrets = [];
@@ -167,6 +186,14 @@ class NosyHrAdminTest extends TestCase
         // And a month with too few people, together.
         foreach ($rows->groupBy(fn ($r) => $dc($r, 'Y-m'))->reject(SmallGroups::enough(...)) as $month => $in) {
             $secrets[(int) $in->sum('cents')] = "the few people of {$month} together";
+        }
+        // And a kind of shop too few people paid at: "Other" always holds a second kind, so nobody can name it.
+        foreach ([fn ($r) => $dc($r, 'Y-m'), $quarter] as $by) {
+            foreach ($rows->groupBy(fn ($r) => $by($r).' '.MerchantGroups::groupOf($r->category)) as $kind => $in) {
+                if (! SmallGroups::safePart($in)) {
+                    $secrets[(int) $in->sum('cents')] = "a hidden kind of shop ({$kind})";
+                }
+            }
         }
         unset($secrets[0]);
 
@@ -263,6 +290,77 @@ class NosyHrAdminTest extends TestCase
         $this->assertGreaterThan(2, $this->totals, 'It did look: more than one update of the month is there');
         $this->assertLessThan(8, $this->totals, 'and nothing like one for each payment');
         $this->assertSame([], $this->workedOut(array_keys($this->seen), $this->secrets()));
+    }
+
+    /**
+     * Two employers, and the HR admin of one reads the BID's report next to
+     * their own pages, looking for what the other's people spent.
+     */
+    public function test_the_bid_report_never_gives_away_another_employers_people(): void
+    {
+        $this->other = Employer::create(['name' => 'Other Employer', 'monthly_allowance_cents' => 15000, 'staff_count' => 30, 'district_id' => $this->employer->district_id]);
+        $others = Collection::times(8, fn ($n) => Employee::create(['employer_id' => $this->other->id, 'display_name' => "Other Person{$n}"]));
+        $shops = Merchant::orderBy('id')->get();
+        $random = new Randomizer(new Mt19937(12));
+
+        // The other employer: 1 person, then 3, then 7 with one alone at the gym.
+        foreach (['2026-07' => 1, '2026-08' => 3, '2026-09' => 7] as $month => $spenders) {
+            $this->month($month, 12, $random);
+            app(CreditLedger::class)->purchase($this->other, 20_000_000_00, "TEST-OTHER-{$month}");
+            foreach ($others as $person) {
+                app(CreditLedger::class)->allocate($this->other, $person, $random->getInt(1_000_000_00, 2_000_000_00));
+            }
+            foreach ($others->take($spenders) as $person) {
+                foreach (range(1, 4) as $n) {
+                    $this->pay($person, $shops[$random->getInt(0, 3)], $random->getInt(1_000_00, 200_000_00), $this->dc(sprintf('%s-%02d 12:20', $month, $random->getInt(1, 27))));
+                }
+            }
+            $this->pay($others->first(), $shops[4], $random->getInt(1_000_00, 100_000_00), $this->dc("{$month}-15 12:00"));
+            foreach (['10', '18', '26'] as $day) {
+                $this->travelTo($this->dc("{$month}-{$day} 09:00"));
+                $this->look();
+            }
+            $this->travelTo($this->dc(Carbon::parse($month.'-01')->addMonth()->format('Y-m-05').' 12:00'));
+            $this->look();
+        }
+
+        $amounts = array_keys($this->seen);
+        [$from, $to] = [$this->dc('2026-09-01'), $this->dc('2026-10-01')];
+        $this->assertContains(Measures::employer($this->employer)->spentCents($from, $to) + Measures::employer($this->other)->spentCents($from, $to), $amounts, 'September has enough people of both: it did look');
+        $this->assertSame([], $this->workedOut($amounts, $this->secrets()));
+
+        // The test itself: the whole district's July, live as before, would give the one person away.
+        $july = Measures::district($this->employer->district)->spentCents($this->dc('2026-07-01'), $this->dc('2026-08-01'));
+        $this->assertNotSame([], $this->workedOut([...$amounts, $july], $this->secrets()));
+    }
+
+    /** "Other" is never one kind of shop, in a month, a quarter or a district (Finn, 2026-12-29). */
+    public function test_other_always_combines_at_least_two_kinds_of_shop(): void
+    {
+        $random = new Randomizer(new Mt19937(8));
+        $labels = ['cafe' => 'Food & drink', 'retail' => 'Shops', 'salon' => 'Services', 'fitness' => 'Health & fitness'];
+        $withOther = 0;
+        foreach (range(1, 600) as $ignored) {
+            $parts = Collection::times($random->getInt(1, 3), fn () => Collection::times($random->getInt(1, 45), fn () => (object) [
+                'employee_id' => $random->getInt(1, 14), 'category' => array_keys($labels)[min(3, $random->getInt(0, $random->getInt(1, 9)))], 'refund' => $refund = $random->getInt(1, 12) === 1,
+                'cents' => ($refund ? -1 : 1) * $random->getInt(1, 3000),
+            ]));
+            $shown = array_column(EmployerMetrics::categories($parts), 'cents', 'label');
+            if (! isset($shown['Other'])) {
+                continue;
+            }
+            $withOther++;
+            $rows = $parts->flatten(1);
+            $hidden = $rows->where('refund', false)->pluck('category')->unique()->reject(fn ($c) => isset($shown[$labels[$c]]));
+            $this->assertGreaterThanOrEqual(2, $hidden->count(), json_encode($shown));
+            $this->assertSame((int) $rows->sum('cents'), array_sum($shown), 'Nothing is lost');
+        }
+        $this->assertGreaterThan(30, $withOther);
+
+        // By hand: everyone at the cafe and the shop, one person at the gym. "Other" alone would be the gym, so the shop joins it.
+        $pay = fn (int $who, string $category, int $cents) => (object) ['employee_id' => $who, 'category' => $category, 'refund' => false, 'cents' => $cents];
+        $rows = collect(range(1, 10))->flatMap(fn ($n) => [$pay($n, 'cafe', 900), $pay($n, 'retail', 500)])->push($pay(1, 'fitness', 300));
+        $this->assertSame([['label' => 'Food & drink', 'cents' => 9000], ['label' => 'Other', 'cents' => 5300]], EmployerMetrics::categories([$rows]));
     }
 
     /** Only its own line on the ledger: held, waiting for a person. */

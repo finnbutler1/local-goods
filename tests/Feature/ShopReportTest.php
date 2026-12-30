@@ -79,7 +79,7 @@ class ShopReportTest extends TestCase
         $figures = $this->figures($this->report('2026-08', '2026-10-06 12:00'));
 
         $this->assertSame(['Sales, less refunds' => 50000, 'Payments' => 10], $figures['Sales through Local Goods']);
-        $this->assertSame(['First time paying with Local Goods' => 5, 'Paid here with Local Goods before' => 5], $figures['Customers']);
+        $this->assertSame(['First time paying with Local Goods' => 5, 'Paid here with Local Goods before' => 5, 'Came back in this period' => 0], $figures['Customers']);
         $this->assertSame(['Up $250.00 (100%)', '10, from 5'], array_values($figures['Change from July 2026']));
         $this->assertSame(['Payouts sent' => 25000], $figures['Paid out to you in August 2026']);
         $this->assertSame(['Expected: goes out next' => 80000], $figures['Owed to you now']);
@@ -87,9 +87,33 @@ class ShopReportTest extends TestCase
 
     public function test_customers_are_counts_only_for_nobody_or_five(): void
     {
-        $this->assertSame([null, null], array_values($this->figures($this->report('2026-09', '2026-10-06 12:00'))['Customers']), 'One new person: neither side shows');
-        $this->assertSame([5, 0], array_values($this->figures($this->report('2026-07', '2026-10-06 12:00'))['Customers']));
-        $this->assertSame([10, 0], array_values($this->figures($this->report('2026-Q3', '2026-09-01 12:00'))['Customers']), 'August\'s customers are new to the quarter');
+        $this->assertSame([null, null, 0], array_values($this->figures($this->report('2026-09', '2026-10-06 12:00'))['Customers']), 'One new person: neither side shows');
+        $this->assertSame([5, 0, 0], array_values($this->figures($this->report('2026-07', '2026-10-06 12:00'))['Customers']));
+        $this->assertSame([10, 0, 5], array_values($this->figures($this->report('2026-Q3', '2026-09-01 12:00'))['Customers']), 'August\'s customers are new to the quarter');
+    }
+
+    public function test_customers_who_came_back_in_the_period(): void
+    {
+        $again = fn (string $period) => $this->figures($this->report($period, '2026-10-06 12:00'))['Customers']['Came back in this period'];
+        $this->assertSame(5, $again('2026-Q3'), '5 of 11, and 6 came once');
+
+        foreach (range(0, 3) as $n) {
+            $this->pay($n, 5000, '2026-08-20 12:00');
+        }
+        $this->assertNull($again('2026-08'), '4 of 10');
+        $this->pay(4, 5000, '2026-08-21 12:00');
+        $this->assertSame(5, $again('2026-08'));
+        $this->pay(5, 5000, '2026-08-22 12:00');
+        $this->assertNull($again('2026-08'), '6 did and 4 did not');
+    }
+
+    public function test_it_opens_with_a_title_and_a_summary(): void
+    {
+        $august = $this->report('2026-08', '2026-10-06 12:00');
+        $this->assertSame(['Shop report', '10 customers made 10 payments at your shop, spending $500.', 'Finished month.'], [$august->title, $august->summary, $august->status]);
+        $this->assertSame('Customers made 6 payments at your shop, spending $300.', $this->report('2026-09', '2026-10-06 12:00')->summary, 'One new customer: no count');
+        $this->assertStringContainsString('No earlier month to compare yet.', $this->notes($this->report('2026-07', '2026-10-06 12:00')));
+        $this->assertSame('No sales through Local Goods this month.', $this->report('2026-10', '2026-11-06 12:00')->summary);
     }
 
     public function test_what_waits_says_what_it_waits_for_and_a_held_payment_is_apart(): void

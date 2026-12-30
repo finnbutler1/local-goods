@@ -26,9 +26,16 @@ use RuntimeException;
  * only: run() refuses unless the default connection is the sandbox template
  * being built. The live site and the demo seed never get it.
  *
- * Every month adds up to nothing left over: what the employer buys is given
- * out, all of it is spent, and the shops are paid at the end of the month. So no balance, "owed" or "not given out" anywhere else changes.
- * Never Jordan or the planted collusion patterns' employees. All fictional.
+ * Not everyone given credits spends them: a few never do in these months,
+ * and one to three others skip a month, so 70 to 85% take part, a little
+ * different each month. Those who spend leave some over. What is left stays
+ * in their wallets, as it would. What the employer buys is all given out,
+ * and the shops are paid at the end of the month. Never Jordan or the
+ * planted collusion patterns' employees. All fictional.
+ *
+ * In the demo seed's own months all 40 enrolled people spend, and that seed
+ * must not change (the fraud evaluation reads it). So here a few more people
+ * join in its first month, get their credits and haven't spent any yet.
  */
 class SandboxEarlierMonthsSeeder
 {
@@ -36,10 +43,19 @@ class SandboxEarlierMonthsSeeder
 
     public const SEED = 20260029;
 
-    private const MONTHLY_CENTS = 6000;
+    private const MONTHLY_CENTS = 15000;
 
     /** Shops that join later, in the month with this number (0 = from the start). */
     private const JOINS = ['Triangle Stems' => 1, 'K Street Cuts' => 2];
+
+    /** How many of those who usually spend skip each month. */
+    private const SKIP = [3, 1, 2, 1];
+
+    /** One in this many never spends in these months. */
+    private const NEVER = 6;
+
+    /** Fictional people who join in the demo seed's first month and haven't spent yet. */
+    private const JOINED_LATER = ['Avery Lindqvist', 'Blair Okonjo', 'Casey Marchetti', 'Devon Achterberg', 'Emery Sandoval', 'Finley Drummond', 'Harper Voss', 'Kendall Iwu', 'Lennox Farrow', 'Marlowe Petrakis'];
 
     private const TYPICAL = ['cafe' => [395, 1250], 'restaurant' => [1100, 2600], 'retail' => [900, 3200], 'salon' => [2800, 4200], 'fitness' => [1800, 2900]];
 
@@ -68,21 +84,43 @@ class SandboxEarlierMonthsSeeder
         // The first month the demo seed already has.
         $already = Carbon::parse((string) CreditLedgerEntry::min('created_at'), 'UTC')->setTimezone($zone)->startOfMonth();
 
+        // The demo seed's shops went live "now"; here each one did before its first sale.
+        foreach ($shops as $shop) {
+            $from = self::JOINS[$shop->name] ?? null;
+            $shop->forceFill(['live_at' => $already->copy()->subMonths(self::MONTHS - ($from ?? 0))->subDays($from === null ? 14 : 0)->setTime(6, 0)->utc()])->save();
+        }
+
         $sales = [];
-        $payouts = [];
+        $payouts = $joined = [];
 
         foreach (range(0, self::MONTHS - 1) as $n) {
             $month = $already->copy()->subMonths(self::MONTHS - $n);
             // A few more people each month.
-            $taking = $people->take(22 + 4 * $n);
+            $taking = $people->take(24 + 4 * $n);
             $open = $shops->filter(fn (Merchant $shop) => (self::JOINS[$shop->name] ?? 0) <= $n)->values();
 
             $ledger->purchase($employer, self::MONTHLY_CENTS * $taking->count(), 'Invoice '.$month->format('Y-m'), $month->copy()->setTime(5, 0)->utc());
+            $usual = $taking->values()->reject(fn (Employee $person, int $i) => $i % self::NEVER === self::NEVER - 2)->values();
+            $skip = array_flip(array_map(fn (int $i) => $usual[$i]->id, (array) $random->pickArrayKeys($usual->all(), self::SKIP[$n])));
+            $spending = $usual->reject(fn (Employee $person) => isset($skip[$person->id]))->keyBy('id');
             foreach ($taking as $person) {
                 $ledger->allocate($employer, $person, self::MONTHLY_CENTS, $month->copy()->setTime(6, 0)->utc());
-                array_push($sales, ...$this->spendAll($person, $open, $month, $random));
+                if ($spending->has($person->id)) {
+                    array_push($sales, ...$this->spendSome($person, $open, $month, $random));
+                }
             }
             $payouts[] = $month->copy()->endOfMonth()->setTime(20, 0)->utc();
+        }
+
+        foreach (self::JOINED_LATER as $name) {
+            $joined[] = Employee::create(['employer_id' => $employer->id, 'display_name' => $name]);
+        }
+        // Finished months only: this month's budget is for whoever tries it.
+        for ($month = $already->copy(); $month->copy()->addMonth()->lte(now()); $month = $month->copy()->addMonth()) {
+            $ledger->purchase($employer, self::MONTHLY_CENTS * count($joined), 'Invoice '.$month->format('Y-m').' (new people)', $month->copy()->setTime(5, 0)->utc());
+            foreach ($joined as $person) {
+                $ledger->allocate($employer, $person, self::MONTHLY_CENTS, $month->copy()->setTime(6, 0)->utc());
+            }
         }
 
         // The demo shop's last, so it still has the newest sale: the sale pop-up looks for a higher number (OrderAlertCursor).
@@ -104,19 +142,20 @@ class SandboxEarlierMonthsSeeder
      * @param  Collection<int, Merchant>  $open
      * @return list<array{0: Employee, 1: Merchant, 2: int, 3: Carbon}>
      */
-    private function spendAll(Employee $person, Collection $open, Carbon $month, Randomizer $random): array
+    private function spendSome(Employee $person, Collection $open, Carbon $month, Randomizer $random): array
     {
-        $left = self::MONTHLY_CENTS;
+        // About 60% to nearly all of it.
+        $left = $random->getInt(intdiv(3 * self::MONTHLY_CENTS, 5), self::MONTHLY_CENTS - 1000);
         $amounts = $places = [];
-        while ($left > 0) {
+        while (true) {
             $shop = $open[$random->getInt(0, $open->count() - 1)];
             [$low, $high] = self::TYPICAL[$shop->category];
-            if ($left < $low) {
-                // Too little for this kind of shop: the last visit was a little bigger.
-                $amounts[count($amounts) - 1] += $left;
+            $cents = intdiv($random->getInt($low, $high), 5) * 5;
+            // The first visit always fits in the month's credits.
+            if ($amounts !== [] && $cents > $left) {
                 break;
             }
-            $amounts[] = $cents = min($left, intdiv($random->getInt($low, $high), 5) * 5);
+            $amounts[] = $cents;
             $places[] = $shop;
             $left -= $cents;
         }

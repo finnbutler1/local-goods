@@ -81,7 +81,7 @@
         @if (! $metrics['enough'])
             <div class="ledger-note border-dashed" data-too-few>
                 <p class="font-semibold">{{ $metrics['instant'] ? 'Nobody has spent credits this month yet.' : 'This month\'s spending isn\'t ready to show yet.' }}</p>
-                <p class="mt-1 text-muted">{{ $metrics['instant'] ? '' : 'It shows once enough people have spent that nobody\'s own spending can be worked out: at least 10, in two groups of 5 on different days. ' }}Given to employees this month: {{ Money::format($allocatedThisMonth) }}. Local businesses: {{ $metrics['participating'] }} taking sales now.</p>
+                <p class="mt-1 text-muted">{{ $metrics['instant'] ? '' : 'To help keep each person\'s spending private, it shows once at least 10 people have spent, in two groups of 5 on different days. ' }}Given to employees this month: {{ Money::format($allocatedThisMonth) }}. Local businesses: {{ $metrics['participating'] }} taking sales now.</p>
             </div>
         @endif
         @if ($tiles !== [])
@@ -163,7 +163,7 @@
                             @endforeach
                         </tbody>
                     </table>
-                    <p class="mt-2 text-muted">How we count this: employees with at least one payment that cleared that week, in Washington, DC time. 1 to 4 people show as "Fewer than 5", and weeks have no dollars, so nobody's own spending can be worked out.</p>
+                    <p class="mt-2 text-muted">How we count this: employees with at least one payment that cleared that week, in Washington, DC time. 1 to 4 people show as "Fewer than 5", and weeks have no dollars, to help keep each person's spending private.</p>
                 </details>
             </section>
 
