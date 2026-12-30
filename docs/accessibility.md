@@ -10,6 +10,13 @@ checks, with no screen reader).
 
 ## What was tested
 
+### Building and resident pages, automated (2026-12-30, local)
+
+- **What ran.** `npm run test:e2e` in Chromium: the building's report at 320px in light and dark (nothing wider than the screen),
+  and every month and quarter printed on two pages or fewer. `AccessibilityAudit` checks the markup of the building pages and the
+  resident's wallet.
+- **Not tested** with a screen reader, on a real phone or on a real printer.
+
 ### An HR admin's month, automated (2026-12-30, local)
 
 - **What ran.** `npm run test:e2e` in Chromium: Repeat last month, Add People from a File, Billing, the receipt, People and Groups at

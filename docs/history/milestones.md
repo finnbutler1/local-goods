@@ -10,14 +10,14 @@ Branch `step-13-buildings`. Migration `2027_01_03_000001_add_buildings` (four co
 `.wallet-top`, or the wide-screen grid squashes it at the bottom ("Pay in person again" had been there since ADR 0059); a login written
 through the `User` model gets its marker password hashed, so the seeder writes it with the query builder.
 
-**Repeat last month, people from a file, Billing and the written answers (ADR 0061, steps 4 to 8, 2026-12-30) — not pushed, not deployed.**
+**Repeat last month, people from a file, Billing and the written answers (ADR 0061, steps 4 to 8, 2026-12-30) — deployed in `cd997fc` (2026-12-30, `.deploy-log`).**
 Branch `easier-months`, no further migration. `MonthlyGifts`, `CreditLedger::allocateEach`, `app/Services/Roster/` (`ListFile`, `NameMatch`,
 `ListUpload`, `ListInvites`), `invite-emails:purge`, `EmployerBilling`, `credits:count-locked-out`, sandbox template content version 4.
 Tests: `MonthlyGiftsTest`, `MysqlMonthlyGiftsRaceTest` (two processes), `ListUploadTest`, `EmployerBillingTest`,
 `CountLockedOutCreditsTest`, `SandboxEasierMonthsTest`, `easier-months.spec.mjs`. Pitfall: `Collection::map(intval(...))` passes the key
 as the number base, so ids sent as text became 0.
 
-**Leaving, a sign-in that is the person's own, and groups (ADR 0061, steps 1 to 3 of 8, 2026-12-30) — not pushed, not deployed.**
+**Leaving, a sign-in that is the person's own, and groups (ADR 0061, steps 1 to 3 of 8, 2026-12-30) — deployed in `cd997fc` (2026-12-30, `.deploy-log`).**
 Branch `easier-months`. Migration `2027_01_02_000001_add_employer_months` (empty columns, three empty tables). `EmployeeLeaving`,
 `EmployeeCantReceive`, `SignInEmail` (where a link may go), `ResetAccountProvider`, `SignInEmailChanges`, `PaymentProof`,
 `EmployeeGroups`, `/account/sign-in-email`, `/sign-in-move`, `/admin/sign-in-moves`, `/employer/groups`, `sign-in-email-changes:purge`.

@@ -27,7 +27,7 @@ Not deployed yet, and only for the sandbox: no real building can join.
 
 ## 2026-12-30: Repeat last month, people from a file, and billing (ADR 0061)
 
-Not deployed yet. The rest of easier months for employers.
+Deployed 2026-12-30. The rest of easier months for employers.
 
 - **Repeat last month:** everyone who got a monthly gift last month, with today's amounts. It says what is missing, and nobody gets anything until HR approves. Two people approving at once give it once.
 - **Add people from a CSV file:** up to 200. Every row is checked first, and the file is never kept.
@@ -39,7 +39,7 @@ Not deployed yet. The rest of easier months for employers.
 
 ## 2026-12-30: Leaving a job, a sign-in that is your own, and groups (ADR 0061)
 
-Not deployed yet. The first part of easier months for employers.
+Deployed 2026-12-30. The first part of easier months for employers.
 
 - **"They've left"** on People stops new credits. The person keeps their wallet, their credits and their sign-in. "They're back" undoes it.
 - **"Remove access" is for mistakes only,** and now warns that the person can't reach credits you already gave them. "Everyone enrolled" leaves them out.
