@@ -5,7 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-30)
 
-- ADR 0062 (residential buildings), steps 1 to 5 of 8: on the branch `step-13-buildings`, not on `main`, pushed or deployed. One additive migration (four columns). Steps 6 to 8 (the resident's wallet panel, the sandbox roles, disclosures, legal wording and the ADR itself) wait for Finn's go.
+- ADR 0062 (residential buildings), all 8 steps: on the branch `step-13-buildings`, not on `main`, pushed or deployed. One additive migration (four columns). In sandboxes only. The disclosures, the landing page section and the proposed legal wording are committed only after Finn has read them.
 - ADR 0061 (easier months for employers), all 8 steps: on `main`, not pushed or deployed yet. One additive migration. New FAQ, Terms and Privacy wording and employer terms version 2026-12-30 (approved by Finn; accepted again, demo employers are never asked). After the deploy: `credits:count-locked-out` (read-only, one number), then `employer-terms:notify` (a dry run; `--apply` only at Finn's word).
 - ADR 0060 (impact reports): deployed in `cac0790` (2026-12-30 UTC, `.deploy-log`). One set of numbers (`Measures`), the group of 5, an employer's spending updated at most once a day, and reports for employers, the BID and shops. New employer terms version 2026-12-29 (accepted again; demo employers are never asked). No migration. After the deploy: `reports:check` (read-only), then `employer-terms:notify` (a dry run; `--apply` only at Finn's word).
 - ADR 0059 (faster checkout, clear payment status): deployed in `1a9fe6f` (2026-12-29, `.deploy-log`). One additive migration. Finn does `docs/runbooks/real-phone-checkout-test.md`, then `payments:timings` on live.
@@ -226,6 +226,11 @@ Use these exact names in code, UI, and docs.
 - A building keeps the group of 5 in a sandbox too (`EmployerSpending::$keepsGroups`); only the daily wait is skipped. "By occasion" is credits given, never spending.
 - Never pass the kind, a building or an occasion to signals or the AI (`FraudInputBuildingTest`). `OrganizationKind::AI_NOTICE` stays on Building Home and both reports.
 - Never ask for a unit number, rent, income or who lives with whom.
+- Moving out: password links keep going to an address the resident confirmed; an employer's "They've left" on the same sign-in still wins (`SignInEmail::movedOut`, `MovingOutTest`).
+- A building's or resident's page never shows `/employer` or `/employee` in the address: a new shared page gets a neutral address in `EnsureOrganizationKind::INSTEAD` and `OrganizationKind::page()`. Their slogan is "Spend where you live." (`OrganizationKind::tagline()`).
+- `Measures::ownSpending` is for the person themselves, through `ResidentMonth` only (`ResidentWalletTest`).
+- A spending total that is hidden reads "Not shown", never $0.00. Building Home's first sentence comes only from `EmployerReport::latestMonth()`.
+- The sandbox's buildings follow the day the template is built; the employer demo's rows never change for them (`SandboxBuildingsTest`). A finished month opens on the 1st there (`EmployerSpending::$opensOnDay`), on the 5th everywhere else. The two-minute path is `buildings.spec.mjs`.
 
 ### Flags and Beanstalk settings
 

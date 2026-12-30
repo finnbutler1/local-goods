@@ -3,6 +3,18 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-30: Residential buildings, the resident's side and the demo (ADR 0062)
+
+Not deployed yet, and only for the sandbox: no real building can join.
+
+- **The resident's wallet** has a panel only they see: spent this month, and shops tried.
+- **Two new roles in Try it yourself:** Building manager and Resident, with a two-minute path: give a move-in gift, spend some, open the report.
+- **Building Home opens with last month in one sentence**, or says why there is no figure. A hidden total reads "Not shown", never $0.00.
+- **"Spend where you live."** is the slogan on building and resident pages, and their addresses no longer say "employer".
+- **Moving out:** password links keep going to an address the resident confirmed.
+- **For employees too:** on a wide screen, "Pay in person again" sits under the balance instead of at the bottom of the wallet.
+- **For employers too:** a report's hidden spending total reads "Not shown" instead of $0.00.
+
 ## 2026-12-30: Residential buildings, first part (ADR 0062)
 
 Not deployed yet, and only for the sandbox: no real building can join.

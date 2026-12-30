@@ -2,6 +2,14 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**Residential buildings (ADR 0062, all 8 steps, 2026-12-30) — not pushed, not deployed.**
+Branch `step-13-buildings`. Migration `2027_01_03_000001_add_buildings` (four columns on `employers`). `OrganizationKind`, `BuildingGifts`,
+`ReturnedCredit`, `AllBuildings`, `PaidToShops`, `ResidentMonth`, `SandboxBuildingsSeeder` (template content version 5), sandbox roles
+`building_manager` and `resident`. Tests: `BuildingPagesTest`, `BuildingReportTest`, `NosyBuildingManagerTest`, `ResidentWalletTest`,
+`MovingOutTest`, `SandboxBuildingsTest`, `FraudInputBuildingTest`, `buildings.spec.mjs`. Pitfalls: a new section in the wallet must go inside
+`.wallet-top`, or the wide-screen grid squashes it at the bottom ("Pay in person again" had been there since ADR 0059); a login written
+through the `User` model gets its marker password hashed, so the seeder writes it with the query builder.
+
 **Repeat last month, people from a file, Billing and the written answers (ADR 0061, steps 4 to 8, 2026-12-30) — not pushed, not deployed.**
 Branch `easier-months`, no further migration. `MonthlyGifts`, `CreditLedger::allocateEach`, `app/Services/Roster/` (`ListFile`, `NameMatch`,
 `ListUpload`, `ListInvites`), `invite-emails:purge`, `EmployerBilling`, `credits:count-locked-out`, sandbox template content version 4.
