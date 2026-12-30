@@ -3,6 +3,16 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-30: Residential buildings, first part (ADR 0062)
+
+Not deployed yet, and only for the sandbox: no real building can join.
+
+- **Building Home:** buy credits, see what was bought, given and left, and switch between buildings.
+- **Give Credits:** for a move-in, a renewal, a referral or every month. One amount for everyone, and a list to check before anything is given. A second move-in gift to the same person is refused.
+- **Building report and All Buildings:** what residents did, never who or where. A building where fewer than 5 people spent is left out, and the page says why.
+- **The AI is told nothing about buildings**, and the pages say it was never tested on residential payments.
+- **For employers too:** credit returned from a payment that wasn't approved waits for the next spending update.
+
 ## 2026-12-30: Repeat last month, people from a file, and billing (ADR 0061)
 
 Not deployed yet. The rest of easier months for employers.

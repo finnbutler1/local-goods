@@ -5,6 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-30)
 
+- ADR 0062 (residential buildings), steps 1 to 5 of 8: on the branch `step-13-buildings`, not on `main`, pushed or deployed. One additive migration (four columns). Steps 6 to 8 (the resident's wallet panel, the sandbox roles, disclosures, legal wording and the ADR itself) wait for Finn's go.
 - ADR 0061 (easier months for employers), all 8 steps: on `main`, not pushed or deployed yet. One additive migration. New FAQ, Terms and Privacy wording and employer terms version 2026-12-30 (approved by Finn; accepted again, demo employers are never asked). After the deploy: `credits:count-locked-out` (read-only, one number), then `employer-terms:notify` (a dry run; `--apply` only at Finn's word).
 - ADR 0060 (impact reports): deployed in `cac0790` (2026-12-30 UTC, `.deploy-log`). One set of numbers (`Measures`), the group of 5, an employer's spending updated at most once a day, and reports for employers, the BID and shops. New employer terms version 2026-12-29 (accepted again; demo employers are never asked). No migration. After the deploy: `reports:check` (read-only), then `employer-terms:notify` (a dry run; `--apply` only at Finn's word).
 - ADR 0059 (faster checkout, clear payment status): deployed in `1a9fe6f` (2026-12-29, `.deploy-log`). One additive migration. Finn does `docs/runbooks/real-phone-checkout-test.md`, then `payments:timings` on live.
@@ -55,7 +56,7 @@ Update this section whenever the milestone changes. Add the milestone's notes at
 - Stripe Connect (test mode) holds and moves the money.
 - Local Goods keeps the entitlement ledger (who is owed what) and enforces the rules.
 
-MVP scope: ONE BID (Golden Triangle, Washington DC) and ONE employer. Do not
+MVP scope: ONE BID (Golden Triangle, Washington DC). Employers fund credits; a residential building can too, in sandboxes only (ADR 0062). Do not
 build for multiple BIDs. No tenant switching, no BID selector, no
 multi-BID data model.
 
@@ -215,6 +216,16 @@ Use these exact names in code, UI, and docs.
 - People from a file: never store the file, and never tell HR whether an address has an account. The rows travel in one encrypted field (`ListUpload`), and adding checks them all again. `employees.invite_email` goes when the invite is made, the person leaves, or after 30 days.
 - Billing: totals only from `EmployerBilling` (the ledger). A receipt always says test mode and "not a tax invoice". Judges see no fees there.
 - Say "Credits have no expiry date today. The rule for real money isn't decided.", never that credits don't expire. What needs a lawyer first is in `docs/before-real-money.md`; build none of it without Finn's say-so.
+
+### Residential buildings (ADR 0062)
+
+- A building is an `employers` row with `kind` = building: the same ledger, wallet, payments and payouts, never a second money system. Only `SandboxBuildingsSeeder` makes one, and only in a sandbox (`BuildingsOnlyInTheSandboxTest`). `kind` is never fillable.
+- Words, occasions and the menu come from `OrganizationKind`. A page only one kind may open has the `kind:` middleware. Never "employee", "HR" or "staff" on a building's page (`BuildingPagesTest`).
+- `BuildingGifts` is the only way a building gives, except Repeat Last Month: the list first, then exactly that list or nothing. The amount comes from the occasion, never the form. One move-in gift per person, ever; a second renewal or referral in a month needs the extra tick.
+- A manager never sees a shop, a payment, a balance or one person's spending. `AllBuildings` adds up only what each building's own report shows, and names the one left out (`NosyBuildingManagerTest`). `PaidToShops`: finished months, fixed on the 5th, and only if the paid and the unpaid part are each enough people.
+- A building keeps the group of 5 in a sandbox too (`EmployerSpending::$keepsGroups`); only the daily wait is skipped. "By occasion" is credits given, never spending.
+- Never pass the kind, a building or an occasion to signals or the AI (`FraudInputBuildingTest`). `OrganizationKind::AI_NOTICE` stays on Building Home and both reports.
+- Never ask for a unit number, rent, income or who lives with whom.
 
 ### Flags and Beanstalk settings
 
