@@ -75,6 +75,13 @@ Only HR sees a group's name. No report, file or spending figure reads a group, a
 
 A group gives nobody anything by itself.
 
+### Billing
+
+`/employer/billing` (`EmployerBilling`) lists every purchase, also the pending and cancelled ones, and every refund and
+dispute. Its totals come from the ledger, and `EmployerBillingTest` checks that the rows add up to them after each kind of
+refund and dispute. Each paid purchase has a one-page receipt that says "Test mode: no real money was charged" and that it
+is not a tax invoice. Judges see no fee figures, as everywhere else.
+
 ### Many people from a file
 
 `/employer/roster/upload`: check the file, add the people ticked, send their invites. Three presses.

@@ -198,7 +198,7 @@ enum Role: string
                 'district' => ['label' => 'District Map', 'short' => 'Map', 'route' => 'district', 'icon' => $i['store']],
                 'merchant-eval' => ['label' => 'Merchant Eval', 'short' => 'Eval', 'route' => 'eval.merchants', 'icon' => $i['chart']],
             ],
-            self::EmployerAdmin => ['dashboard' => $dashboard, 'people' => ['label' => 'People', 'short' => 'People', 'route' => 'employer.people', 'icon' => $i['people']], 'reports' => ['label' => 'Reports', 'short' => 'Reports', 'route' => 'employer.reports', 'icon' => $i['chart']]],
+            self::EmployerAdmin => ['dashboard' => $dashboard, 'people' => ['label' => 'People', 'short' => 'People', 'route' => 'employer.people', 'icon' => $i['people']], 'billing' => ['label' => 'Billing', 'short' => 'Billing', 'route' => 'employer.billing', 'icon' => $i['ledger']], 'reports' => ['label' => 'Reports', 'short' => 'Reports', 'route' => 'employer.reports', 'icon' => $i['chart']]],
             default => [],
         };
     }

@@ -49,6 +49,7 @@ use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\Employee\EmployeeWalletController;
 use App\Http\Controllers\Employee\PayCodeController;
 use App\Http\Controllers\Employee\ReceivingCreditsController;
+use App\Http\Controllers\Employer\BillingController;
 use App\Http\Controllers\Employer\EmployerDashboardController;
 use App\Http\Controllers\Employer\EmployerReportController;
 use App\Http\Controllers\Employer\GroupController;
@@ -394,6 +395,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/monthly', [MonthlyGiftsController::class, 'store'])->middleware(['throttle:20,1,employer.monthly.store', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('monthly.store');
         // Payroll report: credits given to each employee in a date range, as a CSV. Reads only.
         Route::get('/payroll.csv', PayrollReportController::class)->middleware(['throttle:30,1,employer.payroll.csv', 'record-download:payroll'])->name('payroll.csv');
+        // Billing (ADR 0061): what was paid and what went back, and a receipt to print. Reads only.
+        Route::get('/billing', [BillingController::class, 'show'])->name('billing');
+        Route::get('/billing/{creditPurchase}', [BillingController::class, 'receipt'])->whereNumber('creditPurchase')->name('billing.receipt');
         // The impact report for a month or quarter, to print or as a CSV (ADR 0060). Reads only.
         Route::get('/reports', [EmployerReportController::class, 'show'])->name('reports');
         Route::get('/reports.csv', [EmployerReportController::class, 'csv'])->middleware(['throttle:30,1,employer.reports.csv', 'record-download:employer-report'])->name('reports.csv');

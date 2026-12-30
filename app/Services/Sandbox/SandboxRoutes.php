@@ -38,6 +38,8 @@ final class SandboxRoutes
         'employer.correction.store',
         'employer.payroll.csv',
         // Impact reports (ADR 0060)
+        'employer.billing',
+        'employer.billing.receipt',
         'employer.reports',
         'employer.reports.csv',
         // People (ADR 0047 step 6): invite links, the roster and removing access. An invite made
