@@ -38,7 +38,7 @@ class EmailVerificationTest extends TestCase
     /** Every route that waits for a confirmed address. */
     private const GATED = [
         'employer.purchases.store', 'employer.purchases.pay', 'employer.purchases.checkout', 'employer.purchases.sandbox-return',
-        'employer.allocations.store', 'employer.invitations.store', 'employer.invitations.renew', 'employer.terms.accept',
+        'employer.allocations.store', 'employer.monthly.store', 'employer.upload.invites', 'employer.invitations.store', 'employer.invitations.renew', 'employer.terms.accept',
         'bid-admin.invitations.store', 'bid-admin.invitations.renew', 'admin.invitations.store', 'admin.invitations.renew',
         'merchant.stripe.onboard',
     ];
