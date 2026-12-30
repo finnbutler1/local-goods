@@ -2,6 +2,13 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
+**Repeat last month, people from a file, Billing and the written answers (ADR 0061, steps 4 to 8, 2026-12-30) — not pushed, not deployed.**
+Branch `easier-months`, no further migration. `MonthlyGifts`, `CreditLedger::allocateEach`, `app/Services/Roster/` (`ListFile`, `NameMatch`,
+`ListUpload`, `ListInvites`), `invite-emails:purge`, `EmployerBilling`, `credits:count-locked-out`, sandbox template content version 4.
+Tests: `MonthlyGiftsTest`, `MysqlMonthlyGiftsRaceTest` (two processes), `ListUploadTest`, `EmployerBillingTest`,
+`CountLockedOutCreditsTest`, `SandboxEasierMonthsTest`, `easier-months.spec.mjs`. Pitfall: `Collection::map(intval(...))` passes the key
+as the number base, so ids sent as text became 0.
+
 **Leaving, a sign-in that is the person's own, and groups (ADR 0061, steps 1 to 3 of 8, 2026-12-30) — not pushed, not deployed.**
 Branch `easier-months`. Migration `2027_01_02_000001_add_employer_months` (empty columns, three empty tables). `EmployeeLeaving`,
 `EmployeeCantReceive`, `SignInEmail` (where a link may go), `ResetAccountProvider`, `SignInEmailChanges`, `PaymentProof`,

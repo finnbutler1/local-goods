@@ -5,7 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-30)
 
-- ADR 0061 (easier months for employers), steps 1 to 3 (leaving, the work mailbox and a person's own sign-in, groups): on branch `easier-months`, not pushed. One additive migration. Steps 4 to 8 (Repeat last month, CSV upload, Billing, FAQ and Terms, the Impact label) wait for Finn's go.
+- ADR 0061 (easier months for employers), all 8 steps: on branch `easier-months`, not pushed. One additive migration. The new FAQ, Terms and Privacy wording, with employer terms version 2026-12-30, waits for Finn's yes. After the deploy: `credits:count-locked-out` (read-only, one number), then `employer-terms:notify` (a dry run; `--apply` only at Finn's word).
 - ADR 0060 (impact reports): deployed in `cac0790` (2026-12-30 UTC, `.deploy-log`). One set of numbers (`Measures`), the group of 5, an employer's spending updated at most once a day, and reports for employers, the BID and shops. New employer terms version 2026-12-29 (accepted again; demo employers are never asked). No migration. After the deploy: `reports:check` (read-only), then `employer-terms:notify` (a dry run; `--apply` only at Finn's word).
 - ADR 0059 (faster checkout, clear payment status): deployed in `1a9fe6f` (2026-12-29, `.deploy-log`). One additive migration. Finn does `docs/runbooks/real-phone-checkout-test.md`, then `payments:timings` on live.
 - ADR 0058 (a stricter merchant application): all 7 steps, with the Privacy, Terms and Security wording, deployed in `2d33738` (2026-12-29 UTC, `.deploy-log`). One additive migration.
@@ -211,6 +211,10 @@ Use these exact names in code, UI, and docs.
 - `SignInEmailChanges` is the only writer of a login's addresses and `sign_in_email_changes` (`admin:change-email` aside). An address in use gives the same page, words and row. A move by Local Goods needs HR, two payments (`PaymentProof`: never one that waited, its email is in the work mailbox), both notices and 14 days.
 - An invite for a wallet that has a login works only for that login (`Invitations::ownerOf`), whatever address was typed. Someone who left without ever signing in can't be invited.
 - `EmployeeGroups` is the only writer of groups, and only HR reads their names. Nothing that shows spending, participation or what is left may read one, and neither AI is sent one: a new file that names a group goes in `GroupsStayPrivateTest::MAY`, and a report never does. Never a group's name in the audit log or an email.
+- Repeat last month: only `MonthlyGifts::approve` gives a month's list, all or nothing, and only if the list is still exactly what HR saw. Amounts never come from the form. Never schedule a gift or a charge.
+- People from a file: never store the file, and never tell HR whether an address has an account. The rows travel in one encrypted field (`ListUpload`), and adding checks them all again. `employees.invite_email` goes when the invite is made, the person leaves, or after 30 days.
+- Billing: totals only from `EmployerBilling` (the ledger). A receipt always says test mode and "not a tax invoice". Judges see no fees there.
+- Say "Credits have no expiry date today. The rule for real money isn't decided.", never that credits don't expire. What needs a lawyer first is in `docs/before-real-money.md`; build none of it without Finn's say-so.
 
 ### Flags and Beanstalk settings
 

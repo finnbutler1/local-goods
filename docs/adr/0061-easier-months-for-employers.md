@@ -109,12 +109,28 @@ credits ready, the budget left and what is missing; "Buy the missing" only fills
 - So two HR admins approving at once give the gifts once (`MysqlMonthlyGiftsRaceTest`, two processes).
 - Amounts never come from the form.
 
+### What is said in writing
+
+Credits have no expiry date today, and the rule for real money isn't decided: every page and document says it that way, never
+that credits don't expire. What needs a lawyer first (expiry, credits nobody uses, an employer or Local Goods closing) is in
+`docs/before-real-money.md`.
+
+The BID's Impact page still names employers, so it says "For BID staff only", on paper too, and points to the BID's report.
+
+### Try it yourself
+
+Template content version 4: two example groups, Interns ($75) and Front Desk ($200), never with Jordan in them, and four optional steps
+in "Try This". A sandbox sends no email, so moving a sign-in is only explained there. The demo seed is unchanged and has no
+groups. On live, the shared demo HR login can look at groups, the upload page and leaving, and changes nothing there.
+
 ### Neither AI changes
 
 `FraudInputLeavingTest` proves the input is byte for byte the same.
 
 ## Known limits
 
+- Name matching finds other spellings, not nicknames: Bob and Robert are two people to it.
+- With email off, the work emails in a file are checked but not kept, so HR types them again to invite people.
 - Until HR marks someone as left, the work mailbox can still reset the password, unless they added a personal email.
 - A work computer that is still signed in stays signed in until the person logs out their other devices. We don't do it
   for them: they may have no other way in. The wallet shows the button.

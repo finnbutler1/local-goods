@@ -3,6 +3,18 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-30: Repeat last month, people from a file, and billing (ADR 0061)
+
+Not deployed yet. The rest of easier months for employers.
+
+- **Repeat last month:** everyone who got a monthly gift last month, with today's amounts. It says what is missing, and nobody gets anything until HR approves. Two people approving at once give it once.
+- **Add people from a CSV file:** up to 200. Every row is checked first, and the file is never kept.
+- **Billing:** every purchase, refund and dispute, with a receipt to print. Test mode, and not a tax invoice.
+- **"Credits have no expiry date today. The rule for real money isn't decided."** replaces "credits don't expire" everywhere.
+- **The BID's Impact page** says "For BID staff only", because it names employers. The BID's report is the one to share.
+- **`credits:count-locked-out`** counts people who still have credits but lost access. It prints one number.
+- **Try it yourself** has two example groups and four optional steps for an HR admin's month.
+
 ## 2026-12-30: Leaving a job, a sign-in that is your own, and groups (ADR 0061)
 
 Not deployed yet. The first part of easier months for employers.

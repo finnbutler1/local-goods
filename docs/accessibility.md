@@ -10,6 +10,13 @@ checks, with no screen reader).
 
 ## What was tested
 
+### An HR admin's month, automated (2026-12-30, local)
+
+- **What ran.** `npm run test:e2e` in Chromium: Repeat last month, Add People from a File, Billing, the receipt, People and Groups at
+  320px in light and dark (nothing wider than the screen). Ticking a person, approving, checking a file and adding people were
+  done from the keyboard. The receipt prints on one page. `AccessibilityAudit` checks the markup.
+- **Not tested** with a screen reader, on a real phone or on a real printer.
+
 ### The three impact reports, automated (2026-12-29, local)
 
 - **What ran.** `npm run test:e2e` in Chromium, for the employer, the BID and a shop: nothing wider than the screen at 320px in
