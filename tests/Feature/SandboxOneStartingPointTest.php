@@ -246,14 +246,15 @@ class SandboxOneStartingPointTest extends TestCase
         $this->sandboxGet(route('employee.wallet'))->assertOk()->assertDontSee('data-sandbox-no-credits', false);
     }
 
-    public function test_the_role_bar_is_only_the_five_buttons_and_the_message_sits_below_it(): void
+    public function test_the_role_bar_is_only_the_seven_buttons_and_the_message_sits_below_it(): void
     {
         $this->setUpSandboxes();
         $this->startSandbox();
 
         $html = $this->sandboxGet(route('employer.dashboard'))->assertOk()->getContent();
         $bar = Str::between($html, 'data-sandbox-bar', '<main');
-        $this->assertSame(5, substr_count($bar, 'action="'.route('sandbox.role').'"'));
+        // Five for the employer demo, and the buildings' two (ADR 0062).
+        $this->assertSame(7, substr_count($bar, 'action="'.route('sandbox.role').'"'));
         $this->assertStringNotContainsString('<select', $bar);
 
         // After a role switch the message follows the bar (not floating over it).

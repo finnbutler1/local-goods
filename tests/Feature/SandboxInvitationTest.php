@@ -33,6 +33,7 @@ class SandboxInvitationTest extends TestCase
         $this->startSandbox();
         $this->switchRole('employer');
         $liveUsers = User::count();
+        $already = $this->insideSandbox(fn () => Invitation::count());   // the demo buildings' open invites
 
         $this->sandboxGet(route('employer.people'))->assertOk()->assertSee('Make invite link')->assertSee('@sandbox.invalid');
         $this->sandboxPost(route('employer.roster.store'), ['display_name' => 'Ivy Sandbox'])->assertRedirect();
@@ -44,7 +45,7 @@ class SandboxInvitationTest extends TestCase
             ->assertRedirect(route('employer.people').'#new-invite-link');
         $link = $made->getSession()->get('new_invitation_link')['url'];
         $this->assertSame(0, Invitation::count(), 'Nothing on the live database');
-        $this->assertSame(1, $this->insideSandbox(fn () => Invitation::count()));
+        $this->assertSame($already + 1, $this->insideSandbox(fn () => Invitation::count()));
 
         // A second invite to revoke.
         $this->sandboxPost(route('employer.invitations.store'), ['role' => 'employer_admin', 'email' => 'second.hr@sandbox.invalid']);

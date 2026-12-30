@@ -8,6 +8,8 @@ use App\Models\Merchant;
 use App\Models\Redemption;
 use App\Services\Ai\ClaudeClient;
 use App\Services\BidImpactMetrics;
+use App\Services\Reports\Measures;
+use App\Support\CurrentOrganization;
 use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\UsesSandboxes;
@@ -67,7 +69,7 @@ class SandboxFiguresVisibleTest extends TestCase
 
         // BID admin: the impact totals.
         $this->switchRole('bid_admin');
-        $totals = $this->insideSandbox(fn () => app(BidImpactMetrics::class)->totals());
+        $totals = $this->insideSandbox(fn () => app(BidImpactMetrics::class)->totals(Measures::district(CurrentOrganization::demoDistrict())));
         $this->assertGreaterThan(0, $totals['spent_cents']);
         $this->sandboxGet(route('bid-admin.impact'))->assertOk()
             ->assertSee(Money::format($totals['spent_cents']).' since launch');

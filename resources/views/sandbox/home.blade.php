@@ -9,13 +9,21 @@
         </p>
     </header>
 
-    <ol class="space-y-3" aria-label="Try this checklist">
-        @foreach (\App\Services\Sandbox\SandboxRoutes::checklist() as $index => [$title, $how, $role])
+    @foreach ([
+        [array_slice($steps = \App\Services\Sandbox\SandboxRoutes::checklist(), 0, $split = \App\Services\Sandbox\SandboxRoutes::BUILDING_STEPS, true), 'Try this checklist', 0],
+        [array_slice($steps, $split, null, true), 'For a residential building', $split],
+    ] as [$list, $name, $from])
+    @if ($from > 0)
+        <h2 id="building-steps" class="pt-4 font-display text-2xl font-extrabold">{{ $name }}</h2>
+        <p class="text-muted">About two minutes, in two fictional buildings: a landlord gives credits instead of an employer.</p>
+    @endif
+    <ol class="space-y-3" aria-label="{{ $name }}">
+        @foreach ($list as $index => [$title, $how, $role])
             <li>
                 <x-card as="section" aria-labelledby="step-{{ $index }}-heading" padding="p-4 sm:p-5">
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div class="min-w-0">
-                            <h2 id="step-{{ $index }}-heading" class="font-display text-lg font-extrabold">{{ $index + 1 }}. {{ $title }}</h2>
+                            <{{ $from > 0 ? 'h3' : 'h2' }} id="step-{{ $index }}-heading" class="font-display text-lg font-extrabold">{{ $index + 1 - $from }}. {{ $title }}</{{ $from > 0 ? 'h3' : 'h2' }}>
                             <p class="mt-1 text-muted">{{ $how }}</p>
                         </div>
                         <form method="POST" action="{{ route('sandbox.role') }}" class="shrink-0" data-busy="Opening…">
@@ -31,6 +39,7 @@
             </li>
         @endforeach
     </ol>
+    @endforeach
 
     @include('sandbox.for-judges', ['inSandbox' => true])
 

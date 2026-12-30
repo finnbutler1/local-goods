@@ -11,6 +11,7 @@ use App\Services\Districts\DistrictRules;
 use App\Services\Eligibility\MerchantCandidates;
 use App\Services\Solvency\SolvencyCheck;
 use App\Support\MerchantGroups;
+use Database\Seeders\SandboxBuildingsSeeder;
 use Database\Seeders\SandboxSecondDistrictSeeder as Second;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\UsesSandboxes;
@@ -40,12 +41,13 @@ class SandboxSecondDistrictTest extends TestCase
 
             $second = District::where('slug', Second::SLUG)->firstOrFail();
             $this->assertSame(Second::BID_NAME, $second->bid->name);
-            $employer = Employer::where('district_id', $second->id)->sole();
+            $employer = Employer::where('district_id', $second->id)->where('kind', 'employer')->sole();
             $this->assertSame(Second::EMPLOYER, $employer->name);
             $this->assertTrue($employer->is_demo);
             $this->assertSame(Second::EMPLOYEES, $employer->employees()->orderBy('id')->pluck('display_name')->all());
 
-            $merchants = Merchant::where('district_id', $second->id)->orderBy('id')->get();
+            // The demo buildings' own shops come after these (ADR 0062).
+            $merchants = Merchant::where('district_id', $second->id)->whereNotIn('name', array_column(SandboxBuildingsSeeder::SHOPS, 0))->orderBy('id')->get();
             $this->assertSame(Second::merchantNames(), $merchants->pluck('name')->all());
             $this->assertSame(['food', 'shops', 'services'], $merchants->map(fn ($m) => MerchantGroups::groupOf($m->category))->all());
             foreach ($merchants as $merchant) {

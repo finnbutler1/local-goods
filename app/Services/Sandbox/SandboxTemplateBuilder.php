@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\EmployeeGroups;
 use App\Support\CurrentOrganization;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\SandboxBuildingsSeeder;
 use Database\Seeders\SandboxEarlierMonthsSeeder;
 use Database\Seeders\SandboxSecondDistrictSeeder;
 use Illuminate\Support\Facades\Artisan;
@@ -41,9 +42,10 @@ class SandboxTemplateBuilder
      * Bumped when the template's contents change without a migration, so the
      * template file name changes and the scheduler builds a new one (2: the
      * second demo district, ADR 0047 step 4; 3: four earlier months for the
-     * reports, ADR 0060; 4: two example groups, ADR 0061).
+     * reports, ADR 0060; 4: two example groups, ADR 0061; 5: two residential
+     * buildings, ADR 0062).
      */
-    public const CONTENT_VERSION = 4;
+    public const CONTENT_VERSION = 5;
 
     /** Example groups with their own monthly amount (ADR 0061): name => [cents, how many people]. Fictional; never Jordan. */
     public const GROUPS = ['Interns' => [7500, 4], 'Front Desk' => [20000, 3]];
@@ -64,6 +66,9 @@ class SandboxTemplateBuilder
         'merchant' => 'Marisol Ibarra',
         'bid_admin' => 'Kofi Mensah',
     ];
+
+    /** Who runs the two demo residential buildings (ADR 0062). */
+    private const BUILDING_MANAGER = 'Imani Castellane';
 
     public function __construct(private SandboxFiles $files) {}
 
@@ -97,7 +102,9 @@ class SandboxTemplateBuilder
                 (new SandboxEarlierMonthsSeeder)->run();
                 $this->addSandboxLogins();
                 $this->addExampleGroups();
-                $this->addSecondDistrict((new SandboxSecondDistrictSeeder)->run());
+                $this->addSecondDistrict($second = (new SandboxSecondDistrictSeeder)->run());
+                // Last, so every row before it keeps its number.
+                $this->addBuildings($second);
                 $this->ensureDemoOnly();
             });
         } catch (Throwable $e) {
@@ -128,7 +135,7 @@ class SandboxTemplateBuilder
     {
         $now = now();
         $ids = [];
-        foreach (array_keys(SandboxRoutes::ROLES) as $key) {
+        foreach (array_keys(self::USERS) as $key) {
             $ids[$key] = DB::table('users')->insertGetId([
                 'name' => self::USERS[$key],
                 'email' => SandboxRoutes::email($key),
@@ -208,6 +215,16 @@ class SandboxTemplateBuilder
             }
             OrganizationMembership::ensure($user, SandboxRoutes::ROLES[$key][1], $organization);
         }
+    }
+
+    /** Two residential buildings in the second demo district, their manager and the Resident login (ADR 0062). */
+    private function addBuildings(District $district): void
+    {
+        $manager = User::findOrFail(DB::table('users')->insertGetId([
+            'name' => self::BUILDING_MANAGER, 'email' => SandboxRoutes::email('building_manager'),
+            'password' => '!sandbox-login-has-no-password', 'created_at' => now(), 'updated_at' => now(),
+        ]));
+        (new SandboxBuildingsSeeder)->run($district, $manager);
     }
 
     /** Sandboxes stay demo-only (ADR 0047 §7): a template never holds a real district, BID, employer or merchant. */

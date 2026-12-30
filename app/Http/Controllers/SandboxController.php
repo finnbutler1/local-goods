@@ -14,6 +14,7 @@ use App\Services\Sandbox\SandboxRoutes;
 use App\Services\Sandbox\SandboxUserProvider;
 use App\Support\Confirmations;
 use App\Support\CurrentOrganization;
+use Database\Seeders\SandboxSecondDistrictSeeder;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -93,10 +94,17 @@ class SandboxController extends Controller
         $this->sandbox->activate($id);
         // A fresh copy starts in the demo district (ADR 0047 step 4).
         $this->districts->forget();
-        $this->signInAs('employer');
+        // The landing page's button for buildings starts as their manager (ADR 0062); everything else as the employer.
+        $asManager = $request->input('as') === 'building_manager';
+        $this->goToTheBuildings($as = $asManager ? 'building_manager' : 'employer');
+        $this->signInAs($as);
         $request->session()->regenerate();
 
         Cookie::queue(Cookie::make(Sandbox::COOKIE, $token, (int) config('sandbox.lifetime_hours') * 60, '/', null, null, true, false, 'lax'));
+
+        if ($asManager) {
+            return redirect()->route('building.home')->with('status', 'Your sandbox is ready. You are the building manager of two fictional buildings.');
+        }
 
         return redirect()->route('sandbox.home')->with('status', $previous ? 'Started over with a fresh copy of the demo.' : 'Your sandbox is ready. You are the employer (HR).');
     }
@@ -133,6 +141,7 @@ class SandboxController extends Controller
                 : $merchants->default();
             abort_if($merchant === null, 404);
         }
+        $this->goToTheBuildings($data['role']);
         $user = $this->signInAs($data['role']);
 
         [$label, , $landing] = SandboxRoutes::ROLES[$data['role']];
@@ -150,8 +159,10 @@ class SandboxController extends Controller
             $landing = $step[3];
             $fragment = isset($step[4]) ? '#'.$step[4] : '';
         }
+        // The report opens on this month, so far: what was just given and spent is in it.
+        $query = $step !== null && (int) $data['step'] === SandboxRoutes::BUILDING_REPORT_STEP ? ['period' => now(config('fraud.timezone'))->format('Y-m')] : [];
 
-        return redirect()->to(route($landing).$fragment)->with('status', "You're now the {$label}.");
+        return redirect()->to(route($landing, $query).$fragment)->with('status', "You're now the {$label}.");
     }
 
     /**
@@ -165,7 +176,11 @@ class SandboxController extends Controller
         abort_if($district === null, 404);
 
         $this->districts->choose($district);
-        $key = SandboxRoutes::keyForRole($request->user()?->actingRole()) ?? 'employer';
+        $key = SandboxRoutes::keyFor(app(CurrentOrganization::class)->current($request->user())) ?? 'employer';
+        // The buildings are in one district only: elsewhere, the usual role that is closest.
+        if ($district->slug !== SandboxSecondDistrictSeeder::SLUG) {
+            $key = ['building_manager' => 'employer', 'resident' => 'employee'][$key] ?? $key;
+        }
         $user = $this->signInAs($key);
         [$label, , $landing] = SandboxRoutes::ROLES[$key];
         if ($key === 'merchant') {
@@ -196,6 +211,14 @@ class SandboxController extends Controller
         return redirect()->route('home');
     }
 
+    /** The demo buildings are in the second district: their two roles move the visitor there (ADR 0062). */
+    private function goToTheBuildings(string $key): void
+    {
+        if (in_array($key, SandboxRoutes::BUILDING_ROLES, true)) {
+            $this->districts->choose($this->districts->all()->firstWhere('slug', SandboxSecondDistrictSeeder::SLUG) ?? abort(404));
+        }
+    }
+
     private function signInAs(string $key): User
     {
         // That district's login for the role (ADR 0047 step 4); the reviewer is one for every district.
@@ -203,8 +226,9 @@ class SandboxController extends Controller
         abort_unless(SandboxUserProvider::isSandboxUser($user), 404);
         Auth::guard(Sandbox::GUARD)->login($user);
 
-        // The session acts for that login's membership in the role (ADR 0047 step 5): every
-        // sandbox login has exactly one, so no "Choose where to go" in a sandbox.
+        // The session acts for that login's membership in the role (ADR 0047 step 5): a
+        // sandbox login has exactly one, so no "Choose where to go"; the building manager has two
+        // and starts at the first, the larger building.
         $membership = OrganizationMembership::where('user_id', $user->id)->active()
             ->where('role', SandboxRoutes::ROLES[$key][1]->value)->orderBy('id')->first();
         $membership === null

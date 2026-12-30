@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\District;
 use App\Models\Merchant;
+use Database\Seeders\SandboxBuildingsSeeder;
 use Database\Seeders\SandboxSecondDistrictSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -28,7 +29,7 @@ class LiveSeedOneDistrictTest extends TestCase
         $this->artisan('demo:seed-if-empty')->assertSuccessful();
 
         $this->assertSame(['golden-triangle'], District::pluck('slug')->all());
-        $this->assertSame(0, Merchant::whereIn('name', SandboxSecondDistrictSeeder::merchantNames())->count());
+        $this->assertSame(0, Merchant::whereIn('name', [...SandboxSecondDistrictSeeder::merchantNames(), ...array_column(SandboxBuildingsSeeder::SHOPS, 0)])->count());
     }
 
     public function test_the_seeder_refuses_outside_the_sandbox_template_build(): void

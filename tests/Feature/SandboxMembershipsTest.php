@@ -52,7 +52,10 @@ class SandboxMembershipsTest extends TestCase
             SandboxRoutes::email('employee', 'larkspur-row') => [Role::Employee, 'Tallowbrook Partners'],
             SandboxRoutes::email('merchant', 'larkspur-row') => [Role::Merchant, 'Kettlewhistle Café'],
             SandboxRoutes::email('bid_admin', 'larkspur-row') => [Role::BidAdmin, 'Larkspur Row BID'],
-        ], $memberships);
+        ], array_slice($memberships, 0, 9));
+        // The two demo buildings' (ADR 0062), after every one that was there before; the manager runs both.
+        $this->assertSame([Role::Employee, 'The Alderwick'], $memberships[SandboxRoutes::email('resident')]);
+        $this->assertSame([Role::EmployerAdmin, 'Fennimore House'], $memberships[SandboxRoutes::email('building_manager')]);
         $this->assertSame(0, DB::table('organization_memberships')->count(), 'Nothing in the live table');
     }
 

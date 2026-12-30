@@ -49,17 +49,17 @@ class SandboxMerchant
             ->get());
     }
 
-    /** Where the sandbox employee last paid since this sandbox started (seeded history doesn't count). */
+    /** Where the sandbox employee, or the buildings' resident (ADR 0062), last paid since this sandbox started (seeded history doesn't count). */
     public function lastPaid(): ?Merchant
     {
         $this->ensureActive();
-        $employee = $this->employee();
+        $payers = User::whereIn('email', [$this->districts->email('employee'), SandboxRoutes::email('resident')])->pluck('id');
         $since = $this->files->createdAt((string) $this->sandbox->id());
-        if ($employee === null || $since === null) {
+        if ($since === null) {
             return null;
         }
 
-        $merchantId = Redemption::where('employee_id', $employee->id)
+        $merchantId = Redemption::whereIn('employee_id', Employee::whereIn('user_id', $payers)->select('id'))
             ->where('created_at', '>=', $since)
             ->orderByDesc('id')
             ->value('merchant_id');

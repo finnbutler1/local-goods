@@ -70,9 +70,13 @@ class SandboxTemplateTest extends TestCase
             ['bid_admin-larkspur-row@sandbox.invalid', 'bid_admin@sandbox.invalid', 'employee-larkspur-row@sandbox.invalid', 'employee@sandbox.invalid',
                 'employer-larkspur-row@sandbox.invalid', 'employer@sandbox.invalid', 'merchant-larkspur-row@sandbox.invalid', 'merchant@sandbox.invalid',
                 'reviewer@sandbox.invalid'],
-            $db->table('users')->orderBy('email')->pluck('email')->all(),
+            $db->table('users')->where('id', '<=', 9)->orderBy('email')->pluck('email')->all(),
             'Only the sandbox logins (five, plus four for the second demo district, ADR 0047 step 4): no reviewer, judge or live account',
         );
+        // After them, the demo buildings' manager and residents (ADR 0062), who have no password either.
+        $buildings = $db->table('users')->where('id', '>', 9)->get();
+        $this->assertCount(29, $buildings, 'A manager, 23 residents of The Alderwick (Wren too) and 5 of Fennimore House');
+        $this->assertSame([], $buildings->reject(fn ($u) => preg_match('/^(building_manager|resident|resident-\d+-\d+)@sandbox\.invalid$/', $u->email) === 1 && $u->password === '!sandbox-login-has-no-password' && ! $u->is_reviewer)->pluck('email')->all());
         $this->assertSame('Jordan Rivera (demo)', $db->table('employees')->join('users', 'users.id', '=', 'employees.user_id')->where('users.email', 'employee@sandbox.invalid')->value('display_name'));
         $this->assertSame('Farragut Grind', $db->table('merchants')->join('users', 'users.id', '=', 'merchants.user_id')->where('users.email', 'merchant@sandbox.invalid')->value('merchants.name'));
         $this->assertSame(0, $db->table('feedback')->count());

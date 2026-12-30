@@ -35,6 +35,7 @@ class LegacyColumnsScanTest extends TestCase
         'app/Models/OrganizationMembership.php' => [4, 'A membership\'s own role: its words and where it lands.'],
         'app/Models/User.php' => [1, 'accountType(): the default membership\'s own role.'],
         'app/Http/Controllers/BidAdmin/PeopleController.php' => [1, 'A removed membership\'s own role, in the flash message.'],
+        'app/Services/Sandbox/SandboxRoutes.php' => [1, 'keyFor(): the current membership\'s own role.'],
         'app/Support/Confirmations.php' => [1, 'An invitation\'s own role: a BID admin invite asks for the password.'],
         'app/Services/Invitations/Invitations.php' => [10, 'An invitation\'s or removed membership\'s own role.'],
         'app/Services/Memberships/RevokeMembership.php' => [5, 'The locked membership row\'s own role ($row).'],

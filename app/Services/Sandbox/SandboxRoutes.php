@@ -3,6 +3,7 @@
 namespace App\Services\Sandbox;
 
 use App\Enums\Role;
+use App\Models\OrganizationMembership;
 use Illuminate\Support\Str;
 
 /**
@@ -65,6 +66,7 @@ final class SandboxRoutes
         'bid-admin.memberships.*',
         // Employee
         'employee.wallet',
+        'resident.wallet',
         'employee.demo-tools',
         'employee.redeem',
         'employee.pay-code.*',
@@ -134,7 +136,25 @@ final class SandboxRoutes
         'merchant' => ['Merchant', Role::Merchant, 'merchant.dashboard'],
         'bid_admin' => ['BID admin', Role::BidAdmin, 'bid-admin.home'],
         'reviewer' => ['Local Goods reviewer', Role::PlatformAdmin, 'bid-admin.dashboard'],
+        // The two demo residential buildings, in the second demo district (ADR 0062).
+        'building_manager' => ['Building manager', Role::EmployerAdmin, 'building.home'],
+        'resident' => ['Resident', Role::Employee, 'resident.wallet'],
     ];
+
+    /** Roles of the demo buildings: each is one login, and choosing it moves the visitor to the buildings' district. */
+    public const BUILDING_ROLES = ['building_manager', 'resident'];
+
+    /** Two minutes with a landlord (ADR 0062): the last three steps of the checklist. */
+    public const BUILDING_STEPS = 13;
+
+    /** Opens this month so far, so the payment just made is in it. */
+    public const BUILDING_REPORT_STEP = 15;
+
+    public const BUILDING_GIVE_HOW = 'The Alderwick is a fictional building. On Give Credits, choose Move-in, tick W.H. (that\'s Wren Halloway, who moved in this month) and press through: you see the list first, and nothing is given until you say yes.';
+
+    public const BUILDING_SPEND_HOW = 'You are now Wren. The credits are in the wallet. Pick a shop, choose something from its menu and pay.';
+
+    public const BUILDING_REPORT_HOW = 'Back as the manager, on this month\'s report: what was given, and what residents spent together. Never who, or where. Then press Fennimore House on Building Home to see a small building\'s figures stay hidden, and why.';
 
     /** Step 2: credits are given from the employer role, not the employee's. */
     public const GIVE_STEP = 'As Employer (HR): in Give credits, choose J.R. · #001 (that\'s Jordan Rivera, the employee you\'ll pay), enter an amount, and press Give. Employers see initials only, for privacy.';
@@ -184,6 +204,9 @@ final class SandboxRoutes
         ['Optional: add people from a file', self::UPLOAD_HOW, 'employer', 'employer.upload'],
         ['Optional: someone leaves', self::LEAVING_HOW, 'employer', 'employer.people'],
         ['Optional: billing and receipts', self::BILLING_HOW, 'employer', 'employer.billing'],
+        self::BUILDING_STEPS => ['Give a move-in gift', self::BUILDING_GIVE_HOW, 'building_manager', 'building.give'],
+        ['Spend some of it as the resident', self::BUILDING_SPEND_HOW, 'resident', 'resident.wallet'],
+        self::BUILDING_REPORT_STEP => ['Open the building\'s report', self::BUILDING_REPORT_HOW, 'building_manager', 'building.reports'],
     ];
 
     /** Step 1 of the checklist says to use Stripe's test card when this sandbox has its own Stripe test account. */
@@ -240,10 +263,12 @@ final class SandboxRoutes
         return $key.$suffix.'@'.config('sandbox.email_domain');
     }
 
-    public static function keyForRole(?Role $role): ?string
+    /** The role bar's key for what this membership does: a building's manager and residents have their own (ADR 0062). */
+    public static function keyFor(?OrganizationMembership $membership): ?string
     {
-        foreach (self::ROLES as $key => [, $r]) {
-            if ($r === $role) {
+        $building = (bool) $membership?->employer()?->isBuilding();
+        foreach (self::ROLES as $key => [, $role]) {
+            if ($role === $membership?->role && in_array($key, self::BUILDING_ROLES, true) === $building) {
                 return $key;
             }
         }

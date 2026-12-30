@@ -37,13 +37,13 @@ class SandboxEasierMonthsTest extends TestCase
         $this->assertSame(0, EmployeeGroup::count());
     }
 
-    public function test_the_checklist_opens_each_step_as_hr(): void
+    public function test_the_checklist_opens_each_step_as_its_role(): void
     {
         $home = $this->sandboxGet(route('sandbox.home'))->assertOk();
         foreach (SandboxRoutes::CHECKLIST as $step => [$title, , $role, $route]) {
             $home->assertSee($title);
             if ($step > SandboxRoutes::EMPLOYER_JOIN_STEP) {
-                $this->sandboxPost(route('sandbox.role'), ['role' => $role, 'step' => $step])->assertRedirect(route($route));
+                $this->sandboxPost(route('sandbox.role'), ['role' => $role, 'step' => $step])->assertRedirect(route($route, $step === SandboxRoutes::BUILDING_REPORT_STEP ? ['period' => '2026-10'] : []));
                 $this->sandboxGet(route($route))->assertOk();
             }
         }

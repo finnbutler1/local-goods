@@ -23,7 +23,7 @@
                 <li>Payments are simulated: no card is charged and Stripe is not contacted.</li>
             @endif
             <li>The fraud check is the real one, with up to {{ config('sandbox.ai_calls_per_sandbox') }} AI checks per sandbox. After that, payments are held for a person to review.</li>
-            <li>Switch between Employer (HR), Employee, Merchant, BID admin and Local Goods reviewer with one click. No passwords.</li>
+            <li>Switch between Employer (HR), Employee, Merchant, BID admin and Local Goods reviewer with one click, or be a Building manager and a Resident. No passwords.</li>
             <li>It is deleted after {{ config('sandbox.lifetime_hours') }} hours, or when you press Exit.</li>
         </ul>
 
