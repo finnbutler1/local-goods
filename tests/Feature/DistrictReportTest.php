@@ -8,7 +8,9 @@ use App\Models\District;
 use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\Merchant;
+use App\Models\OrganizationMembership;
 use App\Models\Redemption;
+use App\Models\User;
 use App\Services\CreditLedger;
 use App\Services\Reports\DistrictReport;
 use App\Services\Reports\Measures;
@@ -150,6 +152,31 @@ class DistrictReportTest extends TestCase
         $early = $this->report('2026-08', '2026-09-04 12:00');
         $this->assertSame([], $this->figures($early)['Spending'], 'Only one group of 5 so far');
         $this->assertStringContainsString('while fewer than 3 employers take part', $early->status);
+    }
+
+    /** Three employers, but one HR admin runs two: they could take both parts away and read the third's (ADR 0062). */
+    public function test_employers_with_a_shared_manager_count_as_one(): void
+    {
+        $employers = Employer::orderBy('id')->get();
+        $live = $this->figures($this->report('2026-08', '2026-10-06 12:00'))['Spending'];
+        $this->assertSame(75000, $live['Spending through Local Goods'], 'Three on their own: live');
+
+        // One HR admin each, and one person who only works at two of them: still three.
+        $employers->each(fn (Employer $e) => OrganizationMembership::ensure(User::factory()->create(), Role::EmployerAdmin, $e));
+        $both = User::factory()->create();
+        $employers->take(2)->each(fn (Employer $e) => OrganizationMembership::ensure($both, Role::Employee, $e));
+        $this->assertSame($live, $this->figures($this->report('2026-08', '2026-10-06 12:00'))['Spending']);
+
+        $employers->take(2)->each(fn (Employer $e) => OrganizationMembership::ensure($both, Role::EmployerAdmin, $e));
+        $this->assertSame(['Spending through Local Goods' => 60000, 'Payments' => 6], $this->figures($this->report('2026-08', '2026-10-06 12:00'))['Spending'], 'The employers\' rules');
+        $this->assertStringContainsString('employers with a shared manager count as one', $this->report('2026-08', '2026-09-04 12:00')->status);
+
+        // Access that ended in August still counts for August, and not for a month after it.
+        $ends = fn (string $at) => OrganizationMembership::where('user_id', $both->id)->where('organization_id', $employers[1]->id)->where('role', Role::EmployerAdmin->value)->update(['revoked_at' => $this->dc($at)]);
+        $ends('2026-08-20 12:00');
+        $this->assertSame(60000, $this->figures($this->report('2026-08', '2026-10-06 12:00'))['Spending']['Spending through Local Goods']);
+        $ends('2026-07-31 12:00');
+        $this->assertSame($live, $this->figures($this->report('2026-08', '2026-10-06 12:00'))['Spending']);
     }
 
     public function test_the_page_and_the_file_say_the_same_and_name_no_employer(): void

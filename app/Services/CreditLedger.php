@@ -119,13 +119,14 @@ class CreditLedger
      * already on another pending or paid purchase, or nobody took part last
      * month. Read under the employer lock taken just before, so two
      * requests at once see each other; the unique employer_fee_key is the
-     * backstop that keeps it to one fee a month even so.
+     * backstop that keeps it to one fee a month even so. Never for a
+     * residential building (ADR 0062): it is a fee per employee.
      *
      * @return array<string, int|string>
      */
     private function employerFeeFor(Employer $employer, Carbon $at): array
     {
-        if (! EmployerPlatformFee::charges()) {
+        if (! EmployerPlatformFee::charges() || $employer->isBuilding()) {
             return [];
         }
 

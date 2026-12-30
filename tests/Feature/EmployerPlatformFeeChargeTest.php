@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Correction;
 use App\Models\CreditLedgerEntry;
 use App\Models\CreditPurchase;
+use App\Models\Employee;
 use App\Models\Employer;
 use App\Services\Corrections\CorrectionDecisions;
 use App\Services\CreditLedger;
@@ -21,6 +22,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
+use Tests\Concerns\MakesBuildings;
 use Tests\Concerns\MakesCorrections;
 use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\Concerns\UsesFakeStripe;
@@ -36,6 +38,7 @@ use Tests\TestCase;
  */
 class EmployerPlatformFeeChargeTest extends TestCase
 {
+    use MakesBuildings;
     use MakesCorrections;
     use RefreshDatabase;
     use SeedsOnAFixedDate;
@@ -104,6 +107,22 @@ class EmployerPlatformFeeChargeTest extends TestCase
         if ($invariant) {
             $this->assertLedgerInvariant();
         }
+    }
+
+    /** The fee is for each participating employee: a residential building never pays it (ADR 0062). */
+    public function test_a_building_is_never_charged_it(): void
+    {
+        $this->on();
+        $this->assertSame(self::FEE, $this->request()->employer_fee_cents);
+
+        $building = $this->makeBuilding('Fern Test House', $this->employer->district_id);
+        $resident = Employee::create(['employer_id' => $building->id, 'display_name' => 'Test Resident']);
+        $this->ledger->purchase($building, 10000, 'FERN-1', Carbon::parse('2027-02-10 12:00', 'America/New_York')->utc());
+        $this->ledger->allocate($building, $resident, 100, Carbon::parse('2027-02-11 12:00', 'America/New_York')->utc());
+
+        $purchase = $this->ledger->requestPurchase($building, 40000, 'FERN-2')->fresh();
+        $this->assertSame([0, 40000], [(int) $purchase->employer_fee_cents, $purchase->totalCents()]);
+        $this->assertNull($purchase->employer_fee_key);
     }
 
     // --- Off (the default) -------------------------------------------------

@@ -81,7 +81,8 @@ paper. dompdf, mPDF and TCPDF need a second design; Browsershot needs Chrome on 
 - BID: `DistrictReport`, with new shops by name. No employer is named, and nothing says what Local Goods earned. It could
   reach an employer, who can take its own part away from every total. So a month in which fewer than 3 employers' people
   spent (`DistrictSpending`) adds up only what each employer's own report may show then: the group of 5 for each employer,
-  the daily update, the 5th. With 3 or more it is live, once 5 people spent. The BID's Impact page stays live: a BID admin
+  the daily update, the 5th. With 3 or more it is live, once 5 people spent. Employers with a shared manager count as one
+  (ADR 0062, 2026-12-30): one HR admin of two could take both parts away and read the third's. The BID's Impact page stays live: a BID admin
   sees each payment anyway, to decide on held ones.
 - Shop: `ShopReport`. First-time, returning and "came back in this period" customers are counts, each shown only when it and
   everyone else are nobody or at least 5.

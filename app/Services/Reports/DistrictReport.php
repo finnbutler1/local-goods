@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * The BID's impact report (ADR 0060): the district's spending, shops and
  * people. Never a table by employer, a figure about fewer than 5 people, or
- * anything about what Local Goods earned. While fewer than 3 employers'
+ * anything about what Local Goods earned. While fewer than 3 separate employers'
  * people spend it follows the employer's hiding rules (DistrictSpending),
  * because it could reach one of them.
  */
@@ -70,7 +70,7 @@ final class DistrictReport
         return collect($period->months())->filter(fn (Carbon $m) => $m->lte($this->now))->values();
     }
 
-    /** Fewer than 3 employers' people spent in one of its months. */
+    /** Fewer than 3 separately run employers' people spent in one of its months. */
     private function few(Period $period): bool
     {
         return $this->monthsOf($period)->contains(fn (Carbon $m) => $this->spending->month($m)['few']);
@@ -103,7 +103,7 @@ final class DistrictReport
         $updated = $this->monthsOf($period)->map(fn (Carbon $m) => $this->spending->month($m)['updated'])->filter()->max();
 
         return ($updated === null ? 'Not all of it is ready to show yet' : 'Updated on '.$updated->format('F j, Y'))
-            .'. Not live, on purpose, while fewer than 3 employers take part: each employer\'s part updates at most once a day, after at least 5 more of its people have spent, to help keep each person\'s spending private. Complete from '.$period->opensOn()->format('F j, Y').'.';
+            .'. Not live, on purpose, while fewer than 3 employers take part (employers with a shared manager count as one): each employer\'s part updates at most once a day, after at least 5 more of its people have spent, to help keep each person\'s spending private. Complete from '.$period->opensOn()->format('F j, Y').'.';
     }
 
     private function spending(Period $period, Collection $rows, array $leftOut): array
