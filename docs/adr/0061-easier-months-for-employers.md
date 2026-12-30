@@ -70,7 +70,8 @@ moves, and the credits stay in the wallet. The current password still opens it.
 ### Groups
 
 One group per person, or none (the employer's standard amount). Each has its own monthly amount. Archived, never deleted.
-Only HR sees a group's name. No report, file or spending figure reads a group, and neither AI is ever sent one
+In the app, only that employer's HR admins see a group's name (a judge sees the demo employer's). Local Goods has no page for it, but can
+read it in the database: only if the employer asks for help or the law requires it, as the Terms say. No report, file or spending figure reads a group, and neither AI is ever sent one
 (`GroupsStayPrivateTest`). `NosyHrAdminTest` puts people in groups of 1 to 4 and moves them between looks.
 
 A group gives nobody anything by itself.

@@ -97,12 +97,12 @@ class EmployerTermsGateTest extends TestCase
         $this->assertSame(0, EmployerTermsAcceptance::count(), 'No backfilled acceptance for the demo');
     }
 
-    /** The version of 2026-12-29 (what an employer can see about spending) closes the gate on the one before. */
+    /** The version of 2026-12-30 (groups, leaving, taxes and what isn't decided; ADR 0061) closes the gate on the ones before. */
     public function test_an_employer_that_accepted_the_december_12_terms_accepts_again(): void
     {
         EmployerTermsAcceptance::create(['employer_id' => $this->employer->id, 'terms_version' => '2026-12-12', 'accepted_by_user_id' => $this->hr->id,
             'accepted_by_name' => 'Jordan Ellis', 'accepted_by_title' => 'HR Director', 'accepted_at' => now()]);
-        $this->actingAs($this->hr)->get(route('employer.dashboard'))->assertOk()->assertSee('The employer terms changed on December 29, 2026');
+        $this->actingAs($this->hr)->get(route('employer.dashboard'))->assertOk()->assertSee('The employer terms changed on December 30, 2026');
         $this->actingAs($this->hr)->post(route('employer.purchases.store'), ['purchase_amount' => '100'])->assertSessionHas('error');
 
         $this->acceptAsHr();
@@ -291,7 +291,7 @@ class EmployerTermsGateTest extends TestCase
 
         $this->acceptAsHr();
         $this->assertFalse(EmployerTerms::pending($this->employer));
-        $this->assertSame(['2026-12-29', '2027-03-01'], EmployerTermsAcceptance::orderBy('id')->pluck('terms_version')->all(), 'The earlier acceptance is kept');
+        $this->assertSame(['2026-12-30', '2027-03-01'], EmployerTermsAcceptance::orderBy('id')->pluck('terms_version')->all(), 'The earlier acceptance is kept');
     }
 
     public function test_no_purchase_or_fee_row_exists_before_acceptance_even_with_the_fee_on(): void

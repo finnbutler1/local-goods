@@ -25,7 +25,7 @@ Not deployed yet. The first part of easier months for employers.
 - **A personal email:** employees can add one, or move their sign-in to it. HR never sees whether they did.
 - **"Log out of all other devices"** is in the wallet of anyone who left.
 - **If someone who left can't log in,** Local Goods can move their sign-in: HR confirms, they name two recent payments, the old address is told, and 14 days pass.
-- **Groups** hold a different monthly amount for some people. Only HR sees them, and no page shows spending by group.
+- **Groups** hold a different monthly amount for some people. Only HR sees them in the app, and no page shows spending by group.
 - **"Employees who spent"** is now a share of the people given credits, as in the reports.
 
 ## 2026-12-29: Impact reports, one set of numbers, and small groups stay private (ADR 0060)

@@ -5,7 +5,7 @@
     $input = 'block w-full rounded-xl border-2 border-edge bg-surface px-3 py-3 focus-visible:border-primary';
     $mayAdd = $mayArchive && ! $termsPending;
     $dollars = fn (int $cents) => number_format($cents / 100, 2, '.', '');
-    $nameHint = 'Only HR admins at your employer see it. Don\'t name a private reason, such as medical leave.';
+    $nameHint = 'Only your HR admins see your groups in the app. Local Goods can see them if you ask for help or if the law requires it. Don\'t name a private reason, such as medical leave.';
 @endphp
 <x-app-shell title="Groups" active="people" :context="collect([$employer->name, $employer->district?->name])->filter()->implode(' · ')">
 <div class="admin-desk space-y-12">

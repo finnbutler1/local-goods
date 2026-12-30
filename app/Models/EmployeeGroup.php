@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * People at one employer with their own monthly amount (ADR 0061). Only
- * EmployeeGroups writes one. Only HR reads the name: no report, file, email,
+ * EmployeeGroups writes one. In the app, only HR reads the name: no report, file, email,
  * audit line or AI does (GroupsStayPrivateTest).
  */
 #[Hidden(['name'])]

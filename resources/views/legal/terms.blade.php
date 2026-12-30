@@ -50,9 +50,14 @@
                     <li><strong>Who may accept:</strong> only someone who can act for the organization, such as an HR director or an officer. They give their full name and job title, and we keep both with the time and the version of these terms.</li>
                     <li><strong>What the BID sees:</strong> the district's BID can see your organization's participation figures (how many staff took part, visits and spending, the same counts and totals as on its impact page), never employee names.</li>
                     <li><strong>What you can see about spending:</strong> totals for at least 5 people together, in your pages, reports and downloads. This month's totals update at most once a day, after at least 5 more people have spent, so they are not live. You agree not to try to work out what one employee spent.</li>
+                    <li><strong>People you add:</strong> add only people who work for you, one by one or from a file. We need a name; a work email and a group are optional. Leave everything else out of the file.</li>
+                    <li><strong>Groups and amounts:</strong> you decide who gets how much, and you are responsible for that choice. Local Goods doesn't check whether it is fair or lawful. Only your HR admins see your groups in the app. Local Goods can see them if you ask for help or if the law requires it.</li>
+                    <li><strong>Monthly gifts:</strong> the app can show you last month's list again. Nobody gets anything, and nothing is charged, until an HR admin approves it.</li>
+                    <li><strong>When someone leaves:</strong> mark them as left on the People page, and new credits stop. Credits you already gave stay theirs. You agree not to use their old work mailbox to get into their account.</li>
+                    <li><strong>Taxes:</strong> credits you give are generally taxable wages. Payroll, tax reporting and withholding are your responsibility. The payroll report is there to help. Nothing in Local Goods is tax advice, and our receipts are not tax invoices.</li>
                     <li><strong>Fees:</strong> as described under Fees below. The employer platform fee has its own switch and is added only to a purchase the employer starts and pays for.</li>
                     <li><strong>New versions:</strong> if these terms change in substance, an HR admin accepts the new version before the organization can buy, give or invite again. Stopping never waits for that.</li>
-                    <li><strong>How to stop:</strong> stop buying and giving at any time, remove people's access from the People page, ask for unspent credits back from the dashboard, or email <a href="mailto:{{ $email }}" class="{{ $link }}">{{ $email }}</a> to close the organization's account.</li>
+                    <li><strong>How to stop:</strong> stop buying and giving at any time, mark people as left on the People page, ask for unspent credits back from the dashboard, or email <a href="mailto:{{ $email }}" class="{{ $link }}">{{ $email }}</a> to close the organization's account.</li>
                 </ul>
             </section>
 
@@ -85,7 +90,17 @@
                     <li><strong>BID program fee:</strong> an annual fee for a district's program. It is charged only when a BID administrator starts its Checkout, once for the program year.</li>
                     <li><strong>Nothing renews or charges automatically.</strong> We never store a card to charge later. Each charge needs someone to start it and pay.</li>
                     <li><strong>How to stop:</strong> do not start a purchase or Checkout, or cancel one that is still open. To close an account, email <a href="mailto:{{ $email }}" class="{{ $link }}">{{ $email }}</a>.</li>
-                    <li><strong>Refunds:</strong> an employer can ask for a refund of credits that have not been given out; a person decides it. Fees (the employer platform fee and the BID program fee) can't be refunded through the app: email <a href="mailto:{{ $email }}" class="{{ $link }}">{{ $email }}</a> and we'll review any request. Since this is test mode, no real money comes back either way.</li>
+                    <li><strong>Refunds:</strong> an employer can ask for a refund of credits that have not been given out; a person decides it. Credits already given to an employee can't be refunded to the employer. Fees (the employer platform fee and the BID program fee) can't be refunded through the app: email <a href="mailto:{{ $email }}" class="{{ $link }}">{{ $email }}</a> and we'll review any request. Since this is test mode, no real money comes back either way.</li>
+                </ul>
+            </section>
+
+            <section id="not-decided" aria-labelledby="not-decided-heading" class="scroll-mt-24">
+                <h2 id="not-decided-heading" class="{{ $h2 }}">Not decided yet</h2>
+                <p class="{{ $prose }}">These need a lawyer's review before Local Goods handles real money. Until then we promise nothing about them.</p>
+                <ul class="{{ $list }}">
+                    <li><strong>Expiry:</strong> Credits have no expiry date today. The rule for real money isn't decided.</li>
+                    <li><strong>Credits nobody uses:</strong> what unclaimed-property law asks of us and of employers. That includes credits given to someone who left before they ever signed in. Today those credits stay where they are, and nobody can use them.</li>
+                    <li><strong>Closing:</strong> what happens to credits if an employer or Local Goods closes.</li>
                 </ul>
             </section>
 
@@ -93,7 +108,7 @@
                 <h2 id="more-heading" class="{{ $h2 }}">The rest</h2>
                 <ul class="{{ $list }}">
                     <li>How we handle your data is in the <a href="{{ route('privacy') }}" class="{{ $link }}">Privacy Policy</a>.</li>
-                    <li>We may email you about your account and what you asked for (invite links, confirming your email address, password resets, replies to your messages). These service emails can't be turned off while you have an account; the optional ones listed in the Privacy Policy can.</li>
+                    <li>We may email you about your account and what you asked for (invite links, confirming your email address, password resets, leaving an employer, a change to where you sign in, replies to your messages). These service emails can't be turned off while you have an account; the optional ones listed in the Privacy Policy can.</li>
                     <li>Local Goods is not for anyone under 18.</li>
                     <li>We may change these Terms; the "Last updated" date above will change when we do. Using Local Goods after that means you accept the new version.</li>
                     <li>Questions: <a href="mailto:{{ $email }}" class="{{ $link }}">{{ $email }}</a>.</li>

@@ -15,7 +15,7 @@ return [
 
     // The "Last updated" date shown on /privacy and /terms. Change it
     // whenever either page changes in substance.
-    'policies_updated' => '2026-12-29',
+    'policies_updated' => '2026-12-30',
 
     // The "Last updated" date of every other page that shows one
     // (<x-last-updated page="...">), as YYYY-MM-DD.
@@ -29,7 +29,7 @@ return [
         'projection' => '2026-12-06',
         'business-model' => '2026-12-06',
         'eval' => '2026-12-06',
-        'faq' => '2026-12-29',
+        'faq' => '2026-12-30',
     ],
 
     // `contact:purge` deletes Contact page messages older than this.

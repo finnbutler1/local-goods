@@ -61,21 +61,21 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
-    /** Shipped 2026-12-29: faster checkout (ADR 0059) and what an employer sees about spending (ADR 0060) on Privacy, Terms and the FAQ. Security last changed on 2026-12-28. Who does what last changed on 2026-12-26. */
+    /** Shipped 2026-12-30: easier months for employers (ADR 0061) on Privacy, Terms and the FAQ. Security last changed on 2026-12-28. Who does what last changed on 2026-12-26. */
     public function test_the_shipped_date_is_the_last_deploy_that_changed_them(): void
     {
-        $this->assertSame('2026-12-29', config('localgoods.policies_updated'));
-        foreach (['faq' => '2026-12-29', 'security' => '2026-12-28', 'who-does-what' => '2026-12-26'] as $page => $date) {
+        $this->assertSame('2026-12-30', config('localgoods.policies_updated'));
+        foreach (['faq' => '2026-12-30', 'security' => '2026-12-28', 'who-does-what' => '2026-12-26'] as $page => $date) {
             $this->assertSame($date, config("localgoods.pages_updated.{$page}"), $page);
         }
         foreach (['/privacy', '/terms'] as $uri) {
-            $this->get($uri)->assertOk()->assertSee('December 29, 2026');
+            $this->get($uri)->assertOk()->assertSee('December 30, 2026');
         }
         $this->get('/privacy')->assertSee("in a way designed to keep one person's spending private", false)->assertDontSee('without being able to work out');
         $this->get('/terms')->assertSee('What you can see about spending:');
         $this->get('/faq')->assertSee('Can my employer see what I buy?')->assertSee('Can I see how the credits are used?');
         $this->get('/security')->assertOk()->assertSee('December 28, 2026');
-        $this->get('/faq')->assertOk()->assertSee('December 29, 2026');
+        $this->get('/faq')->assertOk()->assertSee('December 30, 2026');
         $this->get('/who-does-what')->assertOk()->assertSee('December 26, 2026');
     }
 
@@ -104,6 +104,25 @@ class PrivacyAndTermsPagesTest extends TestCase
                 $this->assertStringNotContainsString($phrase, $text, $uri);
             }
         }
+    }
+
+    /** Release C (ADR 0061): what HR asked in writing, and what nobody may promise yet. */
+    public function test_leaving_groups_uploads_taxes_and_what_is_not_decided_are_written_down(): void
+    {
+        $expiry = "Credits have no expiry date today. The rule for real money isn't decided.";
+        foreach ([
+            '/faq' => [$expiry, 'What happens to my credits if I leave my job?', 'What happens when someone leaves?', 'Can I get my money back?', 'How are credits taxed?', "What isn't decided yet?",
+                'someone who left before they ever signed in. Today they stay where they are.', "Each needs a lawyer's review before real money, and we promise nothing", 'if an employer or Local Goods closes', 'Nothing renews by itself', 'Only your HR admins see your groups in the app. Local Goods can see them if you ask for help or if the law requires it.'],
+            '/terms' => [$expiry, 'Not decided yet', "need a lawyer's review before Local Goods handles real money", 'someone who left before they ever signed in', 'Credits you already gave stay theirs.', 'generally taxable wages', 'not tax invoices', 'Only your HR admins see your groups in the app. Local Goods can see them if you ask for help or if the law requires it.'],
+            '/privacy' => ['Lists an employer uploads:', "Only your employer's HR admins see its groups in the app. Local Goods can see them if your employer asks for help or if the law requires it.", 'never keep the file', 'for up to 30 minutes', 'An email address of your own:', "A work email from an employer's uploaded list", 'at most 30 days', "an employer's groups or who left a job"],
+        ] as $uri => $phrases) {
+            $text = $this->text($uri);
+            foreach ($phrases as $phrase) {
+                $this->assertStringContainsString($phrase, $text, $uri);
+            }
+            $this->assertDoesNotMatchRegularExpression('/credits[^.]{0,60}(never expire|not expire|don\'t expire|will expire)|guarantee/i', $text, $uri.' promises nothing about expiry');
+        }
+        $this->assertStringContainsString("Needs a lawyer's view first", file_get_contents(base_path('docs/before-real-money.md')));
     }
 
     /** Employer sign-up (ADR 0047 step 8): what the form keeps and why, the attestation, BID visibility, retention, and the employer terms. */

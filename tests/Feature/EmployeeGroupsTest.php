@@ -138,4 +138,20 @@ class EmployeeGroupsTest extends TestCase
             $this->actingAs($this->signIn($role))->get(route('employer.groups'))->assertForbidden();
         }
     }
+
+    /** What the Terms, FAQ and Privacy page say: in the app, only the employer's own HR admins see its groups. */
+    public function test_local_goods_the_bid_and_judges_have_no_page_that_shows_an_employers_groups(): void
+    {
+        $other = Employer::create(['district_id' => $this->employer->district_id, 'name' => 'Another Fake Employer', 'monthly_allowance_cents' => 15000, 'staff_count' => 10, 'is_demo' => $this->employer->is_demo]);
+        EmployeeGroup::create(['employer_id' => $other->id, 'name' => 'Another fake group', 'monthly_cents' => 7500]);
+        $this->add('A fake group name');
+
+        foreach ([Role::PlatformAdmin, Role::BidAdmin, Role::Employee, Role::Merchant] as $role) {
+            $this->actingAs($this->signIn($role))->get(route('employer.groups'))->assertForbidden();
+        }
+        // A judge sees the fictional demo employer's page, never another employer's.
+        $this->actingAs($this->signIn(Role::Judge))->get(route('employer.groups'))->assertOk()->assertDontSee('Another fake group');
+        // The Admin Audit Log says a group changed, never its name.
+        $this->actingAs($this->signIn(Role::PlatformAdmin))->get(route('admin.audit-log'))->assertOk()->assertDontSee('A fake group name');
+    }
 }

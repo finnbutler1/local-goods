@@ -21,18 +21,27 @@
                 'You can see how long it has waited and, once there have been enough reviews, how long they usually take. When it is decided, your wallet says so and we email you, unless you turned that off. If you are at the counter, you can pay another way and ask the shop to cancel the waiting payment: your credits come back at once.',
             ]],
             ['Do credits expire? What happens to unspent credits?', [
-                'Credits do not expire, and Local Goods charges no dormancy fees. Credits already in your wallet stay yours to spend, even if you stop receiving new ones. Credits an employer bought but has not yet given out can be refunded to the employer if they ask.',
+                'Credits have no expiry date today. The rule for real money isn\'t decided. Credits already in your wallet stay yours to spend, even if you stop receiving new ones, and today Local Goods charges nothing for leaving them unspent. An employer can ask for a refund of credits it has not given out.',
+            ]],
+            ['What happens to my credits if I leave my job?', [
+                'Credits already in your wallet stay yours, and you can keep spending them. New ones stop.',
+                'Before you go, add <a href="'.e(route('sign-in-email')).'" class="'.$link.'">an email address of your own</a>. Once your employer marks you as having left, links that open your account no longer go to your work address. Your employer never sees the address you add. If you are already locked out, <a href="'.e(route('contact')).'" class="'.$link.'">contact us</a>. We may be able to move your sign-in: it takes some checks and at least two weeks. If we can\'t, your credits stay in your wallet.',
+                'If you left before you ever signed in, nobody can use those credits today. What should happen to them is not decided yet.',
+            ]],
+            ['Do I pay tax on credits?', [
+                'Generally yes: credits from an employer are usually taxable wages, so they can show up on your pay. Your employer\'s payroll handles that. This is general information, not tax advice.',
             ]],
             ['Can I opt out of receiving credits?', [
                 'Yes. Open <a href="'.e(route('employee.credits')).'" class="'.$link.'">Receiving Credits</a> in your account menu to stop (or start again) at any time. Your employer sees only that you opted out, never why.',
             ]],
             ['Can my employer see what I buy?', [
-                'No. Your employer sees the credits it gave you, and totals for at least 5 people together. It never sees your balance, the shops you used or what you bought.',
+                'No. Your employer sees the credits it gave you, any group it put you in, and totals for at least 5 people together. It never sees your balance, the shops you used or what you bought.',
             ]],
         ]],
         'employers' => ['For employers', [
             ['What does it cost an employer?', [
                 'The credits you buy are the cost of the perk: every dollar you buy goes to your staff to spend. On top of that there is a platform price per participating employee (staff who received credits the month before), added to the first credit purchase of each month. Today: '.e(EmployerPlatformFee::status()).'. You see the exact amount before you pay.',
+                'There is nothing else to pay over time. Nothing renews by itself, and we never keep a card to charge later. Your Billing page lists every purchase, fee and refund, with a receipt to print.',
             ]],
             ['How does an employer join?', [
                 \App\Http\Middleware\EnsureEmployerSignupEnabled::enabled()
@@ -41,7 +50,20 @@
                 'The district\'s BID can see your organization\'s participation figures (counts and totals, never names). An HR admin accepts the <a href="'.e(route('terms')).'#employers" class="'.$link.'">employer terms</a> on the organization\'s behalf.',
             ]],
             ['Can I give credits to some people and not others?', [
-                'Yes. You choose who gets credits and how much, from your dashboard. Staff who opt out are left out automatically.',
+                'Yes. You choose who gets credits and how much. You can also make groups, each with its own monthly amount. Only your HR admins see your groups in the app. Local Goods can see them if you ask for help or if the law requires it. Groups are in no report, and the AI never gets them. Staff who opt out are left out automatically.',
+                'Each month, Repeat Last Month shows the same list again with today\'s amounts. Nobody gets anything until an HR admin approves it.',
+            ]],
+            ['Can I add many people at once?', [
+                'Yes, up to 200 at a time from a CSV file. Only a name is needed; a work email and a group are optional. You check every row before anything is saved, and we don\'t keep the file.',
+            ]],
+            ['What happens when someone leaves?', [
+                'Press "They\'ve left" on the People page. New credits stop, and an open invite is cancelled. Credits you already gave stay theirs: you can\'t take them back, and we don\'t tell you whether any are left.',
+            ]],
+            ['Can I get my money back?', [
+                'You can ask for a refund of credits you have not given out. A person at Local Goods decides and tells you why. It goes back to the card that paid, newest payment first. Credits already given to employees can\'t be refunded. For a fee, email us and a person will look at it.',
+            ]],
+            ['How are credits taxed?', [
+                'Credits you give are generally taxable wages, so add them to payroll. The payroll report on your dashboard lists what each person was given. We don\'t give tax advice: check with your payroll provider or tax advisor.',
             ]],
             ['Can I see how the credits are used?', [
                 'Yes, in totals. Reports for a month or quarter show how much was spent, how many employees took part, how many shops they used and what kinds of shop. You can print them, save them as a PDF or download them as a spreadsheet.',
@@ -68,11 +90,17 @@
             ['Is this real money?', [
                 'No. Local Goods is a working prototype running on Stripe test mode. The public demo\'s businesses, people and transactions are fictional. An organization in a pilot is real, but its payments are tests too: no real money is involved.',
             ]],
+            ['What isn\'t decided yet?', [
+                'Local Goods runs on test money, so some questions have no answer yet. Each needs a lawyer\'s review before real money, and we promise nothing about them until then:',
+                '<strong>Whether credits ever expire.</strong> Credits have no expiry date today. The rule for real money isn\'t decided.',
+                '<strong>What the law asks about credits nobody uses</strong> (unclaimed-property rules). That includes credits given to someone who left before they ever signed in. Today they stay where they are.',
+                '<strong>What happens to credits if an employer or Local Goods closes.</strong>',
+            ]],
             ['What do you store about me, and how do I get it deleted?', [
                 'The <a href="'.e(route('privacy')).'" class="'.$link.'">Privacy page</a> lists everything we keep, for how long, and how it is deleted. Signed in, <strong>What we store about you</strong> in your account menu shows your own data. To delete your account, email the address on the Privacy page.',
             ]],
             ['What emails will I get?', [
-                'Only emails about your own account, payments or work on Local Goods, sent from no-reply@uselocalgoods.com through Amazon SES: invite links, a link to confirm a new account\'s email address, password reset links, replies to messages you sent us, and (which you can turn off on Your account or with the link in the email) decisions on an application to join, changes to the employer terms, and word that a payment that waited for a person has been decided (never which shop, how much or what was decided). People who decide payments for a BID or Local Goods also get reminders while payments wait. No newsletters, no tracking, and no link we send contains your email address. Replies reach hello@uselocalgoods.com.',
+                'Only emails about your own account, payments or work on Local Goods, sent from no-reply@uselocalgoods.com through Amazon SES: invite links, a link to confirm a new account\'s email address, password reset links, replies to messages you sent us, and (which you can turn off on Your account or with the link in the email) decisions on an application to join, changes to the employer terms, and word that a payment that waited for a person has been decided (never which shop, how much or what was decided). We also write to you if you leave an employer or change where you sign in. People who decide payments for a BID or Local Goods also get reminders while payments wait. No newsletters, no tracking, and no link we send contains your email address. Replies reach hello@uselocalgoods.com.',
             ]],
             ['How do I report a security problem?', [
                 'Read <a href="'.e(route('security')).'" class="'.$link.'">Security &amp; Trust</a>; it says how to reach us, and our security.txt file lists the contact.',
