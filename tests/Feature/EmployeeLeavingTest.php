@@ -172,7 +172,7 @@ class EmployeeLeavingTest extends TestCase
         Mail::assertSent(LeftEmployerEmail::class, function (LeftEmployerEmail $mail) {
             $html = $mail->render();
             $mail->assertSeeInText($this->employer->name.' told us you no longer work there')->assertSeeInText('Log out of all other devices')->assertSeeInText('move your sign-in');
-            foreach ([$html, view('mail.left-employer-text', ['employerName' => 'X', 'building' => false, 'links' => false, 'subjectLine' => 'S', 'footerLine' => 'F', 'unsubscribeUrl' => null, 'category' => null])->render()] as $body) {
+            foreach ([$html, view('mail.left-employer-text', ['employerName' => 'X', 'building' => false, 'canReset' => false, 'links' => false, 'subjectLine' => 'S', 'footerLine' => 'F', 'unsubscribeUrl' => null, 'category' => null])->render()] as $body) {
                 $this->assertDoesNotMatchRegularExpression('/https?:|href=|www\.|uselocalgoods/i', $body);
             }
 

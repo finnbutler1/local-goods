@@ -14,6 +14,10 @@ use Illuminate\Support\Facades\DB;
  * they sign in with, while it is trusted; else nowhere. Their password keeps
  * working either way.
  *
+ * Moving out of a residential building is different (ADR 0062): the address is
+ * the resident's own, so it stays trusted if they confirmed it. It never makes
+ * an address trusted that leaving a job stopped.
+ *
  * An address the person moved to themselves is both their sign-in and their
  * personal address: it is theirs, so leaving a job never distrusts it.
  */
@@ -45,6 +49,14 @@ class SignInEmail
         }
         self::forgetResetLinks($row);
         $user->refresh();
+    }
+
+    /** A resident moved out. An address they confirmed is their own and stays as it is; one nobody confirmed stops, as for a job. Inside the caller's transaction. */
+    public function movedOut(User $user): void
+    {
+        if (User::whereKey($user->id)->lockForUpdate()->firstOrFail()->email_verified_at === null) {
+            $this->stopTrusting($user);
+        }
     }
 
     /** Only the person, signed in and with their password: "this mailbox is mine to use". "They're back" never calls it. */

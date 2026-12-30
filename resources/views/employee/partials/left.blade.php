@@ -4,7 +4,7 @@
     <h2 id="left-heading" class="text-2xl font-semibold text-primary">You {{ $building ? 'moved out of' : 'left' }} {{ $employee->employer->name }}</h2>
     <p>The credits here are still yours to spend. You won't get new ones from {{ $employee->employer->name }}.</p>
     @if (\App\Services\Auth\SignInEmailChanges::mayUse(auth()->user()) && \App\Services\Auth\SignInEmail::forLinks(auth()->user()) === null)
-        <p>{{ $building ? 'We no longer send password links to the address your building invited.' : 'Your old employer may read your work mailbox, so we no longer send password links there.' }} If you forget your password, you could lose this wallet.</p>
+        <p>{{ $building ? 'We don\'t send password links to the address your building invited, because nobody confirmed it.' : 'Your old employer may read your work mailbox, so we no longer send password links there.' }} If you forget your password, you could lose this wallet.</p>
         <x-button :href="route('sign-in-email')">Move your sign-in to your own email</x-button>
     @endif
     @if (\App\Http\Controllers\OtherDevicesController::mayUse(auth()->user()) && ! \App\Services\Sandbox\Sandbox::active())

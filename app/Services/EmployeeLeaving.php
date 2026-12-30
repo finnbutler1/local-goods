@@ -27,6 +27,8 @@ use function Illuminate\Support\defer;
  * controls the work mailbox, so no link that opens the account goes there
  * (SignInEmail), links already sent stop working, and open invites for them
  * are revoked. "They're back" starts gifts again and reopens nothing else.
+ * A resident who moves out keeps getting links at an address they confirmed:
+ * it is their own (SignInEmail::movedOut, ADR 0062).
  *
  * Locks the employer, then the employee, as CreditLedger::allocate does, so a
  * gift and a leaving at the same moment never cross.
@@ -56,7 +58,7 @@ class EmployeeLeaving
     private function change(Employee $employee, User $by, bool $left): bool
     {
         $changed = DB::transaction(function () use ($employee, $by, $left) {
-            Employer::whereKey($employee->employer_id)->lockForUpdate()->firstOrFail();
+            $employer = Employer::whereKey($employee->employer_id)->lockForUpdate()->firstOrFail();
             $row = Employee::whereKey($employee->id)->lockForUpdate()->firstOrFail();
             if ($row->hasLeft() === $left) {
                 return false;
@@ -67,7 +69,8 @@ class EmployeeLeaving
             if ($left) {
                 $this->invitations->revokeAllFor($row, $by);
                 if ($row->user_id !== null) {
-                    $this->signIn->stopTrusting(User::findOrFail($row->user_id));
+                    $login = User::findOrFail($row->user_id);
+                    $employer->isBuilding() ? $this->signIn->movedOut($login) : $this->signIn->stopTrusting($login);
                 }
             }
             if (! $left && $row->user_id !== null) {
@@ -92,7 +95,7 @@ class EmployeeLeaving
     {
         $user = User::find($employee->user_id);
         foreach ($user === null ? [] : array_unique(array_filter([$user->email, SignInEmail::personal($user)])) as $address) {
-            rescue(fn () => $this->outbox->send(new LeftEmployerEmail((string) $employee->employer?->name, (bool) $employee->employer?->isBuilding()), $address, $user));
+            rescue(fn () => $this->outbox->send(new LeftEmployerEmail((string) $employee->employer?->name, (bool) $employee->employer?->isBuilding(), SignInEmail::forLinks($user) !== null), $address, $user));
         }
     }
 }
