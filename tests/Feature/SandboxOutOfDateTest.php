@@ -39,8 +39,8 @@ class SandboxOutOfDateTest extends TestCase
     {
         $path = app(SandboxFiles::class)->databasePath($this->sandboxId());
         $pdo = new \PDO('sqlite:'.$path);
-        $this->assertSame('2027_01_02_000001_add_employer_months', SandboxFiles::latestMigration(), 'Point makeItOld at the newest migration');
-        $pdo->exec('ALTER TABLE employees DROP COLUMN left_at');
+        $this->assertSame('2027_01_03_000001_add_buildings', SandboxFiles::latestMigration(), 'Point makeItOld at the newest migration');
+        $pdo->exec('ALTER TABLE employers DROP COLUMN kind');
         $pdo->exec("DELETE FROM migrations WHERE migration = '".SandboxFiles::latestMigration()."'");
         $pdo = null;
         DB::purge(Sandbox::CONNECTION);

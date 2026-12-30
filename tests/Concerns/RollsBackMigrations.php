@@ -36,6 +36,9 @@ trait RollsBackMigrations
 
     protected const EMPLOYER_MONTH_TABLES = ['employee_groups', 'employee_leaving_changes', 'sign_in_email_changes'];
 
+    /** Residential buildings (ADR 0062), later still, checked by BuildingsMigrationSafetyTest. */
+    protected const BUILDING_COLUMNS = ['kind', 'move_in_cents', 'renewal_cents', 'referral_cents'];
+
     /** Every column a later migration than the payment limits adds to an older table, for tests that compare whole rows. */
     protected const LATER_COLUMNS = [
         'once_ref' => 1, 'legal_name' => 1, 'licence_number' => 1, 'applicant_name' => 1, 'applicant_role' => 1, 'phone' => 1, 'location_count' => 1, 'is_franchise' => 1,
@@ -43,6 +46,7 @@ trait RollsBackMigrations
         'checklist' => 1, 'confirmation_needed_at' => 1, 'confirmed_at' => 1, 'suspended_at' => 1, 'payouts_paused_at' => 1, 'left_at' => 1,
         'looked_up_at' => 1, 'looked_up_by' => 1, 'check_ms' => 1,
         'employee_group_id' => 1, 'invite_email' => 1, 'personal_email' => 1, 'personal_email_confirmed_at' => 1, 'personal_email_asked_at' => 1, 'sign_in_email_untrusted_at' => 1,
+        'kind' => 1, 'move_in_cents' => 1, 'renewal_cents' => 1, 'referral_cents' => 1,
     ];
 
     /** Rolls back $migration and every migration after it, newest first. */
@@ -92,7 +96,7 @@ trait RollsBackMigrations
             $columns['redemptions'] = array_values(array_diff($columns['redemptions'], ['limit_reason', 'limit_payment_cents', 'limit_daily_cents', 'limit_daily_total_cents']));
         }
 
-        foreach (self::MERCHANT_CHECK_COLUMNS + ['pay_codes' => self::PAY_CODE_TIMINGS] + self::EMPLOYER_MONTH_COLUMNS as $table => $later) {
+        foreach (self::MERCHANT_CHECK_COLUMNS + ['pay_codes' => self::PAY_CODE_TIMINGS] + self::EMPLOYER_MONTH_COLUMNS + ['employers' => self::BUILDING_COLUMNS] as $table => $later) {
             if (isset($columns[$table])) {
                 $columns[$table] = array_values(array_diff($columns[$table], $later));
             }
@@ -113,6 +117,13 @@ trait RollsBackMigrations
     {
         $this->migrateAgain();
         $this->rollBackSince('database/migrations/2027_01_02_000001_add_employer_months.php');
+    }
+
+    /** migrateAgain(), stopping before ADR 0062's, for a test that compares every table's full shape. */
+    protected function migrateAgainBeforeBuildings(): void
+    {
+        $this->migrateAgain();
+        $this->rollBackSince('database/migrations/2027_01_03_000001_add_buildings.php');
     }
 
     /** Runs every migration that is not applied, oldest first. */

@@ -43,6 +43,6 @@ class MembershipController extends Controller
         }
 
         return redirect()->route('admin.accounts')->with('status',
-            'Removed '.$membership->user->adminLabel().'\'s access as '.$membership->role->label().' at '.$membership->organizationName().'. It ends on their next page.');
+            'Removed '.$membership->user->adminLabel().'\'s access as '.$membership->roleLabel().' at '.$membership->organizationName().'. It ends on their next page.');
     }
 }

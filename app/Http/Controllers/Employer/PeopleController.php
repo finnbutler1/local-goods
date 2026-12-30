@@ -221,7 +221,7 @@ class PeopleController extends Controller
         }
 
         return redirect()->to(route('employer.people').'#with-access')
-            ->with('status', "Removed {$label}'s access as ".$membership->role->label().'. It ends on their next page.');
+            ->with('status', "Removed {$label}'s access as ".$membership->roleLabel().'. It ends on their next page.');
     }
 
     protected function backTo(): string

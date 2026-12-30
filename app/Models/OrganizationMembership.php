@@ -133,6 +133,18 @@ class OrganizationMembership extends Model
         return $this->organization_type === self::TYPE_MERCHANT ? Merchant::find($this->organization_id) : null;
     }
 
+    /** "Employer admin", or "Building manager" in a residential building (ADR 0062). */
+    public function roleLabel(): string
+    {
+        return $this->employer()?->organizationKind()->roleLabel($this->role) ?? $this->role->label();
+    }
+
+    /** Where this membership lands after logging in or switching. */
+    public function homeRoute(): string
+    {
+        return $this->role === Role::EmployerAdmin && ($employer = $this->employer()) !== null ? $employer->organizationKind()->homeRoute() : $this->role->dashboardRoute();
+    }
+
     /** "Meridian Policy Group", "Golden Triangle", "Local Goods" (the platform). */
     public function organizationName(): string
     {

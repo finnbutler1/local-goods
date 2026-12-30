@@ -640,7 +640,7 @@ class EmployerDashboardController extends Controller
 
         $data = $request->validate([
             'mode' => ['required', Rule::in(['individual', 'bulk'])],
-            'occasion' => ['required', Rule::enum(Occasion::class)],
+            'occasion' => ['required', Rule::enum(Occasion::class)->only($employer->organizationKind()->occasions())],
             'amount' => ['required', self::DOLLARS, 'not_regex:/^0+(\.0+)?$/'],
             'employee_id' => ['required_if:mode,individual', 'nullable', 'integer'],
             'recipients' => ['required_if:mode,bulk', 'nullable', Rule::in(['all', 'selected'])],

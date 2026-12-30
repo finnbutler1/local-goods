@@ -81,6 +81,14 @@ class Invitation extends Model
         return $this->organization()?->name ?? 'An organization that no longer exists';
     }
 
+    /** What the invite makes someone: "Employee", or "Resident" in a residential building (ADR 0062). */
+    public function roleLabel(): string
+    {
+        $organization = $this->organization();
+
+        return $organization instanceof Employer ? $organization->organizationKind()->roleLabel($this->role) : $this->role->label();
+    }
+
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);

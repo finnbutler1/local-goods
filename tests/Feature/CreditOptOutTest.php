@@ -145,7 +145,7 @@ class CreditOptOutTest extends TestCase
         $this->signIn(Role::EmployerAdmin);
         $message = $employee->publicLabel().' has chosen not to receive credits, so nothing was given or charged.';
 
-        foreach (Occasion::cases() as $occasion) {
+        foreach ($this->employer->organizationKind()->occasions() as $occasion) {
             $this->post(route('employer.allocations.store'), ['mode' => 'individual', 'occasion' => $occasion->value, 'amount' => '25', 'employee_id' => $employee->id])
                 ->assertRedirect(route('employer.dashboard').'#allocate')
                 ->assertSessionHasErrors(['employee_id' => $message]);

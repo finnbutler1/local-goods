@@ -12,7 +12,7 @@
                     data-membership-choice="{{ $membership->id }}">
                     <span class="flex flex-col items-start">
                         <span class="font-bold">{{ $membership->organizationName() }}</span>
-                        <span class="text-sm font-normal">{{ $membership->role->label() }}@if ($isCurrent) · in use now @endif</span>
+                        <span class="text-sm font-normal">{{ $membership->roleLabel() }}@if ($isCurrent) · in use now @endif</span>
                     </span>
                 </x-button>
             </form>

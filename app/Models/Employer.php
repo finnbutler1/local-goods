@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Occasion;
+use App\Enums\OrganizationKind;
 use App\Services\Districts\DemoWorld;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +16,8 @@ class Employer extends Model
     protected $fillable = [
         'district_id', 'name', 'monthly_allowance_cents', 'staff_count',
         'monthly_budget_cents', 'welcome_cents', 'birthday_cents', 'recognition_cents', 'is_demo',
-    ];
+        'move_in_cents', 'renewal_cents', 'referral_cents',
+    ];   // never `kind`: only the sandbox's own builder makes a building (ADR 0062, BuildingsOnlyInTheSandboxTest)
 
     protected function casts(): array
     {
@@ -26,6 +28,17 @@ class Employer extends Model
     protected static function booted(): void
     {
         static::saving(fn (Employer $employer) => DemoWorld::sync($employer));
+    }
+
+    /** An employer, or a residential building (ADR 0062). */
+    public function organizationKind(): OrganizationKind
+    {
+        return OrganizationKind::tryFrom((string) $this->getAttribute('kind')) ?? OrganizationKind::Employer;
+    }
+
+    public function isBuilding(): bool
+    {
+        return $this->organizationKind() === OrganizationKind::Building;
     }
 
     /** Employers whose credit program runs in $district (ADR 0047 §2.3). */
@@ -80,10 +93,10 @@ class Employer extends Model
         return $cents === null ? null : (int) $cents;
     }
 
-    /** @return list<Occasion> Monthly plus every optional occasion that has an amount. */
+    /** @return list<Occasion> Monthly plus every optional occasion of its kind that has an amount. */
     public function activeOccasions(): array
     {
-        return array_values(array_filter(Occasion::cases(), fn (Occasion $o) => $this->occasionCents($o) !== null));
+        return array_values(array_filter($this->organizationKind()->occasions(), fn (Occasion $o) => $this->occasionCents($o) !== null));
     }
 
     /**

@@ -388,7 +388,7 @@ class CreditLedger
                 'amount_cents' => -$amountCents,
                 'type' => CreditLedgerEntry::TYPE_ALLOCATION_OUT,
                 'credit_allocation_id' => $allocation->id,
-                'description' => 'Credits given to an employee',
+                'description' => $employer->isBuilding() ? 'Credits given to a resident' : 'Credits given to an employee',
                 'created_at' => $at,
             ]);
 

@@ -5,7 +5,7 @@
         <header>
             <x-station-sign as="p">Platform admin</x-station-sign>
             <h1 class="page-title">Remove Access</h1>
-            <p class="page-lede">{{ $membership->user->adminLabel() }} · {{ $membership->role->label() }} at {{ $membership->organizationName() }}</p>
+            <p class="page-lede">{{ $membership->user->adminLabel() }} · {{ $membership->roleLabel() }} at {{ $membership->organizationName() }}</p>
         </header>
         @if ($membership->isActive())
             <form method="POST" action="{{ route('admin.memberships.revoke', $membership) }}" data-busy="Removing…" class="space-y-4" id="{{ $confirmation->formId() }}">

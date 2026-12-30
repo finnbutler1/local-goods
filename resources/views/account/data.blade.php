@@ -64,7 +64,7 @@
                     @php
                         $via = $membership->invitation_id ? \App\Models\Invitation::with('invitedBy')->find($membership->invitation_id) : null;
                     @endphp
-                    <li data-how-you-joined>{{ $membership->organizationName() }}, as {{ $membership->role->label() }}, since {{ $membership->created_at?->timezone('America/New_York')->format('F j, Y') }}.
+                    <li data-how-you-joined>{{ $membership->organizationName() }}, as {{ $membership->roleLabel() }}, since {{ $membership->created_at?->timezone('America/New_York')->format('F j, Y') }}.
                         @if ($via)
                             You joined with an invite{{ $via->invitedBy ? ' from '.\App\Models\User::initialsOf($via->invitedBy->name) : '' }}, used {{ $via->accepted_at?->timezone('America/New_York')->format('F j, Y') }}.
                         @else
@@ -82,7 +82,7 @@
                 @foreach ($removed as $membership)
                     @php $by = $membership->revoked_by_user_id ? \App\Models\User::find($membership->revoked_by_user_id) : null; @endphp
                     <li>
-                        {{ $membership->organizationName() }}, as {{ $membership->role->label() }}: removed {{ $membership->revoked_at->timezone('America/New_York')->format('F j, Y') }}{{ $by ? ' by '.\App\Models\User::initialsOf($by->name) : '' }}.
+                        {{ $membership->organizationName() }}, as {{ $membership->roleLabel() }}: removed {{ $membership->revoked_at->timezone('America/New_York')->format('F j, Y') }}{{ $by ? ' by '.\App\Models\User::initialsOf($by->name) : '' }}.
                         @if ($membership->revoke_reason) Reason given: “{{ $membership->revoke_reason }}” @endif
                     </li>
                 @endforeach
@@ -97,7 +97,7 @@
             <ul class="mt-2 list-disc space-y-1.5 pl-5" data-restored-memberships>
                 @foreach ($restored as $invite)
                     <li>
-                        {{ $invite->organizationName() }}, as {{ $invite->role->label() }}: access removed on {{ $invite->previous_revoked_at->timezone('America/New_York')->format('F j, Y') }}{{ $invite->previousRevokedBy ? ' by '.\App\Models\User::initialsOf($invite->previousRevokedBy->name) : '' }}{{ $invite->previous_revoke_reason ? ' (reason given: “'.$invite->previous_revoke_reason.'”)' : '' }}, restored on {{ $invite->accepted_at->timezone('America/New_York')->format('F j, Y') }} by invite.
+                        {{ $invite->organizationName() }}, as {{ $invite->roleLabel() }}: access removed on {{ $invite->previous_revoked_at->timezone('America/New_York')->format('F j, Y') }}{{ $invite->previousRevokedBy ? ' by '.\App\Models\User::initialsOf($invite->previousRevokedBy->name) : '' }}{{ $invite->previous_revoke_reason ? ' (reason given: “'.$invite->previous_revoke_reason.'”)' : '' }}, restored on {{ $invite->accepted_at->timezone('America/New_York')->format('F j, Y') }} by invite.
                     </li>
                 @endforeach
             </ul>
@@ -113,7 +113,7 @@
             <p class="mt-3">Pending invite links you made. For each we keep the email you typed, the role, who made it and when, and a fingerprint of the link (never the link itself).</p>
             <ul class="mt-3 list-disc space-y-1.5 pl-5">
                 @foreach ($sent as $invite)
-                    <li>{{ $invite->email }}, as {{ $invite->role->label() }} at {{ $invite->organizationName() }}, until {{ $invite->expires_at->timezone('America/New_York')->format('F j, Y') }}.</li>
+                    <li>{{ $invite->email }}, as {{ $invite->roleLabel() }} at {{ $invite->organizationName() }}, until {{ $invite->expires_at->timezone('America/New_York')->format('F j, Y') }}.</li>
                 @endforeach
             </ul>
             <p class="mt-3 text-muted">An invite nobody used is deleted {{ config('retention.invitation_days') }} days after it expires or is revoked.</p>

@@ -40,7 +40,7 @@ class ChooseMembershipController extends Controller
 
         return $role === null
             ? response()->view('auth.not-linked', status: 403)
-            : redirect()->route($role->dashboardRoute());
+            : redirect()->route($this->current->current($user)?->homeRoute() ?? $role->dashboardRoute());
     }
 
     public function show(Request $request): Response
@@ -53,7 +53,7 @@ class ChooseMembershipController extends Controller
             return response()->view('auth.not-linked', status: 403);
         }
         if ($active->count() === 1) {
-            return redirect()->route($active->first()->role->dashboardRoute());
+            return redirect()->route($active->first()->homeRoute());
         }
 
         return response()->view('auth.choose', [
@@ -78,9 +78,9 @@ class ChooseMembershipController extends Controller
         $intended = $request->session()->pull('url.intended');
         $to = is_string($intended) && $this->pageAllows($intended, $membership->role)
             ? $intended
-            : route($membership->role->dashboardRoute());
+            : route($membership->homeRoute());
 
-        return redirect()->to($to)->with('status', 'Now working as '.$membership->role->label().' at '.$membership->organizationName().'.');
+        return redirect()->to($to)->with('status', 'Now working as '.$membership->roleLabel().' at '.$membership->organizationName().'.');
     }
 
     /** True if the page at $url (one of ours) lets $role in, or names no role. */

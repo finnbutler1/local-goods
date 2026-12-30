@@ -41,9 +41,9 @@
                                 <td data-label="Organizations" class="px-5 py-3">
                                     @forelse ($user->memberships as $m)
                                         <p class="text-sm" data-account-membership="{{ $m->id }}">
-                                            {{ $m->role->label() }} at {{ $m->organizationName() }}
+                                            {{ $m->roleLabel() }} at {{ $m->organizationName() }}
                                             @if ($m->isActive())
-                                                · <a href="{{ route('admin.memberships.edit', $m) }}" class="tap-target font-semibold text-primary underline">Remove<span class="sr-only"> {{ $user->adminLabel() }}'s access as {{ $m->role->label() }} at {{ $m->organizationName() }}</span></a>
+                                                · <a href="{{ route('admin.memberships.edit', $m) }}" class="tap-target font-semibold text-primary underline">Remove<span class="sr-only"> {{ $user->adminLabel() }}'s access as {{ $m->roleLabel() }} at {{ $m->organizationName() }}</span></a>
                                             @else
                                                 · <span class="text-muted">removed {{ $m->revoked_at->timezone('America/New_York')->format('M j, Y') }}</span>
                                             @endif

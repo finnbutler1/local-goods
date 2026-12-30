@@ -31,13 +31,13 @@ class LegacyColumnsScanTest extends TestCase
 
     /** file => [reads, why]: a `->role` that is another table's role column, never users.role. */
     private const OTHER_ROLE_COLUMNS = [
+        'app/Models/Invitation.php' => [2, 'An invitation\'s own role, in words (roleLabel()).'],
+        'app/Models/OrganizationMembership.php' => [4, 'A membership\'s own role: its words and where it lands.'],
         'app/Models/User.php' => [1, 'accountType(): the default membership\'s own role.'],
         'app/Http/Controllers/BidAdmin/PeopleController.php' => [1, 'A removed membership\'s own role, in the flash message.'],
         'app/Support/Confirmations.php' => [1, 'An invitation\'s own role: a BID admin invite asks for the password.'],
-        'app/Services/Email/InviteEmails.php' => [1, 'The invitation\'s own role, named in the invite email.'],
         'app/Services/Invitations/Invitations.php' => [10, 'An invitation\'s or removed membership\'s own role.'],
         'app/Services/Memberships/RevokeMembership.php' => [5, 'The locked membership row\'s own role ($row).'],
-        'resources/views/account/data.blade.php' => [2, 'An invitation\'s own role in How you joined and Invites you sent.'],
         'resources/views/employer/people.blade.php' => [1, 'A membership\'s own role ($row[\'membership\']).'],
         'resources/views/bid-admin/people.blade.php' => [1, 'A membership\'s own role ($row[\'membership\']).'],
         'resources/views/invitations/partials/pending.blade.php' => [1, 'An invitation\'s own role, in the pending list.'],

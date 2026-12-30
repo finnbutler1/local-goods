@@ -14,6 +14,7 @@
             <exclude>tests/Feature/AlertsMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/BidDistrictMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/BidProgramFeeMigrationSafetyTest.php</exclude>
+            <exclude>tests/Feature/BuildingsMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/ContactMessagesMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/CorrectionsMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/CreditOptOutMigrationSafetyTest.php</exclude>
@@ -81,6 +82,7 @@
             <file>tests/Feature/AlertsMigrationSafetyTest.php</file>
             <file>tests/Feature/BidDistrictMigrationSafetyTest.php</file>
             <file>tests/Feature/BidProgramFeeMigrationSafetyTest.php</file>
+            <file>tests/Feature/BuildingsMigrationSafetyTest.php</file>
             <file>tests/Feature/ContactMessagesMigrationSafetyTest.php</file>
             <file>tests/Feature/CorrectionsMigrationSafetyTest.php</file>
             <file>tests/Feature/CreditOptOutMigrationSafetyTest.php</file>

@@ -37,7 +37,7 @@ class EmployerMonthsMigrationSafetyTest extends TestCase
         $this->assertNotEmpty($rows['employees']);
         $this->assertNotEmpty($rows['users']);
 
-        $this->migrateAgain();
+        $this->migrateAgainBeforeBuildings();
         (require base_path(self::FILE))->up();   // as after a run that stopped halfway
 
         $now = $this->columns();

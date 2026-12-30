@@ -320,7 +320,7 @@ final class Confirmations
     public static function removeMembership(OrganizationMembership $membership): Confirmation
     {
         $who = $membership->user?->adminLabel() ?? 'this login';
-        $what = $membership->role->label().' at '.$membership->organizationName();
+        $what = $membership->roleLabel().' at '.$membership->organizationName();
 
         return (new Confirmation(
             self::REMOVE_MEMBERSHIP,
@@ -338,7 +338,7 @@ final class Confirmations
      */
     public static function removeEmployerAccess(OrganizationMembership $membership, string $who): Confirmation
     {
-        $what = $membership->role->label().' at '.$membership->organizationName();
+        $what = $membership->roleLabel().' at '.$membership->organizationName();
         $money = $membership->role === Role::Employee
             ? ' They won\'t be able to reach credits you already gave them. If they left their job, use "They\'ve left" instead: they keep their wallet.'
             : '';

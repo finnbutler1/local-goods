@@ -26,7 +26,7 @@ class InviteEmails
 
         return $this->outbox->send(new InviteEmail(
             organizationName: (string) $invitation->organizationName(),
-            roleLabel: $invitation->role->label(),
+            roleLabel: $invitation->roleLabel(),
             link: $link,
             until: $invitation->expires_at->timezone('America/New_York')->format('F j, Y \a\t g:i A'),
         ), $invitation->email);

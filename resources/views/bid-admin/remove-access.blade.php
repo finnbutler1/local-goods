@@ -5,7 +5,7 @@
         <header>
             <x-station-sign as="p">District · People</x-station-sign>
             <h1 class="page-title">Remove Access</h1>
-            <p class="page-lede">{{ $label }} · {{ $membership->role->label() }} at {{ $membership->organizationName() }}</p>
+            <p class="page-lede">{{ $label }} · {{ $membership->roleLabel() }} at {{ $membership->organizationName() }}</p>
         </header>
         @if ($membership->isActive())
             <p>{{ $confirmation->sentence }}</p>

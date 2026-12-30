@@ -22,7 +22,8 @@
     // most recently removed membership; with none at all, only Home (its pages say "not linked";
     // users.role is retired, ADR 0047 step 11).
     $role = $user?->actingRole() ?? $user?->accountType() ?? $preview;
-    $roleLabel = $role?->label() ?? 'No organization yet';
+    // "Building manager" and "Resident" in a residential building (ADR 0062).
+    $roleLabel = app(\App\Support\CurrentOrganization::class)->current($user)?->roleLabel() ?? $role?->label() ?? 'No organization yet';
     // A judge viewing as another role sees that role's menu, read-only.
     $viewAs = \App\Support\ViewAs::current(request());
     $menuRole = $viewAs ?? $role;
@@ -249,7 +250,7 @@
                                         <form method="POST" action="{{ route('choose.store') }}" data-busy="Switching…">
                                             @csrf
                                             <input type="hidden" name="membership_id" value="{{ $m->id }}">
-                                            <button type="submit" class="menu-item" data-switch-membership="{{ $m->id }}">Switch to {{ $m->organizationName() }} ({{ $m->role->label() }})</button>
+                                            <button type="submit" class="menu-item" data-switch-membership="{{ $m->id }}">Switch to {{ $m->organizationName() }} ({{ $m->roleLabel() }})</button>
                                         </form>
                                     </li>
                                 @endforeach

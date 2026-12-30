@@ -128,7 +128,7 @@ class InvitationAcceptController extends Controller
         app(EmailVerification::class)->send($user);
 
         // Straight to the new membership's dashboard (it is the session's choice now): a second redirect would drop the message.
-        return redirect()->route($membership->role->dashboardRoute())->with('status', 'Welcome. You now have access as '.$membership->role->label().' at '.$membership->organizationName().'.'
+        return redirect()->route($membership->homeRoute())->with('status', 'Welcome. You now have access as '.$membership->roleLabel().' at '.$membership->organizationName().'.'
             .(Sandbox::active() ? ' Switching role in the bar above leaves this login: the link was used up.' : ''));
     }
 
