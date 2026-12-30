@@ -18,6 +18,11 @@ enum EmailType: string
     case Alert = 'alert';
     case ReviewReminder = 'review_reminder';
     case PaymentDecided = 'payment_decided';
+    case LeftEmployer = 'left_employer';
+    case ConfirmSignInEmail = 'confirm_sign_in_email';
+    case AddressInUse = 'address_in_use';
+    case SignInMoved = 'sign_in_moved';
+    case SignInNotice = 'sign_in_notice';
 
     /** Null = essential: always sent, no unsubscribe. */
     public function category(): ?EmailCategory
@@ -28,6 +33,12 @@ enum EmailType: string
             self::PaymentDecided => EmailCategory::PaymentUpdates,
             default => null,
         };
+    }
+
+    /** Its link can open the account, so it never goes to a sign-in address an old employer controls (ADR 0061). */
+    public function opensAccount(): bool
+    {
+        return in_array($this, [self::PasswordReset, self::VerifyEmail, self::ConfirmSignInEmail], true);
     }
 
     public function label(): string
@@ -46,6 +57,11 @@ enum EmailType: string
             self::Alert => 'Alert to Local Goods',
             self::ReviewReminder => 'Payments waiting for a decision',
             self::PaymentDecided => 'A payment that waited was decided',
+            self::LeftEmployer => 'You left an employer',
+            self::ConfirmSignInEmail => 'Confirm a new email for your account',
+            self::AddressInUse => 'Your address was typed by someone else',
+            self::SignInMoved => 'Your sign-in moved',
+            self::SignInNotice => 'A change to where you sign in',
         };
     }
 }

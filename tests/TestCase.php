@@ -130,6 +130,7 @@ abstract class TestCase extends BaseTestCase
         'admin.invitations.renew' => Confirmations::NEW_INVITATION_LINK,
         'admin.memberships.revoke' => Confirmations::REMOVE_MEMBERSHIP,
         'bid-admin.memberships.revoke' => Confirmations::REMOVE_MEMBERSHIP,
+        'admin.sign-in-moves.complete' => Confirmations::FINISH_SIGN_IN_MOVE,
         'admin.reviewers.link' => Confirmations::NEW_REVIEWER_LINK,
     ];
 

@@ -61,6 +61,8 @@ class Outbox
         $user ??= User::where('email', $to)->first();
         $status = match (true) {
             ! PlainEmail::is($to) => EmailSendStatus::Refused,
+            // The last stop for ADR 0061, whatever asked for it: a link that opens the account never goes to a mailbox an old employer controls.
+            $type->opensAccount() && $user !== null && $user->sign_in_email_untrusted_at !== null && strcasecmp($to, $user->email) === 0 => EmailSendStatus::Refused,
             self::isOwnersAlert($mail, $to) ? DemoMailGuard::isBlocked($to) : self::refuses($to, $user) => EmailSendStatus::Refused,
             ($category = $type->category()) !== null && EmailOptOuts::isOptedOut($to, $category) => EmailSendStatus::OptedOut,
             default => $this->deliver($mail, $to),

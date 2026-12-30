@@ -68,14 +68,16 @@ class InvitationAcceptController extends Controller
     public function accept(Request $request, Invitations $invitations): View|Response
     {
         $invitation = $invitations->fromSession($request->session()->get(self::SESSION_KEY));
-        $account = $invitation ? User::where('email', $invitation->email)->first() : null;
+        // Their wallet's own login if it has one, whatever address the invite went to (ADR 0061).
+        $owner = $invitation ? Invitations::ownerOf($invitation) : null;
+        $account = $owner ?? ($invitation ? User::where('email', $invitation->email)->first() : null);
         if ($invitation === null || ($account && ($account->isReadOnly() || $account->revoked_at !== null))) {
             return $this->notValid();
         }
         $user = $request->user();
         $state = match (true) {
             Sandbox::active() => 'sandbox',
-            $user !== null && strtolower($user->email) === $invitation->email => 'accept',
+            $user !== null && Invitations::isFor($invitation, $user) => 'accept',
             $user !== null => 'other',
             $account !== null => 'sign-in',
             default => 'new',
@@ -88,6 +90,7 @@ class InvitationAcceptController extends Controller
             'invitation' => $invitation->load('invitedBy'), 'state' => $state, 'user' => $user,
             'emailProved' => $this->emailProved($request),
             'emailOn' => EmailDelivery::active(),
+            'hasOwner' => $owner !== null,
         ]);
     }
 
@@ -134,13 +137,13 @@ class InvitationAcceptController extends Controller
     {
         $user = $request->user();
         if ($user !== null) {
-            if (strtolower($user->email) !== $invitation->email) {
+            if (! Invitations::isFor($invitation, $user)) {
                 return [null, null];
             }
 
             return [$invitations->accept($invitation, $user, null, $this->emailProved($request)), $user];
         }
-        if (User::where('email', $invitation->email)->exists()) {
+        if (Invitations::ownerOf($invitation) !== null || User::where('email', $invitation->email)->exists()) {
             return [null, null];   // sign in first (the page says so)
         }
 
@@ -173,7 +176,7 @@ class InvitationAcceptController extends Controller
      */
     private function acceptInSandbox(Request $request, Invitation $invitation, Invitations $invitations): array
     {
-        $existing = User::where('email', $invitation->email)->first();
+        $existing = Invitations::ownerOf($invitation) ?? User::where('email', $invitation->email)->first();
         if ($existing !== null) {
             return [$invitations->accept($invitation, $existing), $existing];
         }

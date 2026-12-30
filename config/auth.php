@@ -74,6 +74,12 @@ return [
             'model' => env('AUTH_MODEL', User::class),
         ],
 
+        // Password resets only: also finds an account by its personal address (ADR 0061).
+        'reset_accounts' => [
+            'driver' => 'reset-accounts',
+            'model' => env('AUTH_MODEL', User::class),
+        ],
+
         'sandbox_users' => [
             'driver' => 'sandbox',
             'model' => User::class,
@@ -106,7 +112,7 @@ return [
 
     'passwords' => [
         'users' => [
-            'provider' => 'users',
+            'provider' => 'reset_accounts',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
             // Emailed reset links last 30 minutes; one per address a minute (ADR 0047 step 10).
             'expire' => 30,

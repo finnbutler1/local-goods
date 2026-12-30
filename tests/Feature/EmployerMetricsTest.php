@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Bid;
+use App\Models\CreditAllocation;
 use App\Models\CreditLedgerEntry;
 use App\Models\Employee;
 use App\Models\Employer;
@@ -87,12 +88,17 @@ class EmployerMetricsTest extends TestCase
         $this->redemption(9, $this->cafe, 1111, '2026-10-14 09:00');     // the fifth of the second group
         $this->redemption(9, $this->cafe, 1111, '2026-10-15 09:00');     // today: not in any update yet
 
+        // Eight of the ten were given credits. One of them left since, and still counts (ADR 0061).
+        foreach (range(0, 7) as $n) {
+            CreditAllocation::create(['employer_id' => $this->employer->id, 'employee_id' => $this->staff[$n]->id, 'amount_cents' => 5000, 'allocated_at' => Carbon::parse('2026-09-01 09:00', 'America/New_York')->utc()]);
+        }
+        $this->staff[7]->forceFill(['left_at' => now()])->save();
         $m = app(EmployerMetrics::class)->for($this->employer);
 
         $this->assertTrue($m['enough']);
         $this->assertSame(['2026-10-15', '2026-10-07 00:00'], [$m['updated']->toDateString(), $m['through']->format('Y-m-d H:i')]);
-        $this->assertSame([10, 120], [$m['enrolled'], $m['staff']]);
-        $this->assertSame([5, 50, 4], [$m['redeemers'], $m['participation_pct'], $m['staff_pct']], '5 of 10, and 5 of 120, rounded');
+        $this->assertSame([9, 8, 120], [$m['enrolled'], $m['given_people'], $m['staff']]);
+        $this->assertSame([5, 63, 4], [$m['redeemers'], $m['participation_pct'], $m['staff_pct']], '5 of 8, and 5 of 120, rounded');
         $this->assertSame([2, 2], [$m['participating'], $m['businesses']]);
         $this->assertSame([7, 5], [$m['visits'], $m['first_visits']]);
         $this->assertSame(300 + 650 + 700 + 400 + 2400 + 1000 + 725, $m['spent_cents']);

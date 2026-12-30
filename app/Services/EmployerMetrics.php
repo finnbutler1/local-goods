@@ -9,6 +9,7 @@ use App\Services\Reports\SmallGroups;
 use App\Support\MerchantGroups;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * What the employer page may show about its people's spending (ADR 0060):
@@ -24,7 +25,7 @@ class EmployerMetrics
 
     /**
      * @return array{
-     *     month: Carbon, enrolled: int, staff: ?int, participating: int, instant: bool, updated: ?Carbon, through: ?Carbon,
+     *     month: Carbon, enrolled: int, given_people: int, staff: ?int, participating: int, instant: bool, updated: ?Carbon, through: ?Carbon,
      *     enough: bool, held_count: ?int, redeemers: ?int, participation_pct: ?int, staff_pct: ?int, visits: ?int, businesses: ?int,
      *     first_visits: ?int, spent_cents: ?int, refunded: bool,
      *     categories_month: Carbon, categories: list<array{label: string, cents: int}>,
@@ -40,12 +41,14 @@ class EmployerMetrics
         $people = SmallGroups::people($month);
         $payments = $month->where('refund', false);
         $only = fn (callable $figure) => $enough ? $figure() : null;
-        $enrolled = $employer->employees()->count();
+        // As in the report (EmployerReport): of people ever given credits, so marking someone as left changes no share (ADR 0061).
+        $given = DB::table('credit_allocations')->where('employer_id', $employer->id)->where('allocated_at', '<=', $now->copy()->utc())->distinct()->count('employee_id');
         $finished = $spending->lastOpenMonth();
 
         return [
             'month' => $now->copy()->startOfMonth(),
-            'enrolled' => $enrolled,
+            'enrolled' => $employer->employees()->whereNull('left_at')->count(),
+            'given_people' => $given,
             'staff' => $employer->staff_count,
             // Taking sales now in the employer's district (ADR 0047 step 2); none without a district.
             'participating' => $employer->district_id === null ? 0
@@ -57,7 +60,7 @@ class EmployerMetrics
             // How many waited at the last update, never the amount: it could be one person's.
             'held_count' => $only($spending->waitingCount(...)),
             'redeemers' => $only(fn () => $people),
-            'participation_pct' => $only(fn () => $enrolled === 0 ? 0 : (int) round(100 * $people / $enrolled)),
+            'participation_pct' => $only(fn () => $given === 0 ? 0 : (int) round(100 * $people / $given)),
             'staff_pct' => $only(fn () => $employer->staff_count ? (int) round(100 * $people / $employer->staff_count) : null),
             'visits' => $only(fn () => $payments->count()),
             'businesses' => $only(fn () => $payments->pluck('merchant_id')->unique()->count()),

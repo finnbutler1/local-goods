@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Alerts\AlertFile;
 use App\Services\Alerts\AlertProblems;
 use App\Services\Audit\RecordSignIns;
+use App\Services\Auth\ResetAccountProvider;
 use App\Services\Auth\SessionRecords;
 use App\Services\Auth\UserSessions;
 use App\Services\Geo\DcMarGeocoder;
@@ -106,6 +107,9 @@ class AppServiceProvider extends ServiceProvider
 
         // The sandbox guard's users (ADR 0045): only sandbox logins, only inside a sandbox.
         Auth::provider('sandbox', fn ($app, array $config) => new SandboxUserProvider($app['hash'], $config['model']));
+
+        // Password resets also find an account by its personal address (ADR 0061).
+        Auth::provider('reset-accounts', fn ($app, array $config) => new ResetAccountProvider($app['hash'], $config['model']));
 
         // The database session driver, without IP address or browser string, and with no user id for sandbox logins (ADR 0049).
         Session::extend('database', fn ($app) => new SessionRecords(

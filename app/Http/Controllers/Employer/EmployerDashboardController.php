@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Employer;
 use App\Enums\AuditAction;
 use App\Enums\Occasion;
 use App\Enums\Role;
+use App\Exceptions\EmployeeCantReceive;
 use App\Exceptions\EmployeeOptedOut;
 use App\Http\Controllers\Controller;
 use App\Models\CreditAllocation;
@@ -78,7 +79,8 @@ class EmployerDashboardController extends Controller
             return view('dashboards.employer', ['employer' => null]);
         }
 
-        $employees = $employer->employees()->orderBy('id')
+        // People who left can't be given credits (ADR 0061): People lists them.
+        $employees = $employer->employees()->whereNull('left_at')->orderBy('id')
             // What they were given this month, never a balance: given less balance is what one person spent (ADR 0060).
             ->withSum(['creditAllocations as given_cents' => fn ($q) => $q->where('allocated_at', '>=', EmployerProgram::month(now())[0])], 'amount_cents')
             ->get();
@@ -114,7 +116,7 @@ class EmployerDashboardController extends Controller
             'allocationGroupsTotal' => self::allocationGroupTotal($employer, $groups),
             'showAllGiven' => $request->boolean('all_given'),
             'employees' => $employees,
-            // Display only (ADR 0047 step 6): roster rows whose login had its access removed. Giving them credits is unchanged.
+            // Roster rows whose login had its access removed: they couldn't reach a gift, so it is refused (ADR 0061).
             'noAccess' => self::withoutAccess($employer, $employees),
             'refundCorrection' => $employer->latestCorrection,
             'employerFee' => self::employerFeeState($employer),
@@ -128,8 +130,7 @@ class EmployerDashboardController extends Controller
 
     /**
      * Ids of $employees that have a login but no active employee membership
-     * here any more (an HR admin removed it). Display only: allocation rules
-     * don't read it.
+     * here any more (an HR admin removed it), as Employee::isCutOff says one by one.
      *
      * @return array<int, true>
      */
@@ -663,8 +664,8 @@ class EmployerDashboardController extends Controller
     {
         $employees = match (true) {
             $data['mode'] === 'individual' => $employer->employees()->whereKey($data['employee_id'])->get(),
-            // "Everyone enrolled" means everyone who receives credits: anyone who opted out is left out (ADR 0046).
-            // Choosing an opted-out person directly is refused by CreditLedger, with nothing given or charged.
+            // "Everyone enrolled" means everyone who receives credits: not opted out (ADR 0046), not left, with access (ADR 0061).
+            // Choosing one of them directly is refused by CreditLedger, with nothing given or charged.
             $data['recipients'] === 'all' => $employer->employees()->receivingCredits()->orderBy('id')->get(),
             default => $employer->employees()->whereKey($data['employee_ids'])->orderBy('id')->get(),
         };
@@ -681,7 +682,7 @@ class EmployerDashboardController extends Controller
                     'total_cents' => $each * count($gifts), 'occasion' => $data['occasion']]);
                 $attempt->finish(['allocation_ids' => array_map(fn (CreditAllocation $gift) => $gift->id, $gifts)]);
             });
-        } catch (EmployeeOptedOut $e) {
+        } catch (EmployeeOptedOut|EmployeeCantReceive $e) {
             $field = $data['mode'] === 'individual' ? 'employee_id' : 'employee_ids';
 
             return redirect()->to(route('employer.dashboard').'#allocate')->withInput()->withErrors([$field => $e->getMessage()]);

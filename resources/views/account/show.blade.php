@@ -50,6 +50,15 @@
     </x-card>
     @endif
 
+    {{-- A personal email, and moving the sign-in (ADR 0061). --}}
+    @if (\App\Services\Auth\SignInEmailChanges::mayUse(auth()->user()))
+    <x-card as="section" aria-labelledby="sign-in-email-heading" class="max-w-xl">
+        <h2 id="sign-in-email-heading" class="text-2xl font-semibold text-primary">Sign-in email</h2>
+        <p class="mt-2">Add a personal email, or move your sign-in to it, so your wallet stays yours if you leave your job.</p>
+        <x-button :href="route('sign-in-email')" variant="secondary" class="mt-4">Manage your sign-in email</x-button>
+    </x-card>
+    @endif
+
     {{-- Two-step sign-in (required for staff, ADR 0056): real password accounts only (User::mayUseTwoStepSignIn). --}}
     @if (\App\Support\DemoLogins::isSharedLogin(auth()->user()))
     <p class="max-w-xl text-muted">This is a shared demo login, so two-step sign-in can't be turned on.</p>

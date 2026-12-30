@@ -49,6 +49,10 @@ return [
     // is done once. Must stay far longer than FormKey::MAX_AGE_SECONDS (a day).
     'form_submission_days' => 30,
 
+    // sign-in-email-changes:purge (ADR 0061): a request to add or move a sign-in
+    // email holds the new address. Never less than the 30 days three wrong answers block.
+    'sign_in_email_change_days' => 30,
+
     // alerts:purge (ADR 0055): fixed problems and alert emails, a year; never
     // an open problem. Error counts (type, file, line, page name), 90 days.
     'alert_months' => 12,

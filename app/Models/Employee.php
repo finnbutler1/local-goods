@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +15,8 @@ class Employee extends Model
     protected function casts(): array
     {
         // Set and cleared only by CreditOptOut (ADR 0046), never mass-assigned.
-        return ['credits_opted_out_at' => 'datetime'];
+        // left_at only by EmployeeLeaving (ADR 0061).
+        return ['credits_opted_out_at' => 'datetime', 'left_at' => 'datetime'];
     }
 
     /** True when the employee chose to stop receiving credits (ADR 0046). Credits already given stay theirs. */
@@ -23,10 +25,31 @@ class Employee extends Model
         return $this->credits_opted_out_at !== null;
     }
 
-    /** Employees who receive credits: everyone who hasn't opted out. */
+    /** HR marked them as left (ADR 0061): no new gifts; the wallet and its credits stay theirs. */
+    public function hasLeft(): bool
+    {
+        return $this->left_at !== null;
+    }
+
+    /** They have a login, but their access was removed, so they couldn't reach a gift. */
+    public function isCutOff(): bool
+    {
+        return $this->user_id !== null
+            && OrganizationMembership::matching($this->user_id, OrganizationMembership::TYPE_EMPLOYER, $this->employer_id, Role::Employee->value)->active()->doesntExist();
+    }
+
+    /** "Everyone enrolled": not opted out, not left, and able to reach the credits. CreditLedger::allocate refuses the same people. */
     public function scopeReceivingCredits(Builder $query): void
     {
-        $query->whereNull('credits_opted_out_at');
+        $query->whereNull('credits_opted_out_at')->whereNull('left_at')
+            ->where(fn (Builder $q) => $q->whereNull('user_id')->orWhereExists(fn ($m) => $m->selectRaw('1')->from('organization_memberships')
+                ->whereColumn('organization_memberships.user_id', 'employees.user_id')->whereColumn('organization_memberships.organization_id', 'employees.employer_id')
+                ->where('organization_type', OrganizationMembership::TYPE_EMPLOYER)->where('role', Role::Employee->value)->whereNull('revoked_at')));
+    }
+
+    public function leavingChanges(): HasMany
+    {
+        return $this->hasMany(EmployeeLeavingChange::class);
     }
 
     public function creditOptOutChanges(): HasMany

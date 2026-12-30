@@ -130,7 +130,7 @@ trait MakesInvitations
 
     private function fieldFor(string $message): string
     {
-        return in_array($message, [Invitations::PICK_ROSTER_ROW, Invitations::ALREADY_PENDING_PERSON, Invitations::ROSTER_ROW_TAKEN, Invitations::NO_ROSTER_ROW_FOR_ADMIN], true)
+        return in_array($message, [Invitations::PICK_ROSTER_ROW, Invitations::ALREADY_PENDING_PERSON, Invitations::ROSTER_ROW_TAKEN, Invitations::LEFT_WITHOUT_LOGIN, Invitations::NO_ROSTER_ROW_FOR_ADMIN], true)
             ? 'employee_id'
             : (in_array($message, [Invitations::ALREADY_PENDING_EMAIL, Invitations::DEMO_EMAIL, Invitations::SANDBOX_EMAIL, Invitations::LIVE_SANDBOX_EMAIL], true) ? 'email' : 'form');
     }

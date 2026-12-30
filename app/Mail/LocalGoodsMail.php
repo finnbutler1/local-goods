@@ -22,6 +22,9 @@ abstract class LocalGoodsMail extends Mailable
 {
     public ?string $unsubscribeUrl = null;
 
+    /** False: not one link, for a mailbox an old employer may read (ADR 0061). */
+    public bool $links = true;
+
     abstract public function type(): EmailType;
 
     abstract protected function subjectLine(): string;
@@ -56,6 +59,7 @@ abstract class LocalGoodsMail extends Mailable
                 'subjectLine' => $this->subjectLine(),
                 'footerLine' => HonestyLabels::realLine(),
                 'category' => $this->type()->category(),
+                'links' => $this->links,
             ],
         );
     }

@@ -59,6 +59,7 @@ class TenantWriteIsolationTest extends TestCase
 
     /** The confirmation key a route asks for (Confirmations), so the "Are you sure?" page isn't what stops it. */
     private const CONFIRM = [
+        'employer.roster.left' => Confirmations::EMPLOYEE_LEFT,
         'employer.purchases.cancel' => Confirmations::CANCEL_PURCHASE,
         'merchant.redemption.cancel' => Confirmations::CANCEL_HELD_PAYMENT,
         'bid-admin.deny' => Confirmations::DENY_HELD_PAYMENT,
@@ -288,6 +289,8 @@ class TenantWriteIsolationTest extends TestCase
         return [
             'employers' => $rows('employers', fn ($q) => $q->where('id', $employer)),
             'districts' => $rows('districts', fn ($q) => $q->where('id', $district)),
+            'sign_in_email_changes' => $rows('sign_in_email_changes', fn ($q) => $q->whereIn('user_id', DB::table('employees')->where('employer_id', $employer)->whereNotNull('user_id')->select('user_id'))),
+            'employee_leaving_changes' => $rows('employee_leaving_changes', fn ($q) => $q->whereIn('employee_id', $employees)),
             'employees' => $rows('employees', fn ($q) => $q->whereIn('id', $employees)),
             'credit_purchases' => $rows('credit_purchases', fn ($q) => $q->where('employer_id', $employer)),
             'credit_allocations' => $rows('credit_allocations', fn ($q) => $q->where('employer_id', $employer)->orWhereIn('employee_id', $employees)),

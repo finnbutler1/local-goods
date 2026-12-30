@@ -116,6 +116,7 @@ enum Role: string
             $groups['people'] = ['label' => 'People & Access', 'items' => [
                 'reviewers' => $item('Reviewers', 'Reviewers', 'admin.reviewers.index', $i['people']),
                 'accounts' => $item('Accounts', 'Accounts', 'admin.accounts', $i['people']),
+                'sign-in-moves' => $item('Sign-In Moves', 'Moves', 'admin.sign-in-moves', $i['people']),
                 'audit-log' => $item('Audit Log', 'Log', 'admin.audit-log', $i['ledger']),
                 'invitations' => $item('Invitations', 'Invites', 'admin.invitations', $i['people']),
                 'district-people' => $item('District People', 'District', 'bid-admin.people', $i['people']),

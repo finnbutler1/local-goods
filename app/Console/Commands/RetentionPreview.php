@@ -27,6 +27,7 @@ class RetentionPreview extends Command
         'email-sends:purge',
         'password-resets:purge',
         'form-submissions:purge',
+        'sign-in-email-changes:purge',
         'alerts:purge',
         'audit-log:purge',
     ];

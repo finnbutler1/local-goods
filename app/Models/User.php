@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ReviewerType;
 use App\Enums\Role;
 use App\Mail\PasswordResetEmail;
+use App\Services\Auth\SignInEmail;
 use App\Services\Email\Outbox;
 use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
@@ -25,7 +26,7 @@ use function Illuminate\Support\defer;
 
 // is_reviewer (and the retired users.role) are deliberately not fillable: set with forceFill.
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token', 'invite_token_hash', 'two_factor_secret', 'two_factor_recovery_codes'])]
+#[Hidden(['password', 'remember_token', 'invite_token_hash', 'two_factor_secret', 'two_factor_recovery_codes', 'personal_email', 'personal_email_confirmed_at', 'personal_email_asked_at', 'sign_in_email_untrusted_at'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -50,6 +51,10 @@ class User extends Authenticatable
             'revoked_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
             'email_verification_required' => 'boolean',
+            // The person's own address and whether their sign-in one is trusted (ADR 0061): only SignInEmail and SignInEmailChanges write them.
+            'personal_email_confirmed_at' => 'datetime',
+            'personal_email_asked_at' => 'datetime',
+            'sign_in_email_untrusted_at' => 'datetime',
         ];
     }
 
@@ -232,6 +237,10 @@ class User extends Authenticatable
      * (DemoLogins::passwordSetByDeploy). The link keeps the token after #
      * (/password/new#<token>). Sent after the response, so the page takes
      * as long for an address with an account as for one without.
+     *
+     * To the personal address if there is one, and never to a work address
+     * an old employer controls (ADR 0061). Read again just before sending:
+     * HR may have marked the person as left since.
      */
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
     {
@@ -241,7 +250,12 @@ class User extends Authenticatable
         }
         $link = route('password.choose').'#'.$token;
         $minutes = (int) config('auth.passwords.users.expire');
-        defer(fn () => app(Outbox::class)->send(new PasswordResetEmail($link, $minutes), $this->email, $this));
+        defer(function () use ($link, $minutes) {
+            $user = $this->fresh();
+            if ($user !== null && ($to = SignInEmail::forLinks($user)) !== null) {
+                app(Outbox::class)->send(new PasswordResetEmail($link, $minutes), $to, $user);
+            }
+        });
     }
 
     public function feedback(): HasMany

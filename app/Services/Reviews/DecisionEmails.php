@@ -5,6 +5,7 @@ namespace App\Services\Reviews;
 use App\Mail\PaymentDecidedEmail;
 use App\Models\Redemption;
 use App\Models\User;
+use App\Services\Auth\SignInEmail;
 use App\Services\Email\EmailVerification;
 use App\Services\Email\Outbox;
 
@@ -29,9 +30,11 @@ class DecisionEmails
 
     private function send(Redemption $payment, ?User $to, PaymentDecidedEmail $mail): void
     {
+        // Never to a work mailbox after the person left (ADR 0061): it would tell their old employer they still spend.
+        $address = $to === null ? null : ($to->sign_in_email_untrusted_at === null ? $to->email : SignInEmail::personal($to));
         // An address nobody confirmed may be a stranger's.
-        if ($to !== null && ! EmailVerification::mustConfirm($to)) {
-            $this->outbox->send($mail, $to->email, $to, "redemption:{$payment->id}");
+        if ($address !== null && ! EmailVerification::mustConfirm($to)) {
+            $this->outbox->send($mail, $address, $to, "redemption:{$payment->id}");
         }
     }
 }

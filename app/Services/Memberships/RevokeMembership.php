@@ -4,11 +4,13 @@ namespace App\Services\Memberships;
 
 use App\Enums\AuditAction;
 use App\Enums\Role;
+use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
+use App\Services\Auth\SignInEmail;
 use App\Services\Invitations\Invitations;
 use App\Services\Sandbox\Sandbox;
 use App\Support\CurrentOrganization;
@@ -94,6 +96,13 @@ class RevokeMembership
             $invites = 0;
             if (in_array($row->role, [Role::EmployerAdmin, Role::BidAdmin], true)) {
                 $invites = app(Invitations::class)->revokeAllMadeBy($row->user, $row, $by);
+            }
+            // Their old employer may control this mailbox now: no link that opens the account goes there (ADR 0061).
+            if ($row->role === Role::Employee) {
+                app(SignInEmail::class)->stopTrusting($row->user);
+                if (($wallet = Employee::where('employer_id', $row->organization_id)->where('user_id', $row->user_id)->first()) !== null) {
+                    $invites = app(Invitations::class)->revokeAllFor($wallet, $by);
+                }
             }
             // Before the memberships are read again: someone removing their own access is still written with the role they had.
             AuditLog::record(AuditAction::AccessRemoved, $by, $row, ['role' => $row->role->value, 'organization_type' => $row->organization_type,

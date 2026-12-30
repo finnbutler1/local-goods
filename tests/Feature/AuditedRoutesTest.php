@@ -41,15 +41,22 @@ class AuditedRoutesTest extends TestCase
         'employers.apply.status.sign-in' => AuditAction::InviteMade, 'invite.accept' => AuditAction::InviteUsed,
         'admin.invitations.revoke' => AuditAction::InviteRevoked, 'bid-admin.invitations.revoke' => AuditAction::InviteRevoked, 'employer.invitations.revoke' => AuditAction::InviteRevoked,
         'admin.memberships.revoke' => AuditAction::AccessRemoved, 'bid-admin.memberships.revoke' => AuditAction::AccessRemoved, 'employer.memberships.revoke' => AuditAction::AccessRemoved,
+        'employer.roster.left' => AuditAction::EmployeeLeavingChanged, 'employer.roster.back' => AuditAction::EmployeeLeavingChanged,
         'admin.reviewers.store' => AuditAction::JudgeLinkMade, 'admin.reviewers.link' => AuditAction::JudgeLinkMade, 'admin.reviewers.revoke' => AuditAction::JudgeLinkRevoked,
         'login.store' => AuditAction::SignedIn, 'two-factor.login.store' => AuditAction::SignedIn, 'logout' => AuditAction::SignedOut,
         'user-password.update' => AuditAction::PasswordChanged, 'password.update' => AuditAction::PasswordChanged, 'password.choose.store' => AuditAction::PasswordChanged,
         'account.other-devices' => AuditAction::OtherDevicesSignedOut,
+        'sign-in-email.store' => AuditAction::SignInEmailChanged, 'sign-in-email.confirm.store' => AuditAction::SignInEmailChanged,
+        'admin.sign-in-moves.store' => AuditAction::SignInMove, 'admin.sign-in-moves.complete' => AuditAction::SignInMove, 'admin.sign-in-moves.stop' => AuditAction::SignInMove,
+        'employer.sign-in-moves.confirm' => AuditAction::SignInMove, 'employer.sign-in-moves.refuse' => AuditAction::SignInMove, 'sign-in-email.stop' => AuditAction::SignInMove,
         'two-factor.confirm' => AuditAction::TwoStepOn, 'two-factor.disable' => AuditAction::TwoStepOff, 'two-factor.regenerate-recovery-codes' => AuditAction::RecoveryCodesMade,
     ];
 
     /** Staff can send these, and the log leaves them out, for this reason. */
     private const LEFT_OUT = [
+        'sign-in-email.trust' => 'their own mailbox; no one\'s access changes', 'sign-in-email.later' => 'closes a card on their own wallet',
+        'admin.sign-in-moves.notify' => 'sends the notice again; the steps before and after are in the log',
+        'sign-in-move.open' => 'signed out; opens a page', 'sign-in-move.prove' => 'signed out; right or wrong is on the request itself',
         'admin.operating.sweep.review' => 'a preview, saves nothing', 'bid-admin.fees.review' => 'a preview, saves nothing',
         'bid-admin.partnership.review' => 'a preview, saves nothing', 'admin.payment-limits.review' => 'a preview, saves nothing',
         'admin.solvency.run' => 'a check that changes nothing', 'bid-admin.applications.check' => 'only a suggestion; its own event row says who asked',

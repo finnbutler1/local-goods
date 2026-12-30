@@ -17,7 +17,7 @@
         @if ($unsubscribeUrl)
             <p style="margin:0 0 8px;font-size:14px;color:#3d3d3d;">You can turn off emails about “{{ $category->label() }}”: <a href="{{ $unsubscribeUrl }}" style="color:#0b4f8a;">unsubscribe</a>. You will still get invite links, password reset links and replies to messages you sent us.</p>
         @endif
-        <p style="margin:0;font-size:14px;color:#3d3d3d;">Local Goods · <a href="{{ config('app.url') }}" style="color:#0b4f8a;">{{ config('app.url') }}</a> · Reply to this email to reach us.</p>
+        <p style="margin:0;font-size:14px;color:#3d3d3d;">Local Goods @if ($links)· <a href="{{ config('app.url') }}" style="color:#0b4f8a;">{{ config('app.url') }}</a> @endif· Reply to this email to reach us.</p>
     </div>
 </body>
 </html>

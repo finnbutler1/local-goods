@@ -262,7 +262,7 @@ class EmployerDashboardTest extends TestCase
         $m = app(EmployerMetrics::class)->for($this->employer);
 
         $this->get('/employer')
-            ->assertSeeInOrder([$m['redeemers'], 'employees', $m['participation_pct'].'% of enrolled · '.$m['staff_pct'].'% of all 120 staff'])
+            ->assertSeeInOrder([$m['redeemers'], 'employees', $m['participation_pct'].'% of people given credits · '.$m['staff_pct'].'% of all 120 staff'])
             ->assertSeeInOrder([$m['businesses'], 'businesses', '8 taking sales now', $m['first_visits'].' first times at a business']);
     }
 

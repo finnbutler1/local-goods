@@ -29,6 +29,7 @@ class AuditLineText
         'partnership' => ['Partnership', 'bid-admin.partnership'], 'district' => ['District', null], 'merchant_review_decision' => ['Candidate decision', 'bid-admin.merchants'],
         'merchant_application' => ['Merchant application', 'bid-admin.applications'], 'employer_application' => ['Employer application', 'bid-admin.employer-applications'],
         'invitation' => ['Invite', 'admin.invitations'], 'organization_membership' => ['Access', null], 'user' => ['Account', null],
+        'employee' => ['Employee', null], 'sign_in_email_change' => ['Sign-in move', 'admin.sign-in-moves'],
     ];
 
     public static function who(AdminAuditEvent $line): string

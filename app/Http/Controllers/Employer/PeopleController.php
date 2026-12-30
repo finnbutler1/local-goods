@@ -9,7 +9,10 @@ use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\Invitation;
 use App\Models\OrganizationMembership;
+use App\Models\SignInEmailChange;
 use App\Models\User;
+use App\Services\Auth\SignInEmailChanges;
+use App\Services\EmployeeLeaving;
 use App\Services\Employers\EmployerTerms;
 use App\Services\Forms\FormAttempt;
 use App\Services\Forms\FormSubmissions;
@@ -62,10 +65,13 @@ class PeopleController extends Controller
                 'label' => $this->labelFor($m, $employeeOf->get($m->user_id)),
                 'you' => $m->user_id === $user->id,
             ]),
-            'invitable' => $employees->filter(fn (Employee $e) => $e->user_id === null
-                || ! $members->contains(fn ($m) => $m->user_id === $e->user_id && $m->role === Role::Employee)),
+            'invitable' => $employees->filter(fn (Employee $e) => $e->user_id === null ? ! $e->hasLeft()
+                : ! $members->contains(fn ($m) => $m->user_id === $e->user_id && $m->role === Role::Employee)),
             'pendingFor' => $pending->pluck('employee_id')->filter()->flip(),
             'roster' => $employees,
+            // Local Goods was asked to move the sign-in of someone who left, and asks HR whether they did (ADR 0061).
+            'moves' => SignInEmailChange::byLocalGoods()->open()->whereNull('hr_confirmed_at')->whereIn('user_id', $employeeOf->keys())->orderBy('id')->get()
+                ->map(fn (SignInEmailChange $c) => ['change' => $c, 'employee' => $employeeOf->get($c->user_id)]),
             'editable' => $editable->flip(),
         ]);
     }
@@ -130,11 +136,69 @@ class PeopleController extends Controller
         return redirect()->to(route('employer.people').'#roster')->with('status', 'Removed '.$employee->publicLabel().' from the roster.');
     }
 
+    /** "They've left" (ADR 0061): new gifts stop; the wallet, its credits and the sign-in stay theirs. */
+    public function left(Request $request, Employee $employee, EmployeeLeaving $leaving): Response
+    {
+        $this->ownRow($request->user(), $employee);
+        if (! $employee->hasLeft() && ($ask = Confirmations::employeeLeft($employee)->unconfirmed($request))) {
+            return $ask;
+        }
+        $back = redirect()->to(route('employer.people').'#roster');
+        try {
+            $changed = $leaving->left($employee, $request->user());
+        } catch (InvalidArgumentException $e) {
+            return $back->with('error', $e->getMessage());
+        }
+        $stillHr = $employee->user_id !== null && OrganizationMembership::matching($employee->user_id, OrganizationMembership::TYPE_EMPLOYER, $employee->employer_id, Role::EmployerAdmin->value)->active()->exists();
+
+        return $back->with('status', $employee->publicLabel().($changed ? ' is marked as left. They get no new credits, and keep what they have.' : ' was already marked as left.')
+            .($stillHr ? ' They still have HR admin access: remove it under People with access.' : ''));
+    }
+
+    /** "They're back": gifts can start again. Their work email isn't trusted again by this (SignInEmail). */
+    public function back(Request $request, Employee $employee, EmployeeLeaving $leaving): RedirectResponse
+    {
+        $this->ownRow($request->user(), $employee);
+        $changed = $leaving->back($employee, $request->user());
+
+        return redirect()->to(route('employer.people').'#roster')
+            ->with('status', $employee->publicLabel().($changed ? ' is back. You can give them credits again.' : ' wasn\'t marked as left.'));
+    }
+
+    /** HR's word that this person worked here and left. HR is told nothing else about the move. */
+    public function confirmMove(Request $request, SignInEmailChange $signInEmailChange, SignInEmailChanges $changes): RedirectResponse
+    {
+        return $this->answerMove($request, $signInEmailChange, fn () => $changes->hrConfirms($signInEmailChange, $request->user()), 'Thank you. Local Goods does the rest.');
+    }
+
+    public function refuseMove(Request $request, SignInEmailChange $signInEmailChange, SignInEmailChanges $changes): RedirectResponse
+    {
+        return $this->answerMove($request, $signInEmailChange, fn () => $changes->stop($signInEmailChange, $request->user()), 'Thank you. Nothing was moved.');
+    }
+
+    private function answerMove(Request $request, SignInEmailChange $change, callable $do, string $done): RedirectResponse
+    {
+        abort_unless($change->isByLocalGoods(), 404);
+        $this->ownRow($request->user(), Employee::where('user_id', $change->user_id)->where('employer_id', $this->employer()->id)->firstOrFail());
+        $back = redirect()->route('employer.people');
+        try {
+            $do();
+        } catch (InvalidArgumentException $e) {
+            return $back->with('error', $e->getMessage());
+        }
+
+        return $back->with('status', $done);
+    }
+
     public function editAccess(Request $request, OrganizationMembership $membership): View
     {
         $label = $this->ownMembership($request->user(), $membership);
 
+        $wallet = $membership->role === Role::Employee ? Employee::where('employer_id', $membership->organization_id)->where('user_id', $membership->user_id)->first() : null;
+
         return view('employer.remove-access', [
+            // "They've left" is what HR wants for someone who left their job (ADR 0061).
+            'wallet' => $wallet,
             'membership' => $membership,
             'label' => $label,
             'confirmation' => Confirmations::removeEmployerAccess($membership, $label),
@@ -184,11 +248,17 @@ class PeopleController extends Controller
             && $invitation->organization_id === $this->employer()->id, 404);
     }
 
-    private function editableRow(User $user, Employee $employee, RosterRows $roster): void
+    /** Another employer's person: as if they didn't exist. */
+    private function ownRow(User $user, Employee $employee): void
     {
         $employer = $this->employer();
         abort_unless($employee->employer_id === $employer->id, 404);
         $this->mayManage($user, $employer);
+    }
+
+    private function editableRow(User $user, Employee $employee, RosterRows $roster): void
+    {
+        $this->ownRow($user, $employee);
         abort_unless($roster->mayEdit($employee), 404);
     }
 

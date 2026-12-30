@@ -180,8 +180,11 @@ class InvitationAcceptTest extends TestCase
 
         $this->openInvite($made['key']);
         $this->post(route('invite.accept'), ['name' => 'Late Person', 'email' => 'late@example.test',
-            'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD])->assertStatus(404);
-        $this->assertFalse(User::where('email', 'late@example.test')->exists(), 'The new account is rolled back');
+            'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD])->assertRedirect(route('invite.show'));
+        // Only the login that wallet belongs to could use it now (ADR 0061).
+        $this->get(route('invite.show'))->assertOk()->assertSee('You already have a wallet here');
+        $this->assertFalse(User::where('email', 'late@example.test')->exists(), 'No account is made');
+        $this->assertSame($someone->id, $row->fresh()->user_id);
         $this->assertTrue($made['invitation']->fresh()->isOpen());
     }
 

@@ -56,6 +56,8 @@ enum AuditAction: string
     case InviteRevoked = 'invite_revoked';
     case InviteUsed = 'invite_used';
     case AccessRemoved = 'access_removed';
+    case EmployeeLeavingChanged = 'employee_leaving_changed';
+    case SignInMove = 'sign_in_move';
     case JudgeLinkMade = 'judge_link_made';
     case JudgeLinkRevoked = 'judge_link_revoked';
     case PlatformAdminAdded = 'platform_admin_added';
@@ -64,6 +66,7 @@ enum AuditAction: string
     // Passwords and two-step sign-in
     case PasswordChanged = 'password_changed';
     case OtherDevicesSignedOut = 'other_devices_signed_out';
+    case SignInEmailChanged = 'sign_in_email_changed';
     case TwoStepOn = 'two_step_on';
     case TwoStepOff = 'two_step_off';
     case RecoveryCodesMade = 'recovery_codes_made';
@@ -124,12 +127,15 @@ enum AuditAction: string
             self::InviteRevoked => 'Revoked an invite',
             self::InviteUsed => 'Used an invite',
             self::AccessRemoved => 'Removed someone\'s access',
+            self::EmployeeLeavingChanged => 'Marked an employee as left or back',
+            self::SignInMove => 'Worked on moving someone\'s sign-in',
             self::JudgeLinkMade => 'Made a judge link',
             self::JudgeLinkRevoked => 'Revoked a judge link',
             self::PlatformAdminAdded => 'Added a platform admin',
             self::PlatformAdminEmailMoved => 'Moved the platform admin to a new email',
             self::PasswordChanged => 'Changed a password',
             self::OtherDevicesSignedOut => 'Signed out their other devices',
+            self::SignInEmailChanged => 'Changed the email of their own account',
             self::TwoStepOn => 'Turned on two-step sign-in',
             self::TwoStepOff => 'Turned off two-step sign-in',
             self::RecoveryCodesMade => 'Made new recovery codes',
@@ -152,9 +158,9 @@ enum AuditAction: string
             self::PaymentLimitsChanged, self::MerchantFeeChanged, self::EmployerProgramChanged, self::PartnershipChanged,
             self::DistrictProgramChanged, self::DistrictSignupChanged, self::ApplicationApproved, self::ApplicationDeclined,
             self::ShopConfirmed, self::ShopCheckNoted, self::ShopSuspended, self::ShopReopened, self::PayoutsPaused, self::PayoutsResumed, self::ShopClosed, self::ShopChangeApproved, self::ShopChangeDeclined, self::EligibilityDecided, self::DemoMerchantsConnected, self::OperatingAccountCreated => 'settings',
-            self::InviteMade, self::InviteRevoked, self::InviteUsed, self::AccessRemoved, self::JudgeLinkMade, self::JudgeLinkRevoked,
+            self::InviteMade, self::InviteRevoked, self::InviteUsed, self::AccessRemoved, self::EmployeeLeavingChanged, self::SignInMove, self::JudgeLinkMade, self::JudgeLinkRevoked,
             self::PlatformAdminAdded, self::PlatformAdminEmailMoved => 'access',
-            self::PasswordChanged, self::OtherDevicesSignedOut, self::TwoStepOn, self::TwoStepOff, self::RecoveryCodesMade, self::RecoveryCodeUsed => 'security',
+            self::PasswordChanged, self::OtherDevicesSignedOut, self::SignInEmailChanged, self::TwoStepOn, self::TwoStepOff, self::RecoveryCodesMade, self::RecoveryCodeUsed => 'security',
             self::SignedIn, self::SignedOut, self::SignInFailed => 'sign-in',
             self::Downloaded => 'downloads',
         };
@@ -203,10 +209,13 @@ enum AuditAction: string
             self::DemoMerchantsConnected => ['done', 'total'],
             self::InviteMade, self::InviteUsed, self::InviteRevoked => ['role', 'organization_type', 'organization_id', 'replaces_invite'],
             self::AccessRemoved => ['role', 'organization_type', 'organization_id', 'user_id', 'invites_revoked'],
+            self::EmployeeLeavingChanged => ['left'],
+            self::SignInMove => ['step'],
             self::JudgeLinkMade => ['first', 'public'],
             self::JudgeLinkRevoked => ['public'],
             self::PasswordChanged, self::SignedOut => ['how'],
             self::TwoStepOn, self::TwoStepOff, self::RecoveryCodesMade => ['platform_admin'],
+            self::SignInEmailChanged => ['kind'],
             self::SignedIn => ['remembered'],
             self::SignInFailed => ['step'],
             self::Downloaded => ['report'],

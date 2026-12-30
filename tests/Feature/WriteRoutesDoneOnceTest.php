@@ -45,12 +45,16 @@ class WriteRoutesDoneOnceTest extends TestCase
         'admin.invitations.revoke' => 'revoked once', 'bid-admin.invitations.revoke' => 'revoked once', 'employer.invitations.revoke' => 'revoked once',
         'admin.memberships.revoke' => 'removed once', 'bid-admin.memberships.revoke' => 'removed once', 'employer.memberships.revoke' => 'removed once',
         'admin.reviewers.revoke' => 'revoked once',
+        'admin.sign-in-moves.store' => 'one open move per person (unique)', 'admin.sign-in-moves.notify' => 'the wait starts once', 'admin.sign-in-moves.complete' => 'moved once', 'admin.sign-in-moves.stop' => 'stopped once',
+        'employer.sign-in-moves.confirm' => 'confirmed once', 'employer.sign-in-moves.refuse' => 'stopped once', 'sign-in-email.stop' => 'stopped once', 'sign-in-email.confirm.store' => 'a link works once',
+        'sign-in-move.prove' => 'proved once; a wrong answer counts each time, on purpose',
     ];
 
     /** Sets something to a value: twice is the same as once. Where a history is kept, a repeat is refused or at most adds the same line again. */
     private const SETS_A_VALUE = [
+        'sign-in-email.trust', 'sign-in-email.later',
         'employee.credits.update', 'account.email-preferences', 'admin.contact.update', 'admin.feedback.update', 'feedback.update',
-        'employer.program.update', 'employer.roster.update', 'merchant.menu.update', 'email.unsubscribe.store',
+        'employer.program.update', 'employer.roster.update', 'employer.roster.left', 'employer.roster.back', 'merchant.menu.update', 'email.unsubscribe.store',
         'bid-admin.employer-signup', 'bid-admin.merchant-signup', 'bid-admin.program-fee.district', 'bid-admin.program-fee.note',
         'bid-admin.fees.store', 'bid-admin.partnership.store', 'admin.payment-limits.store',   // all compare the change the admin reviewed with the newest
         'choose.store', 'sandbox.district', 'sandbox.role',
@@ -63,6 +67,7 @@ class WriteRoutesDoneOnceTest extends TestCase
     /** Shows, checks or signs in: nothing that lasts is made, or a second one is what the person asked for. */
     private const NOTHING_TO_DOUBLE = [
         'admin.operating.sweep.review' => 'a preview', 'bid-admin.fees.review' => 'a preview', 'bid-admin.partnership.review' => 'a preview', 'admin.payment-limits.review' => 'a preview',
+        'sign-in-email.store' => 'replaces the link; the newest works', 'sign-in-move.open' => 'opens a page',
         'merchant.pay-code.lookup' => 'looks a code up', 'merchant.pay-code.mine' => 'looks a code up', 'apply.status.open' => 'opens a status page', 'employers.apply.status.open' => 'opens a status page',
         'apply.status.sign-in' => 'makes the one login the application has', 'employers.apply.status.sign-in' => 'opens the application\'s own invite',
         'sandbox.employers.sign-in' => 'opens the application\'s own invite', 'invite.open' => 'opens an invite',

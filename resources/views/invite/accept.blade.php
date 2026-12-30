@@ -56,7 +56,7 @@
             @break
 
         @case('sign-in')
-            <p class="mt-6">This email already has a Local Goods account. Sign in with it, and you'll come back here to accept.</p>
+            <p class="mt-6">{{ $hasOwner ? 'You already have a wallet here. Sign in with the email and password you use for it, and you\'ll come back here to accept.' : 'This email already has a Local Goods account. Sign in with it, and you\'ll come back here to accept.' }}</p>
             <x-button :href="route('login')" size="lg" class="mt-4 w-full">Sign in to accept</x-button>
             @break
 
@@ -69,8 +69,12 @@
 
         @case('other')
             <p class="mt-6" data-invite-other-account>
+                @if ($hasOwner)
+                    You're signed in as <strong class="font-semibold text-ink">{{ $user->email }}</strong>, but this invite is for a wallet that belongs to another account. Log out, then sign in with the account you use for that wallet. The invite stays open.
+                @else
                 You're signed in as <strong class="font-semibold text-ink">{{ $user->email }}</strong>, but this invite is for
                 <strong class="font-semibold text-ink">{{ $invitation->email }}</strong>. Log out, then sign in or set up the account the invite is for. The invite stays open.
+                @endif
             </p>
             <form method="POST" action="{{ route('logout') }}" class="mt-4">
                 @csrf

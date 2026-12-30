@@ -24,6 +24,15 @@
                 <li>No password you know. Reviewers sign in with their link, and the account holds a random password nobody knows.</li>
             @else
                 <li>A scrambled copy of your password. We never keep the password itself, and nobody here can read it.</li>
+                @if ($user->personal_email !== null || $user->sign_in_email_untrusted_at !== null || $user->personal_email_asked_at !== null)
+                    <li>About your sign-in email: a personal email if you added one and when you confirmed it, when we stopped sending links to your work address, and when you said "Not now" to adding one. Your employer sees none of this.</li>
+                @endif
+                @if (\App\Models\SignInEmailChange::where('user_id', $user->id)->exists())
+                    <li>Requests to add or move your sign-in email: the new address and the dates. Deleted {{ config('retention.sign_in_email_change_days') }} days after they end.</li>
+                @endif
+                @if ($user->employee?->leavingChanges()->exists())
+                    <li>When your employer marked you as having left, or back, and which HR admin did.</li>
+                @endif
                 @if ($user->two_factor_secret !== null)
                     <li>For two-step sign-in: the key your authenticator app uses and your recovery codes, both stored encrypted, and when you turned it on.</li>
                 @endif

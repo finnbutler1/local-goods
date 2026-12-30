@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Services\Auth;
+
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Where a link that can open an account may go (ADR 0061). The only place
+ * that decides it, and the only writer of users.sign_in_email_untrusted_at.
+ *
+ * Once someone leaves a job, their old employer controls the work mailbox. So:
+ * a confirmed personal address, if they have one, always; else the address
+ * they sign in with, while it is trusted; else nowhere. Their password keeps
+ * working either way.
+ *
+ * An address the person moved to themselves is both their sign-in and their
+ * personal address: it is theirs, so leaving a job never distrusts it.
+ */
+class SignInEmail
+{
+    /** Where a link that opens the account may go, or null: nowhere. */
+    public static function forLinks(User $user): ?string
+    {
+        return self::personal($user) ?? ($user->sign_in_email_untrusted_at === null ? $user->email : null);
+    }
+
+    public static function personal(User $user): ?string
+    {
+        return $user->personal_email_confirmed_at !== null ? $user->personal_email : null;
+    }
+
+    /** True when the address the person signs in with is their own, not a work one. */
+    public static function isTheirOwn(User $user): bool
+    {
+        return self::personal($user) !== null && self::personal($user) === strtolower($user->email);
+    }
+
+    /** The person left, or their access was removed. Reset links already sent stop working too. Inside the caller's transaction. */
+    public function stopTrusting(User $user): void
+    {
+        $row = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+        if ($row->sign_in_email_untrusted_at === null && ! self::isTheirOwn($row)) {
+            $row->forceFill(['sign_in_email_untrusted_at' => now()])->save();
+        }
+        self::forgetResetLinks($row);
+        $user->refresh();
+    }
+
+    /** Only the person, signed in and with their password: "this mailbox is mine to use". "They're back" never calls it. */
+    public function trustAgain(User $user): void
+    {
+        DB::transaction(function () use ($user) {
+            $row = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $row->forceFill(['sign_in_email_untrusted_at' => null])->save();
+            self::forgetResetLinks($row);
+        });
+        $user->refresh();
+    }
+
+    public static function forgetResetLinks(User $user): void
+    {
+        DB::table(config('auth.passwords.users.table'))->where('email', $user->email)->delete();
+    }
+}

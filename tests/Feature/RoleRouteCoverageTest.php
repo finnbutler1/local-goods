@@ -11,6 +11,8 @@ use App\Models\Employer;
 use App\Models\EmployerApplication;
 use App\Models\Merchant;
 use App\Models\MerchantChangeRequest;
+use App\Models\SignInEmailChange;
+use App\Models\User;
 use App\Services\Adjudication\AdjudicationSetBuilder;
 use App\Services\CreditLedger;
 use App\Services\Districts\MerchantApplications;
@@ -239,6 +241,9 @@ class RoleRouteCoverageTest extends TestCase
             'new_details' => ['name' => 'Example New Name', 'licence_number' => '400300000001', 'checks' => []], 'status' => MerchantChangeRequest::REQUESTED, 'requested_by_user_id' => $asking->user_id]);
         // A refund in Stripe with money still missing, so Collect and Cover have one to settle (ADR 0051).
         $this->stripeMovement($this->stripeChange());
+        // Local Goods was asked to move a sign-in (ADR 0061), so confirming, refusing, finishing and stopping have one to change.
+        SignInEmailChange::create(['user_id' => $moving = User::orderBy('id')->value('id'), 'open_user_id' => $moving, 'kind' => SignInEmailChange::BY_LOCAL_GOODS,
+            'new_email' => 'own.address@inbox.test', 'token_hash' => hash('sha256', 'fake-sweep-token'), 'expires_at' => now()->addDays(14)]);
         $this->app['auth']->forgetGuards();
     }
 

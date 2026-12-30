@@ -22,6 +22,7 @@ use App\Models\MerchantProduct;
 use App\Models\OrganizationMembership;
 use App\Models\Partnership;
 use App\Models\Redemption;
+use App\Models\SignInEmailChange;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
 use App\Services\CreditLedger;
@@ -193,6 +194,8 @@ trait TwoTenants
             'ids' => [
                 'merchant' => $farragut->id,
                 'merchantChangeRequest' => $this->shopChange($farragut, self::MARKER_A),
+                'employee' => $users[Role::Employee->value]->employee->id,
+                'signInEmailChange' => $this->signInMove($users[Role::Employee->value]),
                 'redemption' => $held->id,
                 'purchase' => $pending->id,
                 'application' => $application->id,
@@ -295,6 +298,8 @@ trait TwoTenants
             'ids' => [
                 'merchant' => $merchant->id,
                 'merchantChangeRequest' => $this->shopChange($merchant, $m),
+                'employee' => $employees[0]->id,
+                'signInEmailChange' => $this->signInMove($users[Role::Employee->value]),
                 'redemption' => $held->id,
                 'purchase' => $pending->id,
                 'application' => $application->id,
@@ -310,6 +315,13 @@ trait TwoTenants
                 'merchantRedemption' => $cleared->id,
             ],
         ];
+    }
+
+    /** A move of a sign-in that HR could confirm or refuse (ADR 0061). */
+    private function signInMove(User $user): int
+    {
+        return SignInEmailChange::create(['user_id' => $user->id, 'open_user_id' => $user->id, 'kind' => SignInEmailChange::BY_LOCAL_GOODS,
+            'new_email' => "own.address.{$user->id}@example.test", 'token_hash' => hash('sha256', "fake-token-{$user->id}"), 'expires_at' => now()->addDays(14)])->id;
     }
 
     /** A marked employer application waiting for review (ADR 0047 step 8), written directly: no address lookup. */

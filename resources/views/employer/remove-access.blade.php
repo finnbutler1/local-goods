@@ -9,6 +9,13 @@
         </header>
         @if ($membership->isActive())
             <p>{{ $confirmation->sentence }}</p>
+            @if ($wallet !== null && ! $wallet->hasLeft())
+                <x-card as="section" aria-labelledby="left-instead" class="space-y-3">
+                    <h2 id="left-instead" class="text-xl font-bold">Did they leave their job?</h2>
+                    <p>Then don't remove their access. “They've left” stops new credits, and they can still spend what you gave them.</p>
+                    <x-button :href="route('employer.people').'#roster-'.$wallet->id" variant="secondary">Go to {{ $label }} on the roster</x-button>
+                </x-card>
+            @endif
             <form method="POST" action="{{ route('employer.memberships.revoke', $membership) }}" data-busy="Removing…" class="space-y-4" id="{{ $confirmation->formId() }}">
                 @csrf
                 <x-error-summary :fields="['reason' => ['Reason', 'remove-reason']]" />

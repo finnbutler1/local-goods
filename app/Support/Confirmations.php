@@ -17,6 +17,7 @@ use App\Models\MerchantApplication;
 use App\Models\MerchantPayout;
 use App\Models\OrganizationMembership;
 use App\Models\Redemption;
+use App\Models\SignInEmailChange;
 use App\Models\StripeChange;
 use App\Models\StripeShortfallSettlement;
 use App\Models\User;
@@ -95,6 +96,10 @@ final class Confirmations
     public const NEW_INVITATION_LINK = 'new-invitation-link';
 
     public const REMOVE_ROSTER_ROW = 'remove-roster-row';
+
+    public const EMPLOYEE_LEFT = 'employee-left';
+
+    public const FINISH_SIGN_IN_MOVE = 'finish-sign-in-move';
 
     public const APPROVE_EMPLOYER_APPLICATION = 'approve-employer-application';
 
@@ -335,7 +340,7 @@ final class Confirmations
     {
         $what = $membership->role->label().' at '.$membership->organizationName();
         $money = $membership->role === Role::Employee
-            ? ' Their wallet, credits and history stay: credits already given stay theirs, and you can stop giving them more in Give credits.'
+            ? ' They won\'t be able to reach credits you already gave them. If they left their job, use "They\'ve left" instead: they keep their wallet.'
             : '';
 
         return (new Confirmation(
@@ -413,6 +418,34 @@ final class Confirmations
             "Remove {$who} from the roster?",
             "Remove {$who} from the roster? They have no login, invite or credits yet, so nothing else changes. ".self::CANT_UNDO,
             'Remove from roster',
+            $employee->id,
+        );
+    }
+
+    /** The last step of a move by Local Goods (ADR 0061): it hands over a wallet, so it asks for the password. */
+    public static function finishSignInMove(SignInEmailChange $change): Confirmation
+    {
+        return (new Confirmation(
+            self::FINISH_SIGN_IN_MOVE,
+            'Move this sign-in?',
+            'Move the sign-in of '.($change->user->employee?->publicLabel() ?? 'this person').' to the new address? Whoever reads that mailbox can then open the wallet and spend the credits in it. The old address and password stop working.',
+            'Move the sign-in',
+            $change->id,
+        ))->withPassword();
+    }
+
+    /** Someone left their job (ADR 0061). HR is never told whether they have credits left. */
+    public static function employeeLeft(Employee $employee): Confirmation
+    {
+        $who = $employee->publicLabel();
+
+        return new Confirmation(
+            self::EMPLOYEE_LEFT,
+            "Has {$who} left?",
+            "Mark {$who} as left? They get no new credits from you. Credits you already gave them stay theirs to spend, and past gifts stay in your reports. "
+                .($employee->user_id === null ? 'They never signed in, so any open invite stops working and they can\'t be invited while they are marked as left.' : 'They can still sign in, and we email them what stays theirs.')
+                .' If it\'s a mistake, press "They\'re back".',
+            'They\'ve left',
             $employee->id,
         );
     }

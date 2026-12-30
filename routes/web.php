@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\PaymentLimitController;
 use App\Http\Controllers\Admin\ReconciliationController;
 use App\Http\Controllers\Admin\ReviewerController;
 use App\Http\Controllers\Admin\ShopCheckController;
+use App\Http\Controllers\Admin\SignInMoveController as AdminSignInMoveController;
 use App\Http\Controllers\BidAdmin\ApplicationController;
 use App\Http\Controllers\BidAdmin\BidAdminController;
 use App\Http\Controllers\BidAdmin\CollusionExampleController;
@@ -81,6 +82,8 @@ use App\Http\Controllers\SandboxApplyController;
 use App\Http\Controllers\SandboxController;
 use App\Http\Controllers\SandboxEmployerApplyController;
 use App\Http\Controllers\SecurityController;
+use App\Http\Controllers\SignInEmailController;
+use App\Http\Controllers\SignInMoveController;
 use App\Http\Controllers\StaffSessionController;
 use App\Http\Controllers\StyleguideController;
 use App\Http\Controllers\VersionController;
@@ -179,6 +182,14 @@ Route::get('/invite', [InvitationAcceptController::class, 'show'])->middleware('
 Route::post('/invite', [InvitationAcceptController::class, 'open'])->middleware('throttle:10,1,invite.open')->name('invite.open');
 Route::get('/invite/accept', [InvitationAcceptController::class, 'accept'])->middleware('throttle:30,1,invite.show')->name('invite.show');
 Route::post('/invite/accept', [InvitationAcceptController::class, 'store'])->middleware('throttle:10,1,invite.accept')->name('invite.accept');
+// A move of someone's sign-in by Local Goods (ADR 0061): the person proves who they are, signed out.
+// The page posts the part of the link after #, as invites do.
+Route::get('/sign-in-move', [SignInMoveController::class, 'link'])->middleware('throttle:30,1,sign-in-move')->name('sign-in-move');
+Route::post('/sign-in-move', [SignInMoveController::class, 'open'])->middleware('throttle:10,1,sign-in-move.open')->name('sign-in-move.open');
+Route::get('/sign-in-move/payments', [SignInMoveController::class, 'show'])->middleware('throttle:30,1,sign-in-move.show')->name('sign-in-move.show');
+Route::post('/sign-in-move/payments', [SignInMoveController::class, 'prove'])->middleware('throttle:5,1,sign-in-move.prove')->name('sign-in-move.prove');
+// The link to a new address. Open to anyone, so a link opened signed out says what to do; confirming needs the login.
+Route::get('/account/sign-in-email/confirm', [SignInEmailController::class, 'openLink'])->middleware('throttle:30,1,sign-in-email.link')->name('sign-in-email.confirm');
 // The old single-use password invite links no longer work.
 Route::get('/invite/{any}', [JudgeLinkController::class, 'ended'])->where('any', '.*');
 
@@ -221,6 +232,14 @@ Route::middleware('auth')->group(function () {
     // The staff timeout's own questions (ADR 0056): how long is left, and "someone is here". Never for a judge.
     Route::post('/staff-session/stay', [StaffSessionController::class, 'stay'])->middleware('throttle:60,1,staff-session.stay')->name('staff-session.stay');
     Route::post('/account/log-out-other-devices', OtherDevicesController::class)->middleware('throttle:5,1,account.other-devices')->name('account.other-devices');
+
+    // Where I sign in, and a personal email for links (ADR 0061). 404 while email is off.
+    Route::get('/account/sign-in-email', [SignInEmailController::class, 'show'])->name('sign-in-email');
+    Route::post('/account/sign-in-email', [SignInEmailController::class, 'store'])->middleware('throttle:6,60,sign-in-email.store')->name('sign-in-email.store');
+    Route::post('/account/sign-in-email/confirm', [SignInEmailController::class, 'confirm'])->middleware('throttle:10,1,sign-in-email.confirm')->name('sign-in-email.confirm.store');
+    Route::post('/account/sign-in-email/stop', [SignInEmailController::class, 'stop'])->middleware('throttle:10,1,sign-in-email.stop')->name('sign-in-email.stop');
+    Route::post('/account/sign-in-email/trust', [SignInEmailController::class, 'trust'])->middleware('throttle:5,1,sign-in-email.trust')->name('sign-in-email.trust');
+    Route::post('/account/sign-in-email/later', [SignInEmailController::class, 'later'])->middleware('throttle:10,1,sign-in-email.later')->name('sign-in-email.later');
 
     // Two-step sign-in (required for staff, ADR 0056): set up, new recovery codes, turn off or move phone. Asks for
     // the password first (password.confirm). Real password accounts only: never
@@ -383,7 +402,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/invitations/{invitation}/new-link', [PeopleController::class, 'renew'])->whereNumber('invitation')->middleware(['throttle:30,60,employer.invitations.renew', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('invitations.renew');
         Route::post('/roster', [PeopleController::class, 'storeRoster'])->middleware(['throttle:30,60,employer.roster.store', EnsureEmployerTermsAccepted::class])->name('roster.store');
         Route::post('/roster/{employee}', [PeopleController::class, 'updateRoster'])->whereNumber('employee')->middleware(['throttle:30,1,employer.roster.update', EnsureEmployerTermsAccepted::class])->name('roster.update');
+        // A person left their job, or is back (ADR 0061). Leaving always works; coming back can start gifts again, so it waits for the terms.
+        Route::post('/roster/{employee}/left', [PeopleController::class, 'left'])->whereNumber('employee')->middleware('throttle:60,1,employer.roster.left')->name('roster.left');
+        Route::post('/roster/{employee}/back', [PeopleController::class, 'back'])->whereNumber('employee')->middleware(['throttle:60,1,employer.roster.back', EnsureEmployerTermsAccepted::class])->name('roster.back');
         Route::post('/roster/{employee}/remove', [PeopleController::class, 'destroyRoster'])->whereNumber('employee')->middleware('throttle:30,1,employer.roster.destroy')->name('roster.destroy');
+        // Local Goods asks whether someone left, before it moves their sign-in (ADR 0061).
+        Route::post('/sign-in-moves/{signInEmailChange}/confirm', [PeopleController::class, 'confirmMove'])->whereNumber('signInEmailChange')->middleware('throttle:20,1,employer.sign-in-moves.confirm')->name('sign-in-moves.confirm');
+        Route::post('/sign-in-moves/{signInEmailChange}/refuse', [PeopleController::class, 'refuseMove'])->whereNumber('signInEmailChange')->middleware('throttle:20,1,employer.sign-in-moves.refuse')->name('sign-in-moves.refuse');
         Route::get('/people/{membership}/remove', [PeopleController::class, 'editAccess'])->whereNumber('membership')->name('memberships.edit');
         Route::post('/people/{membership}/remove', [PeopleController::class, 'revokeAccess'])->whereNumber('membership')->middleware('throttle:10,1,employer.memberships.revoke')->name('memberships.revoke');
     });
@@ -462,6 +487,12 @@ Route::middleware('auth')->group(function () {
         // Alerts (ADR 0055): what is open, and a sample email to the alert address.
         Route::get('/admin/alerts', [AlertController::class, 'index'])->name('admin.alerts');
         Route::post('/admin/alerts/sample', [AlertController::class, 'sample'])->middleware('throttle:3,10,admin.alerts.sample')->name('admin.alerts.sample');
+        // Moving the sign-in of someone who left their job and can't sign in (ADR 0061).
+        Route::get('/admin/sign-in-moves', [AdminSignInMoveController::class, 'index'])->name('admin.sign-in-moves');
+        Route::post('/admin/sign-in-moves', [AdminSignInMoveController::class, 'store'])->middleware('throttle:10,60,admin.sign-in-moves.store')->name('admin.sign-in-moves.store');
+        Route::post('/admin/sign-in-moves/{signInEmailChange}/notify', [AdminSignInMoveController::class, 'notify'])->whereNumber('signInEmailChange')->middleware('throttle:10,1,admin.sign-in-moves.notify')->name('admin.sign-in-moves.notify');
+        Route::post('/admin/sign-in-moves/{signInEmailChange}/complete', [AdminSignInMoveController::class, 'complete'])->whereNumber('signInEmailChange')->middleware('throttle:10,1,admin.sign-in-moves.complete')->name('admin.sign-in-moves.complete');
+        Route::post('/admin/sign-in-moves/{signInEmailChange}/stop', [AdminSignInMoveController::class, 'stop'])->whereNumber('signInEmailChange')->middleware('throttle:10,1,admin.sign-in-moves.stop')->name('admin.sign-in-moves.stop');
         // The audit log (ADR 0056): reads only.
         Route::get('/admin/audit-log', AuditLogController::class)->name('admin.audit-log');
         Route::get('/admin/payment-limits', [PaymentLimitController::class, 'index'])->name('admin.payment-limits');

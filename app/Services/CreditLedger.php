@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Occasion;
+use App\Exceptions\EmployeeCantReceive;
 use App\Exceptions\EmployeeOptedOut;
 use App\Models\Correction;
 use App\Models\CreditAllocation;
@@ -306,12 +307,8 @@ class CreditLedger
             $employer = Employer::whereKey($employer->id)->lockForUpdate()->firstOrFail();
 
             // Lock order: employer, then employees (by id). Anyone who chose to stop
-            // receiving credits (ADR 0046) refuses the whole gift before anything is written.
-            $optedOut = Employee::whereKey($employees->pluck('id'))->orderBy('id')->lockForUpdate()->get()
-                ->first(fn (Employee $e) => $e->hasOptedOutOfCredits());
-            if ($optedOut !== null) {
-                throw EmployeeOptedOut::for($optedOut);
-            }
+            // receiving credits (ADR 0046), or left (ADR 0061), refuses the whole gift before anything is written.
+            Employee::whereKey($employees->pluck('id'))->orderBy('id')->lockForUpdate()->get()->each(self::mustReceive(...));
             OpenShortfalls::refuseGifts($employer);
 
             if ($total > $employer->balanceCents()) {
@@ -328,6 +325,17 @@ class CreditLedger
 
             return $employees->map(fn (Employee $employee) => $this->allocate($employer, $employee, $amountCents, $at, $occasion))->all();
         });
+    }
+
+    /** Opted out (ADR 0046), left, or their access was removed (ADR 0061): nothing is given. $locked is the locked row. */
+    private static function mustReceive(Employee $locked): void
+    {
+        if ($locked->hasOptedOutOfCredits()) {
+            throw EmployeeOptedOut::for($locked);
+        }
+        if (($reason = EmployeeCantReceive::reason($locked)) !== null) {
+            throw $reason;
+        }
     }
 
     /**
@@ -350,9 +358,7 @@ class CreditLedger
             // Every allocation passes here (dashboard, demo activity, seeders). The
             // employee row is locked after the employer's, as CreditOptOut locks it,
             // so an opt-out and a gift at the same moment never cross (ADR 0046).
-            if (Employee::whereKey($employee->id)->lockForUpdate()->firstOrFail()->hasOptedOutOfCredits()) {
-                throw EmployeeOptedOut::for($employee);
-            }
+            self::mustReceive(Employee::whereKey($employee->id)->lockForUpdate()->firstOrFail());
             OpenShortfalls::refuseGifts($employer);
 
             if ($amountCents > $employer->balanceCents()) {

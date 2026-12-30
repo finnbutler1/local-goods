@@ -55,7 +55,10 @@ class Invitations
 
     public const PICK_ROSTER_ROW = 'Choose who on your roster this invite is for.';
 
-    public const ROSTER_ROW_TAKEN = 'This person already has a login. Invite the email they signed up with.';
+    public const ROSTER_ROW_TAKEN = 'This person already has a login with access.';
+
+    /** HR would choose the address, and so could take the wallet (ADR 0061). */
+    public const LEFT_WITHOUT_LOGIN = "This person left before they ever signed in, so they can't be invited now. If that is a mistake, press They're back first.";
 
     public const NO_ROSTER_ROW_FOR_ADMIN = 'An HR admin invite is not for a roster row.';
 
@@ -153,6 +156,34 @@ class Invitations
         return $query->update(['revoked_at' => now(), 'revoked_by_user_id' => $by->id, 'token_hash' => null, 'email_proof_hash' => null, 'updated_at' => now()]);
     }
 
+    /** Every open invite for this person at their employer: they left, or their access was removed (ADR 0061). */
+    public function revokeAllFor(Employee $employee, User $by): int
+    {
+        return Invitation::where('organization_type', OrganizationMembership::TYPE_EMPLOYER)->where('organization_id', $employee->employer_id)
+            ->where('employee_id', $employee->id)->open()
+            ->update(['revoked_at' => now(), 'revoked_by_user_id' => $by->id, 'token_hash' => null, 'email_proof_hash' => null, 'updated_at' => now()]);
+    }
+
+    /**
+     * The login an employee invite is for, when that wallet already has one
+     * (their access was removed). Only it can accept, whatever address the
+     * invite was sent to; null for every other invite.
+     */
+    public static function ownerOf(Invitation $invitation): ?User
+    {
+        $id = $invitation->role === Role::Employee ? Employee::whereKey($invitation->employee_id)->value('user_id') : null;
+
+        return $id === null ? null : User::find($id);
+    }
+
+    /** May this login use the invite: the wallet's own login if it has one, else the invited address. */
+    public static function isFor(Invitation $invitation, User $user): bool
+    {
+        $owner = self::ownerOf($invitation);
+
+        return $owner !== null ? $owner->is($user) : strtolower($user->email) === $invitation->email;
+    }
+
     /** The open invitation a link points at, or null for every kind of miss. */
     public function forLink(string $link): ?Invitation
     {
@@ -236,7 +267,7 @@ class Invitations
     {
         return DB::transaction(function () use ($invitation, $user, $newAccount, $emailProved) {
             if ($user === null) {
-                if ($newAccount === null || User::where('email', $invitation->email)->exists()) {
+                if ($newAccount === null || self::ownerOf($invitation) !== null || User::where('email', $invitation->email)->exists()) {
                     throw new InvitationNotValid;
                 }
                 $user = User::forceCreate([
@@ -246,9 +277,9 @@ class Invitations
                     'email_verification_required' => ! Sandbox::active(),
                     'email_verified_at' => $emailProved ? now() : null,
                 ]);
-            } elseif (strtolower($user->email) !== $invitation->email || $user->isReadOnly() || $user->revoked_at !== null) {
+            } elseif (! self::isFor($invitation, $user) || $user->isReadOnly() || $user->revoked_at !== null) {
                 throw new InvitationNotValid;
-            } elseif ($emailProved && $user->email_verified_at === null) {
+            } elseif ($emailProved && strtolower($user->email) === $invitation->email && $user->email_verified_at === null) {
                 $user->forceFill(['email_verified_at' => now()])->save();
             }
 
@@ -404,11 +435,13 @@ class Invitations
         }
         $row = Employee::whereKey($employee->id)->lockForUpdate()->firstOrFail();
         if ($row->user_id !== null) {
-            $linked = User::find($row->user_id);
-            $stillHasAccess = OrganizationMembership::matching($row->user_id, OrganizationMembership::TYPE_EMPLOYER, $employer->id, Role::Employee->value)->active()->exists();
-            if ($stillHasAccess || $linked === null || strtolower($linked->email) !== $email) {
+            // Whatever address was typed, only the login this wallet belongs to can accept (ownerOf). So the
+            // answer never depends on that login's address: HR isn't told the person moved it (ADR 0061).
+            if (! $row->isCutOff()) {
                 throw new InvalidArgumentException(self::ROSTER_ROW_TAKEN);
             }
+        } elseif ($row->hasLeft()) {
+            throw new InvalidArgumentException(self::LEFT_WITHOUT_LOGIN);
         }
         if ((clone $open)->where('employee_id', $row->id)->exists()) {
             throw new InvalidArgumentException(self::ALREADY_PENDING_PERSON);

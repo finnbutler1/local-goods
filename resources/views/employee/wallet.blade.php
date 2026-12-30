@@ -6,11 +6,36 @@
     <x-station-sign as="p">Employee</x-station-sign>
     <h1 class="page-title">My wallet</h1>
     <p class="mt-2 text-sm text-muted"><a href="{{ route('faq') }}" class="font-semibold text-primary underline underline-offset-4">Questions?</a></p>
-    @if ($employee->hasOptedOutOfCredits())
+    @if ($employee->hasOptedOutOfCredits() && ! $employee->hasLeft())
         <p class="mt-2 text-muted" data-opted-out-notice>You have stopped receiving credits. The credits here are still yours to spend. <a href="{{ route('employee.credits') }}" class="font-semibold text-primary underline">Receiving credits</a></p>
     @endif
 </header>
 <div class="wallet-desk max-w-2xl space-y-6">
+    @if (($move = \App\Services\Auth\SignInEmailChanges::openFor(auth()->user())) !== null && $move->isByLocalGoods())
+        <x-card as="section" aria-labelledby="move-heading" class="space-y-3" data-move-warning>
+            <h2 id="move-heading" class="text-2xl font-semibold text-hold">Someone asked us to move your sign-in</h2>
+            <p>Local Goods was asked to move it to another address. If that wasn't you, stop it now.</p>
+            <form method="POST" action="{{ route('sign-in-email.stop') }}" data-busy="Stopping…">
+                @csrf
+                <x-button type="submit">Stop this</x-button>
+            </form>
+        </x-card>
+    @endif
+    @if ($employee->hasLeft())
+        @include('employee.partials.left')
+    @elseif (\App\Http\Controllers\SignInEmailController::invites(auth()->user()))
+        <x-card as="section" aria-labelledby="personal-heading" class="space-y-3" data-personal-email-invite>
+            <h2 id="personal-heading" class="text-xl font-bold">Keep this wallet if you change jobs</h2>
+            <p>Add an email of your own, so nobody but you can reset your password. Your employer doesn't see whether you did.</p>
+            <div class="flex flex-wrap gap-3">
+                <x-button :href="route('sign-in-email')" size="sm">Add a personal email</x-button>
+                <form method="POST" action="{{ route('sign-in-email.later') }}" data-busy="Saving…">
+                    @csrf
+                    <x-button type="submit" size="sm" variant="secondary">Not now</x-button>
+                </form>
+            </div>
+        </x-card>
+    @endif
     <div class="wallet-live">
     @include('partials.decided-now', ['url' => route('employee.wallet').'#decided-heading'])
     {{-- Confirmation of the redemption just made, announced to screen readers. Show it at the counter. --}}
@@ -87,7 +112,9 @@
             <span class="text-[0.9375rem] font-extrabold whitespace-nowrap text-on-night">Local Goods</span>
         </div>
         <p class="money mt-3 text-[clamp(2.75rem,2.2rem+2.4vw,3.5rem)] leading-none text-on-night" data-testid="balance">{{ Money::format($balance) }}</p>
-        <p class="mt-4 text-sm text-night-muted">{{ Money::format($employee->employer->monthly_allowance_cents) }} added each month by {{ $employee->employer->name }}</p>
+        @unless ($employee->hasLeft())
+            <p class="mt-4 text-sm text-night-muted">{{ Money::format($employee->employer->monthly_allowance_cents) }} added each month by {{ $employee->employer->name }}</p>
+        @endunless
         <p class="mt-1 text-sm text-night-muted">{{ $employee->employer->is_demo || \App\Services\Sandbox\Sandbox::active() ? 'Demo account' : \App\Support\HonestyLabels::REAL_TITLE.': '.\App\Support\HonestyLabels::NO_REAL_MONEY }}</p>
     </section>
 

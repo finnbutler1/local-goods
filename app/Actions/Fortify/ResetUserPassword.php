@@ -3,6 +3,7 @@
 namespace App\Actions\Fortify;
 
 use App\Models\User;
+use App\Services\Auth\SignInEmail;
 use App\Support\DemoLogins;
 use App\Support\EmailDelivery;
 use Illuminate\Support\Facades\Hash;
@@ -34,6 +35,9 @@ class ResetUserPassword implements ResetsUserPasswords
             throw ValidationException::withMessages(['email' => 'This account can\'t reset its password.']);
         }
 
+        // Their old employer controls the only address we could have sent a link to (ADR 0061).
+        $linkWentTo = SignInEmail::forLinks($user) ?? throw ValidationException::withMessages(['email' => 'This account can\'t reset its password by email.']);
+
         Validator::make($input, [
             'password' => $this->passwordRules(),
         ])->validate();
@@ -41,7 +45,7 @@ class ResetUserPassword implements ResetsUserPasswords
         $user->forceFill([
             'password' => Hash::make($input['password']),
             // The link reached this inbox, so the address is confirmed (ADR 0047 step 10).
-            ...(EmailDelivery::active() && $user->email_verified_at === null ? ['email_verified_at' => now()] : []),
+            ...(EmailDelivery::active() && $linkWentTo === $user->email && $user->email_verified_at === null ? ['email_verified_at' => now()] : []),
         ])->save();
     }
 }

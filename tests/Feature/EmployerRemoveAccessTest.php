@@ -40,7 +40,7 @@ class EmployerRemoveAccessTest extends TestCase
 
         $this->get(route('employer.people'))->assertOk()->assertSee($wallet->publicLabel())->assertDontSee($wallet->display_name);
         $this->get(route('employer.memberships.edit', $m))->assertOk()
-            ->assertSee('Their wallet, credits and history stay');
+            ->assertSee("They won't be able to reach credits you already gave them");
         $this->post(route('employer.memberships.revoke', $m), ['reason' => 'Left the company'])->assertOk()->assertSee('Remove access');
         $this->assertTrue($m->fresh()->isActive(), 'Nothing changes before "are you sure?"');
 
@@ -54,7 +54,7 @@ class EmployerRemoveAccessTest extends TestCase
         $this->assertSame($ledger, CreditLedgerEntry::where('employee_id', $wallet->id)->orderBy('id')->get()->toArray());
         $this->assertSame($balance, $wallet->fresh()->balanceCents());
 
-        // Give credits still lists them, marked (display only).
+        // Give credits still lists them, marked, and refuses them (EmployeeLeavingTest).
         $this->get(route('employer.dashboard'))->assertOk()->assertSee($wallet->publicLabel())->assertSee('data-no-access', false);
     }
 

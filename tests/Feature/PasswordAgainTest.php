@@ -6,10 +6,12 @@ use App\Enums\ReviewerType;
 use App\Enums\Role;
 use App\Models\AdminAuditEvent;
 use App\Models\District;
+use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\MerchantPayout;
 use App\Models\OrganizationMembership;
+use App\Models\SignInEmailChange;
 use App\Models\User;
 use App\Services\Districts\ShopConfirmations;
 use App\Services\Districts\ShopStatus;
@@ -74,6 +76,7 @@ class PasswordAgainTest extends TestCase
             'bid-admin.shops.suspend', 'bid-admin.shops.pause-payouts', 'bid-admin.shops.close' => [route($route, $this->farragut()), ['reason' => self::WHY]],
             'bid-admin.shops.reopen' => [route($route, $this->stopped('suspend')), ['reason' => self::WHY]],
             'bid-admin.shops.resume-payouts' => [route($route, $this->stopped('pausePayouts')), ['reason' => self::WHY]],
+            'admin.sign-in-moves.complete' => [route($route, $this->readyMove()), []],
             'admin.reviewers.link' => [route($route, User::factory()->role(Role::Judge)->create(['reviewer_type' => ReviewerType::Public])), []],
         };
     }
@@ -107,6 +110,17 @@ class PasswordAgainTest extends TestCase
     public static function actions(): array
     {
         return collect(self::PASSWORD_AGAIN)->map(fn ($key, $route) => [$route, $key])->all();
+    }
+
+    /** A move of a sign-in with everything in and the wait over (ADR 0061). */
+    private function readyMove(): SignInEmailChange
+    {
+        $wallet = Employee::orderBy('id')->firstOrFail();
+        $login = User::factory()->role(Role::Employee)->create();
+        $wallet->forceFill(['user_id' => $login->id, 'left_at' => now()->subMonth()])->save();
+
+        return SignInEmailChange::create(['user_id' => $wallet->user_id, 'open_user_id' => $wallet->user_id, 'kind' => SignInEmailChange::BY_LOCAL_GOODS, 'new_email' => 'own.address@inbox.test',
+            'token_hash' => hash('sha256', 'fake-ready-token'), 'expires_at' => now()->addDay(), 'hr_confirmed_at' => now()->subDays(15), 'proved_at' => now()->subDays(15), 'notified_at' => now()->subDays(15), 'waits_until' => now()->subDay()]);
     }
 
     #[DataProvider('actions')]
@@ -189,6 +203,6 @@ class PasswordAgainTest extends TestCase
                 }
             }
         }
-        $this->assertSame(16, $asks);
+        $this->assertSame(17, $asks);
     }
 }
