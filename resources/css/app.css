@@ -2552,6 +2552,13 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
   .report .report-figures > div { padding: 0.08in; break-inside: avoid; }
   .report .report-section dl > div { break-inside: avoid; }
   .report .report-section dl:not(.report-figures) > div { padding-block: 0.03in; }
+  /* A building's has more parts (ADR 0062): the same two pages, a little tighter. */
+  .report-building.report { font-size: 9.5pt; }
+  .report-building.report > * + * { margin-top: 0.1in !important; }
+  .report-building .report-figures { grid-template-columns: repeat(4, 1fr); }
+  .report-building .report-section dl:not(.report-figures) { margin-top: 0.05in; }
+  .report-building .report-section dl:not(.report-figures) > div { margin-block: 0; padding-block: 0.02in; }
+  .report-building .report-section dd.text-sm, .report-building .report-section p { margin-top: 0; font-size: 8.5pt; }
   .report .report-bar { height: 0.11in; background: #0a6b67 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 
   .print-only {

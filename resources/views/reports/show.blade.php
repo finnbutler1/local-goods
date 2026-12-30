@@ -25,7 +25,7 @@
 </div>
 @endunless
 
-<article class="report mx-auto max-w-4xl space-y-8" aria-labelledby="report-title" data-report @if ($demo) data-one-notice @endif>
+<article @class(['report mx-auto max-w-4xl space-y-8', 'report-building' => $building]) aria-labelledby="report-title" data-report @if ($demo) data-one-notice @endif>
     <header>
         <x-logo class="print-only mb-2" />
         <{{ $heading }} id="report-title" class="report-title text-3xl font-bold tracking-tight text-ink">{{ $report->title }}</{{ $heading }}>
