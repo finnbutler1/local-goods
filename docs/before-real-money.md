@@ -15,6 +15,24 @@ What Local Goods will add before it handles real money. Today it runs in Stripe 
 | A test by outside security professionals | Fresh eyes | Outside work, paid | No |
 | Handling of returned bank payments | Needed before any bank debit is switched on | Large | Likely |
 
+## Needs a lawyer's view first
+
+Proposals and open questions. **Nothing here is built.** Until a lawyer has looked, credits stay where they are.
+
+### Credits of someone who left and never signed in (proposed 2026-12-30, ADR 0061)
+
+Today these credits stay in that person's wallet, and nobody can use them. The proposal covers only this case: marked as left, and never had a login.
+
+1. HR marks the person as left. A 60-day wait starts. We email the address they were invited at, if there is one, and HR confirms it told them.
+2. During the wait they can claim the credits through one invite, sent to a personal address.
+3. If nobody claims them, the whole amount goes back to the employer's balance, to give again. It is not a card refund, and it never becomes Local Goods' money.
+
+In the ledger, the first gift stays as it was: employer -$50, employee +$50. Two new lines, "Unclaimed gift returned", take it back: employee -$50, employer +$50. They add up to zero, so the total owed doesn't change.
+
+It would need one more additive migration.
+
+**For the lawyer:** does unclaimed-property law apply to a gift nobody ever signed in to use? Is 60 days enough, and is the notice enough? May it go back to the employer at all?
+
 ## Fine for now, looked at again when something changes
 
 - **One server** holds the rate limits, the cache and the sandboxes. Look again before adding a second.

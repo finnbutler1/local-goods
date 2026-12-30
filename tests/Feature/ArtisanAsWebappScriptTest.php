@@ -73,6 +73,7 @@ class ArtisanAsWebappScriptTest extends TestCase
             ['stripe:check-refunds'],
             ['stripe:check-app-refunds'],
             ['credits:check-mixed'],
+            ['credits:count-locked-out'],
             ['purchases:check-references'],
             ['payments:timings'],
             ['payments:limit-preview'],
@@ -150,7 +151,7 @@ class ArtisanAsWebappScriptTest extends TestCase
     {
         return [[[]], [['migrate:fresh']], [['db:wipe']], [['tinker']], [['demo:update-emails', '--force']],
             [['demo:check-mail-guard;', 'rm', '-rf', '/']], [['demo:update-emails', '--apply', '--env=local']],
-            [['stripe:check-app-refunds', '--apply']], [['credits:check-mixed', '--env=local']], [['purchases:check-references', '--apply']], [['payments:limit-preview', '--apply']],
+            [['stripe:check-app-refunds', '--apply']], [['credits:check-mixed', '--env=local']], [['credits:count-locked-out', '--apply']], [['purchases:check-references', '--apply']], [['payments:limit-preview', '--apply']],
             [['reports:check', '--apply']], [['reports:check', '--env=local']], [['applications:check-unfinished', '--apply']], [['applications:check-unfinished', '--env=local']],
             [['memberships:purge']], [['memberships:top-up']], [['memberships:top-up', '--apply']], [['memberships:audit', '--apply']], [['memberships:audit', '--env=local']],
             // auth:disable-two-step: exactly one plain email, then optionally --apply.
