@@ -61,11 +61,11 @@ class PrivacyAndTermsPagesTest extends TestCase
         }
     }
 
-    /** Shipped 2026-12-30: easier months for employers (ADR 0061) on Privacy, Terms and the FAQ. Security last changed on 2026-12-28. Who does what last changed on 2026-12-26. */
+    /** Shipped 2026-12-30: easier months for employers (ADR 0061) on Privacy, Terms and the FAQ. Security last changed on 2026-12-28. Who Does What and Business Model say credits have no expiry date today, so they have the same date. */
     public function test_the_shipped_date_is_the_last_deploy_that_changed_them(): void
     {
         $this->assertSame('2026-12-30', config('localgoods.policies_updated'));
-        foreach (['faq' => '2026-12-30', 'security' => '2026-12-28', 'who-does-what' => '2026-12-26'] as $page => $date) {
+        foreach (['faq' => '2026-12-30', 'security' => '2026-12-28', 'who-does-what' => '2026-12-30', 'business-model' => '2026-12-30'] as $page => $date) {
             $this->assertSame($date, config("localgoods.pages_updated.{$page}"), $page);
         }
         foreach (['/privacy', '/terms'] as $uri) {
@@ -76,7 +76,9 @@ class PrivacyAndTermsPagesTest extends TestCase
         $this->get('/faq')->assertSee('Can my employer see what I buy?')->assertSee('Can I see how the credits are used?');
         $this->get('/security')->assertOk()->assertSee('December 28, 2026');
         $this->get('/faq')->assertOk()->assertSee('December 30, 2026');
-        $this->get('/who-does-what')->assertOk()->assertSee('December 26, 2026');
+        $this->get('/who-does-what')->assertOk()->assertSee('December 30, 2026')->assertSee('Credits have no expiry date today.');
+        $this->signIn(Role::PlatformAdmin);
+        $this->get('/business-model')->assertOk()->assertSee('December 30, 2026')->assertSee('Credits have no expiry date today.');
     }
 
     /** Statements that stopped being true, corrected 2026-12-26. The old wording must not come back. */

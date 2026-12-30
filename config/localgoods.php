@@ -24,10 +24,10 @@ return [
     'pages_updated' => [
         'security' => '2026-12-28',
         'coming-next' => '2026-12-06',
-        'who-does-what' => '2026-12-26',
+        'who-does-what' => '2026-12-30',
         'district' => '2026-12-07',
         'projection' => '2026-12-06',
-        'business-model' => '2026-12-06',
+        'business-model' => '2026-12-30',
         'eval' => '2026-12-06',
         'faq' => '2026-12-30',
     ],

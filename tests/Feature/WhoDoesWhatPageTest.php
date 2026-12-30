@@ -50,7 +50,7 @@ class WhoDoesWhatPageTest extends TestCase
     /** Pay again (ADR 0051) and the BID program fee (ADR 0044) both exist: the page must not say otherwise, and gives the date it changed. */
     public function test_what_we_chose_not_to_build_matches_the_app(): void
     {
-        $text = html_entity_decode($this->get('/who-does-what')->assertOk()->assertSee('December 26, 2026')->getContent(), ENT_QUOTES);
+        $text = html_entity_decode($this->get('/who-does-what')->assertOk()->assertSee('December 30, 2026')->getContent(), ENT_QUOTES);
 
         $this->assertStringContainsString('The Local Goods platform admin can pay it again, with a reason', $text);
         $this->assertStringContainsString('A BID pays it once a year, in Stripe test mode with no real money.', $text);
