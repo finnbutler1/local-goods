@@ -1,4 +1,4 @@
-// The three impact reports (ADR 0060) in a fresh "Try it yourself": each
+// The impact reports (ADR 0060, and a residential building's, ADR 0062) in a fresh "Try it yourself": each
 // month and quarter prints on at most two pages, nothing runs off a phone,
 // and the print button opens the browser's print window. PDFs go to
 // E2E_PDF_DIR (default: the scratch folder), in color and in black and white.
@@ -6,7 +6,7 @@ import { test, expect } from './csp-guard.mjs';
 import { join } from 'node:path';
 
 const dir = () => process.env.E2E_PDF_DIR || process.env.E2E_SCRATCH_DIR;
-const reports = { employer: [/Employer/, '/employer/reports'], bid: [/BID admin/, '/bid-admin/reports'], shop: [/Merchant/, '/merchant/reports'] };
+const reports = { employer: [/Employer/, '/employer/reports'], bid: [/BID admin/, '/bid-admin/reports'], shop: [/Merchant/, '/merchant/reports'], building: [/Building manager/, '/building/reports'] };
 const pages = (pdf) => (pdf.toString('latin1').match(/\/Type\s*\/Page(?!s)/g) || []).length;
 
 async function openSandbox(page) {
