@@ -554,6 +554,20 @@ sample (the confidence intervals above are wide), the cases are synthetic, and
 one person's labels are one opinion. Agreement shows how closely the AI matches
 that person, not whether either of them is right about real fraud.
 
+### Residential buildings: not tested
+
+**Never tested on residential payments. Our accuracy figures come from
+employee-style cases.** Residential buildings (ADR 0062) exist only in "Try it
+yourself", with fictional people. The AI gets the same facts for a resident's
+payment as for an employee's. It is never told that a building is involved,
+which one, or what a gift was for, and its frozen prompt still speaks of an
+"employee perk program".
+
+One effect we expect but haven't measured: a large move-in gift spent all at
+once can look like draining a balance, so it may wait for a person more often.
+Before a real building joins, the AI needs new cases of this kind, labeled by a
+person before it sees them.
+
 ### Checking the person's labels: blind adjudication (retired)
 
 A blind human review of the disagreement cases was offered to BID staff,

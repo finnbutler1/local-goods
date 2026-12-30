@@ -5,7 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-30)
 
-- ADR 0062 (residential buildings), all 8 steps: on the branch `step-13-buildings`, not on `main`, pushed or deployed. One additive migration (four columns). In sandboxes only. The disclosures, the landing page section and the proposed legal wording are committed only after Finn has read them.
+- ADR 0062 (residential buildings), all 8 steps: on `main`, not pushed or deployed yet. One additive migration (four columns). In sandboxes only.
 - ADR 0061 (easier months for employers), all 8 steps: deployed in `cd997fc` (2026-12-30, `.deploy-log`). One additive migration. New FAQ, Terms and Privacy wording and employer terms version 2026-12-30 (approved by Finn; accepted again, demo employers are never asked). After the deploy: `credits:count-locked-out` (read-only, one number), then `employer-terms:notify` (a dry run; `--apply` only at Finn's word).
 - ADR 0060 (impact reports): deployed in `cac0790` (2026-12-30 UTC, `.deploy-log`). One set of numbers (`Measures`), the group of 5, an employer's spending updated at most once a day, and reports for employers, the BID and shops. New employer terms version 2026-12-29 (accepted again; demo employers are never asked). No migration. After the deploy: `reports:check` (read-only), then `employer-terms:notify` (a dry run; `--apply` only at Finn's word).
 - ADR 0059 (faster checkout, clear payment status): deployed in `1a9fe6f` (2026-12-29, `.deploy-log`). One additive migration. Finn does `docs/runbooks/real-phone-checkout-test.md`, then `payments:timings` on live.
@@ -226,6 +226,7 @@ Use these exact names in code, UI, and docs.
 - A building keeps the group of 5 in a sandbox too (`EmployerSpending::$keepsGroups`); only the daily wait is skipped. "By occasion" is credits given, never spending.
 - Never pass the kind, a building or an occasion to signals or the AI (`FraudInputBuildingTest`). `OrganizationKind::AI_NOTICE` stays on Building Home and both reports.
 - Never ask for a unit number, rent, income or who lives with whom.
+- Never say landlords gave feedback on this or shaped it: say `OrganizationKind::EARLY`. After `AI_NOTICE` comes `WHO_DECIDES`, never that a person decides only what the AI holds (`BuildingDisclosuresTest`). Proposed legal wording stays out of the repo (Finn, 2026-12-30).
 - Moving out: password links keep going to an address the resident confirmed; an employer's "They've left" on the same sign-in still wins (`SignInEmail::movedOut`, `MovingOutTest`).
 - A building's or resident's page never shows `/employer` or `/employee` in the address: a new shared page gets a neutral address in `EnsureOrganizationKind::INSTEAD` and `OrganizationKind::page()`. Their slogan is "Spend where you live." (`OrganizationKind::tagline()`).
 - `Measures::ownSpending` is for the person themselves, through `ResidentMonth` only (`ResidentWalletTest`).
@@ -264,7 +265,7 @@ Use these exact names in code, UI, and docs.
 - A new risky action (moves money, changes a fee or limit, gives or removes staff access) uses `Confirmation::withPassword()` and `PasswordAgain::problem()`, never inside a transaction, and a line in `TestCase::PASSWORD_AGAIN`. New recovery codes and a move to a new phone need the password and a code.
 - Audit log: only `AuditLog` writes `admin_audit_events`, and only it, the page and the purge read it (`AuditLogTest`). A new staff write route goes in `AuditedRoutesTest` (recorded, or why not); a new download is recorded before the file is sent. A new action = an `AuditAction` case + `fields()`: fixed words, numbers and dates only, never a name, email, code, link, Stripe id, IP address or typed text. Money, settings and access: recorded inside the change's own transaction. Sign-in lines never block anyone. Never delete or edit a line; `audit-log:purge` removes only `isShortLived()` ones.
 - A one-time event worth an email is a notice (`AlertKind::notices()`): one email, no "Fixed" one.
-- Held payments are reviewed by "the BID or Local Goods", never "the BID" alone.
+- Held payments are reviewed by "the BID or Local Goods", never "the BID" alone. In the FAQ never just "a person decides", except `OrganizationKind::WHO_DECIDES` (Finn's words).
 
 ### Security, email and data
 
@@ -371,7 +372,7 @@ Use these exact names in code, UI, and docs.
 
 ### Release notes
 
-- `policies_updated` (Privacy and Terms share it) and `pages_updated.faq` are 2026-12-30 (ADR 0061); `.security` is 2026-12-28 (ADR 0058); `.who-does-what` and `.business-model` are 2026-12-30 (ADR 0061); change `PrivacyAndTermsPagesTest` with them. Before building the zip, set a page's date (`policies_updated` for Privacy and Terms, `pages_updated.*` for the others) to the deploy day (ask Finn) only for pages whose wording changed in that deploy; leave every other page's date as it is (Finn, 2026-12-23).
+- `policies_updated` (Privacy and Terms share it) and `pages_updated.faq` are 2026-12-30 (ADR 0061), `.eval` and `.coming-next` too (ADR 0062); `.security` is 2026-12-28 (ADR 0058); `.who-does-what` and `.business-model` are 2026-12-30 (ADR 0061); change `PrivacyAndTermsPagesTest` with them. Before building the zip, set a page's date (`policies_updated` for Privacy and Terms, `pages_updated.*` for the others) to the deploy day (ask Finn) only for pages whose wording changed in that deploy; leave every other page's date as it is (Finn, 2026-12-23).
 - `scripts/check-advisories.sh` (everything the CI Composer job checks: `composer validate --strict`, the PHP minimum, `check-platform-reqs`, both package audits; run it before each push) also runs in that job, and both test jobs `needs` it (never add an `if:` to them; a skipped job blocks a deploy). A new advisory fails the build: patch/minor within PHP 8.4.1, ask Finn before a major.
 - Platform admin's real inbox: `admin:change-email <from> <to> [--apply]`. Then set `PLATFORM_ADMIN_EMAIL` to the same address at once, or the next deploy seeds a second platform admin at the old one.
 

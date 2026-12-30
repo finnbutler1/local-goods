@@ -102,6 +102,23 @@ test('give a move-in gift, spend some of it as the resident, open the report', a
     await shot(page, '06-report-this-month');
 });
 
+test('the landing page opens the sandbox as the building manager', async ({ page }) => {
+    // A visitor who has no sandbox yet.
+    await page.context().clearCookies();
+    await page.goto('/');
+    const section = page.locator('#residential-buildings');
+    await expect(section).toContainText('Never tested on residential payments.');
+    if (process.env.E2E_SHOTS_DIR) {
+        for (const [suffix, width] of [['', 1280], ['-phone', 375]]) {
+            await page.setViewportSize({ width, height: 900 });
+            await section.screenshot({ path: join(process.env.E2E_SHOTS_DIR, `00-landing-section${suffix}.png`) });
+        }
+    }
+    await section.getByRole('button', { name: 'Try it as a building manager' }).click();
+    await expect(page).toHaveURL(/\/building$/);
+    await expect(page.locator('[data-latest-month="shown"]')).toBeVisible();
+});
+
 test('The Alderwick opens with its figures, and Fennimore House hides its own one click away', async ({ page }) => {
     await be(page, 'Building manager');
     await expect(page).toHaveURL(/\/building$/);

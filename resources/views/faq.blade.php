@@ -70,6 +70,17 @@
                 'You never see what one person spent. Spending shows only once enough people have spent, and this month\'s total updates at most once a day, after at least 5 more people have spent. That is why it isn\'t live. A finished month is complete from the 5th of the next month.',
             ]],
         ]],
+        'buildings' => ['For residential buildings', [
+            ['Can a residential building give credits to its residents?', [
+                'Not yet: no real building can join. '.e(\App\Enums\OrganizationKind::EARLY).' <a href="'.e(route('contact')).'" class="'.$link.'">Contact us</a>.'.(\App\Services\Sandbox\Sandbox::enabled() ? ' You can try it with two fictional buildings in <a href="'.e(route('sandbox.show')).'" class="'.$link.'">Try It Yourself</a>, as the building manager or as a resident.' : ''),
+            ]],
+            ['What would a building see about its residents?', [
+                'Initials and a number, who accepted an invite, and the credits it gave. Spending shows only as totals for at least 5 residents together. It never sees a shop, a payment, a balance or what one resident spent, and we never ask for a unit number, rent or income.',
+            ]],
+            ['Was the AI tested on residents\' payments?', [
+                e(\App\Enums\OrganizationKind::AI_NOTICE.' '.\App\Enums\OrganizationKind::WHO_DECIDES),
+            ]],
+        ]],
         'businesses' => ['For businesses', [
             ['What does it cost a business?', [
                 'Joining costs nothing, and there is no fee for a business today. You are paid for each sale through Stripe once it clears.',

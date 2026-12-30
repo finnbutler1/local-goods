@@ -18,6 +18,12 @@ enum OrganizationKind: string
     /** On every page about residents' payments (ADR 0062): neither AI was tested on them. */
     public const AI_NOTICE = 'Never tested on residential payments. Our accuracy figures come from employee-style cases.';
 
+    /** Who decides, said right after AI_NOTICE. */
+    public const WHO_DECIDES = 'Small payments go through if it finds nothing wrong. A person decides every payment it holds and every larger one.';
+
+    /** How far this is. Never say that landlords shaped it or gave feedback (Finn, 2026-12-30). */
+    public const EARLY = 'Early concept. We\'re looking for feedback from landlords and property managers.';
+
     /** On a page's sign: "Employer · Meridian Policy Group". */
     public function label(): string
     {

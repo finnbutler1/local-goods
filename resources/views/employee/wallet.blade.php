@@ -396,4 +396,7 @@
         @endif
     </section>
 </div>
+@if ($building)
+    <div class="mt-10">@include('building.partials.ai-notice')</div>
+@endif
 </x-app-shell>

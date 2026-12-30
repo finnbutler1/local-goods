@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\OrganizationKind;
 use App\Enums\Role;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,7 +36,9 @@ class FaqPageTest extends TestCase
     {
         $this->get('/faq')->assertSee('A person at the BID or Local Goods then looks at it and decides.', false)
             ->assertSee('A person at the BID or Local Goods decides every shop and every held payment.', false)
-            ->assertDontSee('A person decides every', false)->assertDontSee('A person at the BID decides', false);
+            ->assertDontSee('A person at the BID decides', false);
+        // Finn's own sentence after the residential notice (2026-12-30, ADR 0062) is the one exception.
+        $this->assertStringNotContainsString('A person decides every', str_replace(OrganizationKind::WHO_DECIDES, '', $this->get('/faq')->getContent()));
         $this->get('/')->assertSee('it waits for review by the BID or Local Goods', false)->assertSee('anything the check holds wait for the BID or Local Goods', false);
     }
 

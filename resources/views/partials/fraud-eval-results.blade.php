@@ -21,6 +21,7 @@
             <strong>Catch rate</strong> is how many of the suspicious cases the AI held; <strong>hold precision</strong> is how many of the AI's holds
             the person had labeled suspicious.
         </p>
+        <p class="ledger-note mt-6 max-w-[46rem]" data-not-tested-on><strong>Residential buildings:</strong> {{ \App\Enums\OrganizationKind::AI_NOTICE }}</p>
     </header>
 
     @if ($run === null)

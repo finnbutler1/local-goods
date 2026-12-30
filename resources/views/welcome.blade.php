@@ -326,9 +326,35 @@
                 </p>
             </section>
 
+            {{-- Residential buildings (ADR 0062): an early concept, and only in "Try it yourself" --}}
+            @if ($sandbox)
+                <section id="residential-buildings" aria-labelledby="buildings-heading" class="stop scroll-mt-24">
+                    <x-stop-number n="7" />
+                    <x-station-sign heading-id="buildings-heading">For Residential Buildings</x-station-sign>
+                    <p class="mt-5 max-w-[42rem] font-semibold">{{ \App\Enums\OrganizationKind::EARLY }} <a href="{{ route('contact') }}" class="{{ $link }}">Contact us</a></p>
+                    <p class="stop-title mt-8 max-w-[22ch]">{{ config('localgoods.tagline_home') }}</p>
+                    <p class="mt-5 max-w-[42rem] text-lg">
+                        A building gives its residents credits for a move-in, a lease renewal, a referral or every month. They spend
+                        them at independent shops and services nearby: a coffee, a haircut, a birthday card.
+                    </p>
+                    <ul class="mt-6 max-w-[42rem] list-disc space-y-2 pl-5">
+                        <li>Everyone gets the same amount for the same occasion.</li>
+                        <li>The building sees totals for at least 5 residents together, never who spent, where or on what.</li>
+                        <li>No real building has joined, and none can yet. The two you can try are fictional.</li>
+                    </ul>
+                    <form method="POST" action="{{ route('sandbox.start') }}" class="mt-8" data-busy="Making your copy…">
+                        @csrf
+                        <input type="hidden" name="as" value="building_manager">
+                        @include('partials.agree-terms')
+                        <x-button type="submit" variant="secondary" size="lg">Try it as a building manager</x-button>
+                    </form>
+                    <div class="mt-8">@include('building.partials.ai-notice')</div>
+                </section>
+            @endif
+
             {{-- Request a demo: the last stop on the line --}}
             <section id="request-demo" aria-labelledby="request-heading" class="stop">
-                <x-stop-number n="7" />
+                <x-stop-number :n="$sandbox ? 8 : 7" />
                 <x-station-sign heading-id="request-heading">Request a demo</x-station-sign>
                 <div class="mt-8 grid gap-8 lg:grid-cols-11 lg:gap-x-6">
                     <p class="max-w-xl text-lg lg:col-span-6">

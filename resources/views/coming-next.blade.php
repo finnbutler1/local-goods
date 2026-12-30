@@ -120,6 +120,9 @@
                         </div>
                     </div>
                     <div class="md:col-span-7">
+                        @if (\App\Services\Sandbox\Sandbox::enabled())
+                            <p class="mb-4 max-w-[42rem]">The card is only a drawing. An early version of the idea is in <a href="{{ route('home') }}#residential-buildings" class="font-semibold text-primary underline underline-offset-4">Try it yourself</a>, with two fictional buildings.</p>
+                        @endif
                         <h3 class="text-lg font-bold">What it would take</h3>
                         <ul class="mt-2 max-w-[42rem]">
                             <li class="border-b border-line py-3">Property owners willing to fund credits for residents who live downtown.</li>

@@ -4,8 +4,9 @@
 
 ## Context
 
-Landlords told us they might fund credits for residents, as employers do for employees. We want to show a landlord a working
-version in January. The risk was building a second money system beside the first.
+A landlord could fund credits for residents, as employers do for employees. The idea came up in a BID director's
+feedback (README), not from landlords. We are looking for landlords' feedback, and want a working version to show one in January.
+The risk was building a second money system beside the first.
 
 ## Decision
 
@@ -80,7 +81,8 @@ Announcements, separate staff per building, invoices, special events, new notifi
 sign-up for real buildings, residents adding their own money (legal review first), and one sign-in with several wallets. Today a
 resident who also has an employer's wallet needs a second email address.
 
-Before a real building joins, an attorney has to answer the questions in `docs/legal/residential-buildings-proposed.md`.
+Before a real building joins, an attorney has to review the terms and privacy wording, and the money, tax, lease and
+fair-housing questions. The live Terms and Privacy pages say nothing about buildings.
 
 ## Rolling back
 
