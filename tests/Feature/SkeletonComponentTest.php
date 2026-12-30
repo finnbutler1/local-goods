@@ -29,7 +29,7 @@ class SkeletonComponentTest extends TestCase
 
     public function test_the_checkout_area_uses_the_skeleton_and_has_a_way_out(): void
     {
-        $view = file_get_contents(resource_path('views/dashboards/employer.blade.php'));
+        $view = file_get_contents(resource_path('views/employer/partials/buy-card.blade.php'));
 
         $this->assertMatchesRegularExpression('/data-embedded-checkout[^>]*data-timeout-ms="15000"/s', $view);
         $this->assertStringContainsString('<x-skeleton', $view);

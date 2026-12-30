@@ -5,10 +5,10 @@
 --}}
 <p class="{{ $class ?? 'mt-3 text-sm' }}" data-customer-funds-note>
     @if ($stripe)
-        Your money is held in the Local Goods customer funds account (Stripe test mode) and stays yours until your staff spend it.
+        Your money is held in the Local Goods customer funds account (Stripe test mode) and stays yours until your {{ $who ?? 'staff' }} spend it.
         It is never used for Local Goods' own expenses. Money Local Goods earns is moved out separately, by a recorded sweep.
     @else
-        Your money is recorded as customer funds (simulated, no real money) and stays yours until your staff spend it.
+        Your money is recorded as customer funds (simulated, no real money) and stays yours until your {{ $who ?? 'staff' }} spend it.
         It is never used for Local Goods' own expenses.
     @endif
 </p>

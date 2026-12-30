@@ -21,7 +21,7 @@ class RecordDownload
     use ResolvesMerchant;
 
     /** Report => whose data it holds. */
-    public const REPORTS = ['payroll' => Role::EmployerAdmin, 'employer-report' => Role::EmployerAdmin, 'redemptions' => Role::Merchant, 'shop-report' => Role::Merchant, 'impact' => Role::BidAdmin, 'district-report' => Role::BidAdmin, 'business-model' => null];
+    public const REPORTS = ['payroll' => Role::EmployerAdmin, 'employer-report' => Role::EmployerAdmin, 'building-report' => Role::EmployerAdmin, 'buildings-report' => Role::EmployerAdmin, 'redemptions' => Role::Merchant, 'shop-report' => Role::Merchant, 'impact' => Role::BidAdmin, 'district-report' => Role::BidAdmin, 'business-model' => null];
 
     public function __construct(private CurrentOrganization $organization) {}
 

@@ -89,6 +89,14 @@ class Invitation extends Model
         return $organization instanceof Employer ? $organization->organizationKind()->roleLabel($this->role) : $this->role->label();
     }
 
+    /** An invite from a residential building (ADR 0062). */
+    public function isForBuilding(): bool
+    {
+        $organization = $this->organization();
+
+        return $organization instanceof Employer && $organization->isBuilding();
+    }
+
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);

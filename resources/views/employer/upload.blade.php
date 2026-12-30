@@ -11,11 +11,11 @@
 <x-app-shell title="Add People from a File" active="people" :context="collect([$employer->name, $employer->district?->name])->filter()->implode(' · ')">
 <div class="admin-desk space-y-10">
     <header>
-        <x-station-sign as="p">Employer · {{ $employer->name }}</x-station-sign>
+        <x-station-sign as="p">{{ $employer->organizationKind()->label() }} · {{ $employer->name }}</x-station-sign>
         <h1 class="page-title">Add People from a File</h1>
         <p class="page-lede">Upload a CSV file, check every row, then add the people you tick. Nothing is saved until you do.</p>
         <p class="mt-2 flex flex-wrap gap-x-6 gap-y-2">
-            <a href="{{ route('employer.people') }}" class="{{ $link }}">Back to People</a>
+            <a href="{{ route('employer.people') }}" class="{{ $link }}">Back to {{ $employer->isBuilding() ? 'Residents' : 'People' }}</a>
         </p>
     </header>
 
@@ -47,7 +47,7 @@
                 <x-rtable label="Rows in your file" sticky>
                     <table data-rtable="stack" class="w-full text-left">
                         <caption class="sr-only">Rows in your file</caption>
-                        <thead><tr><th scope="col">Row</th><th scope="col">Email</th><th scope="col">Group</th><th scope="col">Note</th></tr></thead>
+                        <thead><tr><th scope="col">Row</th><th scope="col">Email</th>@unless ($employer->isBuilding())<th scope="col">Group</th>@endunless<th scope="col">Note</th></tr></thead>
                         <tbody>
                             @foreach ($checked as $row)
                                 <tr data-upload-row="{{ $row['status'] }}">
@@ -62,7 +62,9 @@
                                         @endif
                                     </td>
                                     <td data-label="Email">{{ $row['email'] === '' ? 'None' : 'Yes' }}</td>
+                                    @unless ($employer->isBuilding())
                                     <td data-label="Group">{{ $row['status'] === ListUpload::ERROR || $row['group'] === '' ? '—' : $row['group'] }}</td>
+                                    @endunless
                                     <td data-label="Note">
                                         @if ($row['status'] === ListUpload::READY)
                                             Ready
@@ -88,12 +90,16 @@
     <section aria-labelledby="file-heading" class="max-w-2xl space-y-4">
         <h2 id="file-heading" class="text-2xl font-semibold text-primary">{{ $checked === null ? 'Choose your file' : 'Choose another file' }}</h2>
         <ul class="list-disc space-y-1 pl-6">
+            @if ($employer->isBuilding())
+            <li>The first row names the columns: <strong>name</strong> and <strong>email</strong>. Only name is needed.</li>
+            @else
             <li>The first row names the columns: <strong>name</strong>, <strong>work email</strong>, <strong>group</strong>. Only name is needed.</li>
             <li>A group must be one of <a href="{{ route('employer.groups') }}" class="font-semibold text-primary underline underline-offset-4">your groups</a>. Leave it empty for the standard amount.</li>
+            @endif
             <li>Up to {{ ListFile::MOST_ROWS }} people and 256 KB a file.</li>
-            <li>Leave out birthdays, home addresses, pay and ID numbers. We don't need them, and we don't read other columns.</li>
+            <li>Leave out {{ $employer->isBuilding() ? 'unit numbers, rent, income, birthdays and ID numbers' : 'birthdays, home addresses, pay and ID numbers' }}. We don't need them, and we don't read other columns.</li>
         </ul>
-        <p class="text-muted">We read the file once and don't keep it. @if ($emailOn) A work email is kept only until you send that person's invite, and at most {{ config('retention.invite_email_days') }} days. @else Email is off here, so the work emails are checked but not kept. @endif</p>
+        <p class="text-muted">We read the file once and don't keep it. @if ($emailOn) {{ $employer->isBuilding() ? 'An' : 'A work' }} email is kept only until you send that person's invite, and at most {{ config('retention.invite_email_days') }} days. @else Email is off here, so the {{ $employer->isBuilding() ? '' : 'work ' }}emails are checked but not kept. @endif</p>
         <p><a href="{{ route('employer.upload.sample') }}" class="{{ $link }}">Download a sample file</a></p>
         @if ($mayAdd)
             <form method="POST" action="{{ route('employer.upload.check') }}" enctype="multipart/form-data" data-busy="Checking…" class="space-y-4">

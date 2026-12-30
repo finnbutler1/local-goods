@@ -37,6 +37,10 @@ use App\Http\Controllers\BidAdmin\ResetDemoController;
 use App\Http\Controllers\BidAdmin\ReviewRedemptionController;
 use App\Http\Controllers\BidAdmin\ShopChangeController;
 use App\Http\Controllers\BidAdmin\ShopController;
+use App\Http\Controllers\Building\AllBuildingsController;
+use App\Http\Controllers\Building\BuildingHomeController;
+use App\Http\Controllers\Building\BuildingReportController;
+use App\Http\Controllers\Building\GiveCreditsController;
 use App\Http\Controllers\ChooseMembershipController;
 use App\Http\Controllers\ChoosePasswordController;
 use App\Http\Controllers\ContactController;
@@ -377,11 +381,12 @@ Route::middleware('auth')->group(function () {
     // Employer/HR dashboard. "Buy credits" is one step: Stripe's embedded Checkout on the page
     // (credits locked until the webhook confirms), or paid at once when simulated (ADR 0014, 0015).
     Route::middleware('role:employer_admin')->prefix('employer')->name('employer.')->group(function () {
-        Route::get('/', [EmployerDashboardController::class, 'show'])->name('dashboard');
+        // kind:employer: only an employer has this page. A residential building has its own (EnsureOrganizationKind); the rest is shared.
+        Route::get('/', [EmployerDashboardController::class, 'show'])->middleware('kind:employer')->name('dashboard');
         // The employer terms (ADR 0047 step 8): an HR admin accepts them before buying, giving or inviting.
         // EnsureEmployerTermsAccepted guards the routes that add to the program; stopping or lowering never waits.
         Route::post('/terms', [EmployerTermsController::class, 'accept'])->middleware(['throttle:10,1,employer.terms.accept', EnsureEmailVerified::class])->name('terms.accept');
-        Route::post('/program', [EmployerDashboardController::class, 'updateProgram'])->name('program.update');
+        Route::post('/program', [EmployerDashboardController::class, 'updateProgram'])->middleware('kind:employer')->name('program.update');
         Route::post('/purchases', [EmployerDashboardController::class, 'storePurchase'])->middleware(['throttle:20,1,employer.purchases.store', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('purchases.store');
         Route::post('/purchases/{purchase}/pay', [EmployerDashboardController::class, 'payPurchase'])->middleware(['throttle:20,1,employer.purchases.pay', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('purchases.pay');
         Route::post('/purchases/{purchase}/checkout', [EmployerDashboardController::class, 'checkout'])->middleware(['throttle:20,1,employer.purchases.checkout', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('purchases.checkout');
@@ -389,18 +394,18 @@ Route::middleware('auth')->group(function () {
         Route::post('/purchases/{purchase}/cancel', [EmployerDashboardController::class, 'cancelPurchase'])->middleware('throttle:10,1,employer.purchases.cancel')->name('purchases.cancel');
         // Back from Stripe's hosted Checkout inside a sandbox (ADR 0045 addendum); a 404 anywhere else.
         Route::get('/purchases/{purchase}/sandbox-return', [EmployerDashboardController::class, 'sandboxReturn'])->middleware(['throttle:30,1,employer.purchases.sandbox-return', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('purchases.sandbox-return');
-        Route::post('/allocations', [EmployerDashboardController::class, 'allocate'])->middleware([EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('allocations.store');
+        Route::post('/allocations', [EmployerDashboardController::class, 'allocate'])->middleware(['kind:employer', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('allocations.store');
         // Repeat last month (ADR 0061): a list to look at, and one approval. Nothing is scheduled.
         Route::get('/monthly', [MonthlyGiftsController::class, 'show'])->name('monthly');
         Route::post('/monthly', [MonthlyGiftsController::class, 'store'])->middleware(['throttle:20,1,employer.monthly.store', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('monthly.store');
         // Payroll report: credits given to each employee in a date range, as a CSV. Reads only.
-        Route::get('/payroll.csv', PayrollReportController::class)->middleware(['throttle:30,1,employer.payroll.csv', 'record-download:payroll'])->name('payroll.csv');
+        Route::get('/payroll.csv', PayrollReportController::class)->middleware(['kind:employer', 'throttle:30,1,employer.payroll.csv', 'record-download:payroll'])->name('payroll.csv');
         // Billing (ADR 0061): what was paid and what went back, and a receipt to print. Reads only.
         Route::get('/billing', [BillingController::class, 'show'])->name('billing');
         Route::get('/billing/{creditPurchase}', [BillingController::class, 'receipt'])->whereNumber('creditPurchase')->name('billing.receipt');
         // The impact report for a month or quarter, to print or as a CSV (ADR 0060). Reads only.
-        Route::get('/reports', [EmployerReportController::class, 'show'])->name('reports');
-        Route::get('/reports.csv', [EmployerReportController::class, 'csv'])->middleware(['throttle:30,1,employer.reports.csv', 'record-download:employer-report'])->name('reports.csv');
+        Route::get('/reports', [EmployerReportController::class, 'show'])->middleware('kind:employer')->name('reports');
+        Route::get('/reports.csv', [EmployerReportController::class, 'csv'])->middleware(['kind:employer', 'throttle:30,1,employer.reports.csv', 'record-download:employer-report'])->name('reports.csv');
         // Refund of unspent credits (ADR 0028): a request only; a platform admin decides.
         Route::post('/corrections', [CorrectionRequestController::class, 'employerCredits'])->middleware('throttle:5,1,employer.correction.store')->name('correction.store');
 
@@ -423,17 +428,33 @@ Route::middleware('auth')->group(function () {
         Route::post('/roster/upload/add', [ListUploadController::class, 'store'])->middleware(['throttle:30,60,employer.upload.store', EnsureEmployerTermsAccepted::class])->name('upload.store');
         Route::post('/roster/upload/invites', [ListUploadController::class, 'invite'])->middleware(['throttle:20,60,employer.upload.invites', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('upload.invites');
         // Groups with their own monthly amount (ADR 0061). Archiving always works; the rest waits for the terms.
-        Route::get('/groups', [GroupController::class, 'show'])->name('groups');
-        Route::post('/groups', [GroupController::class, 'store'])->middleware(['throttle:30,60,employer.groups.store', EnsureEmployerTermsAccepted::class])->name('groups.store');
-        Route::post('/groups/move', [GroupController::class, 'move'])->middleware(['throttle:60,1,employer.groups.move', EnsureEmployerTermsAccepted::class])->name('groups.move');
-        Route::post('/groups/{employeeGroup}', [GroupController::class, 'update'])->whereNumber('employeeGroup')->middleware(['throttle:60,1,employer.groups.update', EnsureEmployerTermsAccepted::class])->name('groups.update');
-        Route::post('/groups/{employeeGroup}/archive', [GroupController::class, 'archive'])->whereNumber('employeeGroup')->middleware('throttle:60,1,employer.groups.archive')->name('groups.archive');
-        Route::post('/groups/{employeeGroup}/restore', [GroupController::class, 'restore'])->whereNumber('employeeGroup')->middleware(['throttle:60,1,employer.groups.restore', EnsureEmployerTermsAccepted::class])->name('groups.restore');
+        Route::get('/groups', [GroupController::class, 'show'])->middleware('kind:employer')->name('groups');
+        Route::post('/groups', [GroupController::class, 'store'])->middleware(['kind:employer', 'throttle:30,60,employer.groups.store', EnsureEmployerTermsAccepted::class])->name('groups.store');
+        Route::post('/groups/move', [GroupController::class, 'move'])->middleware(['kind:employer', 'throttle:60,1,employer.groups.move', EnsureEmployerTermsAccepted::class])->name('groups.move');
+        Route::post('/groups/{employeeGroup}', [GroupController::class, 'update'])->whereNumber('employeeGroup')->middleware(['kind:employer', 'throttle:60,1,employer.groups.update', EnsureEmployerTermsAccepted::class])->name('groups.update');
+        Route::post('/groups/{employeeGroup}/archive', [GroupController::class, 'archive'])->whereNumber('employeeGroup')->middleware(['kind:employer', 'throttle:60,1,employer.groups.archive'])->name('groups.archive');
+        Route::post('/groups/{employeeGroup}/restore', [GroupController::class, 'restore'])->whereNumber('employeeGroup')->middleware(['kind:employer', 'throttle:60,1,employer.groups.restore', EnsureEmployerTermsAccepted::class])->name('groups.restore');
         // Local Goods asks whether someone left, before it moves their sign-in (ADR 0061).
         Route::post('/sign-in-moves/{signInEmailChange}/confirm', [PeopleController::class, 'confirmMove'])->whereNumber('signInEmailChange')->middleware('throttle:20,1,employer.sign-in-moves.confirm')->name('sign-in-moves.confirm');
         Route::post('/sign-in-moves/{signInEmailChange}/refuse', [PeopleController::class, 'refuseMove'])->whereNumber('signInEmailChange')->middleware('throttle:20,1,employer.sign-in-moves.refuse')->name('sign-in-moves.refuse');
         Route::get('/people/{membership}/remove', [PeopleController::class, 'editAccess'])->whereNumber('membership')->name('memberships.edit');
         Route::post('/people/{membership}/remove', [PeopleController::class, 'revokeAccess'])->whereNumber('membership')->middleware('throttle:10,1,employer.memberships.revoke')->name('memberships.revoke');
+    });
+
+    // A residential building's own pages (ADR 0062). Buying, paying, refunds, Residents, Repeat Last Month and
+    // Billing are the employer's, above, with a building's words. Another kind of organization gets a 404 here.
+    Route::middleware(['role:employer_admin', 'kind:building'])->prefix('building')->name('building.')->group(function () {
+        Route::get('/', [BuildingHomeController::class, 'show'])->name('home');
+        Route::post('/amounts', [BuildingHomeController::class, 'updateAmounts'])->middleware('throttle:30,1,building.amounts.update')->name('amounts.update');
+        // Giving: an occasion and people, a list to look at (saves nothing), one approval.
+        Route::get('/give', [GiveCreditsController::class, 'show'])->name('give');
+        Route::post('/give/check', [GiveCreditsController::class, 'preview'])->middleware(['throttle:60,1,building.give.preview', EnsureEmployerTermsAccepted::class])->name('give.preview');
+        Route::post('/give', [GiveCreditsController::class, 'store'])->middleware(['throttle:20,1,building.give.store', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('give.store');
+        // The building's report, and every building this person runs side by side. Reads only.
+        Route::get('/reports', [BuildingReportController::class, 'show'])->name('reports');
+        Route::get('/reports.csv', [BuildingReportController::class, 'csv'])->middleware(['throttle:30,1,building.reports.csv', 'record-download:building-report'])->name('reports.csv');
+        Route::get('/all', [AllBuildingsController::class, 'show'])->name('all');
+        Route::get('/all.csv', [AllBuildingsController::class, 'csv'])->middleware(['throttle:30,1,building.all.csv', 'record-download:buildings-report'])->name('all.csv');
     });
     // Merchant sale pop-up: rows added to the merchant's received list since the open page last looked.
     // JSON, reads only. Outside role:merchant on purpose: SaleAlert::merchantFor decides (the signed-in

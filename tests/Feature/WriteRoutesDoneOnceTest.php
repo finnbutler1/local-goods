@@ -56,7 +56,7 @@ class WriteRoutesDoneOnceTest extends TestCase
         'sign-in-email.trust', 'sign-in-email.later',
         'employer.groups.update', 'employer.groups.move', 'employer.groups.archive', 'employer.groups.restore',
         'employee.credits.update', 'account.email-preferences', 'admin.contact.update', 'admin.feedback.update', 'feedback.update',
-        'employer.program.update', 'employer.roster.update', 'employer.roster.left', 'employer.roster.back', 'merchant.menu.update', 'email.unsubscribe.store',
+        'building.amounts.update', 'employer.program.update', 'employer.roster.update', 'employer.roster.left', 'employer.roster.back', 'merchant.menu.update', 'email.unsubscribe.store',
         'bid-admin.employer-signup', 'bid-admin.merchant-signup', 'bid-admin.program-fee.district', 'bid-admin.program-fee.note',
         'bid-admin.fees.store', 'bid-admin.partnership.store', 'admin.payment-limits.store',   // all compare the change the admin reviewed with the newest
         'choose.store', 'sandbox.district', 'sandbox.role',
@@ -68,7 +68,7 @@ class WriteRoutesDoneOnceTest extends TestCase
 
     /** Shows, checks or signs in: nothing that lasts is made, or a second one is what the person asked for. */
     private const NOTHING_TO_DOUBLE = [
-        'admin.operating.sweep.review' => 'a preview', 'bid-admin.fees.review' => 'a preview', 'bid-admin.partnership.review' => 'a preview', 'admin.payment-limits.review' => 'a preview',
+        'building.give.preview' => 'a preview', 'admin.operating.sweep.review' => 'a preview', 'bid-admin.fees.review' => 'a preview', 'bid-admin.partnership.review' => 'a preview', 'admin.payment-limits.review' => 'a preview',
         'sign-in-email.store' => 'replaces the link; the newest works', 'sign-in-move.open' => 'opens a page',
         'merchant.pay-code.lookup' => 'looks a code up', 'merchant.pay-code.mine' => 'looks a code up', 'apply.status.open' => 'opens a status page', 'employers.apply.status.open' => 'opens a status page',
         'apply.status.sign-in' => 'makes the one login the application has', 'employers.apply.status.sign-in' => 'opens the application\'s own invite',

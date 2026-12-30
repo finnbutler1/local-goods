@@ -10,9 +10,9 @@
 <x-app-shell title="Billing" active="billing" :context="collect([$employer->name, $employer->district?->name])->filter()->implode(' · ')">
 <div class="admin-desk space-y-12">
     <header>
-        <x-station-sign as="p">Employer · {{ $employer->name }}</x-station-sign>
+        <x-station-sign as="p">{{ $employer->organizationKind()->label() }} · {{ $employer->name }}</x-station-sign>
         <h1 class="page-title">Billing</h1>
-        <p class="page-lede">Everything {{ $readOnly ? 'this employer' : 'you' }} paid Local Goods, everything that went back, and a receipt for each paid purchase.</p>
+        <p class="page-lede">Everything {{ $readOnly ? 'this '.strtolower($employer->organizationKind()->label()) : 'you' }} paid Local Goods, everything that went back, and a receipt for each paid purchase.</p>
         <p class="mt-2 font-semibold" data-test-mode>Test mode: no real money was charged.</p>
         <p class="mt-1 text-muted">Nothing renews by itself. You pay only when you buy credits.</p>
     </header>

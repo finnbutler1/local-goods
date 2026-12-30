@@ -35,7 +35,7 @@
                         <tr data-pending-invite>
                             @if (! empty($showEmployer))<td data-label="Organization">{{ $invitation->organizationName() }}</td>@endif
                             <td data-primary><x-breakable :value="$readOnlyViewer ? $mask($invitation->email) : $invitation->email" /></td>
-                            <td data-label="Role">{{ match ($invitation->role) { \App\Enums\Role::EmployerAdmin => 'HR admin', \App\Enums\Role::BidAdmin => 'BID admin', \App\Enums\Role::Merchant => 'Merchant login', default => 'Employee' } }}</td>
+                            <td data-label="Role">{{ match ($invitation->role) { \App\Enums\Role::EmployerAdmin => $invitation->isForBuilding() ? 'Building manager' : 'HR admin', \App\Enums\Role::BidAdmin => 'BID admin', \App\Enums\Role::Merchant => 'Merchant login', default => $invitation->isForBuilding() ? 'Resident' : 'Employee' } }}</td>
                             <td data-label="For">{{ $invitation->employee?->publicLabel() ?? '—' }}</td>
                             <td data-label="Expires">{{ $invitation->expires_at->timezone('America/New_York')->format('M j, g:i A') }}</td>
                             <td data-label="">

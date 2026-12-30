@@ -13,6 +13,9 @@ enum OrganizationKind: string
     case Employer = 'employer';
     case Building = 'building';
 
+    /** On every page about residents' payments (ADR 0062): neither AI was tested on them. */
+    public const AI_NOTICE = 'Never tested on residential payments. Our accuracy figures come from employee-style cases.';
+
     /** On a page's sign: "Employer · Meridian Policy Group". */
     public function label(): string
     {
@@ -52,6 +55,27 @@ enum OrganizationKind: string
     public function homeRoute(): string
     {
         return $this === self::Building ? 'building.home' : Role::EmployerAdmin->dashboardRoute();
+    }
+
+    /**
+     * A building manager's own menu; null = the role's usual one.
+     *
+     * @return array<string, array{label: string, short: string, route: string, icon: string}>|null
+     */
+    public function managerNavigation(): ?array
+    {
+        if ($this !== self::Building) {
+            return null;
+        }
+        $usual = Role::EmployerAdmin->navigation();
+
+        return [
+            'dashboard' => ['label' => 'Building Home', 'short' => 'Home', 'route' => 'building.home'] + $usual['dashboard'],
+            'give' => ['label' => 'Give Credits', 'short' => 'Give', 'route' => 'building.give', 'icon' => 'M12 4.5v15m7.5-7.5h-15'],
+            'people' => ['label' => 'Residents', 'short' => 'Residents'] + $usual['people'],
+            'billing' => $usual['billing'],
+            'reports' => ['route' => 'building.reports'] + $usual['reports'],
+        ];
     }
 
     /** @return list<Occasion> what it can give credits for, in the order its pages show them */

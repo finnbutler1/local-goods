@@ -24,7 +24,9 @@ use Illuminate\Support\Facades\DB;
  * A finished month opens on the 5th, complete, if at least 5 people spent in
  * it. With fewer it never shows, and a quarter leaves it out and says so.
  *
- * Inside a sandbox everything shows right away: its people are fictional.
+ * Inside a sandbox everything shows right away: its people are fictional. A
+ * residential building there skips only the daily wait and keeps the 5-person
+ * rule, so a landlord trying it sees the rule work (ADR 0062).
  */
 final class EmployerSpending
 {
@@ -32,6 +34,9 @@ final class EmployerSpending
     public const OPENS_ON_DAY = 5;
 
     public readonly bool $instant;
+
+    /** A sandbox's building: right away, but never fewer than 5 people. */
+    private readonly bool $keepsGroups;
 
     private readonly Carbon $now;
 
@@ -47,6 +52,7 @@ final class EmployerSpending
     {
         $this->now = ($now ?? now())->copy()->setTimezone(config('fraud.timezone'));
         $this->instant = Sandbox::active();
+        $this->keepsGroups = $this->instant && ($employer instanceof Employer ? $employer : Employer::find($employer))?->isBuilding();
         $this->measures = Measures::employer($employer);
     }
 
@@ -125,7 +131,7 @@ final class EmployerSpending
         }
         $people = SmallGroups::people($counted);
 
-        return ['people' => ! $covered || ($people > 0 && $people < SmallGroups::MINIMUM && ! $this->instant) ? null : $people, 'later' => ! $covered];
+        return ['people' => ! $covered || ($people > 0 && $people < SmallGroups::MINIMUM && (! $this->instant || $this->keepsGroups)) ? null : $people, 'later' => ! $covered];
     }
 
     /** @return array{rows: Collection, through: ?Carbon, updated: ?Carbon, complete: bool} */
@@ -136,6 +142,10 @@ final class EmployerSpending
         $nothing = ['rows' => collect(), 'through' => null, 'updated' => null, 'complete' => false];
 
         if ($this->instant) {
+            if ($this->keepsGroups && ! SmallGroups::enough($rows)) {
+                return ['complete' => $this->isOpen($start)] + $nothing;
+            }
+
             return ['rows' => $rows, 'through' => $end->min($this->now->copy()->addSecond()), 'updated' => $this->now->copy(), 'complete' => $this->isOpen($start)];
         }
         if ($this->isOpen($start)) {

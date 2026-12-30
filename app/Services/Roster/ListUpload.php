@@ -69,7 +69,7 @@ class ListUpload
                 ?? match (true) {
                     $email !== '' && isset($emails[$email]) => "The same email as row {$emails[$email]}.",
                     $email !== '' && ($listed->has($email) || $invited->has($email)) => 'You already added or invited someone with this email.',
-                    $row['group'] !== '' && ! isset($groups[mb_strtolower($row['group'])]) => 'You have no group with that name. Add it under Groups first, or leave the cell empty.',
+                    $row['group'] !== '' && ! isset($groups[mb_strtolower($row['group'])]) => $employer->isBuilding() ? 'Buildings have no groups. Leave that column out.' : 'You have no group with that name. Add it under Groups first, or leave the cell empty.',
                     default => null,
                 };
             $look = $error === null ? $this->looksLike($key, $names, $people) : null;

@@ -19,7 +19,7 @@
         MonthlyGifts::NEW => 'New: tick to include',
         MonthlyGifts::SKIPPED => "Not in {$lastMonth}: tick to include",
         MonthlyGifts::DONE => 'Already given',
-        MonthlyGifts::LEFT => 'Left: gets nothing',
+        MonthlyGifts::LEFT => $employer->isBuilding() ? 'Moved out: gets nothing' : 'Left: gets nothing',
         MonthlyGifts::OPTED_OUT => 'Opted out: gets nothing',
         MonthlyGifts::NO_ACCESS => 'No access to their wallet: gets nothing',
     ];
@@ -27,7 +27,7 @@
 <x-app-shell title="Repeat Last Month" :context="collect([$employer->name, $employer->district?->name])->filter()->implode(' · ')">
 <div class="admin-desk space-y-10">
     <header>
-        <x-station-sign as="p">Employer · {{ $employer->name }}</x-station-sign>
+        <x-station-sign as="p">{{ $employer->organizationKind()->label() }} · {{ $employer->name }}</x-station-sign>
         <h1 class="page-title">Repeat Last Month</h1>
         <p class="page-lede">{{ $month }}: everyone who got a monthly gift in {{ $lastMonth }}, with today's amounts. Nobody gets anything until you approve.</p>
         <p class="mt-2 text-muted">Nothing here happens by itself: no gift is scheduled and no card is charged.</p>
@@ -37,7 +37,7 @@
             @else
                 <a href="{{ route('employer.monthly', ['month' => 'next']) }}" class="tap-target font-semibold text-primary underline underline-offset-4">Look ahead to {{ $plan['month']->copy()->addMonthNoOverflow()->format('F') }}</a>
             @endif
-            <a href="{{ route('employer.dashboard') }}#allocate" class="tap-target font-semibold text-primary underline underline-offset-4">Give credits another way</a>
+            <a href="{{ $employer->isBuilding() ? route('building.give') : route('employer.dashboard').'#allocate' }}" class="tap-target font-semibold text-primary underline underline-offset-4">Give credits another way</a>
         </p>
     </header>
 

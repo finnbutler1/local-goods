@@ -65,7 +65,7 @@ final class EmployerBilling
      */
     public static function of(CreditPurchase $purchase): array
     {
-        $lines = [['label' => 'Credits for your employees', 'cents' => $purchase->amount_cents]];
+        $lines = [['label' => 'Credits for your '.($purchase->employer?->organizationKind()->people() ?? 'employees'), 'cents' => $purchase->amount_cents]];
         if ($purchase->platform_fee_cents > 0) {
             $lines[] = ['label' => 'Platform fee', 'cents' => (int) $purchase->platform_fee_cents];
         }

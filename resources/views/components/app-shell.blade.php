@@ -30,6 +30,12 @@
     $groups = $menuRole?->navigationGroups() ?? [];
     $grouped = $menuRole?->hasGroupedNavigation() ?? false;
     $nav = $menuRole?->navigation() ?? [];
+    // A residential building's manager has their own pages (ADR 0062).
+    $ownMenu = $menuRole === \App\Enums\Role::EmployerAdmin && ! $viewAs ? app(\App\Support\CurrentOrganization::class)->employer($user)?->organizationKind()->managerNavigation() : null;
+    if ($ownMenu !== null) {
+        $nav = $ownMenu;
+        $groups = ['main' => ['label' => null, 'items' => $nav]];
+    }
     if ($menuRole === null) {
         $nav = ['dashboard' => ['label' => 'Home', 'short' => 'Home', 'route' => 'dashboard', 'icon' => 'M3.75 12 12 4.5l8.25 7.5M5.25 10.5v9h4.5v-5.25h4.5v5.25h4.5v-9']];
         $groups = ['main' => ['label' => null, 'items' => $nav]];

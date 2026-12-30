@@ -16,7 +16,7 @@ class EmployeeCantReceive extends InvalidArgumentException
     public static function reason(Employee $employee): ?self
     {
         return match (true) {
-            $employee->hasLeft() => new self($employee->publicLabel().' has left, so nothing was given or charged.'),
+            $employee->hasLeft() => new self($employee->publicLabel().($employee->employer?->isBuilding() ? ' has moved out' : ' has left').', so nothing was given or charged.'),
             $employee->isCutOff() => new self($employee->publicLabel().' has no access to their wallet, so nothing was given or charged. Invite them again first.'),
             default => null,
         };

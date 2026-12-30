@@ -133,7 +133,7 @@ class PeopleController extends Controller
             abort(404);
         }
 
-        return redirect()->to(route('employer.people').'#roster')->with('status', 'Removed '.$employee->publicLabel().' from the roster.');
+        return redirect()->to(route('employer.people').'#roster')->with('status', 'Removed '.$employee->publicLabel().' from the '.($this->employer()->isBuilding() ? 'list.' : 'roster.'));
     }
 
     /** "They've left" (ADR 0061): new gifts stop; the wallet, its credits and the sign-in stay theirs. */
@@ -151,8 +151,10 @@ class PeopleController extends Controller
         }
         $stillHr = $employee->user_id !== null && OrganizationMembership::matching($employee->user_id, OrganizationMembership::TYPE_EMPLOYER, $employee->employer_id, Role::EmployerAdmin->value)->active()->exists();
 
-        return $back->with('status', $employee->publicLabel().($changed ? ' is marked as left. They get no new credits, and keep what they have.' : ' was already marked as left.')
-            .($stillHr ? ' They still have HR admin access: remove it under People with access.' : ''));
+        [$gone, $manager] = $this->employer()->isBuilding() ? ['moved out', 'building manager'] : ['left', 'HR admin'];
+
+        return $back->with('status', $employee->publicLabel().($changed ? " is marked as {$gone}. They get no new credits, and keep what they have." : " was already marked as {$gone}.")
+            .($stillHr ? " They still have {$manager} access: remove it under People with access." : ''));
     }
 
     /** "They're back": gifts can start again. Their work email isn't trusted again by this (SignInEmail). */
@@ -162,7 +164,7 @@ class PeopleController extends Controller
         $changed = $leaving->back($employee, $request->user());
 
         return redirect()->to(route('employer.people').'#roster')
-            ->with('status', $employee->publicLabel().($changed ? ' is back. You can give them credits again.' : ' wasn\'t marked as left.'));
+            ->with('status', $employee->publicLabel().($changed ? ' is back. You can give them credits again.' : ' wasn\'t marked as '.($this->employer()->isBuilding() ? 'moved out.' : 'left.')));
     }
 
     /** HR's word that this person worked here and left. HR is told nothing else about the move. */

@@ -13,7 +13,7 @@ class LeftEmployerEmail extends LocalGoodsMail
 {
     public bool $links = false;
 
-    public function __construct(public string $employerName) {}
+    public function __construct(public string $employerName, public bool $building = false) {}
 
     public function type(): EmailType
     {

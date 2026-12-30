@@ -28,6 +28,8 @@ class FormSubmissions
 
     public const MONTHLY = 'monthly-gifts';
 
+    public const BUILDING_GIFT = 'building-gift';
+
     public const BUY = 'buy-credits';
 
     public const CONTACT = 'contact';
@@ -88,6 +90,7 @@ class FormSubmissions
         'employee.pay-code.store' => self::PAY_CODE,
         'employer.allocations.store' => self::GIVE,
         'employer.monthly.store' => self::MONTHLY,
+        'building.give.store' => self::BUILDING_GIFT,
         'employer.purchases.store' => self::BUY,
         'contact.store' => self::CONTACT,
         'apply.store' => self::SHOP_APPLICATION,

@@ -62,7 +62,7 @@ class RecordResults
             FormSubmissions::SANDBOX_EMPLOYER => [$home, null, null],
             FormSubmissions::GROUP => [$home, 'status', 'Added the group. Nobody is in it yet.'],
             FormSubmissions::UPLOAD => $this->uploaded($done->result['ids']),
-            FormSubmissions::ROSTER => [$home, 'status', 'Added '.Employee::findOrFail($id)->publicLabel().' to the roster. You can now invite them.'],
+            FormSubmissions::ROSTER => [$home, 'status', 'Added '.($added = Employee::findOrFail($id))->publicLabel().($added->employer?->isBuilding() ? '' : ' to the roster').'. You can now invite them.'],
             FormSubmissions::MENU_ITEM => $this->menuItem(MerchantProduct::findOrFail($id)),
             FormSubmissions::SHOP_CHANGE => [$home, ...self::shopChange(MerchantChangeRequest::findOrFail($id))],
             FormSubmissions::CHANGELOG => [$home, 'status', 'Published. Reviewers will see it on their next visit.'],
@@ -168,7 +168,8 @@ class RecordResults
      */
     private function uploaded(array $ids): array
     {
-        $added = count($ids) === 1 ? 'Added 1 person to the roster.' : 'Added '.count($ids).' people to the roster.';
+        $to = Employee::findOrFail($ids[0])->employer?->isBuilding() ? '.' : ' to the roster.';
+        $added = 'Added '.(count($ids) === 1 ? '1 person' : count($ids).' people').$to;
         $waiting = Employee::whereKey($ids)->whereNotNull('invite_email')->count();
 
         return [redirect()->to(route('employer.upload').'#invites'), 'status', $added.' Nobody was invited or given credits yet.'.($waiting > 0 ? ' Send their invites below.' : '')];

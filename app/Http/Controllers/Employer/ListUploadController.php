@@ -39,6 +39,11 @@ class ListUploadController extends Controller
     public function sample(): Response
     {
         $at = Sandbox::active() ? 'sandbox.invalid' : 'example.com';
+        if ($this->employer()->isBuilding()) {
+            $rows = "name,email\nAlex Sample,alex.sample@{$at}\nBriar Sample,briar.sample@{$at}\nCasey Sample,\n";
+
+            return response()->streamDownload(fn () => print ($rows), 'resident-list-sample.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }
         // In a sandbox the example groups it starts with, if they still have those names.
         $groups = Sandbox::active() ? EmployeeGroup::where('employer_id', $this->employer()->id)->whereNull('archived_at')->whereIn('name', array_keys(SandboxTemplateBuilder::GROUPS))->orderBy('id')->pluck('name')->all() : [];
         [$first, $second] = [$groups[0] ?? '', $groups[1] ?? ''];

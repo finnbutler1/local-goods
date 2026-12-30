@@ -24,7 +24,7 @@ class AuditedRoutesTest extends TestCase
         'admin.operating.sweep' => AuditAction::MoneySwept, 'admin.stripe-changes.collect' => AuditAction::ShortfallSettled, 'admin.stripe-changes.cover' => AuditAction::ShortfallSettled,
         'admin.stripe-changes.pay-again' => AuditAction::PaidAgain, 'admin.stripe-changes.record' => AuditAction::RecordedFromStripe, 'admin.reconciliation.retry' => AuditAction::OwedTransfersRetried,
         'employer.purchases.store' => AuditAction::CreditsBought, 'employer.purchases.pay' => AuditAction::PurchasePaymentStarted, 'employer.purchases.cancel' => AuditAction::PurchaseCancelled,
-        'employer.allocations.store' => AuditAction::CreditsGiven, 'employer.monthly.store' => AuditAction::CreditsGiven, 'employer.upload.invites' => AuditAction::InviteMade, 'employer.program.update' => AuditAction::EmployerProgramChanged,
+        'employer.allocations.store' => AuditAction::CreditsGiven, 'employer.monthly.store' => AuditAction::CreditsGiven, 'building.give.store' => AuditAction::CreditsGiven, 'building.amounts.update' => AuditAction::EmployerProgramChanged, 'employer.upload.invites' => AuditAction::InviteMade, 'employer.program.update' => AuditAction::EmployerProgramChanged,
         'bid-admin.program-fee.pay' => AuditAction::ProgramFeeRequested, 'bid-admin.program-fee.note' => AuditAction::ProgramFeeNoted,
         'admin.payment-limits.store' => AuditAction::PaymentLimitsChanged, 'bid-admin.fees.store' => AuditAction::MerchantFeeChanged,
         'bid-admin.partnership.store' => AuditAction::PartnershipChanged, 'bid-admin.program-fee.district' => AuditAction::DistrictProgramChanged,
@@ -57,6 +57,7 @@ class AuditedRoutesTest extends TestCase
 
     /** Staff can send these, and the log leaves them out, for this reason. */
     private const LEFT_OUT = [
+        'building.give.preview' => 'a list to look at; saves nothing',
         'sign-in-email.trust' => 'their own mailbox; no one\'s access changes', 'sign-in-email.later' => 'closes a card on their own wallet',
         'admin.sign-in-moves.notify' => 'sends the notice again; the steps before and after are in the log',
         'sign-in-move.open' => 'signed out; opens a page', 'sign-in-move.prove' => 'signed out; right or wrong is on the request itself',
@@ -127,6 +128,6 @@ class AuditedRoutesTest extends TestCase
             $this->assertFalse(str_ends_with($route->uri(), '.csv') && $report === null, $route->uri().' sends a file and isn\'t recorded');
         }
         $this->assertSame([], $senders->reject(fn ($c) => isset($recorded[$c]) || $c === ListUploadController::class /* a made-up sample, the same for everyone */)->values()->all(), 'Sends a file: give its route record-download (ADR 0056)');
-        $this->assertCount(7, $recorded);
+        $this->assertCount(9, $recorded);
     }
 }

@@ -42,6 +42,10 @@ final class SandboxRoutes
         'employer.billing.receipt',
         'employer.reports',
         'employer.reports.csv',
+        // A residential building's own pages (ADR 0062)
+        'building.*',
+        // Its manager's other building, from the button on Building Home (only their own memberships)
+        'choose.store',
         // People (ADR 0047 step 6): invite links, the roster and removing access. An invite made
         // here lives in this sandbox's file and is accepted in this same browser (/invite).
         'employer.people',

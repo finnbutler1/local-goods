@@ -16,6 +16,9 @@
             <x-viewing-district />
         @endif
         <p class="page-lede">{{ $lede }}</p>
+        @if ($allBuildings ?? false)
+            <p class="mt-2"><a href="{{ route('building.all', ['period' => $key]) }}" class="tap-target font-semibold text-primary underline underline-offset-4">All your buildings, side by side</a></p>
+        @endif
     </header>
     <div class="flex flex-wrap items-end gap-3">
         <form method="GET" action="{{ route($route) }}" class="flex max-w-full flex-wrap items-end gap-3">
@@ -97,5 +100,8 @@
             @endif
         </section>
     @endforeach
+    @if ($building ?? false)
+        @include('building.partials.ai-notice')
+    @endif
 </article>
 </x-app-shell>

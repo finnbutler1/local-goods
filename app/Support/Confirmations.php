@@ -340,7 +340,7 @@ final class Confirmations
     {
         $what = $membership->roleLabel().' at '.$membership->organizationName();
         $money = $membership->role === Role::Employee
-            ? ' They won\'t be able to reach credits you already gave them. If they left their job, use "They\'ve left" instead: they keep their wallet.'
+            ? ' They won\'t be able to reach credits you already gave them. If they '.($membership->employer()?->isBuilding() ? 'moved out, use "Moved out"' : 'left their job, use "They\'ve left"').' instead: they keep their wallet.'
             : '';
 
         return (new Confirmation(
@@ -412,12 +412,13 @@ final class Confirmations
     public static function removeRosterRow(Employee $employee): Confirmation
     {
         $who = $employee->publicLabel();
+        $list = $employee->employer?->isBuilding() ? 'list' : 'roster';
 
         return new Confirmation(
             self::REMOVE_ROSTER_ROW,
-            "Remove {$who} from the roster?",
-            "Remove {$who} from the roster? They have no login, invite or credits yet, so nothing else changes. ".self::CANT_UNDO,
-            'Remove from roster',
+            "Remove {$who} from the {$list}?",
+            "Remove {$who} from the {$list}? They have no login, invite or credits yet, so nothing else changes. ".self::CANT_UNDO,
+            $list === 'list' ? 'Remove from the list' : 'Remove from roster',
             $employee->id,
         );
     }
@@ -438,6 +439,17 @@ final class Confirmations
     public static function employeeLeft(Employee $employee): Confirmation
     {
         $who = $employee->publicLabel();
+        if ($employee->employer?->isBuilding()) {
+            return new Confirmation(
+                self::EMPLOYEE_LEFT,
+                "Has {$who} moved out?",
+                "Mark {$who} as moved out? They get no new credits from you. Credits you already gave them stay theirs to spend, and past gifts stay in your reports. "
+                    .($employee->user_id === null ? 'They never signed in, so any open invite stops working and they can\'t be invited while they are marked as moved out.' : 'They can still sign in, and we email them what stays theirs.')
+                    .' If it\'s a mistake, press "Moved back".',
+                'Moved out',
+                $employee->id,
+            );
+        }
 
         return new Confirmation(
             self::EMPLOYEE_LEFT,

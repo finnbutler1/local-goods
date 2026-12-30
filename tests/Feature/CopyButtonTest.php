@@ -90,7 +90,7 @@ class CopyButtonTest extends TestCase
     public function test_only_the_listed_views_use_a_copy_button(): void
     {
         $allowed = [
-            'admin/reviewers.blade.php', 'dashboards/admin-home.blade.php', 'apply/sent.blade.php', 'dashboards/employer.blade.php',
+            'admin/reviewers.blade.php', 'dashboards/admin-home.blade.php', 'apply/sent.blade.php', 'dashboards/employer.blade.php', 'employer/partials/buy-card.blade.php',
             'employee/wallet.blade.php', 'bid-admin/corrections.blade.php', 'components/copy-button.blade.php',
             // Invite links (ADR 0047 step 6), shown once, like a reviewer's magic link: Finn asked for the copy button.
             'invitations/partials/new-link.blade.php',

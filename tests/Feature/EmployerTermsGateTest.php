@@ -42,13 +42,14 @@ class EmployerTermsGateTest extends TestCase
     /** Routes that add to the program: refused until the terms are accepted. */
     private const GATED = [
         'employer.purchases.store', 'employer.purchases.pay', 'employer.purchases.checkout', 'employer.purchases.sandbox-return',
-        'employer.allocations.store', 'employer.monthly.store', 'employer.invitations.store', 'employer.invitations.renew', 'employer.roster.store', 'employer.upload.check', 'employer.upload.store', 'employer.upload.invites', 'employer.roster.update', 'employer.roster.back', 'employer.groups.store', 'employer.groups.update', 'employer.groups.move', 'employer.groups.restore',
+        'employer.allocations.store', 'employer.monthly.store', 'building.give.preview', 'building.give.store', 'employer.invitations.store', 'employer.invitations.renew', 'employer.roster.store', 'employer.upload.check', 'employer.upload.store', 'employer.upload.invites', 'employer.roster.update', 'employer.roster.back', 'employer.groups.store', 'employer.groups.update', 'employer.groups.move', 'employer.groups.restore',
     ];
 
     /** Routes that stop, lower or exit, or accept the terms: never gated. */
     private const ALWAYS = [
         'employer.purchases.cancel', 'employer.invitations.revoke', 'employer.roster.destroy', 'employer.roster.left', 'employer.groups.archive', 'employer.sign-in-moves.confirm', 'employer.sign-in-moves.refuse', 'employer.memberships.revoke',
         'employer.correction.store', 'employer.terms.accept',
+        'building.amounts.update',   // an amount gives nobody anything: giving is gated
     ];
 
     /** Checked in its controller: lowering or pausing is allowed, raising or starting isn't. */
@@ -75,7 +76,7 @@ class EmployerTermsGateTest extends TestCase
     public function test_every_employer_write_route_is_classified_and_only_the_gated_ones_carry_the_gate(): void
     {
         $writes = collect(Route::getRoutes()->getRoutes())
-            ->filter(fn (RoutingRoute $r) => str_starts_with((string) $r->getName(), 'employer.'))
+            ->filter(fn (RoutingRoute $r) => str_starts_with((string) $r->getName(), 'employer.') || str_starts_with((string) $r->getName(), 'building.'))
             ->filter(fn (RoutingRoute $r) => array_diff($r->methods(), ['GET', 'HEAD']) !== [] || $r->getName() === 'employer.purchases.sandbox-return')
             ->mapWithKeys(fn (RoutingRoute $r) => [$r->getName() => in_array(EnsureEmployerTermsAccepted::class, $r->gatherMiddleware(), true)]);
 

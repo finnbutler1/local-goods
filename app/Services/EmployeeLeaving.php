@@ -41,7 +41,7 @@ class EmployeeLeaving
     public function left(Employee $employee, User $by): bool
     {
         if ($employee->user_id !== null && $employee->user_id === $by->id) {
-            throw new InvalidArgumentException(self::NOT_YOURSELF);
+            throw new InvalidArgumentException($employee->employer?->isBuilding() ? 'You can\'t mark yourself as moved out. Another building manager can.' : self::NOT_YOURSELF);
         }
 
         return $this->change($employee, $by, true);
@@ -92,7 +92,7 @@ class EmployeeLeaving
     {
         $user = User::find($employee->user_id);
         foreach ($user === null ? [] : array_unique(array_filter([$user->email, SignInEmail::personal($user)])) as $address) {
-            rescue(fn () => $this->outbox->send(new LeftEmployerEmail((string) $employee->employer?->name), $address, $user));
+            rescue(fn () => $this->outbox->send(new LeftEmployerEmail((string) $employee->employer?->name, (bool) $employee->employer?->isBuilding()), $address, $user));
         }
     }
 }

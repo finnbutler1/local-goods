@@ -7,10 +7,10 @@
     $input = 'block w-full rounded-xl border-2 border-edge bg-surface px-3 py-3 focus-visible:border-primary';
     $org = $invitation->organization()?->name ?? 'an organization';
     $as = match ($invitation->role) {
-        \App\Enums\Role::EmployerAdmin => 'an HR admin',
+        \App\Enums\Role::EmployerAdmin => $invitation->isForBuilding() ? 'a building manager' : 'an HR admin',
         \App\Enums\Role::BidAdmin => 'a BID admin',
         \App\Enums\Role::Merchant => 'the merchant login',
-        default => 'an employee',
+        default => $invitation->isForBuilding() ? 'a resident' : 'an employee',
     };
     $from = $invitation->invitedBy ? \App\Models\User::initialsOf($invitation->invitedBy->name) : null;
 @endphp
@@ -31,7 +31,7 @@
             <form method="POST" action="{{ route('invite.accept') }}" data-busy="Setting up your account…" class="mt-8 space-y-5">
                 @csrf
                 <x-error-summary :fields="['name' => ['Your name', 'invite-name'], 'email' => ['Email', 'invite-email'], 'password' => ['Password', 'invite-password']]" />
-                <x-field name="name" id="invite-name" label="Your name" :hint="$invitation->role === \App\Enums\Role::Employee ? 'Your employer\'s reports show your initials, not your name.' : 'Other people\'s pages show your initials, not your name.'">
+                <x-field name="name" id="invite-name" label="Your name" :hint="$invitation->role === \App\Enums\Role::Employee ? ($invitation->isForBuilding() ? 'Your building manager sees your initials, not your name.' : 'Your employer\'s reports show your initials, not your name.') : 'Other people\'s pages show your initials, not your name.'">
                     <input id="invite-name" name="name" type="text" required maxlength="255" autocomplete="name" value="{{ old('name') }}" class="{{ $input }}">
                 </x-field>
                 @php

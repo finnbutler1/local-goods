@@ -12,6 +12,7 @@ use App\Models\Invitation;
 use App\Models\Merchant;
 use App\Models\MerchantPayout;
 use App\Models\Redemption;
+use App\Models\User;
 use App\Services\CreditLedger;
 use App\Services\Invitations\Invitations;
 use App\Services\Payments\OperatingAccountSetup;
@@ -28,6 +29,8 @@ use LogicException;
  */
 trait FillsRealForms
 {
+    use MakesBuildings;
+
     protected const INVITED = 'wren.new@inbox.test';
 
     protected const WHY = 'Example reason (synthetic).';
@@ -58,6 +61,7 @@ trait FillsRealForms
             'employer.allocations.store' => $open(Role::EmployerAdmin, route('employer.dashboard'),
                 ['occasion' => 'recognition', 'amount' => '25', 'employee_id' => Employee::orderBy('id')->value('id')], ['mode' => 'individual']),
             'employer.monthly.store' => $this->monthlyForm(),
+            'building.give.store' => $this->buildingGiftForm(),
             'employer.upload.store' => $this->uploadForm(),
             'employer.purchases.store' => $open(Role::EmployerAdmin, route('employer.dashboard'), ['purchase_amount' => '100']),
 
@@ -168,6 +172,24 @@ trait FillsRealForms
         $form = $this->formOn(route('employer.monthly'), $to);
 
         return [$to, ['employee_ids' => array_slice($people[1], 0, 2)] + $form];
+    }
+
+    /** A building's move-in gift for two residents, checked on the real page. */
+    private function buildingGiftForm(): array
+    {
+        [$building, $manager] = $this->about('a building', function () {
+            $manager = User::factory()->withoutMembership()->role(Role::EmployerAdmin)->create();
+            $building = $this->makeBuilding('Example House', District::orderBy('id')->value('id'), 2, $manager);
+            app(CreditLedger::class)->purchase($building, 50000, 'TEST-BUILDING');
+
+            return [$building, $manager];
+        });
+        $this->actingAsWithoutMembership($manager);
+        $page = $this->post(route('building.give.preview'), ['occasion' => 'move_in', 'who' => 'all'])->assertOk()->getContent();
+        $to = route('building.give.store');
+        $form = array_diff_key($this->formIn($page, $to), ['resident_ids[]' => 1]);
+
+        return [$to, ['resident_ids' => $building->employees()->orderBy('id')->pluck('id')->map(strval(...))->all()] + $form];
     }
 
     /** A list of three, checked on the real page. */

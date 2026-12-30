@@ -29,6 +29,7 @@ use App\Services\Sandbox\SandboxCheckout;
 use App\Services\Sandbox\SandboxCheckoutUnavailable;
 use App\Services\Sandbox\SandboxMerchant;
 use App\Services\Sandbox\SandboxStripe;
+use App\Support\BuyCard;
 use App\Support\Confirmations;
 use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
@@ -92,19 +93,11 @@ class EmployerDashboardController extends Controller
             $employees = $employees->sortBy(fn ($e) => $e->id === $playerId ? 0 : 1)->values();
         }
 
-        $this->checkoutMessage($request, $employer);
+        BuyCard::message($request, $employer);
 
-        return view('dashboards.employer', [
+        return view('dashboards.employer', BuyCard::data($request, $employer) + [
             'sandboxPlayerId' => $playerId,
             'employer' => $employer,
-            'stripe' => StripeMode::active(),
-            'paymentsBlocked' => StripeMode::blocked(),
-            // Stripe.js's key for the card form: the live one on the live site, the
-            // sandbox account's inside a sandbox (where the live one is blank). Never both.
-            'checkoutKey' => StripeMode::active() ? (string) config('services.stripe.key') : SandboxStripe::publishableKey(),
-            'buy' => $this->buyState($request, $employer),
-            // "Buy the missing $X" (ADR 0061) only fills in the form.
-            'buyAmount' => is_string($amount = $request->query('buy')) && preg_match(substr(self::DOLLARS, 6), $amount) === 1 ? $amount : null,
             'metrics' => $metrics->for($employer),
             'balance' => $employer->readyCents(),
             'pendingCents' => EmployerProgram::pendingCents($employer),
@@ -121,7 +114,6 @@ class EmployerDashboardController extends Controller
             // Roster rows whose login had its access removed: they couldn't reach a gift, so it is refused (ADR 0061).
             'noAccess' => self::withoutAccess($employer, $employees),
             'refundCorrection' => $employer->latestCorrection,
-            'employerFee' => self::employerFeeState($employer),
             // Money for a card payment went back and couldn't all be taken from unspent credits (ADR 0051).
             'givingPaused' => PurchaseStory::paused($employer),
             'termsPending' => EmployerTerms::pending($employer),
@@ -150,50 +142,6 @@ class EmployerDashboardController extends Controller
     }
 
     /**
-     * Back from Stripe's embedded Checkout (?checkout=returned&purchase=…):
-     * once Stripe's signed webhook has marked it paid, the green toast says
-     * so. Until then the Buy credits card shows "Confirming with Stripe…"
-     * and checks by itself (buyState), so there is no toast yet.
-     */
-    private function checkoutMessage(Request $request, Employer $employer): void
-    {
-        $purchase = $request->query('checkout') === 'returned' ? $this->purchaseFromQuery($employer, 'purchase') : null;
-
-        if ($purchase?->isStripe()) {
-            $request->session()->now('status', Money::format($purchase->amount_cents)." in credits added (Stripe test mode, {$purchase->reference}".self::feeClause($purchase, 'charged').'). Ready to give.');
-        }
-
-        // Left Stripe's hosted page without paying (a sandbox's cancel_url, ADR 0045 addendum).
-        $left = Sandbox::active() && $request->query('checkout') === 'left' ? $this->purchaseFromQuery($employer, 'purchase') : null;
-        if ($left?->isPending()) {
-            $request->session()->now('notice', "Payment not finished. Nothing was charged for {$left->reference}; it is waiting under Purchases. Press Continue paying to go back to Stripe, or Cancel.");
-        }
-    }
-
-    /**
-     * What the Buy credits card shows: "paying" (Stripe's card form for this
-     * purchase), "confirming" (paid at Stripe, waiting for the webhook),
-     * "cancelled" (the form again, filled in, with Try again) or the plain
-     * form. Paying is only for someone who may buy; judges see the form.
-     *
-     * @return array{state: string, purchase: ?CreditPurchase}
-     */
-    private function buyState(Request $request, Employer $employer): array
-    {
-        // Live Stripe, or a sandbox with its own account's embedded card form (ADR 0045 addendum).
-        $paying = (StripeMode::active() || SandboxStripe::embeddedAvailable()) && Gate::allows('manage-employer-program') ? $this->purchaseFromQuery($employer, 'pay') : null;
-        $returned = $request->query('checkout') === 'returned' ? $this->purchaseFromQuery($employer, 'purchase') : null;
-        $cancelled = $this->purchaseFromQuery($employer, 'cancelled');
-
-        return match (true) {
-            (bool) $paying?->isPending() => ['state' => 'paying', 'purchase' => $paying],
-            (bool) $returned?->isPending() => ['state' => 'confirming', 'purchase' => $returned],
-            (bool) $cancelled?->isCancelled() => ['state' => 'cancelled', 'purchase' => $cancelled],
-            default => ['state' => 'form', 'purchase' => null],
-        };
-    }
-
-    /**
      * What the Buy credits card says about the employer platform fee (ADR
      * 0042). On: whether the next purchase adds this month's fee, and how
      * much (the same rule as CreditLedger::requestPurchase, read without a
@@ -218,15 +166,6 @@ class EmployerDashboardController extends Controller
             'cents' => $employees * $unit,
             'adds' => $on && ! $taken && $employees > 0,
         ];
-    }
-
-    private function purchaseFromQuery(Employer $employer, string $key): ?CreditPurchase
-    {
-        $reference = request()->query($key);
-
-        return is_string($reference) && $reference !== ''
-            ? $employer->creditPurchases()->where('reference', $reference)->first()
-            : null;
     }
 
     /**
@@ -275,7 +214,7 @@ class EmployerDashboardController extends Controller
      *
      * @param  Collection<int, mixed>  $loaded
      */
-    private static function allocationGroupTotal(Employer $employer, Collection $loaded): int
+    public static function allocationGroupTotal(Employer $employer, Collection $loaded): int
     {
         if ($loaded->count() < ShowMore::CAP && $employer->creditAllocations()->count() <= 500) {
             return $loaded->count();

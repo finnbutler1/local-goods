@@ -31,7 +31,7 @@ final class Report
     public const TOO_SMALL_FOR_PERCENT = 10000;
 
     /**
-     * @param  string  $title  "Employer report", "District report" or "Shop report"
+     * @param  string  $title  "Employer report", "Building report", "District report" or "Shop report"
      * @param  string  $summary  one sentence with the main figures, first on the report
      * @param  string  $status  "Finished quarter.", or how far it goes and why
      * @param  list<array{heading: string, type: 'figures'|'table'|'bars', intro: ?string, lines: list<array{label: string, unit: string, value: int|string|null, note: ?string}>}>  $sections
@@ -105,14 +105,15 @@ final class Report
      *
      * @param  Collection  $rows  the payments that may be shown
      * @param  list<string>  $leftOut  finished months with nothing to show
+     * @param  string  $person  "employee", or "resident" for a building
      */
-    public static function spendingSummary(Collection $rows, bool $finished, array $leftOut): string
+    public static function spendingSummary(Collection $rows, bool $finished, array $leftOut, string $person = 'employee'): string
     {
         if ($rows->isEmpty()) {
             return $finished ? 'No spending to show: nobody spent, or fewer than 5 people did.' : 'Not enough people have spent to show it yet.';
         }
         $payments = $rows->where('refund', false);
-        $people = self::counted(SmallGroups::people($rows), 'employee');
+        $people = self::counted(SmallGroups::people($rows), $person);
 
         return ($finished ? "{$people} made " : "So far, {$people} made ").self::counted($payments->count(), 'payment')
             .' at '.self::counted($payments->pluck('merchant_id')->unique()->count(), 'independent shop').', spending '.self::dollars((int) $rows->sum('cents'))
