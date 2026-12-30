@@ -42,6 +42,8 @@ class FormSubmissions
 
     public const ROSTER = 'roster';
 
+    public const GROUP = 'group';
+
     public const MENU_ITEM = 'menu-item';
 
     public const SHOP_CHANGE = 'shop-change';
@@ -89,6 +91,7 @@ class FormSubmissions
         'sandbox.employers.apply.store' => self::SANDBOX_EMPLOYER,
         'feedback.store' => self::FEEDBACK,
         'employer.roster.store' => self::ROSTER,
+        'employer.groups.store' => self::GROUP,
         'merchant.menu.store' => self::MENU_ITEM,
         'merchant.details.store' => self::SHOP_CHANGE,
         'admin.changelog.store' => self::CHANGELOG,

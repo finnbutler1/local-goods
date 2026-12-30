@@ -113,7 +113,7 @@
         </div>
         <p class="money mt-3 text-[clamp(2.75rem,2.2rem+2.4vw,3.5rem)] leading-none text-on-night" data-testid="balance">{{ Money::format($balance) }}</p>
         @unless ($employee->hasLeft())
-            <p class="mt-4 text-sm text-night-muted">{{ Money::format($employee->employer->monthly_allowance_cents) }} added each month by {{ $employee->employer->name }}</p>
+            <p class="mt-4 text-sm text-night-muted">{{ Money::format($employee->monthlyCents()) }} added each month by {{ $employee->employer->name }}</p>
         @endunless
         <p class="mt-1 text-sm text-night-muted">{{ $employee->employer->is_demo || \App\Services\Sandbox\Sandbox::active() ? 'Demo account' : \App\Support\HonestyLabels::REAL_TITLE.': '.\App\Support\HonestyLabels::NO_REAL_MONEY }}</p>
     </section>

@@ -47,6 +47,17 @@ class Employee extends Model
                 ->where('organization_type', OrganizationMembership::TYPE_EMPLOYER)->where('role', Role::Employee->value)->whereNull('revoked_at')));
     }
 
+    /** Their monthly amount group, or null: the standard amount. Set only by EmployeeGroups (ADR 0061). */
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(EmployeeGroup::class, 'employee_group_id');
+    }
+
+    public function monthlyCents(): int
+    {
+        return $this->group?->monthly_cents ?? $this->employer->monthly_allowance_cents;
+    }
+
     public function leavingChanges(): HasMany
     {
         return $this->hasMany(EmployeeLeavingChange::class);

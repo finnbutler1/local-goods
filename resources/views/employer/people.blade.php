@@ -15,6 +15,7 @@
             Invite employees and other HR admins, see who has access, and keep your roster.
             Employees appear by initials and staff number, as everywhere else.
         </p>
+        <p class="mt-2"><a href="{{ route('employer.groups') }}" class="tap-target font-semibold text-primary underline underline-offset-4">Groups: different monthly amounts</a></p>
     </header>
 
     @if ($readOnly)

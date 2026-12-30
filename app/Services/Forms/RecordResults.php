@@ -9,6 +9,7 @@ use App\Http\Controllers\Money\WhereTheMoneyIsController;
 use App\Models\ContactReply;
 use App\Models\Correction;
 use App\Models\Employee;
+use App\Models\EmployeeGroup;
 use App\Models\EmployerApplication;
 use App\Models\FormSubmission;
 use App\Models\Invitation;
@@ -59,6 +60,7 @@ class RecordResults
             FormSubmissions::SHOP_APPLICATION, FormSubmissions::EMPLOYER_APPLICATION => [$this->application($done, $repeat, $sentKey), null, null],
             FormSubmissions::SANDBOX_SHOP => [response()->view('sandbox.apply', ['district' => app(SandboxDistricts::class)->current(), 'application' => MerchantApplication::findOrFail($id), 'sent' => true]), null, null],
             FormSubmissions::SANDBOX_EMPLOYER => [$home, null, null],
+            FormSubmissions::GROUP => [$home, 'status', 'Added the group. Nobody is in it yet.'],
             FormSubmissions::ROSTER => [$home, 'status', 'Added '.Employee::findOrFail($id)->publicLabel().' to the roster. You can now invite them.'],
             FormSubmissions::MENU_ITEM => $this->menuItem(MerchantProduct::findOrFail($id)),
             FormSubmissions::SHOP_CHANGE => [$home, ...self::shopChange(MerchantChangeRequest::findOrFail($id))],
@@ -88,6 +90,7 @@ class RecordResults
 
         return match ($done->action) {
             FormSubmissions::ROSTER => $employer(Employee::whereKey($id)->value('employer_id')),
+            FormSubmissions::GROUP => $employer(EmployeeGroup::whereKey($id)->value('employer_id')),
             FormSubmissions::REFUND_CREDITS => $employer(Correction::whereKey($id)->value('employer_id')),
             FormSubmissions::MENU_ITEM => $merchant(MerchantProduct::whereKey($id)->value('merchant_id')),
             FormSubmissions::SHOP_CHANGE => $merchant(MerchantChangeRequest::whereKey($id)->value('merchant_id')),
@@ -114,6 +117,7 @@ class RecordResults
             // The button is on every page: back to the one it was sent from.
             FormSubmissions::FEEDBACK => str_contains(url()->previous(), '/checking/') ? route('dashboard') : url()->previous(route('dashboard')),
             FormSubmissions::ROSTER => route('employer.people').'#roster',
+            FormSubmissions::GROUP => route('employer.groups').'#groups',
             FormSubmissions::MENU_ITEM => route('merchant.menu').'#add',
             FormSubmissions::SHOP_CHANGE => route('merchant.details'),
             FormSubmissions::CHANGELOG => route('admin.changelog.index'),

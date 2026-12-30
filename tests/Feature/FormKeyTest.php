@@ -144,7 +144,7 @@ class FormKeyTest extends TestCase
     /** Something a person typed into this form. */
     private function typed(array $form): ?string
     {
-        return array_values(array_intersect(['amount', 'purchase_amount', 'message', 'business_name', 'organization_name', 'comment', 'display_name', 'name', 'body', 'note', 'reason', 'email'], array_keys($form)))[0] ?? null;
+        return array_values(array_intersect(['amount', 'purchase_amount', 'message', 'business_name', 'organization_name', 'group_name', 'comment', 'display_name', 'name', 'body', 'note', 'reason', 'email'], array_keys($form)))[0] ?? null;
     }
 
     // ---- Same key, other details
@@ -211,6 +211,9 @@ class FormKeyTest extends TestCase
     {
         [[$to, $one], [, $two]] = [$this->realForm($route), $this->realForm($route)];
         $this->assertSame(array_diff_key($one, [FormKey::FIELD => 1, 'started' => 1]), array_diff_key($two, [FormKey::FIELD => 1, 'started' => 1]), 'Exactly alike');
+        if ($route === 'employer.groups.store') {
+            $two['group_name'] = 'Another group';   // an employer's groups each have their own name (ADR 0061)
+        }
         $before = array_sum($this->counts());
 
         $this->post($to, $one)->assertSessionHasNoErrors()->assertSessionMissing('error');

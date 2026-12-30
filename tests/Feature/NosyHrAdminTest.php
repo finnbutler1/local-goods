@@ -5,10 +5,14 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\CreditLedgerEntry;
 use App\Models\Employee;
+use App\Models\EmployeeGroup;
 use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\Redemption;
+use App\Models\User;
 use App\Services\CreditLedger;
+use App\Services\EmployeeGroups;
+use App\Services\EmployeeLeaving;
 use App\Services\EmployerMetrics;
 use App\Services\Reports\DistrictReport;
 use App\Services\Reports\EmployerReport;
@@ -89,6 +93,7 @@ class NosyHrAdminTest extends TestCase
         foreach (['A', 'B'] as $half) {
             app(CreditLedger::class)->purchase($this->employer, 20_000_000_00, "TEST-{$month}-{$half}"); // two: MySQL's amounts stop at about $21 million
         }
+        $this->everyoneBack(User::factory()->create());
         foreach ($people as $person) {
             app(CreditLedger::class)->allocate($this->employer, $person, $random->getInt(2_000_000_00, 3_000_000_00));
         }
@@ -109,6 +114,39 @@ class NosyHrAdminTest extends TestCase
         app(CreditLedger::class)->creditMerchant($redemption, $at);
 
         return $redemption;
+    }
+
+    /**
+     * Groups of 1, 2, 3 and 4 (ADR 0061), people moved at random between looks,
+     * someone marked as left and back: a group of one with a figure beside it
+     * would be that person's spending.
+     */
+    private function regroup(Randomizer $random, ?Employee $alone = null): void
+    {
+        $hr = User::factory()->create();
+        $groups = app(EmployeeGroups::class);
+        if (EmployeeGroup::count() === 0) {
+            foreach (range(1, 4) as $size) {
+                $groups->add($this->employer, "Fake group {$size}", $size * 1000, $hr);
+            }
+        }
+        $this->everyoneBack($hr);
+        $ids = $random->shuffleArray(Employee::where('employer_id', $this->employer->id)->whereNull('left_at')->pluck('id')->all());
+        if ($alone !== null && in_array($alone->id, $ids, true)) {
+            $ids = [$alone->id, ...array_values(array_diff($ids, [$alone->id]))];
+        }
+        $groups->move($this->employer, $ids, null, $hr);
+        foreach (EmployeeGroup::orderBy('id')->get() as $i => $group) {
+            $groups->move($this->employer, array_splice($ids, 0, $i + 1), $group, $hr);
+        }
+        // The fourth person is given credits later in one test: anyone else may leave.
+        $fourth = Employee::where('employer_id', $this->employer->id)->orderBy('id')->skip(3)->value('id');
+        app(EmployeeLeaving::class)->left(Employee::findOrFail(array_values(array_diff($ids, [$fourth]))[0]), $hr);
+    }
+
+    private function everyoneBack(User $hr): void
+    {
+        Employee::where('employer_id', $this->employer->id)->whereNotNull('left_at')->get()->each(fn (Employee $e) => app(EmployeeLeaving::class)->back($e, $hr));
     }
 
     /** Opens everything HR can, and keeps every amount on it. */
@@ -224,7 +262,9 @@ class NosyHrAdminTest extends TestCase
             $this->month($month, $spenders, $random);
             $end = Carbon::parse($month.'-01', 'America/New_York');
             $this->travelTo($this->dc($end->copy()->endOfMonth()->format('Y-m-d').' 20:00'));
+            $this->regroup($random);
             $this->look();
+            $this->regroup($random);
             $this->travelTo($this->dc($end->copy()->addMonth()->format('Y-m-05').' 12:00'));
             $this->look();
         }
@@ -233,6 +273,7 @@ class NosyHrAdminTest extends TestCase
         $secrets = $this->secrets();
         $spent = Measures::employer($this->employer);
 
+        $this->assertContains('/employer/groups', $this->open, 'The Groups page was swept too');
         $this->assertGreaterThan(3, $this->totals, 'It did look: the months\' updates are there');
         $this->assertContains($spent->spentCents($this->dc('2026-12-01'), $this->dc('2027-01-01')), $amounts, 'December opened complete on January 5');
         $this->assertNotContains($spent->spentCents($this->dc('2026-08-01'), $this->dc('2026-09-01')), $amounts, 'August had 3 people');
@@ -280,6 +321,8 @@ class NosyHrAdminTest extends TestCase
                 $i === 22 => $this->refund($refund, intdiv($refund->amount_cents, 3)),
                 default => $refund = $this->pay($people[$who], $shop, $cents, $at),
             };
+            // Whoever paid now sits in a group of one, or the last ones moved: no page may change with it (ADR 0061).
+            $this->regroup($random, $people[$who]);
             $this->look();
         }
         foreach (['08-01', '08-02', '08-04', '08-05', '08-06'] as $day) {

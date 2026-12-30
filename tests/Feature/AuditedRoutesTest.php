@@ -41,6 +41,8 @@ class AuditedRoutesTest extends TestCase
         'employers.apply.status.sign-in' => AuditAction::InviteMade, 'invite.accept' => AuditAction::InviteUsed,
         'admin.invitations.revoke' => AuditAction::InviteRevoked, 'bid-admin.invitations.revoke' => AuditAction::InviteRevoked, 'employer.invitations.revoke' => AuditAction::InviteRevoked,
         'admin.memberships.revoke' => AuditAction::AccessRemoved, 'bid-admin.memberships.revoke' => AuditAction::AccessRemoved, 'employer.memberships.revoke' => AuditAction::AccessRemoved,
+        'employer.groups.store' => AuditAction::EmployeeGroupChanged, 'employer.groups.update' => AuditAction::EmployeeGroupChanged, 'employer.groups.move' => AuditAction::EmployeeGroupChanged,
+        'employer.groups.archive' => AuditAction::EmployeeGroupChanged, 'employer.groups.restore' => AuditAction::EmployeeGroupChanged,
         'employer.roster.left' => AuditAction::EmployeeLeavingChanged, 'employer.roster.back' => AuditAction::EmployeeLeavingChanged,
         'admin.reviewers.store' => AuditAction::JudgeLinkMade, 'admin.reviewers.link' => AuditAction::JudgeLinkMade, 'admin.reviewers.revoke' => AuditAction::JudgeLinkRevoked,
         'login.store' => AuditAction::SignedIn, 'two-factor.login.store' => AuditAction::SignedIn, 'logout' => AuditAction::SignedOut,

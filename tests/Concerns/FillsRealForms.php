@@ -65,6 +65,7 @@ trait FillsRealForms
                 $this->employerApplicationData() + ['district_id' => $this->openDistrict()->id, 'prototype' => '1', 'authority' => '1']),
 
             'feedback.store' => $open(Role::Employee, route('employee.wallet'), ['category' => 'ux_design', 'rating' => '4', 'severity' => 'nice_to_have', 'comment' => 'Example comment.']),
+            'employer.groups.store' => $open(Role::EmployerAdmin, route('employer.groups'), ['group_name' => 'Example group', 'monthly' => '75']),
             'employer.roster.store' => $open(Role::EmployerAdmin, route('employer.people'), ['display_name' => 'Wren Okafor']),
             'merchant.menu.store' => $open(Role::Merchant, route('merchant.menu'), ['name' => 'Example Muffin', 'price' => '4.25']),
             'merchant.details.store' => $open(Role::Merchant, route('merchant.details'),

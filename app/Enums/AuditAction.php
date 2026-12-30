@@ -58,6 +58,7 @@ enum AuditAction: string
     case AccessRemoved = 'access_removed';
     case EmployeeLeavingChanged = 'employee_leaving_changed';
     case SignInMove = 'sign_in_move';
+    case EmployeeGroupChanged = 'employee_group_changed';
     case JudgeLinkMade = 'judge_link_made';
     case JudgeLinkRevoked = 'judge_link_revoked';
     case PlatformAdminAdded = 'platform_admin_added';
@@ -129,6 +130,7 @@ enum AuditAction: string
             self::AccessRemoved => 'Removed someone\'s access',
             self::EmployeeLeavingChanged => 'Marked an employee as left or back',
             self::SignInMove => 'Worked on moving someone\'s sign-in',
+            self::EmployeeGroupChanged => 'Changed an employer\'s groups',
             self::JudgeLinkMade => 'Made a judge link',
             self::JudgeLinkRevoked => 'Revoked a judge link',
             self::PlatformAdminAdded => 'Added a platform admin',
@@ -158,7 +160,7 @@ enum AuditAction: string
             self::PaymentLimitsChanged, self::MerchantFeeChanged, self::EmployerProgramChanged, self::PartnershipChanged,
             self::DistrictProgramChanged, self::DistrictSignupChanged, self::ApplicationApproved, self::ApplicationDeclined,
             self::ShopConfirmed, self::ShopCheckNoted, self::ShopSuspended, self::ShopReopened, self::PayoutsPaused, self::PayoutsResumed, self::ShopClosed, self::ShopChangeApproved, self::ShopChangeDeclined, self::EligibilityDecided, self::DemoMerchantsConnected, self::OperatingAccountCreated => 'settings',
-            self::InviteMade, self::InviteRevoked, self::InviteUsed, self::AccessRemoved, self::EmployeeLeavingChanged, self::SignInMove, self::JudgeLinkMade, self::JudgeLinkRevoked,
+            self::InviteMade, self::InviteRevoked, self::InviteUsed, self::AccessRemoved, self::EmployeeLeavingChanged, self::SignInMove, self::EmployeeGroupChanged, self::JudgeLinkMade, self::JudgeLinkRevoked,
             self::PlatformAdminAdded, self::PlatformAdminEmailMoved => 'access',
             self::PasswordChanged, self::OtherDevicesSignedOut, self::SignInEmailChanged, self::TwoStepOn, self::TwoStepOff, self::RecoveryCodesMade, self::RecoveryCodeUsed => 'security',
             self::SignedIn, self::SignedOut, self::SignInFailed => 'sign-in',
@@ -211,6 +213,7 @@ enum AuditAction: string
             self::AccessRemoved => ['role', 'organization_type', 'organization_id', 'user_id', 'invites_revoked'],
             self::EmployeeLeavingChanged => ['left'],
             self::SignInMove => ['step'],
+            self::EmployeeGroupChanged => ['change', 'employees', 'monthly_cents', 'previous_monthly_cents'],
             self::JudgeLinkMade => ['first', 'public'],
             self::JudgeLinkRevoked => ['public'],
             self::PasswordChanged, self::SignedOut => ['how'],

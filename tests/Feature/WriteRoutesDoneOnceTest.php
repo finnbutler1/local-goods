@@ -53,6 +53,7 @@ class WriteRoutesDoneOnceTest extends TestCase
     /** Sets something to a value: twice is the same as once. Where a history is kept, a repeat is refused or at most adds the same line again. */
     private const SETS_A_VALUE = [
         'sign-in-email.trust', 'sign-in-email.later',
+        'employer.groups.update', 'employer.groups.move', 'employer.groups.archive', 'employer.groups.restore',
         'employee.credits.update', 'account.email-preferences', 'admin.contact.update', 'admin.feedback.update', 'feedback.update',
         'employer.program.update', 'employer.roster.update', 'employer.roster.left', 'employer.roster.back', 'merchant.menu.update', 'email.unsubscribe.store',
         'bid-admin.employer-signup', 'bid-admin.merchant-signup', 'bid-admin.program-fee.district', 'bid-admin.program-fee.note',

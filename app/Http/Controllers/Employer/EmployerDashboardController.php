@@ -63,7 +63,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EmployerDashboardController extends Controller
 {
     /** Dollars with up to two decimals, like the wallet's amount field. */
-    private const DOLLARS = 'regex:/^\d{1,6}(\.\d{1,2})?$/';
+    public const DOLLARS = 'regex:/^\d{1,6}(\.\d{1,2})?$/';
 
     /** The HR admin's own employer (their membership), or the demo employer for a judge (ADR 0047). */
     private function employer(): ?Employer

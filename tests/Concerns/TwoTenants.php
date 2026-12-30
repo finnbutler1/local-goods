@@ -12,6 +12,7 @@ use App\Models\ContactMessage;
 use App\Models\Correction;
 use App\Models\District;
 use App\Models\Employee;
+use App\Models\EmployeeGroup;
 use App\Models\Employer;
 use App\Models\EmployerApplication;
 use App\Models\EmployerTermsAcceptance;
@@ -195,6 +196,7 @@ trait TwoTenants
                 'merchant' => $farragut->id,
                 'merchantChangeRequest' => $this->shopChange($farragut, self::MARKER_A),
                 'employee' => $users[Role::Employee->value]->employee->id,
+                'employeeGroup' => $this->group($employer, self::MARKER_A),
                 'signInEmailChange' => $this->signInMove($users[Role::Employee->value]),
                 'redemption' => $held->id,
                 'purchase' => $pending->id,
@@ -299,6 +301,7 @@ trait TwoTenants
                 'merchant' => $merchant->id,
                 'merchantChangeRequest' => $this->shopChange($merchant, $m),
                 'employee' => $employees[0]->id,
+                'employeeGroup' => $this->group($employer, $m),
                 'signInEmailChange' => $this->signInMove($users[Role::Employee->value]),
                 'redemption' => $held->id,
                 'purchase' => $pending->id,
@@ -315,6 +318,12 @@ trait TwoTenants
                 'merchantRedemption' => $cleared->id,
             ],
         ];
+    }
+
+    /** A group only its own HR may read or change (ADR 0061). */
+    private function group(Employer $employer, string $marker): int
+    {
+        return EmployeeGroup::create(['employer_id' => $employer->id, 'name' => "{$marker} group", 'monthly_cents' => $marker === self::MARKER_B ? self::AMOUNT_B_CENTS : self::AMOUNT_A_CENTS])->id;
     }
 
     /** A move of a sign-in that HR could confirm or refuse (ADR 0061). */

@@ -51,6 +51,7 @@ use App\Http\Controllers\Employee\PayCodeController;
 use App\Http\Controllers\Employee\ReceivingCreditsController;
 use App\Http\Controllers\Employer\EmployerDashboardController;
 use App\Http\Controllers\Employer\EmployerReportController;
+use App\Http\Controllers\Employer\GroupController;
 use App\Http\Controllers\Employer\PayrollReportController;
 use App\Http\Controllers\Employer\PeopleController;
 use App\Http\Controllers\Employer\TermsController as EmployerTermsController;
@@ -406,6 +407,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/roster/{employee}/left', [PeopleController::class, 'left'])->whereNumber('employee')->middleware('throttle:60,1,employer.roster.left')->name('roster.left');
         Route::post('/roster/{employee}/back', [PeopleController::class, 'back'])->whereNumber('employee')->middleware(['throttle:60,1,employer.roster.back', EnsureEmployerTermsAccepted::class])->name('roster.back');
         Route::post('/roster/{employee}/remove', [PeopleController::class, 'destroyRoster'])->whereNumber('employee')->middleware('throttle:30,1,employer.roster.destroy')->name('roster.destroy');
+        // Groups with their own monthly amount (ADR 0061). Archiving always works; the rest waits for the terms.
+        Route::get('/groups', [GroupController::class, 'show'])->name('groups');
+        Route::post('/groups', [GroupController::class, 'store'])->middleware(['throttle:30,60,employer.groups.store', EnsureEmployerTermsAccepted::class])->name('groups.store');
+        Route::post('/groups/move', [GroupController::class, 'move'])->middleware(['throttle:60,1,employer.groups.move', EnsureEmployerTermsAccepted::class])->name('groups.move');
+        Route::post('/groups/{employeeGroup}', [GroupController::class, 'update'])->whereNumber('employeeGroup')->middleware(['throttle:60,1,employer.groups.update', EnsureEmployerTermsAccepted::class])->name('groups.update');
+        Route::post('/groups/{employeeGroup}/archive', [GroupController::class, 'archive'])->whereNumber('employeeGroup')->middleware('throttle:60,1,employer.groups.archive')->name('groups.archive');
+        Route::post('/groups/{employeeGroup}/restore', [GroupController::class, 'restore'])->whereNumber('employeeGroup')->middleware(['throttle:60,1,employer.groups.restore', EnsureEmployerTermsAccepted::class])->name('groups.restore');
         // Local Goods asks whether someone left, before it moves their sign-in (ADR 0061).
         Route::post('/sign-in-moves/{signInEmailChange}/confirm', [PeopleController::class, 'confirmMove'])->whereNumber('signInEmailChange')->middleware('throttle:20,1,employer.sign-in-moves.confirm')->name('sign-in-moves.confirm');
         Route::post('/sign-in-moves/{signInEmailChange}/refuse', [PeopleController::class, 'refuseMove'])->whereNumber('signInEmailChange')->middleware('throttle:20,1,employer.sign-in-moves.refuse')->name('sign-in-moves.refuse');
