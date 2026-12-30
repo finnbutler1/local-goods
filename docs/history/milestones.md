@@ -2,20 +2,29 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
-**Impact reports, after Finn read the samples (ADR 0060, 2026-12-29) — not pushed, not deployed.**
+**Leaving, a sign-in that is the person's own, and groups (ADR 0061, steps 1 to 3 of 8, 2026-12-30) — not pushed, not deployed.**
+Branch `easier-months`. Migration `2027_01_02_000001_add_employer_months` (empty columns, three empty tables). `EmployeeLeaving`,
+`EmployeeCantReceive`, `SignInEmail` (where a link may go), `ResetAccountProvider`, `SignInEmailChanges`, `PaymentProof`,
+`EmployeeGroups`, `/account/sign-in-email`, `/sign-in-move`, `/admin/sign-in-moves`, `/employer/groups`, `sign-in-email-changes:purge`.
+Tests: `EmployeeLeavingTest`, `OldWorkMailboxTest` (plays a former employer), `SignInEmailTest`, `SignInMoveByLocalGoodsTest`,
+`EmployeeGroupsTest`, `GroupsStayPrivateTest`, `FraudInputLeavingTest`, `leaving-and-groups.spec.mjs`. Pitfall: an invite for a wallet
+that already has a login used to compare addresses, which told HR whether the person had moved. Left: Repeat last month, CSV
+upload, Billing, FAQ and Terms, the Impact label.
+
+**Impact reports, after Finn read the samples (ADR 0060, 2026-12-29) — deployed in `cac0790` (2026-12-30 UTC, `.deploy-log`).**
 `DistrictSpending` (the BID's report follows the employer's rules below 3 employers), "Other" always two kinds of shop, "Came back in
 this period", titles and a summary sentence, one demo notice, the logo in print, a more realistic sandbox, employer terms version
 2026-12-29. Pitfall: a quarter could leave one kind of shop alone in "Other" when another month had none of it. Tests: two more in
 `NosyHrAdminTest` (the BID's report next to an employer's own; "Other"), `SandboxEarlierMonthsTest`, `EmployerTermsGateTest`.
 
-**Impact reports, finished (ADR 0060, 2026-12-29) — not pushed, not deployed.**
+**Impact reports, finished (ADR 0060, 2026-12-29) — deployed in `cac0790` (2026-12-30 UTC, `.deploy-log`).**
 `EmployerSpending` (at most one update a day, after 5 more people, one behind), `Period`, `Report`, `EmployerReport`,
 `DistrictReport`, `ShopReport`, `SendsReports`, `reports/show.blade.php`, `SandboxEarlierMonthsSeeder` (template content version 3).
 Tests: `EmployerSpendingTest`, `EmployerReportTest`, `DistrictReportTest`, `ShopReportTest`, `reports.spec.mjs`; `NosyHrAdminTest` now
 also reloads everything after each payment for a month. Pitfall: Carbon's `max()` returns the other date itself, so changing the
 result changed the month (the solvency check caught it in the sandbox seed).
 
-**Impact reports, commits 1 to 6 of 11 (ADR 0060, 2026-12-29) — not pushed, not deployed.**
+**Impact reports, commits 1 to 6 of 11 (ADR 0060, 2026-12-29) — deployed in `cac0790` (2026-12-30 UTC, `.deploy-log`).**
 Branch `impact-reports`, no migration. `Measures`, `AddingUp`, `reports:check` (on the live list), `SmallGroups`. Today's pages
 and CSVs moved onto `Measures`; employee balances left the employer page. Also: a line under the pay code's QR, waiting name and
 address changes in their own section of Shops, and the FAQ on who decides held payments. Tests: `MeasuresTest`,

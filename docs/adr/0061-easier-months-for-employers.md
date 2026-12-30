@@ -23,7 +23,7 @@ changes and older code reads none of it.
 - "Remove access" stays for mistakes. It warns that the person can't reach their credits. "Everyone enrolled" leaves out
   people whose access was removed.
 - HR sees "Left on March 3" and past gifts. Never a balance, never whether one is left.
-- "Employees who spent" is a share of the people given credits that month, as in the reports. Marking someone changes no
+- "Employees who spent" is a share of the people ever given credits, as in the reports. Marking someone changes no
   spending figure.
 
 ### The work mailbox opens nothing
@@ -35,7 +35,9 @@ else the sign-in address while it is trusted, or else nowhere.
   (`users.sign_in_email_untrusted_at`). Reset links already sent stop working and open invites for them are revoked. Their
   password still works.
 - "They're back" doesn't trust it again. Only the person does, signed in, with their password.
-- Notices may still go there, with no link.
+- Notices may still go there, with no link. `Outbox` refuses any email whose link opens an account.
+- "The payment you made on Dec 29 has been decided" no longer goes there either: it would tell the old employer that the
+  person still spends. It goes to the personal email, or nowhere. The wallet shows the decision.
 - An address the person moved to themselves is their own, so leaving a job doesn't distrust it.
 - An invite for someone who already has a login can only be accepted by that login, whatever address HR types. So HR can't
   pick another one, and isn't told whether the person's address changed.
@@ -58,7 +60,8 @@ For someone who left, forgot their password and has no personal email. All of th
    never sees these, and neither do we: the page only says right or wrong. Three wrong tries stop it for 30 days.
 3. A notice goes to the old address when it starts and when the wait starts. Signing in shows a button that stops it.
 
-Then a platform admin finishes it, with their password. Their other sessions end.
+Then a platform admin finishes it, with their password. Every session of the person ends, and they choose a password from
+the new address. "They're back" ends a move. Wrong tries add up over moves, so starting again gives no new ones.
 
 **The proof can't come from the mailbox.** A payment that waited for a person sends "a payment you made on Dec 29 has been
 decided" to it, so payments that waited never count as proof. **Fewer than two that count:** it can't start, nothing
@@ -68,7 +71,9 @@ moves, and the credits stay in the wallet. The current password still opens it.
 
 One group per person, or none (the employer's standard amount). Each has its own monthly amount. Archived, never deleted.
 Only HR sees a group's name. No report, file or spending figure reads a group, and neither AI is ever sent one
-(`GroupsStayPrivateTest`).
+(`GroupsStayPrivateTest`). `NosyHrAdminTest` puts people in groups of 1 to 4 and moves them between looks.
+
+A group gives nobody anything yet. HR reads the amount when giving credits, until "Repeat last month" uses it (step 4).
 
 ### Neither AI changes
 

@@ -3,9 +3,22 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-30: Leaving a job, a sign-in that is your own, and groups (ADR 0061)
+
+Not deployed yet. The first part of easier months for employers.
+
+- **"They've left"** on People stops new credits. The person keeps their wallet, their credits and their sign-in. "They're back" undoes it.
+- **"Remove access" is for mistakes only,** and now warns that the person can't reach credits you already gave them. "Everyone enrolled" leaves them out.
+- **A work mailbox opens nothing after someone leaves:** no password link goes there, and links already sent stop working.
+- **A personal email:** employees can add one, or move their sign-in to it. HR never sees whether they did.
+- **"Log out of all other devices"** is in the wallet of anyone who left.
+- **If someone who left can't log in,** Local Goods can move their sign-in: HR confirms, they name two recent payments, the old address is told, and 14 days pass.
+- **Groups** hold a different monthly amount for some people. Only HR sees them, and no page shows spending by group.
+- **"Employees who spent"** is now a share of the people given credits, as in the reports.
+
 ## 2026-12-29: Impact reports, one set of numbers, and small groups stay private (ADR 0060)
 
-Not deployed yet.
+Deployed 2026-12-30.
 
 - **Impact reports** for employers, the BID and shops, by month or quarter: print them, save them as a PDF or download them as a spreadsheet.
 - **The same word is the same number** on every page and download, and past months no longer change.

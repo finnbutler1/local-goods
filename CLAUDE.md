@@ -3,9 +3,10 @@
 Read this first in every session. It is the source of truth for what we are
 building, for whom, and the rules for working in this repo.
 
-## Current state (2026-12-29)
+## Current state (2026-12-30)
 
-- ADR 0060 (impact reports): on `main`, not pushed yet, deploy planned for 2026-12-29. One set of numbers (`Measures`), the group of 5, an employer's spending updated at most once a day, and reports for employers, the BID and shops. New employer terms version 2026-12-29 (accepted again; demo employers are never asked). No migration. After the deploy: `reports:check` (read-only), then `employer-terms:notify` (a dry run; `--apply` only at Finn's word).
+- ADR 0061 (easier months for employers), steps 1 to 3 (leaving, the work mailbox and a person's own sign-in, groups): on branch `easier-months`, not pushed. One additive migration. Steps 4 to 8 (Repeat last month, CSV upload, Billing, FAQ and Terms, the Impact label) wait for Finn's go.
+- ADR 0060 (impact reports): deployed in `cac0790` (2026-12-30 UTC, `.deploy-log`). One set of numbers (`Measures`), the group of 5, an employer's spending updated at most once a day, and reports for employers, the BID and shops. New employer terms version 2026-12-29 (accepted again; demo employers are never asked). No migration. After the deploy: `reports:check` (read-only), then `employer-terms:notify` (a dry run; `--apply` only at Finn's word).
 - ADR 0059 (faster checkout, clear payment status): deployed in `1a9fe6f` (2026-12-29, `.deploy-log`). One additive migration. Finn does `docs/runbooks/real-phone-checkout-test.md`, then `payments:timings` on live.
 - ADR 0058 (a stricter merchant application): all 7 steps, with the Privacy, Terms and Security wording, deployed in `2d33738` (2026-12-29 UTC, `.deploy-log`). One additive migration.
 - `applications:check-unfinished` runs on live through `scripts/artisan-as-webapp.sh`: deployed in `2d33738` (2026-12-29 UTC, `.deploy-log`). No migration.
@@ -202,6 +203,14 @@ Use these exact names in code, UI, and docs.
 - Suspending, pausing payouts and closing (ADR 0058): only `ShopStatus`, which never writes to the ledger; `MerchantPayouts::sendOne` asks `ShopStatus::payoutHold` before every transfer. Where employees may spend is `Merchant::takingSales()`, never `live_at` alone. `DistrictRules::lockStillRedeemable` (shared lock on the shop, last in the lock order) stays inside the transaction that saves a sale. An employee never reads the reason.
 - A live shop's name, legal name, license number or address changes only through `ShopChanges` (a person approves, then `ShopConfirmations::askAgain`).
 - A legal name can be a person's name: only the shop, its own district's BID admin and the platform admin see it, never a judge, alert, email, audit line or AI. A new file that reads `legal_name` goes in `LegalNamePrivacyTest`.
+
+### Leaving, a person's own sign-in, and groups (ADR 0061)
+
+- `EmployeeLeaving` is the only writer of `employees.left_at`; `employee_leaving_changes` only grows. Leaving stops gifts (`CreditLedger::mustReceive`, `Employee::receivingCredits`) and nothing else. HR never reads whether credits are left, or anything about a personal email or a moved sign-in, not even from an error.
+- `SignInEmail::forLinks` is the only answer to where a link that opens an account may go. A new email with such a link goes in `EmailType::opensAccount()`. An email to someone who left has `$links = false`. "They're back" never trusts an address again.
+- `SignInEmailChanges` is the only writer of a login's addresses and `sign_in_email_changes` (`admin:change-email` aside). An address in use gives the same page, words and row. A move by Local Goods needs HR, two payments (`PaymentProof`: never one that waited, its email is in the work mailbox), both notices and 14 days.
+- An invite for a wallet that has a login works only for that login (`Invitations::ownerOf`), whatever address was typed. Someone who left without ever signing in can't be invited.
+- `EmployeeGroups` is the only writer of groups, and only HR reads their names. Nothing that shows spending, participation or what is left may read one, and neither AI is sent one: a new file that names a group goes in `GroupsStayPrivateTest::MAY`, and a report never does. Never a group's name in the audit log or an email.
 
 ### Flags and Beanstalk settings
 
