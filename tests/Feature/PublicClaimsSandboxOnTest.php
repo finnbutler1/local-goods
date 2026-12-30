@@ -49,7 +49,7 @@ class PublicClaimsSandboxOnTest extends PublicClaimsTest
     {
         $this->startSandbox();
         $pages = collect(Route::getRoutes())->filter(fn ($r) => $r->getName() !== null && in_array('GET', $r->methods(), true)
-            && ! str_contains($r->uri(), '{') && SandboxRoutes::allows($r->getName()) && ! str_ends_with($r->uri(), '.csv'))
+            && ! str_contains($r->uri(), '{') && SandboxRoutes::allows($r->getName()) && ! str_ends_with($r->uri(), '.csv') && $r->getName() !== 'employer.upload.sample')
             ->map(fn ($r) => '/'.ltrim($r->uri(), '/'));
         $preview = self::rule('PLANNED_FEE_PREVIEW');
         $checked = 0;

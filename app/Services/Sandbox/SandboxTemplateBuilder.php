@@ -9,6 +9,7 @@ use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\User;
+use App\Services\EmployeeGroups;
 use App\Support\CurrentOrganization;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\SandboxEarlierMonthsSeeder;
@@ -40,9 +41,12 @@ class SandboxTemplateBuilder
      * Bumped when the template's contents change without a migration, so the
      * template file name changes and the scheduler builds a new one (2: the
      * second demo district, ADR 0047 step 4; 3: four earlier months for the
-     * reports, ADR 0060).
+     * reports, ADR 0060; 4: two example groups, ADR 0061).
      */
-    public const CONTENT_VERSION = 3;
+    public const CONTENT_VERSION = 4;
+
+    /** Example groups with their own monthly amount (ADR 0061): name => [cents, how many people]. Fictional; never Jordan. */
+    public const GROUPS = ['Interns' => [7500, 4], 'Front Desk' => [20000, 3]];
 
     /** Fictional names for the sandbox logins (the live demo names come from settings). */
     private const USERS = [
@@ -92,6 +96,7 @@ class SandboxTemplateBuilder
                 (new DatabaseSeeder)->run();
                 (new SandboxEarlierMonthsSeeder)->run();
                 $this->addSandboxLogins();
+                $this->addExampleGroups();
                 $this->addSecondDistrict((new SandboxSecondDistrictSeeder)->run());
                 $this->ensureDemoOnly();
             });
@@ -154,6 +159,18 @@ class SandboxTemplateBuilder
 
         if (DB::table('users')->where('is_reviewer', true)->exists()) {
             throw new RuntimeException('A sandbox template must not contain reviewer accounts.');
+        }
+    }
+
+    /** Two groups for HR to look at, with the last people on the roster in them: the first ones stay on the standard amount. */
+    private function addExampleGroups(): void
+    {
+        $employer = CurrentOrganization::demoEmployer() ?? throw new RuntimeException('The demo employer is missing.');
+        $by = User::where('email', SandboxRoutes::email('employer'))->firstOrFail();
+        $people = $employer->employees()->whereNull('left_at')->whereNotIn('display_name', config('demo_activity.excluded_employees'))->orderByDesc('id')->pluck('id');
+        $groups = app(EmployeeGroups::class);
+        foreach (self::GROUPS as $name => [$cents, $count]) {
+            $groups->move($employer, $people->splice(0, $count)->values()->all(), $groups->add($employer, $name, $cents, $by), $by);
         }
     }
 

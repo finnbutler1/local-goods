@@ -28,14 +28,15 @@ test('a group, someone who left, and their wallet', async ({ page }) => {
 
     await page.goto('/employer/people');
     await page.getByRole('link', { name: 'Groups: different monthly amounts' }).click();
-    await page.locator('#group-name').fill('Interns');
+    await page.locator('#group-name').fill('Night Shift');
     await page.locator('#group-monthly').fill('75');
     await page.getByRole('button', { name: 'Add the group' }).click();
-    await expect(page.locator('[data-group]')).toContainText('$75.00 a month · 0 people');
-    await page.locator('#move-to').selectOption({ index: 1 });
+    const added = page.locator('[data-group]').filter({ hasText: 'Night Shift' });
+    await expect(added).toContainText('$75.00 a month · 0 people');
+    await page.locator('#move-to').selectOption({ label: await page.locator('#move-to option', { hasText: 'Night Shift' }).innerText() });
     await page.locator('#move-people input[type=checkbox]').first().check();
     await page.getByRole('button', { name: 'Move them' }).click();
-    await expect(page.locator('[data-group]')).toContainText('1 person');
+    await expect(added).toContainText('1 person');
     await fitsAPhone(page, 'groups');
 
     await page.goto('/employer/people');

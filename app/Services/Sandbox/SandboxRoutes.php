@@ -152,6 +152,15 @@ final class SandboxRoutes
 
     public const EMPLOYER_JOIN_HOW = 'As BID admin, open Employer Applications and press "Sign up as a new employer". Make up an organization with an office at a real address inside the district (like 1700 K St NW) and send it. Approve it as the BID admin, then go back to Sign up as a new employer and press "Set up your sign-in": you become its HR admin in this browser. Accept the employer terms, then buy credits.';
 
+    /** The optional steps for HR's month (ADR 0061). */
+    public const MONTH_HOW = 'Everyone who got a monthly gift last month, with today\'s amounts. New people start unticked. Two example groups, Interns and Front Desk, have their own amount. Nobody gets anything until you press Approve. If you need more credits, the page says how many and fills in the Buy form.';
+
+    public const UPLOAD_HOW = 'Download the sample file on that page, then upload it. Check every row, tick who to add, and press Add. The file is never kept. The sandbox sends no email, so no invites go out: make an invite link on People instead.';
+
+    public const LEAVING_HOW = 'On People, press "They\'ve left" next to J.R. · #001 (that\'s Jordan Rivera). New credits stop; then press Employee to see that Jordan can still spend what is there. The sandbox sends no email, so one part is only explained here: on the live site, links that open the account stop going to the work address, and Jordan can add an email address of their own to keep getting in. "They\'re back" undoes it.';
+
+    public const BILLING_HOW = 'Every purchase, what went back, and a receipt you can print for each. No real money was charged.';
+
     /**
      * The "Try this" checklist: [what to do, how, role key, page it opens, optional #anchor on that page].
      *
@@ -167,6 +176,10 @@ final class SandboxRoutes
         ['Decide a held payment', 'In Fraud Review, approve or deny the held payment, with a reason. Approving pays the merchant (simulated).', 'reviewer', 'bid-admin.dashboard'],
         self::JOIN_STEP => ['Optional: a new shop joins', self::JOIN_HOW, 'bid_admin', 'bid-admin.applications'],
         self::EMPLOYER_JOIN_STEP => ['Optional: a new employer joins', self::EMPLOYER_JOIN_HOW, 'bid_admin', 'bid-admin.employer-applications'],
+        ['Optional: repeat last month', self::MONTH_HOW, 'employer', 'employer.monthly'],
+        ['Optional: add people from a file', self::UPLOAD_HOW, 'employer', 'employer.upload'],
+        ['Optional: someone leaves', self::LEAVING_HOW, 'employer', 'employer.people'],
+        ['Optional: billing and receipts', self::BILLING_HOW, 'employer', 'employer.billing'],
     ];
 
     /** Step 1 of the checklist says to use Stripe's test card when this sandbox has its own Stripe test account. */

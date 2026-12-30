@@ -36,6 +36,8 @@ class GroupsStayPrivateTest extends TestCase
         'app/Services/Forms/RecordResults.php' => 'whose a sent form is',
         'app/Services/DemoResetter.php' => 'the list of demo tables',
         'app/Services/Roster/ListUpload.php' => 'puts new people in the group their row names; HR only',
+        'app/Services/Sandbox/SandboxTemplateBuilder.php' => 'the two example groups of Try it yourself, fictional',
+        'app/Http/Controllers/Employer/ListUploadController.php' => 'the example groups in the sandbox\'s sample file',
         'app/Services/MonthlyGifts.php' => 'each person\'s monthly amount, for the gift; never the group\'s name',
         'routes/web.php' => 'the addresses',
     ];

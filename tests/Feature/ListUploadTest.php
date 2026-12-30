@@ -352,4 +352,17 @@ class ListUploadTest extends TestCase
         $this->assertSame([ListUpload::READY, ListUpload::READY, ListUpload::READY], array_column($this->rows($sample), 0));
         $this->assertSame([], $this->names());
     }
+
+    /** On live the shared demo login may look at this page and take the sample file. It adds nobody. */
+    public function test_the_shared_demo_login_looks_and_changes_nothing(): void
+    {
+        config(['demo.accounts.employer_admin.email' => $this->hr->email]);
+        $people = Employee::count();
+        $this->actingAs($this->hr)->get(route('employer.upload'))->assertOk()->assertSee('Download a sample file')->assertDontSee('Check the file');
+        $this->get(route('employer.upload.sample'))->assertOk();
+        $this->post(route('employer.upload.check'), ['file' => UploadedFile::fake()->createWithContent('people.csv', "name\nAlex Sample\n")])->assertForbidden();
+        $this->post(route('employer.upload.store'), ['list' => 'x', 'rows' => ['2']])->assertForbidden();
+        $this->post(route('employer.upload.invites'))->assertForbidden();
+        $this->assertSame($people, Employee::count());
+    }
 }

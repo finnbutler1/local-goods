@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Employer;
 
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
+use App\Models\EmployeeGroup;
 use App\Models\Employer;
 use App\Services\Employers\EmployerTerms;
 use App\Services\Forms\FormAttempt;
@@ -13,6 +14,7 @@ use App\Services\Roster\ListFile;
 use App\Services\Roster\ListInvites;
 use App\Services\Roster\ListUpload;
 use App\Services\Sandbox\Sandbox;
+use App\Services\Sandbox\SandboxTemplateBuilder;
 use App\Support\CurrentOrganization;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +39,10 @@ class ListUploadController extends Controller
     public function sample(): Response
     {
         $at = Sandbox::active() ? 'sandbox.invalid' : 'example.com';
-        $rows = "name,work email,group\nAlex Sample,alex.sample@{$at},\nBriar Sample,briar.sample@{$at},\nCasey Sample,,\n";
+        // In a sandbox the example groups it starts with, if they still have those names.
+        $groups = Sandbox::active() ? EmployeeGroup::where('employer_id', $this->employer()->id)->whereNull('archived_at')->whereIn('name', array_keys(SandboxTemplateBuilder::GROUPS))->orderBy('id')->pluck('name')->all() : [];
+        [$first, $second] = [$groups[0] ?? '', $groups[1] ?? ''];
+        $rows = "name,work email,group\nAlex Sample,alex.sample@{$at},{$first}\nBriar Sample,briar.sample@{$at},{$second}\nCasey Sample,,\n";
 
         return response()->streamDownload(fn () => print ($rows), 'employee-list-sample.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
