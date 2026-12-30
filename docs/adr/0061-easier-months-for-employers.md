@@ -1,0 +1,83 @@
+# 0061. Easier months for employers: leaving, a sign-in that is the person's own, and groups
+
+**Status:** Accepted (Finn, 2026-12-30). Being built, one step at a time.
+
+## Context
+
+Two things went wrong when someone left a job. "Remove access" signed them out, so they couldn't spend credits we say are
+theirs, and "Everyone enrolled" still gave them new ones. And there was a gap: after someone leaves, their old employer
+controls their work mailbox. A password reset sent there would have opened the person's wallet to that employer.
+
+## Decision
+
+### One migration that only adds
+
+`2027_01_02_000001_add_employer_months`: empty columns on `employees` and `users`, and three empty tables. No existing row
+changes and older code reads none of it.
+
+### Leaving
+
+- HR presses "They've left" (`EmployeeLeaving`, the only writer of `employees.left_at`). New gifts stop, in
+  `CreditLedger::allocate` and in "Everyone enrolled". The wallet, sign-in and history stay. "They're back" undoes it.
+- `employee_leaving_changes` keeps who, when and which way. Never a reason.
+- "Remove access" stays for mistakes. It warns that the person can't reach their credits. "Everyone enrolled" leaves out
+  people whose access was removed.
+- HR sees "Left on March 3" and past gifts. Never a balance, never whether one is left.
+- "Employees who spent" is a share of the people given credits that month, as in the reports. Marking someone changes no
+  spending figure.
+
+### The work mailbox opens nothing
+
+`SignInEmail` is the only place that decides where a link that can open an account goes: the confirmed personal address, or
+else the sign-in address while it is trusted, or else nowhere.
+
+- When someone is marked as left, or their employee access is removed, their sign-in address stops being trusted
+  (`users.sign_in_email_untrusted_at`). Reset links already sent stop working and open invites for them are revoked. Their
+  password still works.
+- "They're back" doesn't trust it again. Only the person does, signed in, with their password.
+- Notices may still go there, with no link.
+- An address the person moved to themselves is their own, so leaving a job doesn't distrust it.
+- An invite for someone who already has a login can only be accepted by that login, whatever address HR types. So HR can't
+  pick another one, and isn't told whether the person's address changed.
+- Someone who left without ever signing in can't be invited: HR would choose the address.
+
+### A personal email, and moving the sign-in
+
+- Employees are asked once, from their first sign-in, to add a personal email ("Not now" is fine). It takes their password,
+  a link to the new address opened while signed in, and a notice to the old one. From then on resets go only there.
+- They can also move their sign-in to it.
+- An address that already has an account gets the same page and the same words, and an email that says so without a link.
+- HR never sees any of this.
+
+### Moved by Local Goods
+
+For someone who left, forgot their password and has no personal email. All of these, in any order, before a 14-day wait:
+
+1. HR confirms the person worked there and left.
+2. The person opens the link sent to the new address, and gives the shop, day and exact amount of two recent payments. HR
+   never sees these, and neither do we: the page only says right or wrong. Three wrong tries stop it for 30 days.
+3. A notice goes to the old address when it starts and when the wait starts. Signing in shows a button that stops it.
+
+Then a platform admin finishes it, with their password. Their other sessions end.
+
+**The proof can't come from the mailbox.** A payment that waited for a person sends "a payment you made on Dec 29 has been
+decided" to it, so payments that waited never count as proof. **Fewer than two that count:** it can't start, nothing
+moves, and the credits stay in the wallet. The current password still opens it.
+
+### Groups
+
+One group per person, or none (the employer's standard amount). Each has its own monthly amount. Archived, never deleted.
+Only HR sees a group's name. No report, file or spending figure reads a group, and neither AI is ever sent one
+(`GroupsStayPrivateTest`).
+
+### Neither AI changes
+
+`FraudInputLeavingTest` proves the input is byte for byte the same.
+
+## Known limits
+
+- Until HR marks someone as left, the work mailbox can still reset the password, unless they added a personal email.
+- A work computer that is still signed in stays signed in until the person logs out their other devices. We don't do it
+  for them: they may have no other way in. The wallet shows the button.
+- One sign-in holds one wallet, so a second Local Goods employer needs another email.
+- HR types the address when it invites someone who never signed in and still works there.

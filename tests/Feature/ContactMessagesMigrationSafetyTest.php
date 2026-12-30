@@ -30,7 +30,7 @@ class ContactMessagesMigrationSafetyTest extends TestCase
 
         $this->rollBackSince(self::MIGRATION);
         // rollBackSince also rolls back the migrations after this one; their own safety tests check their tables.
-        $later = ['credit_opt_out_changes', 'organization_memberships', 'invitations', 'district_signup_changes', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances', 'email_sends', 'email_opt_outs', 'money_checks', 'payout_repayments', 'form_submissions', 'payment_limit_changes', 'alert_emails', 'alert_problems', 'app_errors', 'alert_state', 'admin_audit_events', ...self::MERCHANT_CHECK_TABLES, 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements'];
+        $later = ['credit_opt_out_changes', 'organization_memberships', 'invitations', 'district_signup_changes', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances', 'email_sends', 'email_opt_outs', 'money_checks', 'payout_repayments', 'form_submissions', 'payment_limit_changes', 'alert_emails', 'alert_problems', 'app_errors', 'alert_state', 'admin_audit_events', ...self::MERCHANT_CHECK_TABLES, ...self::EMPLOYER_MONTH_TABLES, 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements'];
         $this->assertSame(['contact_messages', 'contact_replies'], array_values(array_diff($tablesWith, $this->tables(), $later)));
 
         $this->migrateAgain();

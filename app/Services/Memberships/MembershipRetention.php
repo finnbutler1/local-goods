@@ -49,6 +49,7 @@ class MembershipRetention
         'contact_replies.replied_by_user_id' => 'Who replied to a contact message; no money moves (deleted with the message).',
         'credit_opt_out_changes.changed_by_user_id' => 'An employee\'s own setting; no money moves.',
         'district_signup_changes.changed_by_user_id' => 'Opening or closing a district to employer sign-up; no money moves.',
+        'employee_leaving_changes.changed_by_user_id' => 'Marking someone as left or back; no money moves (credits already given stay theirs).',
         'employer_terms_acceptances.accepted_by_user_id' => 'Accepting the employer terms; no money moves (the acceptance is kept with the employer).',
         'invitations.accepted_by_user_id' => 'Who used an invite link.',
         'invitations.invited_by_user_id' => 'Who made an invite link.',
@@ -59,6 +60,9 @@ class MembershipRetention
         'merchants.district_approved_by_user_id' => 'Approving a shop for the district; no money moves.',
         'organization_memberships.created_by_user_id' => 'Who added a membership.',
         'organization_memberships.revoked_by_user_id' => 'Who removed a membership.',
+        'sign_in_email_changes.cancelled_by_user_id' => 'Who stopped a change of sign-in address; no money moves.',
+        'sign_in_email_changes.hr_confirmed_by_user_id' => 'The HR admin who confirmed a former employee; no money moves.',
+        'sign_in_email_changes.requested_by_user_id' => 'Who asked for a change of sign-in address; no money moves.',
     ];
 
     public function touchedMoney(OrganizationMembership $m): bool

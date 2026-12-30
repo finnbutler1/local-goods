@@ -28,12 +28,21 @@ trait RollsBackMigrations
     /** The pay code timings (ADR 0059), later still, checked by PayCodeTimingsMigrationSafetyTest. */
     protected const PAY_CODE_TIMINGS = ['looked_up_at', 'looked_up_by', 'check_ms'];
 
+    /** Easier months for employers (ADR 0061), later still, checked by EmployerMonthsMigrationSafetyTest. */
+    protected const EMPLOYER_MONTH_COLUMNS = [
+        'employees' => ['employee_group_id', 'left_at', 'invite_email'],
+        'users' => ['personal_email', 'personal_email_confirmed_at', 'personal_email_asked_at', 'sign_in_email_untrusted_at'],
+    ];
+
+    protected const EMPLOYER_MONTH_TABLES = ['employee_groups', 'employee_leaving_changes', 'sign_in_email_changes'];
+
     /** Every column a later migration than the payment limits adds to an older table, for tests that compare whole rows. */
     protected const LATER_COLUMNS = [
         'once_ref' => 1, 'legal_name' => 1, 'licence_number' => 1, 'applicant_name' => 1, 'applicant_role' => 1, 'phone' => 1, 'location_count' => 1, 'is_franchise' => 1,
         'outside_control' => 1, 'dc_area_based' => 1, 'email_confirmed_at' => 1, 'previous_application_id' => 1, 'correction_requested_at' => 1, 'correction_note' => 1,
         'checklist' => 1, 'confirmation_needed_at' => 1, 'confirmed_at' => 1, 'suspended_at' => 1, 'payouts_paused_at' => 1, 'left_at' => 1,
         'looked_up_at' => 1, 'looked_up_by' => 1, 'check_ms' => 1,
+        'employee_group_id' => 1, 'invite_email' => 1, 'personal_email' => 1, 'personal_email_confirmed_at' => 1, 'personal_email_asked_at' => 1, 'sign_in_email_untrusted_at' => 1,
     ];
 
     /** Rolls back $migration and every migration after it, newest first. */
@@ -83,7 +92,7 @@ trait RollsBackMigrations
             $columns['redemptions'] = array_values(array_diff($columns['redemptions'], ['limit_reason', 'limit_payment_cents', 'limit_daily_cents', 'limit_daily_total_cents']));
         }
 
-        foreach (self::MERCHANT_CHECK_COLUMNS + ['pay_codes' => self::PAY_CODE_TIMINGS] as $table => $later) {
+        foreach (self::MERCHANT_CHECK_COLUMNS + ['pay_codes' => self::PAY_CODE_TIMINGS] + self::EMPLOYER_MONTH_COLUMNS as $table => $later) {
             if (isset($columns[$table])) {
                 $columns[$table] = array_values(array_diff($columns[$table], $later));
             }
@@ -97,6 +106,13 @@ trait RollsBackMigrations
     {
         $this->migrateAgain();
         $this->rollBackSince('database/migrations/2026_12_26_000001_add_payment_limits.php');
+    }
+
+    /** migrateAgain(), stopping before ADR 0061's, for a test that compares every table's full shape. */
+    protected function migrateAgainBeforeEmployerMonths(): void
+    {
+        $this->migrateAgain();
+        $this->rollBackSince('database/migrations/2027_01_02_000001_add_employer_months.php');
     }
 
     /** Runs every migration that is not applied, oldest first. */

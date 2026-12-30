@@ -43,7 +43,7 @@ class AdminAuditMigrationSafetyTest extends TestCase
     /** @return array<string, array{columns: list<string>, rows: list<array<string, mixed>>}> */
     private function everything(): array
     {
-        $tables = array_diff(array_column(Schema::getTables(DB::getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations', ...self::MERCHANT_CHECK_TABLES]);
+        $tables = array_diff(array_column(Schema::getTables(DB::getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name'), ['migrations', ...self::MERCHANT_CHECK_TABLES, ...self::EMPLOYER_MONTH_TABLES]);
 
         return collect($tables)->sort()->mapWithKeys(fn ($t) => [$t => [
             'columns' => array_values(array_diff(Schema::getColumnListing($t), array_keys(self::LATER_COLUMNS))), // a later migration (OneTimeRulesMigrationSafetyTest)

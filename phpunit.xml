@@ -60,6 +60,7 @@
             <exclude>tests/Feature/OneTimeRulesMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/MerchantChecksMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/PayCodeTimingsMigrationSafetyTest.php</exclude>
+            <exclude>tests/Feature/EmployerMonthsMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/PayCodesMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/PaymentLimitsMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/PayoutRepaymentsMigrationSafetyTest.php</exclude>
@@ -125,6 +126,7 @@
             <file>tests/Feature/OneTimeRulesMigrationSafetyTest.php</file>
             <file>tests/Feature/MerchantChecksMigrationSafetyTest.php</file>
             <file>tests/Feature/PayCodeTimingsMigrationSafetyTest.php</file>
+            <file>tests/Feature/EmployerMonthsMigrationSafetyTest.php</file>
             <file>tests/Feature/PayCodesMigrationSafetyTest.php</file>
             <file>tests/Feature/PaymentLimitsMigrationSafetyTest.php</file>
             <file>tests/Feature/PayoutRepaymentsMigrationSafetyTest.php</file>

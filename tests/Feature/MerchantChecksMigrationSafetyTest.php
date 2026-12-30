@@ -40,7 +40,7 @@ class MerchantChecksMigrationSafetyTest extends TestCase
         $this->assertNotEmpty($rows['merchant_applications']);
         $this->assertNotEmpty($rows['merchant_application_events']);
 
-        $this->migrateAgain();
+        $this->migrateAgainBeforeEmployerMonths();
 
         $after = $this->columns();
         $this->assertSame(self::MERCHANT_CHECK_TABLES, array_values(array_diff(array_keys($after), array_keys($columns))));

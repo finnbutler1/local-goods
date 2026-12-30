@@ -29,7 +29,7 @@ class PayCodeTimingsMigrationSafetyTest extends TestCase
         [$columns, $rows] = [$this->columns(), $this->rows()];
         $this->assertCount(2, $rows['pay_codes']);   // the seed's one and this one
 
-        $this->migrateAgain();
+        $this->migrateAgainBeforeEmployerMonths();
 
         foreach ($this->columns() as $table => $names) {
             $this->assertEqualsCanonicalizing($table === 'pay_codes' ? [...$columns[$table], ...self::PAY_CODE_TIMINGS] : $columns[$table], $names, $table);

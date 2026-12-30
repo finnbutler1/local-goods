@@ -24,7 +24,7 @@ class RosterRows
      */
     public const HISTORY_TABLES = [
         'corrections', 'credit_allocations', 'credit_ledger_entries', 'credit_opt_out_changes',
-        'demo_activity_actions', 'pay_codes', 'redemptions',
+        'demo_activity_actions', 'employee_leaving_changes', 'pay_codes', 'redemptions',
     ];
 
     public const NOT_EDITABLE = 'This person can no longer be changed here.';

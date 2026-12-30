@@ -48,7 +48,7 @@ class EmailDeliveryMigrationSafetyTest extends TestCase
         $this->rollBackSince(self::MIGRATION);
         $this->assertSame(array_values(array_diff($tables, self::NEW_TABLES)), $this->tables(), 'Rolling back drops the new tables only');
         $without = array_diff_key($columns, array_flip(self::NEW_TABLES));
-        $without['users'] = array_values(array_diff($without['users'], ['email_verification_required', 'is_reviewer']));
+        $without['users'] = array_values(array_diff($without['users'], ['email_verification_required', 'is_reviewer', ...self::EMPLOYER_MONTH_COLUMNS['users']]));
         $without['invitations'] = array_values(array_diff($without['invitations'], ['email_proof_hash']));
         $this->assertEquals($without, $this->columns($this->tables()), 'Only the two new columns go');
         $this->assertEquals(array_diff_key($rows, array_flip(self::NEW_TABLES)), $this->rows($this->tables()), 'Rolling back changes no row count');
@@ -79,7 +79,7 @@ class EmailDeliveryMigrationSafetyTest extends TestCase
         sort($names);
 
         // The ADR 0051 tables come from a later migration and roll back with this one, empty.
-        return array_values(array_diff($names, ['migrations', 'money_checks', 'payout_repayments', 'form_submissions', 'payment_limit_changes', 'alert_emails', 'alert_problems', 'app_errors', 'alert_state', 'admin_audit_events', ...self::MERCHANT_CHECK_TABLES, 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements']));
+        return array_values(array_diff($names, ['migrations', 'money_checks', 'payout_repayments', 'form_submissions', 'payment_limit_changes', 'alert_emails', 'alert_problems', 'app_errors', 'alert_state', 'admin_audit_events', ...self::MERCHANT_CHECK_TABLES, ...self::EMPLOYER_MONTH_TABLES, 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements']));
     }
 
     /** @return array<string, list<string>> */
@@ -104,7 +104,7 @@ class EmailDeliveryMigrationSafetyTest extends TestCase
     private function users(): array
     {
         return DB::table('users')->orderBy('id')->get()
-            ->map(fn ($row) => array_map(fn ($v) => (string) $v, array_diff_key((array) $row, ['email_verification_required' => 1, 'is_reviewer' => 1, 'role' => 1])))
+            ->map(fn ($row) => array_map(fn ($v) => (string) $v, array_diff_key((array) $row, ['email_verification_required' => 1, 'is_reviewer' => 1, 'role' => 1] + self::LATER_COLUMNS)))
             ->all();
     }
 }

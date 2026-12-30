@@ -54,7 +54,9 @@ class DemoResetter
         'redemptions',
         'merchant_products',
         'merchants',
+        'employee_leaving_changes',
         'employees',
+        'employee_groups',
         'employers',
         'bids',
     ];
@@ -75,7 +77,7 @@ class DemoResetter
      * merchant checks (ADR 0058), so those four start empty too.
      */
     public const EMPTY_AFTER_SEED = ['redemption_decisions', 'redemption_items', 'pay_codes', 'corrections', 'correction_items', 'correction_actions', 'demo_activity_days', 'demo_activity_actions', 'solvency_checks', 'money_checks', 'stripe_changes', 'stripe_movements', 'stripe_shortfall_settlements', 'payout_repayments', 'operating_sweeps', 'bid_program_fee_payments', 'credit_opt_out_changes', 'invitations', 'employer_application_events', 'employer_applications', 'employer_terms_acceptances', 'form_submissions',
-        'merchant_application_checks', 'merchant_application_statements', 'merchant_change_requests', 'merchant_status_changes'];
+        'merchant_application_checks', 'merchant_application_statements', 'merchant_change_requests', 'merchant_status_changes', 'employee_leaving_changes', 'employee_groups'];
 
     /**
      * Added after the live demo was first seeded (ADR 0023): if only this
