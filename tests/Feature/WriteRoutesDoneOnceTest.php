@@ -41,7 +41,7 @@ class WriteRoutesDoneOnceTest extends TestCase
         'admin.stripe.operating-account' => 'one per environment (unique)', 'stripe.webhook' => 'Stripe\'s event id (stripe_events)',
         'employer.terms.accept' => 'accepted once', 'two-factor.confirm' => 'turned on once',
         'admin.reviewers.store' => 'one reviewer per email (unique)', 'admin.adjudication.close' => 'closed once', 'admin.adjudication.publish' => 'published once',
-        'employer.upload.check' => 'reads a file and saves nothing', 'employer.upload.invites' => 'each person is invited once',
+        'employer.upload.check' => 'reads a file and saves nothing', 'building.upload.check' => 'the same, at a building\'s address', 'employer.upload.invites' => 'each person is invited once',
         'employer.roster.destroy' => 'removed once', 'admin.adjudication.cases.destroy' => 'removed once',
         'admin.invitations.revoke' => 'revoked once', 'bid-admin.invitations.revoke' => 'revoked once', 'employer.invitations.revoke' => 'revoked once',
         'admin.memberships.revoke' => 'removed once', 'bid-admin.memberships.revoke' => 'removed once', 'employer.memberships.revoke' => 'removed once',

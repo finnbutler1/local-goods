@@ -4,6 +4,8 @@ return [
     // The brand tagline: footer, sidebar, sign-in page and the meta description.
     // Change it here and nowhere else.
     'tagline' => 'Spend where you work.',
+    // On a residential building's signed-in pages, its manager's and its residents' (ADR 0062).
+    'tagline_home' => 'Spend where you live.',
 
     // Where every "Request a demo" button sends its email. Built in one place
     // by App\Support\DemoRequestLink. Nothing is sent from the server.

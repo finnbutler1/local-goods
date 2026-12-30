@@ -1,4 +1,4 @@
-@props(['title', 'back' => true])
+@props(['title', 'back' => true, 'tagline' => config('localgoods.tagline')])
 
 {{-- Signed-out pages (log in, password reset): one narrow column on map paper
      under a station-sign top bar (ADR 0038), with the same head, fonts and
@@ -25,7 +25,7 @@
     <header class="mx-auto flex w-full max-w-md items-center justify-between gap-4 px-4 pt-6 pb-8">
         <div>
             <a href="{{ route('home') }}" class="inline-block rounded-lg max-sm:py-0.5" aria-label="Local Goods home"><x-logo class="h-10 w-auto" /></a>
-            <p class="mt-1.5 text-sm font-bold">{{ config('localgoods.tagline') }}</p>
+            <p class="mt-1.5 text-sm font-bold">{{ $tagline }}</p>
         </div>
         <x-theme-toggle />
     </header>

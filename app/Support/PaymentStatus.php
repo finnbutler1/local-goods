@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\OrganizationKind;
 use App\Models\Redemption;
 
 /**
@@ -58,6 +59,12 @@ final class PaymentStatus
         };
     }
 
+    /** "employer", or "building" for a resident. */
+    private function giver(): string
+    {
+        return ($this->payment->employee?->employer?->organizationKind() ?? OrganizationKind::Employer)->giver();
+    }
+
     /** To the employee: was anything charged? */
     public function employeeCharged(): string
     {
@@ -68,7 +75,7 @@ final class PaymentStatus
             self::APPROVED => "You used {$amount} of your credits at {$shop}.",
             self::WAITING => "{$amount} of your credits is set aside, and {$shop} hasn't been paid.",
             self::NOT_APPROVED => "The shop wasn't paid. {$amount} is back in your credits.",
-            self::NOT_APPROVED_EMPLOYER => "The shop wasn't paid. {$amount} went back to your employer.",
+            self::NOT_APPROVED_EMPLOYER => "The shop wasn't paid. {$amount} went back to your {$this->giver()}.",
             self::CANCELLED => "The shop wasn't paid. {$amount} is back in your credits.",
         };
     }
@@ -82,7 +89,7 @@ final class PaymentStatus
             self::APPROVED => $this->payment->isInPerson()
                 ? "{$shop} confirmed it at the counter and sees it on their Local Goods dashboard."
                 : "Show this screen at the counter. The clock is live, so it can't be a saved screenshot. {$shop} also sees this payment on their Local Goods dashboard.",
-            self::WAITING => $this->whoDecides().' Some payments wait like this, and it doesn\'t mean anything is wrong. If it isn\'t approved, the credits go back to you or your employer.'
+            self::WAITING => $this->whoDecides().' Some payments wait like this, and it doesn\'t mean anything is wrong. If it isn\'t approved, the credits go back to you or your '.$this->giver().'.'
                 .($this->payment->isInPerson() ? ' If you pay another way, ask the shop to cancel this payment and your credits come back.' : ''),
             self::NOT_APPROVED => 'You can spend them again.',
             self::NOT_APPROVED_EMPLOYER => 'Questions? Contact Local Goods.',
@@ -135,7 +142,7 @@ final class PaymentStatus
     {
         return match ($this->key) {
             self::NOT_APPROVED, self::CANCELLED => 'Credits back in your balance',
-            self::NOT_APPROVED_EMPLOYER => 'Credits went back to your employer',
+            self::NOT_APPROVED_EMPLOYER => 'Credits went back to your '.$this->giver(),
             default => null,
         };
     }

@@ -33,9 +33,9 @@
         <p class="mt-2 text-muted">Nothing here happens by itself: no gift is scheduled and no card is charged.</p>
         <p class="mt-2 flex flex-wrap gap-x-6 gap-y-2">
             @if ($next)
-                <a href="{{ route('employer.monthly') }}" class="tap-target font-semibold text-primary underline underline-offset-4">Back to this month</a>
+                <a href="{{ route($employer->organizationKind()->page('employer.monthly')) }}" class="tap-target font-semibold text-primary underline underline-offset-4">Back to this month</a>
             @else
-                <a href="{{ route('employer.monthly', ['month' => 'next']) }}" class="tap-target font-semibold text-primary underline underline-offset-4">Look ahead to {{ $plan['month']->copy()->addMonthNoOverflow()->format('F') }}</a>
+                <a href="{{ route($employer->organizationKind()->page('employer.monthly'), ['month' => 'next']) }}" class="tap-target font-semibold text-primary underline underline-offset-4">Look ahead to {{ $plan['month']->copy()->addMonthNoOverflow()->format('F') }}</a>
             @endif
             <a href="{{ $employer->isBuilding() ? route('building.give') : route('employer.dashboard').'#allocate' }}" class="tap-target font-semibold text-primary underline underline-offset-4">Give credits another way</a>
         </p>
@@ -52,7 +52,7 @@
     @endif
 
     @if ($rows->isEmpty())
-        <p class="ledger-note border-dashed text-muted">Nobody is on your list yet. <a href="{{ route('employer.people') }}" class="font-semibold text-primary underline underline-offset-4">Add people</a></p>
+        <p class="ledger-note border-dashed text-muted">Nobody is on your list yet. <a href="{{ route($employer->organizationKind()->page('employer.people')) }}" class="font-semibold text-primary underline underline-offset-4">Add people</a></p>
     @else
         @if ($given->isNotEmpty() && $waiting->isEmpty())
             <p class="ledger-note" data-month-done><span class="font-semibold">{{ $month }} is done.</span> {{ $given->count() === 1 ? '1 person has' : $given->count().' people have' }} this month's gift, {{ Money::format((int) $given->sum('cents')) }} in all.</p>

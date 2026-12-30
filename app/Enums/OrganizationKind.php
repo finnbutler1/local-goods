@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use App\Http\Middleware\EnsureOrganizationKind;
+
 /**
  * What kind of organization buys credits and gives them out (ADR 0062). Both
  * are rows in `employers` and share one ledger, one wallet and one set of
@@ -33,6 +35,12 @@ enum OrganizationKind: string
         return $this->person().'s';
     }
 
+    /** What one of its people calls it: "your employer", "your building". */
+    public function giver(): string
+    {
+        return $this === self::Building ? 'building' : 'employer';
+    }
+
     /** Someone who runs it here. */
     public function manager(): string
     {
@@ -51,10 +59,28 @@ enum OrganizationKind: string
         : $role->label();
     }
 
+    /** The address of a page the two share: route name of the employer's => the building's own (EnsureOrganizationKind). */
+    public function page(string $employerRoute): string
+    {
+        return $this === self::Building ? EnsureOrganizationKind::INSTEAD[$employerRoute] : $employerRoute;
+    }
+
+    /** Under the logo on its people's signed-in pages. */
+    public function tagline(): string
+    {
+        return (string) config($this === self::Building ? 'localgoods.tagline_home' : 'localgoods.tagline');
+    }
+
     /** Where its manager lands. */
     public function homeRoute(): string
     {
         return $this === self::Building ? 'building.home' : Role::EmployerAdmin->dashboardRoute();
+    }
+
+    /** Where the people it gives credits to land: the same wallet, at a neutral address for a resident. */
+    public function walletRoute(): string
+    {
+        return $this === self::Building ? 'resident.wallet' : 'employee.wallet';
     }
 
     /**
@@ -72,8 +98,8 @@ enum OrganizationKind: string
         return [
             'dashboard' => ['label' => 'Building Home', 'short' => 'Home', 'route' => 'building.home'] + $usual['dashboard'],
             'give' => ['label' => 'Give Credits', 'short' => 'Give', 'route' => 'building.give', 'icon' => 'M12 4.5v15m7.5-7.5h-15'],
-            'people' => ['label' => 'Residents', 'short' => 'Residents'] + $usual['people'],
-            'billing' => $usual['billing'],
+            'people' => ['label' => 'Residents', 'short' => 'Residents', 'route' => 'building.residents'] + $usual['people'],
+            'billing' => ['route' => 'building.billing'] + $usual['billing'],
             'reports' => ['route' => 'building.reports'] + $usual['reports'],
         ];
     }

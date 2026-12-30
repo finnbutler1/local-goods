@@ -25,8 +25,9 @@ use Illuminate\Support\Facades\DB;
  * it. With fewer it never shows, and a quarter leaves it out and says so.
  *
  * Inside a sandbox everything shows right away: its people are fictional. A
- * residential building there skips only the daily wait and keeps the 5-person
- * rule, so a landlord trying it sees the rule work (ADR 0062).
+ * residential building there skips only the waiting (for the daily update, and
+ * for the 5th: no late Stripe message can arrive) and keeps the 5-person rule,
+ * so a landlord trying it sees the rule work (ADR 0062).
  */
 final class EmployerSpending
 {
@@ -37,6 +38,9 @@ final class EmployerSpending
 
     /** A sandbox's building: right away, but never fewer than 5 people. */
     private readonly bool $keepsGroups;
+
+    /** The day of the next month a month is finished for reading. */
+    public readonly int $opensOnDay;
 
     private readonly Carbon $now;
 
@@ -53,6 +57,7 @@ final class EmployerSpending
         $this->now = ($now ?? now())->copy()->setTimezone(config('fraud.timezone'));
         $this->instant = Sandbox::active();
         $this->keepsGroups = $this->instant && ($employer instanceof Employer ? $employer : Employer::find($employer))?->isBuilding();
+        $this->opensOnDay = $this->keepsGroups ? 1 : self::OPENS_ON_DAY;
         $this->measures = Measures::employer($employer);
     }
 
@@ -64,7 +69,7 @@ final class EmployerSpending
     /** Whether the month containing $at is finished and open, complete. */
     public function isOpen(Carbon $at): bool
     {
-        return $this->now->gte(self::opensOn($at));
+        return $this->now->gte(self::opensOn($at)->day($this->opensOnDay));
     }
 
     /** The day the month containing $at opens, complete. */
@@ -76,7 +81,7 @@ final class EmployerSpending
     /** The first day of the newest month that is finished and open. */
     public function lastOpenMonth(): Carbon
     {
-        return $this->now->copy()->startOfMonth()->subMonths($this->now->day < self::OPENS_ON_DAY ? 2 : 1);
+        return $this->now->copy()->startOfMonth()->subMonths($this->now->day < $this->opensOnDay ? 2 : 1);
     }
 
     /**

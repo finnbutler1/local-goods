@@ -562,12 +562,12 @@ final class Confirmations
     }
 
     /** Undone by "Start receiving credits again", so it doesn't say it can't be undone (ADR 0046). */
-    public static function stopReceivingCredits(): Confirmation
+    public static function stopReceivingCredits(string $giver = 'employer'): Confirmation
     {
         return new Confirmation(
             self::STOP_RECEIVING_CREDITS,
             'Stop receiving credits?',
-            "Stop receiving credits? Your employer won't be able to give you any. Credits already in your wallet stay yours and you can still spend them. Credits have no expiry date today. The rule for real money isn't decided. You can start receiving credits again at any time.",
+            "Stop receiving credits? Your {$giver} won't be able to give you any. Credits already in your wallet stay yours and you can still spend them. Credits have no expiry date today. The rule for real money isn't decided. You can start receiving credits again at any time.",
             'Stop receiving credits',
         );
     }

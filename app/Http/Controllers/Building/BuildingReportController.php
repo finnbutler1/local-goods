@@ -23,9 +23,8 @@ class BuildingReportController extends Controller
     {
         [$report, $choices] = $this->report($request, $current);
 
-        return $this->page($report, $choices, 'building.reports',
-            'What your credits did, for a month or a quarter. Shops and residents are counted, never named.',
-            ['building' => true, 'allBuildings' => ManagedBuildings::of($request->user())->count() > 1]);
+        // No introduction: the report's own first sentence is one.
+        return $this->page($report, $choices, 'building.reports', '', ['building' => true, 'allBuildings' => ManagedBuildings::of($request->user())->count() > 1]);
     }
 
     public function csv(Request $request, CurrentOrganization $current): StreamedResponse

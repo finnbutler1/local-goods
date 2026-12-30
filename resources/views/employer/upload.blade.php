@@ -7,6 +7,7 @@
     use App\Services\Roster\ListUpload;
     $link = 'tap-target font-semibold text-primary underline underline-offset-4';
     $mayAdd = ! $readOnly && $refusal === null && ! $termsPending;
+    $check = route($employer->isBuilding() ? 'building.upload.check' : 'employer.upload.check');
 @endphp
 <x-app-shell title="Add People from a File" active="people" :context="collect([$employer->name, $employer->district?->name])->filter()->implode(' · ')">
 <div class="admin-desk space-y-10">
@@ -15,7 +16,7 @@
         <h1 class="page-title">Add People from a File</h1>
         <p class="page-lede">Upload a CSV file, check every row, then add the people you tick. Nothing is saved until you do.</p>
         <p class="mt-2 flex flex-wrap gap-x-6 gap-y-2">
-            <a href="{{ route('employer.people') }}" class="{{ $link }}">Back to {{ $employer->isBuilding() ? 'Residents' : 'People' }}</a>
+            <a href="{{ route($employer->organizationKind()->page('employer.people')) }}" class="{{ $link }}">Back to {{ $employer->isBuilding() ? 'Residents' : 'People' }}</a>
         </p>
     </header>
 
@@ -100,9 +101,9 @@
             <li>Leave out {{ $employer->isBuilding() ? 'unit numbers, rent, income, birthdays and ID numbers' : 'birthdays, home addresses, pay and ID numbers' }}. We don't need them, and we don't read other columns.</li>
         </ul>
         <p class="text-muted">We read the file once and don't keep it. @if ($emailOn) {{ $employer->isBuilding() ? 'An' : 'A work' }} email is kept only until you send that person's invite, and at most {{ config('retention.invite_email_days') }} days. @else Email is off here, so the {{ $employer->isBuilding() ? '' : 'work ' }}emails are checked but not kept. @endif</p>
-        <p><a href="{{ route('employer.upload.sample') }}" class="{{ $link }}">Download a sample file</a></p>
+        <p><a href="{{ route($employer->organizationKind()->page('employer.upload.sample')) }}" class="{{ $link }}">Download a sample file</a></p>
         @if ($mayAdd)
-            <form method="POST" action="{{ route('employer.upload.check') }}" enctype="multipart/form-data" data-busy="Checking…" class="space-y-4">
+            <form method="POST" action="{{ $check }}" enctype="multipart/form-data" data-busy="Checking…" class="space-y-4">
                 @csrf
                 <x-error-summary :fields="['file' => ['CSV file', 'list-file']]" />
                 <x-field name="file" id="list-file" label="CSV file" hint="In Excel or Google Sheets, save or download the sheet as CSV.">

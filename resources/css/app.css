@@ -1657,7 +1657,7 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
         grid-column: 1 / -1;
     }
 
-    .wallet-desk > .wallet-balance {
+    .wallet-desk > .wallet-top {
         grid-column: 1 / 6;
         grid-row: 2;
     }
@@ -2546,7 +2546,7 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
   .report { font-size: 10pt; }
   .report > * + * { margin-top: 0.16in !important; }
   .report .report-title { font-size: 16pt; }
-  .report h3 { font-size: 12.5pt; }
+  .report :is(h2, h3):not(.report-title) { font-size: 12.5pt; }
   body:has(.report[data-one-notice]) :is([data-sandbox-bar], footer) { display: none !important; }
   .report .report-figures { grid-template-columns: repeat(3, 1fr); gap: 0.1in; }
   .report .report-figures > div { padding: 0.08in; break-inside: avoid; }

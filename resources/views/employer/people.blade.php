@@ -81,7 +81,7 @@
                                 <td data-label="Since">{{ $row['membership']->created_at?->timezone('America/New_York')->format('M j, Y') ?? '—' }}</td>
                                 <td data-label="">
                                     @if ($mayAct)
-                                        <a href="{{ route('employer.memberships.edit', $row['membership']) }}" class="tap-target font-semibold text-primary underline underline-offset-4">Remove access<span class="sr-only"> for {{ $row['label'] }}</span></a>
+                                        <a href="{{ route($employer->organizationKind()->page('employer.memberships.edit'), $row['membership']) }}" class="tap-target font-semibold text-primary underline underline-offset-4">Remove access<span class="sr-only"> for {{ $row['label'] }}</span></a>
                                     @endif
                                 </td>
                             </tr>
@@ -115,7 +115,7 @@
                 </x-field>
                 <x-button type="submit">{{ $building ? 'Add resident' : 'Add to roster' }}</x-button>
             </form>
-            <p><a href="{{ route('employer.upload') }}" class="tap-target font-semibold text-primary underline underline-offset-4">Add many people from a file</a></p>
+            <p><a href="{{ route($employer->organizationKind()->page('employer.upload')) }}" class="tap-target font-semibold text-primary underline underline-offset-4">Add many people from a file</a></p>
         @endif
         @if ($roster->isEmpty())
             <p class="text-muted">{{ $building ? 'No residents yet.' : 'Nobody is on the roster yet.' }}</p>

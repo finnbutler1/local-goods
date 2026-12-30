@@ -43,11 +43,11 @@ class ReceivingCreditsController extends Controller
 
         if ($data['receive'] === '1') {
             return $optOut->start($employee, $request->user())
-                ? $back->with('status', 'You will receive credits again. Your employer can give you credits from now on.')
+                ? $back->with('status', 'You will receive credits again. Your '.$employee->employer->organizationKind()->giver().' can give you credits from now on.')
                 : $back->with('status', 'You already receive credits. Nothing changed.');
         }
 
-        if ($ask = Confirmations::stopReceivingCredits()->unconfirmed($request)) {
+        if ($ask = Confirmations::stopReceivingCredits($employee->employer->organizationKind()->giver())->unconfirmed($request)) {
             return $ask;
         }
 

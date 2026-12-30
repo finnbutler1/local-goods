@@ -17,7 +17,7 @@
                 <x-card as="section" aria-labelledby="left-instead" class="space-y-3">
                     <h2 id="left-instead" class="text-xl font-bold">{{ $building ? 'Did they move out?' : 'Did they leave their job?' }}</h2>
                     <p>Then don't remove their access. “{{ $building ? 'Moved out' : 'They\'ve left' }}” stops new credits, and they can still spend what you gave them.</p>
-                    <x-button :href="route('employer.people').'#roster-'.$wallet->id" variant="secondary">Go to {{ $label }} on the {{ $building ? 'list' : 'roster' }}</x-button>
+                    <x-button :href="route($kind->page('employer.people')).'#roster-'.$wallet->id" variant="secondary">Go to {{ $label }} on the {{ $building ? 'list' : 'roster' }}</x-button>
                 </x-card>
             @endif
             <form method="POST" action="{{ route('employer.memberships.revoke', $membership) }}" data-busy="Removing…" class="space-y-4" id="{{ $confirmation->formId() }}">
@@ -32,6 +32,6 @@
         @else
             <p class="text-muted">This access was already removed on {{ $membership->revoked_at->timezone('America/New_York')->format('M j, Y') }}.</p>
         @endif
-        <a href="{{ route('employer.people') }}#with-access" class="tap-target font-semibold text-primary underline underline-offset-4">Back to {{ $building ? 'Residents' : 'People' }}</a>
+        <a href="{{ route($kind->page('employer.people')) }}#with-access" class="tap-target font-semibold text-primary underline underline-offset-4">Back to {{ $building ? 'Residents' : 'People' }}</a>
     </div>
 </x-app-shell>

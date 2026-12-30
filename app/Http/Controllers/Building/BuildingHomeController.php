@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Audit\AuditLog;
 use App\Services\Buildings\ManagedBuildings;
 use App\Services\Employers\EmployerTerms;
+use App\Services\Reports\EmployerReport;
 use App\Services\Reports\Measures;
 use App\Services\Reports\ReturnedCredit;
 use App\Support\BuyCard;
@@ -26,9 +27,10 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /**
- * A residential building's home (ADR 0062): buy credits, what was bought,
- * given and is left to give, the amount for each occasion, and the latest
- * gifts. Nothing here says what anyone spent: that is the report's.
+ * A residential building's home (ADR 0062): the latest finished month in one
+ * sentence, buy credits, what was bought, given and is left to give, the
+ * amount for each occasion, and the latest gifts. That sentence is the
+ * report's own figure, under its rules; nothing else here is about spending.
  */
 class BuildingHomeController extends Controller
 {
@@ -42,6 +44,7 @@ class BuildingHomeController extends Controller
 
         return view('building.home', BuyCard::data($request, $building) + [
             'employer' => $building,
+            'latestMonth' => (new EmployerReport($building, showFees: false))->latestMonth(),
             'readOnly' => Gate::denies('manage-employer-program'),
             'termsPending' => EmployerTerms::pending($building),
             'termsRequired' => EmployerTerms::required($building),

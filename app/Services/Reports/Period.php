@@ -10,20 +10,21 @@ final class Period
     /** The furthest back a report's list goes. */
     private const MONTHS_LISTED = 24;
 
-    private function __construct(public readonly string $key, public readonly Carbon $start, public readonly bool $quarter) {}
+    /** @param  int  $opensOnDay  the day of the next month it is complete: the 5th, or the 1st for a sandbox's building (EmployerSpending) */
+    private function __construct(public readonly string $key, public readonly Carbon $start, public readonly bool $quarter, private readonly int $opensOnDay = EmployerSpending::OPENS_ON_DAY) {}
 
-    public static function month(Carbon $at): self
+    public static function month(Carbon $at, int $opensOnDay = EmployerSpending::OPENS_ON_DAY): self
     {
         $start = $at->copy()->setTimezone(config('fraud.timezone'))->startOfMonth();
 
-        return new self($start->format('Y-m'), $start, false);
+        return new self($start->format('Y-m'), $start, false, $opensOnDay);
     }
 
-    public static function quarter(Carbon $at): self
+    public static function quarter(Carbon $at, int $opensOnDay = EmployerSpending::OPENS_ON_DAY): self
     {
         $start = $at->copy()->setTimezone(config('fraud.timezone'))->startOfQuarter();
 
-        return new self($start->format('Y').'-Q'.$start->quarter, $start, true);
+        return new self($start->format('Y').'-Q'.$start->quarter, $start, true, $opensOnDay);
     }
 
     /**
@@ -32,13 +33,13 @@ final class Period
      *
      * @return list<self>
      */
-    public static function choices(?Carbon $first, Carbon $now): array
+    public static function choices(?Carbon $first, Carbon $now, int $opensOnDay = EmployerSpending::OPENS_ON_DAY): array
     {
         $oldest = self::month($now)->start->subMonths(self::MONTHS_LISTED - 1)->max(self::month($first ?? $now)->start);
         $months = $quarters = [];
         for ($at = self::month($now)->start->copy(); $at->gte($oldest); $at = $at->copy()->subMonth()) {
-            $months[] = self::month($at);
-            $quarters[self::quarter($at)->key] ??= self::quarter($at);
+            $months[] = self::month($at, $opensOnDay);
+            $quarters[self::quarter($at)->key] ??= self::quarter($at, $opensOnDay);
         }
 
         return [...$months, ...array_values($quarters)];
@@ -69,7 +70,7 @@ final class Period
     {
         $before = $this->start->copy()->subDay();
 
-        return $this->quarter ? self::quarter($before) : self::month($before);
+        return $this->quarter ? self::quarter($before, $this->opensOnDay) : self::month($before, $this->opensOnDay);
     }
 
     /** Finished, and past the 5th of the month after it: complete. */
@@ -80,7 +81,7 @@ final class Period
 
     public function opensOn(): Carbon
     {
-        return EmployerSpending::opensOn($this->end()->subDay());
+        return EmployerSpending::opensOn($this->end()->subDay())->day($this->opensOnDay);
     }
 
     public function label(): string

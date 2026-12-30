@@ -2,13 +2,14 @@
 @php
     $input = 'block w-full rounded-xl border-2 bg-surface px-3 py-3 focus-visible:border-primary';
     $kind = old('kind', $trusted ? 'personal' : 'move');
+    $building = (bool) $user->employee?->employer?->isBuilding();
 @endphp
 <x-app-shell title="Sign-In Email" active="account">
 <div class="max-w-2xl space-y-8">
     <header>
         <x-station-sign as="p">Your account</x-station-sign>
         <h1 class="page-title">Sign-in email</h1>
-        <p class="page-lede">Your wallet is yours, even if you leave your job. An email address of your own keeps it that way.</p>
+        <p class="page-lede">Your wallet is yours, even if you {{ $building ? 'move out' : 'leave your job' }}. An email address of your own keeps it that way.</p>
     </header>
 
     <x-card as="section" aria-labelledby="now-heading" class="space-y-3">
@@ -19,11 +20,11 @@
         @elseif ($personal !== null)
             <p>Links about your account, such as a password reset, go to <strong class="font-semibold text-ink"><x-breakable :value="$personal" /></strong>, and nowhere else.</p>
         @elseif ($trusted)
-            <p>Links about your account go there too. If it's a work address and you leave your job, your old employer can read them. Add a personal email now, so they can't.</p>
+            <p>Links about your account go there too. {{ $building ? 'If anyone else can read that mailbox, add a personal email now, so they can\'t.' : 'If it\'s a work address and you leave your job, your old employer can read them. Add a personal email now, so they can\'t.' }}</p>
         @else
-            <p>We no longer send password links there, because your employer told us you left or removed your access, and they may read that mailbox. If you forget your password, we have nowhere to send a link. Move your sign-in to an address of your own.</p>
+            <p>{{ $building ? 'We don\'t send password links there, because you moved out or your access was removed, and nobody confirmed that address.' : 'We no longer send password links there, because your employer told us you left or removed your access, and they may read that mailbox.' }} If you forget your password, we have nowhere to send a link. Move your sign-in to an address of your own.</p>
         @endif
-        <p class="text-sm text-muted">Your employer doesn't see whether you added a personal email or moved your sign-in.</p>
+        <p class="text-sm text-muted">Your {{ $building ? 'building' : 'employer' }} doesn't see whether you added a personal email or moved your sign-in.</p>
     </x-card>
 
     @if ($open !== null)
@@ -53,7 +54,7 @@
                     <span><span class="font-semibold">Move my sign-in to it</span><br><span class="text-sm text-muted">You sign in with the new address, and links go there too. The old address stops working here.</span></span>
                 </label>
             </fieldset>
-            <x-field name="new_email" label="Your own email address" hint="Not a work address." :error="$errors->signInEmail->first('new_email') ?: null">
+            <x-field name="new_email" label="Your own email address" :hint="$building ? 'One only you can read.' : 'Not a work address.'" :error="$errors->signInEmail->first('new_email') ?: null">
                 <input id="new_email" name="new_email" type="email" required maxlength="254" autocomplete="email" value="{{ old('new_email', $personal ?? '') }}"
                        class="{{ $input }} {{ $errors->signInEmail->has('new_email') ? 'border-hold' : 'border-muted' }}">
             </x-field>

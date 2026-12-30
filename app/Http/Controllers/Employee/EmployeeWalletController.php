@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Merchant;
 use App\Models\PayCode;
 use App\Models\Redemption;
+use App\Services\Buildings\ResidentMonth;
 use App\Services\Forms\FormAttempt;
 use App\Services\Forms\FormSubmissions;
 use App\Services\PayCodes;
@@ -15,6 +16,7 @@ use App\Services\Reviews\PaymentDecisions;
 use App\Support\MerchantGroups;
 use App\Support\Money;
 use App\Support\ShowMore;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\MessageBag;
@@ -28,9 +30,16 @@ class EmployeeWalletController extends Controller
     /** Shops in "Pay again". */
     public const PAY_AGAIN = 3;
 
-    public function show(Request $request, PayCodes $codes): View
+    public function show(Request $request, PayCodes $codes): View|RedirectResponse
     {
         $employee = $this->employee($request);
+        // A resident's wallet has its own address (ADR 0062); a message on its way comes along.
+        $address = $employee->employer->organizationKind()->walletRoute();
+        if (! $request->routeIs($address)) {
+            $request->session()->reflash();
+
+            return redirect()->route($address, $request->query());
+        }
         $balance = $employee->balanceCents();
         $recent = $employee->redemptions()->with(['merchant', 'decision', 'items', 'latestCorrection', 'demoActivity'])->latest()->latest('id')->when(! $request->boolean('all_recent'), fn ($q) => $q->take(ShowMore::CAP))->get();
 
@@ -92,6 +101,8 @@ class EmployeeWalletController extends Controller
 
         return view('employee.wallet', [
             'employee' => $employee,
+            'building' => $employee->employer->isBuilding(),
+            'ownMonth' => $employee->employer->isBuilding() ? ResidentMonth::of($employee) : null,
             'balance' => $balance,
             'merchants' => $merchants,
             'groups' => collect(MerchantGroups::GROUPS)->filter(fn ($label, $key) => $merchants->contains(fn (Merchant $m) => MerchantGroups::groupOf((string) $m->category) === $key)),

@@ -46,7 +46,7 @@ final class EmployerReport
     /** @return list<Period> */
     public function choices(): array
     {
-        return Period::choices($this->first(), $this->spending->now());
+        return Period::choices($this->first(), $this->spending->now(), $this->spending->opensOnDay);
     }
 
     /** The employer's first ledger line: nothing can have been spent before it. */
@@ -229,6 +229,29 @@ final class EmployerReport
         ];
     }
 
+    /**
+     * The newest finished month in one sentence, for the top of Building Home:
+     * exactly what for() shows for it, or why there is no figure. Null before
+     * the first month is finished.
+     *
+     * @return array{period: Period, shown: bool, text: string}|null
+     */
+    public function latestMonth(): ?array
+    {
+        $period = collect($this->choices())->first(fn (Period $p) => ! $p->quarter && $p->isOpen($this->spending->now()));
+        if ($period === null) {
+            return null;
+        }
+        $rows = $this->rows($period)['rows'];
+        if ($rows->isEmpty()) {
+            return ['period' => $period, 'shown' => false, 'text' => "There is no spending figure for {$period->label()}. ".self::SMALL_BUILDING];
+        }
+        $shops = $rows->where('refund', false)->pluck('merchant_id')->unique()->count();
+
+        return ['period' => $period, 'shown' => true, 'text' => "In {$period->label()}, ".number_format(SmallGroups::people($rows)).' of '.Report::counted($this->givenPeople($period->end()), $this->kind->person())
+            .' spent '.Report::dollars((int) $rows->sum('cents')).($rows->contains('refund', true) ? ' after refunds' : '').' at '.Report::counted($shops, 'independent shop').'.'];
+    }
+
     private function change(Period $period, Collection $rows): ?array
     {
         if (! $period->isOpen($this->spending->now())) {
@@ -270,21 +293,22 @@ final class EmployerReport
     private function whereCreditsAre(Period $period, Carbon $end): array
     {
         $credits = $this->measures->credits($end);
-        $spent = 0;
+        $spent = null;   // stays null, "Not shown", while no month's spending can be shown: never $0.00
         for ($month = Period::month($this->first() ?? $end)->start; $month->lt($end); $month = $month->copy()->addMonth()) {
-            $spent += (int) $this->spending->month($month)['rows']->sum('cents');
+            $rows = $this->spending->month($month)['rows'];
+            $spent = $rows->isEmpty() ? $spent : $spent + (int) $rows->sum('cents');
         }
         $missing = $credits[Measures::SHORT_OPEN] + $credits[Measures::SHORT_COVERED];
         // Credit that just came back is "not shown yet", like the payment it came from.
         $credits[Measures::NOT_GIVEN] -= (new ReturnedCredit($this->employer, $end, $this->spending))->heldBackCents;
-        $rest = $credits[Measures::BOUGHT] + $missing - $spent - $credits[Measures::NOT_GIVEN] - $credits[Measures::REFUNDED] - $credits[Measures::REFUND_ON_ITS_WAY];
+        $rest = $credits[Measures::BOUGHT] + $missing - (int) $spent - $credits[Measures::NOT_GIVEN] - $credits[Measures::REFUNDED] - $credits[Measures::REFUND_ON_ITS_WAY];
         $if = fn (string $figure, string $label) => $credits[$figure] === 0 ? null : Report::line($label, Report::MONEY, $credits[$figure], Measures::meaning($figure));
 
         return Report::section('Where all your credits are, '.($period->isOpen($this->spending->now()) ? 'at the end of '.$period->label() : 'now'), 'table', [
             Report::line('Credits bought, in all', Report::MONEY, $credits[Measures::BOUGHT]),
             $if(Measures::SHORT_OPEN, 'Plus: still missing'),
             $if(Measures::SHORT_COVERED, 'Plus: covered by Local Goods'),
-            Report::line('Spent, as far as it can be shown', Report::MONEY, $spent),
+            Report::line('Spent, as far as it can be shown', Report::MONEY, $spent, $spent === null ? 'Nobody spent, or too few people did to show it. If anything was spent, it is in the next line.' : null),
             Report::line('Still with '.$this->kind->people().', or not shown yet', Report::MONEY, $rest, 'Credits in wallets, payments waiting for a person, and spending or returned credit too recent, or by too few people, to show.'),
             Report::line('Not given out', Report::MONEY, $credits[Measures::NOT_GIVEN], 'With credit returned from payments that were not approved, once an update shows it.'),
             $if(Measures::REFUNDED, 'Refunded to you'),

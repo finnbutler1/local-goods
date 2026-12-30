@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Tests\Concerns\MakesBuildings;
 use Tests\Concerns\PlacesMerchantsInTheDistrict;
+use Tests\Support\AccessibilityAudit;
 use Tests\TestCase;
 
 /** A building's report and the combined total (ADR 0062): the right figures, and only what each report shows. */
@@ -87,6 +88,13 @@ class BuildingReportTest extends TestCase
     private function figure(Report $report, string $label): int|string|null
     {
         return collect($report->sections)->flatMap(fn (array $s) => $s['lines'])->firstWhere('label', $label)['value'] ?? null;
+    }
+
+    private function asManagerOf(Employer $building): self
+    {
+        $this->actingAsWithoutMembership($this->manager)->post(route('choose.store'), ['membership_id' => OrganizationMembership::where('user_id', $this->manager->id)->where('organization_id', $building->id)->value('id')]);
+
+        return $this;
     }
 
     private function together(string $period = '2026-09'): array
@@ -213,5 +221,48 @@ class BuildingReportTest extends TestCase
         $report = $this->report($this->small);
         $this->assertNull($this->figure($report, 'Spending through Local Goods'));
         $this->assertStringContainsString(EmployerReport::SMALL_BUILDING, json_encode($report->sections, JSON_UNESCAPED_SLASHES));
+    }
+
+    public function test_a_hidden_total_is_not_shown_and_never_zero_dollars(): void
+    {
+        $this->september($this->small, 777);
+        $this->travelTo($this->dc('2026-10-05 09:00'));
+        $label = 'Spent, as far as it can be shown';
+        $report = $this->report($this->small);
+        $this->assertNull($this->figure($report, $label));
+        $line = collect($report->csvRows())->first(fn (array $row) => in_array($label, $row, true));
+        $this->assertContains('Not shown', $line);
+        $this->assertStringNotContainsString('$0.00', implode(' ', $line));
+
+        $html = $this->asManagerOf($this->small)->get('/building/reports')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('~'.preg_quote($label, '~').'</dt>\s*<dd class="tabular sm:text-right">Not shown</dd>~', $html);
+        $this->assertStringNotContainsString('data-latest-month="shown"', $this->get('/building')->getContent());
+    }
+
+    public function test_the_home_opens_with_the_reports_own_figures_in_one_sentence(): void
+    {
+        $this->september($this->large, 1000);
+        $latest = fn (Employer $b) => (new EmployerReport($b->fresh(), true))->latestMonth();
+        $this->travelTo($this->dc('2026-09-28 09:00'));
+        $this->assertNull($latest($this->large), 'No month is finished yet');
+
+        $this->travelTo($this->dc('2026-10-04 09:00'));
+        $this->assertNull($latest($this->large), 'September opens on the 5th, on the live site');
+
+        $this->travelTo($this->dc('2026-10-05 09:00'));
+        $this->assertSame('In September 2026, 8 of 8 residents spent $80 at 1 independent shop.', $latest($this->large)['text']);
+        $this->assertSame('There is no spending figure for September 2026. '.EmployerReport::SMALL_BUILDING, $latest($this->small)['text']);
+        $this->asManagerOf($this->large)->get('/building')->assertOk()->assertSee('8 of 8 residents spent $80')
+            ->assertSee('href="'.route('building.reports', ['period' => '2026-09']).'"', false);
+    }
+
+    public function test_a_buildings_report_has_one_heading_and_an_employers_keeps_its_page(): void
+    {
+        $this->travelTo($this->dc('2026-10-05 09:00'));
+        $html = $this->asManagerOf($this->large)->get('/building/reports')->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, '<h1'));
+        $this->assertMatchesRegularExpression('~<h1 id="report-title"[^>]*>Building report</h1>~', $html);
+        $this->assertStringNotContainsString('What your credits did', $html);
+        $this->assertSame([], AccessibilityAudit::problems($html));
     }
 }

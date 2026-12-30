@@ -11,7 +11,7 @@
     @if (auth()->user()->hasRole(\App\Enums\Role::Employee) && ($ownEmployee = auth()->user()->employee) !== null)
         <x-card as="section" aria-labelledby="receiving-credits-heading" class="max-w-xl">
             <h2 id="receiving-credits-heading" class="text-2xl font-semibold text-primary">Receiving credits</h2>
-            <p class="mt-2">{{ $ownEmployee->hasOptedOutOfCredits() ? 'You have stopped receiving credits.' : 'You receive credits from your employer.' }}</p>
+            <p class="mt-2">{{ $ownEmployee->hasOptedOutOfCredits() ? 'You have stopped receiving credits.' : 'You receive credits from your '.$ownEmployee->employer->organizationKind()->giver().'.' }}</p>
             <a href="{{ route('employee.credits') }}" class="tap-target mt-2 inline-flex font-semibold text-primary underline">Change whether you receive credits</a>
         </x-card>
     @endif
@@ -54,7 +54,7 @@
     @if (\App\Services\Auth\SignInEmailChanges::mayUse(auth()->user()))
     <x-card as="section" aria-labelledby="sign-in-email-heading" class="max-w-xl">
         <h2 id="sign-in-email-heading" class="text-2xl font-semibold text-primary">Sign-in email</h2>
-        <p class="mt-2">Add a personal email, or move your sign-in to it, so your wallet stays yours if you leave your job.</p>
+        <p class="mt-2">Add a personal email, or move your sign-in to it, so your wallet stays yours if you {{ auth()->user()->employee?->employer?->isBuilding() ? 'move out' : 'leave your job' }}.</p>
         <x-button :href="route('sign-in-email')" variant="secondary" class="mt-4">Manage your sign-in email</x-button>
     </x-card>
     @endif

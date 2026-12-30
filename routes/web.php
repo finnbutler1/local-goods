@@ -272,6 +272,8 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:employee')->group(function () {
         Route::get('/employee', [EmployeeWalletController::class, 'show'])->name('employee.wallet');
+        // The same wallet at a resident's address (ADR 0062). Its forms and links use the one above, which leads here.
+        Route::get('/wallet', [EmployeeWalletController::class, 'show'])->name('resident.wallet');
         // Receiving credits (ADR 0046): stop (asks first) or start again. Credits already given stay theirs.
         Route::get('/employee/decisions', [PaymentDecisionsController::class, 'forEmployee'])->middleware('throttle:60,1,employee.decisions')->name('employee.decisions');
         Route::get('/account/credits', [ReceivingCreditsController::class, 'show'])->name('employee.credits');
@@ -396,13 +398,13 @@ Route::middleware('auth')->group(function () {
         Route::get('/purchases/{purchase}/sandbox-return', [EmployerDashboardController::class, 'sandboxReturn'])->middleware(['throttle:30,1,employer.purchases.sandbox-return', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('purchases.sandbox-return');
         Route::post('/allocations', [EmployerDashboardController::class, 'allocate'])->middleware(['kind:employer', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('allocations.store');
         // Repeat last month (ADR 0061): a list to look at, and one approval. Nothing is scheduled.
-        Route::get('/monthly', [MonthlyGiftsController::class, 'show'])->name('monthly');
+        Route::get('/monthly', [MonthlyGiftsController::class, 'show'])->middleware('kind:employer')->name('monthly');
         Route::post('/monthly', [MonthlyGiftsController::class, 'store'])->middleware(['throttle:20,1,employer.monthly.store', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('monthly.store');
         // Payroll report: credits given to each employee in a date range, as a CSV. Reads only.
         Route::get('/payroll.csv', PayrollReportController::class)->middleware(['kind:employer', 'throttle:30,1,employer.payroll.csv', 'record-download:payroll'])->name('payroll.csv');
         // Billing (ADR 0061): what was paid and what went back, and a receipt to print. Reads only.
-        Route::get('/billing', [BillingController::class, 'show'])->name('billing');
-        Route::get('/billing/{creditPurchase}', [BillingController::class, 'receipt'])->whereNumber('creditPurchase')->name('billing.receipt');
+        Route::get('/billing', [BillingController::class, 'show'])->middleware('kind:employer')->name('billing');
+        Route::get('/billing/{creditPurchase}', [BillingController::class, 'receipt'])->whereNumber('creditPurchase')->middleware('kind:employer')->name('billing.receipt');
         // The impact report for a month or quarter, to print or as a CSV (ADR 0060). Reads only.
         Route::get('/reports', [EmployerReportController::class, 'show'])->middleware('kind:employer')->name('reports');
         Route::get('/reports.csv', [EmployerReportController::class, 'csv'])->middleware(['kind:employer', 'throttle:30,1,employer.reports.csv', 'record-download:employer-report'])->name('reports.csv');
@@ -411,7 +413,7 @@ Route::middleware('auth')->group(function () {
 
         // People (ADR 0047 step 6): invite links, the roster, removing access. Only the employer the
         // HR admin acts for now; anything of another employer is a 404 (PeopleController).
-        Route::get('/people', [PeopleController::class, 'show'])->name('people');
+        Route::get('/people', [PeopleController::class, 'show'])->middleware('kind:employer')->name('people');
         Route::post('/invitations', [PeopleController::class, 'storeInvitation'])->middleware(['throttle:30,60,employer.invitations.store', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('invitations.store');
         Route::post('/invitations/{invitation}/revoke', [PeopleController::class, 'revoke'])->whereNumber('invitation')->middleware('throttle:30,1,employer.invitations.revoke')->name('invitations.revoke');
         Route::post('/invitations/{invitation}/new-link', [PeopleController::class, 'renew'])->whereNumber('invitation')->middleware(['throttle:30,60,employer.invitations.renew', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('invitations.renew');
@@ -422,8 +424,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/roster/{employee}/back', [PeopleController::class, 'back'])->whereNumber('employee')->middleware(['throttle:60,1,employer.roster.back', EnsureEmployerTermsAccepted::class])->name('roster.back');
         Route::post('/roster/{employee}/remove', [PeopleController::class, 'destroyRoster'])->whereNumber('employee')->middleware('throttle:30,1,employer.roster.destroy')->name('roster.destroy');
         // Add many people from a CSV file (ADR 0061): checking saves nothing; adding is a second press; invites are a third.
-        Route::get('/roster/upload', [ListUploadController::class, 'show'])->name('upload');
-        Route::get('/roster/upload/sample', [ListUploadController::class, 'sample'])->name('upload.sample');
+        Route::get('/roster/upload', [ListUploadController::class, 'show'])->middleware('kind:employer')->name('upload');
+        Route::get('/roster/upload/sample', [ListUploadController::class, 'sample'])->middleware('kind:employer')->name('upload.sample');
         Route::post('/roster/upload', [ListUploadController::class, 'check'])->middleware(['throttle:30,60,employer.upload.check', EnsureEmployerTermsAccepted::class])->name('upload.check');
         Route::post('/roster/upload/add', [ListUploadController::class, 'store'])->middleware(['throttle:30,60,employer.upload.store', EnsureEmployerTermsAccepted::class])->name('upload.store');
         Route::post('/roster/upload/invites', [ListUploadController::class, 'invite'])->middleware(['throttle:20,60,employer.upload.invites', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('upload.invites');
@@ -437,12 +439,13 @@ Route::middleware('auth')->group(function () {
         // Local Goods asks whether someone left, before it moves their sign-in (ADR 0061).
         Route::post('/sign-in-moves/{signInEmailChange}/confirm', [PeopleController::class, 'confirmMove'])->whereNumber('signInEmailChange')->middleware('throttle:20,1,employer.sign-in-moves.confirm')->name('sign-in-moves.confirm');
         Route::post('/sign-in-moves/{signInEmailChange}/refuse', [PeopleController::class, 'refuseMove'])->whereNumber('signInEmailChange')->middleware('throttle:20,1,employer.sign-in-moves.refuse')->name('sign-in-moves.refuse');
-        Route::get('/people/{membership}/remove', [PeopleController::class, 'editAccess'])->whereNumber('membership')->name('memberships.edit');
+        Route::get('/people/{membership}/remove', [PeopleController::class, 'editAccess'])->whereNumber('membership')->middleware('kind:employer')->name('memberships.edit');
         Route::post('/people/{membership}/remove', [PeopleController::class, 'revokeAccess'])->whereNumber('membership')->middleware('throttle:10,1,employer.memberships.revoke')->name('memberships.revoke');
     });
 
-    // A residential building's own pages (ADR 0062). Buying, paying, refunds, Residents, Repeat Last Month and
-    // Billing are the employer's, above, with a building's words. Another kind of organization gets a 404 here.
+    // A residential building's own pages (ADR 0062). Residents, Repeat Last Month and Billing are the employer's
+    // pages with a building's words, at an address of its own (EnsureOrganizationKind). The forms on them, and
+    // buying, paying and refunds, are the employer's, above. Another kind of organization gets a 404 here.
     Route::middleware(['role:employer_admin', 'kind:building'])->prefix('building')->name('building.')->group(function () {
         Route::get('/', [BuildingHomeController::class, 'show'])->name('home');
         Route::post('/amounts', [BuildingHomeController::class, 'updateAmounts'])->middleware('throttle:30,1,building.amounts.update')->name('amounts.update');
@@ -450,6 +453,15 @@ Route::middleware('auth')->group(function () {
         Route::get('/give', [GiveCreditsController::class, 'show'])->name('give');
         Route::post('/give/check', [GiveCreditsController::class, 'preview'])->middleware(['throttle:60,1,building.give.preview', EnsureEmployerTermsAccepted::class])->name('give.preview');
         Route::post('/give', [GiveCreditsController::class, 'store'])->middleware(['throttle:20,1,building.give.store', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('give.store');
+        Route::get('/monthly', [MonthlyGiftsController::class, 'show'])->name('monthly');
+        Route::get('/billing', [BillingController::class, 'show'])->name('billing');
+        Route::get('/billing/{creditPurchase}', [BillingController::class, 'receipt'])->whereNumber('creditPurchase')->name('billing.receipt');
+        Route::get('/residents', [PeopleController::class, 'show'])->name('residents');
+        Route::get('/residents/{membership}/remove', [PeopleController::class, 'editAccess'])->whereNumber('membership')->name('residents.access');
+        // Checking a file shows the next page at the form's own address, so it has one here too.
+        Route::get('/residents/upload', [ListUploadController::class, 'show'])->name('upload');
+        Route::get('/residents/upload/sample', [ListUploadController::class, 'sample'])->name('upload.sample');
+        Route::post('/residents/upload', [ListUploadController::class, 'check'])->middleware(['throttle:30,60,building.upload.check', EnsureEmployerTermsAccepted::class])->name('upload.check');
         // The building's report, and every building this person runs side by side. Reads only.
         Route::get('/reports', [BuildingReportController::class, 'show'])->name('reports');
         Route::get('/reports.csv', [BuildingReportController::class, 'csv'])->middleware(['throttle:30,1,building.reports.csv', 'record-download:building-report'])->name('reports.csv');

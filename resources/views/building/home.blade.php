@@ -1,5 +1,5 @@
 {{-- A residential building's home (ADR 0062). What the building did itself is live; what residents
-     spent is only on Reports, under its privacy rules. --}}
+     spent is only the first sentence, which is the report's own figure under its privacy rules. --}}
 @php
     use App\Enums\Occasion;
     use App\Support\Money;
@@ -12,6 +12,9 @@
     <header>
         <x-station-sign as="p">Building · {{ $employer->name }}</x-station-sign>
         <h1 class="page-title">Building Home</h1>
+        @if ($latestMonth)
+            <p class="page-lede font-semibold" data-latest-month="{{ $latestMonth['shown'] ? 'shown' : 'hidden' }}">{{ $latestMonth['text'] }} <a href="{{ route('building.reports', ['period' => $latestMonth['period']->key]) }}" class="{{ $link }}">See the {{ $latestMonth['period']->start->format('F') }} report</a></p>
+        @endif
         <p class="page-lede">Give residents credits to spend at independent {{ $employer->district ? $employer->district->shortName().' ' : 'local ' }}shops and services: a coffee, a haircut, a birthday card.</p>
         @if ($others !== [])
             <div class="mt-4 flex flex-wrap items-center gap-3" data-building-switcher>
@@ -58,7 +61,7 @@
         </dl>
         <p class="flex flex-wrap gap-3">
             <x-button :href="route('building.give')" variant="accent">Give credits</x-button>
-            <x-button :href="route('employer.monthly')" variant="secondary">Repeat last month</x-button>
+            <x-button :href="route('building.monthly')" variant="secondary">Repeat last month</x-button>
             <x-button :href="route('building.reports')" variant="secondary">See the report</x-button>
         </p>
 

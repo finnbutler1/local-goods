@@ -23,7 +23,9 @@
     // users.role is retired, ADR 0047 step 11).
     $role = $user?->actingRole() ?? $user?->accountType() ?? $preview;
     // "Building manager" and "Resident" in a residential building (ADR 0062).
-    $roleLabel = app(\App\Support\CurrentOrganization::class)->current($user)?->roleLabel() ?? $role?->label() ?? 'No organization yet';
+    $membership = app(\App\Support\CurrentOrganization::class)->current($user);
+    $roleLabel = $membership?->roleLabel() ?? $role?->label() ?? 'No organization yet';
+    $tagline = ($membership?->employer()?->organizationKind() ?? \App\Enums\OrganizationKind::Employer)->tagline();
     // A judge viewing as another role sees that role's menu, read-only.
     $viewAs = \App\Support\ViewAs::current(request());
     $menuRole = $viewAs ?? $role;
@@ -129,7 +131,7 @@
             <a href="{{ route('home') }}" class="inline-block rounded-lg" aria-label="Local Goods home">
                 <x-logo :on-dark="true" class="h-8 w-auto" />
             </a>
-            <p class="mt-2 text-sm font-semibold text-night-muted">{{ config('localgoods.tagline') }}</p>
+            <p class="mt-2 text-sm font-semibold text-night-muted">{{ $tagline }}</p>
         </div>
         <nav aria-label="App" class="flex-1 overflow-y-auto px-4">
             @if ($grouped)

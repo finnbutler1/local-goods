@@ -77,7 +77,7 @@
                                 </td>
                                 <td data-label="">
                                     @if ($paid && (! $readOnly || $purchase->feeCents() === 0))
-                                        <a href="{{ route('employer.billing.receipt', $purchase) }}" class="{{ $link }}">Receipt<span class="sr-only"> for {{ $purchase->reference }}</span></a>
+                                        <a href="{{ route($employer->organizationKind()->page('employer.billing.receipt'), $purchase) }}" class="{{ $link }}">Receipt<span class="sr-only"> for {{ $purchase->reference }}</span></a>
                                     @elseif ($purchase->isPending() && ! $readOnly)
                                         <a href="{{ route('employer.dashboard') }}#purchases-heading" class="{{ $link }}">Pay or cancel<span class="sr-only"> {{ $purchase->reference }}</span></a>
                                     @endif

@@ -8,7 +8,7 @@
     <h1 class="page-title">Receipt</h1>
     <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
         <x-button data-print>Print or save as PDF</x-button>
-        <a href="{{ route('employer.billing') }}" class="tap-target font-semibold text-primary underline underline-offset-4">Back to Billing</a>
+        <a href="{{ route($employer->organizationKind()->page('employer.billing')) }}" class="tap-target font-semibold text-primary underline underline-offset-4">Back to Billing</a>
     </div>
 </div>
 

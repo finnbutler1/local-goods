@@ -2,6 +2,7 @@
     $user = auth()->user();
     $role = $user->actingRole() ?? $user->accountType();   // the role this account acts as (users.role is retired, ADR 0047 step 11)
     $isJudge = $role === \App\Enums\Role::Judge;
+    $giver = ($user->employee?->employer?->organizationKind() ?? \App\Enums\OrganizationKind::Employer)->giver();
 @endphp
 
 <x-app-shell title="What We Store About You" active="account.data">
@@ -25,13 +26,13 @@
             @else
                 <li>A scrambled copy of your password. We never keep the password itself, and nobody here can read it.</li>
                 @if ($user->personal_email !== null || $user->sign_in_email_untrusted_at !== null || $user->personal_email_asked_at !== null)
-                    <li>About your sign-in email: a personal email if you added one and when you confirmed it, when we stopped sending links to your work address, and when you said "Not now" to adding one. Your employer sees none of this.</li>
+                    <li>About your sign-in email: a personal email if you added one and when you confirmed it, when we stopped sending links to your {{ $giver === 'building' ? 'old' : 'work' }} address, and when you said "Not now" to adding one. Your {{ $giver }} sees none of this.</li>
                 @endif
                 @if (\App\Models\SignInEmailChange::where('user_id', $user->id)->exists())
                     <li>Requests to add or move your sign-in email: the new address and the dates. Deleted {{ config('retention.sign_in_email_change_days') }} days after they end.</li>
                 @endif
                 @if ($user->employee?->leavingChanges()->exists())
-                    <li>When your employer marked you as having left, or back, and which HR admin did.</li>
+                    <li>When your {{ $giver }} marked you as having {{ $giver === 'building' ? 'moved out' : 'left' }}, or back, and which {{ $giver === 'building' ? 'building manager' : 'HR admin' }} did.</li>
                 @endif
                 @if ($user->two_factor_secret !== null)
                     <li>For two-step sign-in: the key your authenticator app uses and your recovery codes, both stored encrypted, and when you turned it on.</li>
@@ -160,13 +161,13 @@
         <x-card as="section" aria-labelledby="data-work-heading">
             <h2 id="data-work-heading" class="text-2xl font-semibold text-primary">Your credits and spending</h2>
             <ul class="mt-3 list-disc space-y-1.5 pl-5">
-                <li>Your staff profile: your display name and which employer you belong to.</li>
+                <li>Your {{ $giver === 'building' ? 'resident' : 'staff' }} profile: your display name and which {{ $giver }} you belong to.</li>
                 <li>Each credit you were given and each payment you made: the amount, the shop, the date and the items you chose.</li>
                 <li>Pay codes you asked for, for ten minutes each. The code is stored encrypted, plus a scrambled copy used to look it up.</li>
                 <li>Any refund request you sent, and the answer.</li>
                 <li>Whether you have chosen to stop receiving credits, and each time you stopped or started again (when, and that it was you). No reason is asked for or kept.</li>
             </ul>
-            <p class="mt-3">Other people see only your initials and a staff number, never your full name.</p>
+            <p class="mt-3">Other people see only your initials and a {{ $giver === 'building' ? '' : 'staff ' }}number, never your full name.</p>
         </x-card>
     @elseif ($role === \App\Enums\Role::Merchant)
         <x-card as="section" aria-labelledby="data-work-heading">

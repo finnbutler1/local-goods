@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\OrganizationKind;
 use App\Enums\Role;
 use App\Mail\LeftEmployerEmail;
+use App\Models\CreditPurchase;
 use App\Models\Employer;
 use App\Models\OrganizationMembership;
 use App\Models\User;
@@ -23,7 +24,7 @@ class BuildingPagesTest extends TestCase
 
     private const OWN = ['/building', '/building/give', '/building/reports', '/building/all'];
 
-    private const SHARED = ['/employer/people', '/employer/roster/upload', '/employer/monthly', '/employer/billing'];
+    private const SHARED = ['/building/residents', '/building/residents/upload', '/building/monthly', '/building/billing'];
 
     private User $manager;
 
@@ -85,6 +86,15 @@ class BuildingPagesTest extends TestCase
         $this->asManagerOf($this->first);
         $this->get('/employer?buy=20.00')->assertRedirect(route('building.home', ['buy' => '20.00']));
         $this->get('/employer/reports')->assertRedirect(route('building.reports'));
+        // Every page the two share has an address of the building's own: "/employer" is never at the top of one.
+        foreach (['people' => 'residents', 'roster/upload' => 'residents/upload', 'monthly' => 'monthly', 'billing' => 'billing'] as $theirs => $ours) {
+            $this->get("/employer/{$theirs}")->assertRedirect(url("/building/{$ours}"));
+        }
+        $purchase = CreditPurchase::firstOrFail();
+        $membership = OrganizationMembership::where('user_id', $this->manager->id)->where('organization_id', $this->first->id)->firstOrFail();
+        $this->get(route('employer.billing.receipt', $purchase))->assertRedirect(route('building.billing.receipt', $purchase));
+        $this->get(route('building.billing.receipt', $purchase))->assertOk();
+        $this->get(route('employer.memberships.edit', $membership))->assertRedirect(route('building.residents.access', $membership));
         $this->get('/employer/groups')->assertNotFound();
         $this->get('/employer/payroll.csv')->assertNotFound();
         $this->get('/employer/reports.csv')->assertNotFound();
@@ -132,7 +142,7 @@ class BuildingPagesTest extends TestCase
     {
         $email = new LeftEmployerEmail('Example House', true);
         foreach (['mail.left-employer', 'mail.left-employer-text'] as $view) {
-            $body = view($view, ['employerName' => $email->employerName, 'building' => $email->building, 'links' => false, 'subjectLine' => 'S', 'footerLine' => 'F', 'unsubscribeUrl' => null, 'category' => null])->render();
+            $body = view($view, ['employerName' => $email->employerName, 'building' => $email->building, 'canReset' => $email->canReset, 'links' => false, 'subjectLine' => 'S', 'footerLine' => 'F', 'unsubscribeUrl' => null, 'category' => null])->render();
             $this->assertStringContainsString('Example House told us you moved out.', $body);
             $this->assertStringNotContainsString('work', $body);
         }

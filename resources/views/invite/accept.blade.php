@@ -14,7 +14,7 @@
     };
     $from = $invitation->invitedBy ? \App\Models\User::initialsOf($invitation->invitedBy->name) : null;
 @endphp
-<x-guest-shell title="Accept your invite">
+<x-guest-shell title="Accept your invite" :tagline="($invitation->isForBuilding() ? \App\Enums\OrganizationKind::Building : \App\Enums\OrganizationKind::Employer)->tagline()">
     <h1 class="guest-title">Join {{ $org }} on Local Goods</h1>
     <p class="mt-3 text-muted" data-invite-summary>
         You've been invited as {{ $as }} of {{ $org }}{{ $from ? ', by '.$from : '' }}.

@@ -3,7 +3,7 @@
 <x-app-shell title="My wallet" active="wallet"
              :context="collect([$employee->employer->name, $employee->employer->district?->name])->filter()->implode(' · ')">
 <header class="pb-6">
-    <x-station-sign as="p">Employee</x-station-sign>
+    <x-station-sign as="p">{{ $building ? 'Resident' : 'Employee' }}</x-station-sign>
     <h1 class="page-title">My wallet</h1>
     <p class="mt-2 text-sm text-muted"><a href="{{ route('faq') }}" class="font-semibold text-primary underline underline-offset-4">Questions?</a></p>
     @if ($employee->hasOptedOutOfCredits() && ! $employee->hasLeft())
@@ -23,10 +23,11 @@
     @endif
     @if ($employee->hasLeft())
         @include('employee.partials.left')
-    @elseif (\App\Http\Controllers\SignInEmailController::invites(auth()->user()))
+    {{-- A resident who confirmed their address already has one of their own (SignInEmail::movedOut). --}}
+    @elseif (\App\Http\Controllers\SignInEmailController::invites(auth()->user()) && ! ($building && auth()->user()->email_verified_at !== null))
         <x-card as="section" aria-labelledby="personal-heading" class="space-y-3" data-personal-email-invite>
-            <h2 id="personal-heading" class="text-xl font-bold">Keep this wallet if you change jobs</h2>
-            <p>Add an email of your own, so nobody but you can reset your password. Your employer doesn't see whether you did.</p>
+            <h2 id="personal-heading" class="text-xl font-bold">Keep this wallet if you {{ $building ? 'move' : 'change jobs' }}</h2>
+            <p>Add an email of your own, so nobody but you can reset your password. Your {{ $building ? 'building' : 'employer' }} doesn't see whether you did.</p>
             <div class="flex flex-wrap gap-3">
                 <x-button :href="route('sign-in-email')" size="sm">Add a personal email</x-button>
                 <form method="POST" action="{{ route('sign-in-email.later') }}" data-busy="Saving…">
@@ -106,6 +107,8 @@
     </div>
     </div>
 
+    {{-- One column on a wide screen: the balance and what goes with it (.wallet-top in app.css). --}}
+    <div class="wallet-top space-y-6">
     <section aria-labelledby="balance-heading" class="wallet-balance">
         <div class="flex items-center justify-between gap-4">
             <h2 id="balance-heading" aria-label="Available balance: {{ Money::format($balance) }}" class="text-[0.8125rem] leading-none font-bold tracking-[0.14em] text-night-muted uppercase">Available balance</h2>
@@ -121,19 +124,38 @@
     @if (\App\Services\Sandbox\Sandbox::active() && $balance < 500)
         {{-- Sandbox only: credits come from the employer role, not this one. --}}
         <section data-sandbox-no-credits aria-label="Getting credits" class="rounded-2xl border-2 border-accent bg-band p-4">
-            <p class="font-semibold">Credits come from your employer. Switch to Employer (HR) and use Give credits to send some to Jordan.</p>
+            <p class="font-semibold">{{ $building ? 'Credits come from your building. Switch to Building manager and press Give credits.' : 'Credits come from your employer. Switch to Employer (HR) and use Give credits to send some to Jordan.' }}</p>
             <form method="POST" action="{{ route('sandbox.role') }}" data-busy="Switching…" class="mt-3">
                 @csrf
-                <input type="hidden" name="role" value="employer">
-                <input type="hidden" name="step" value="1">
-                <x-button type="submit" variant="secondary" class="bg-surface">Switch to Employer (HR)</x-button>
+                <input type="hidden" name="role" value="{{ $building ? 'building_manager' : 'employer' }}">
+                @unless ($building)<input type="hidden" name="step" value="1">@endunless
+                <x-button type="submit" variant="secondary" class="bg-surface">Switch to {{ $building ? 'Building manager' : 'Employer (HR)' }}</x-button>
             </form>
+        </section>
+    @endif
+
+    @if ($ownMonth)
+        {{-- A resident's own month (ADR 0062). For their eyes only. --}}
+        <section aria-labelledby="own-month-heading" data-own-month class="rounded-2xl border-2 border-frame bg-surface p-4">
+            <h2 id="own-month-heading" class="font-semibold">Your {{ $ownMonth->month }}</h2>
+            <dl class="mt-3 grid grid-cols-2 gap-4">
+                <div>
+                    <dt class="text-sm text-muted">Spent this month</dt>
+                    <dd class="mt-1 text-2xl font-bold tabular" data-own-spent>{{ Money::format($ownMonth->spentCents) }}</dd>
+                </div>
+                <div>
+                    <dt class="text-sm text-muted">Shops you've tried</dt>
+                    <dd class="mt-1 text-2xl font-bold tabular" data-own-shops>{{ $ownMonth->shopsEver }}</dd>
+                    <dd class="text-sm text-muted">{{ $ownMonth->shopsThisMonth }} this month</dd>
+                </div>
+            </dl>
+            <p class="mt-3 text-sm text-muted">Only you see this here. Your building manager never sees where you spent, what you bought or what you have left.</p>
         </section>
     @endif
 
     @if ($payAgain->isNotEmpty())
         {{-- Straight to the amount at a shop paid lately (ADR 0059). --}}
-        <nav aria-labelledby="pay-again-heading" data-pay-again class="wallet-again">
+        <nav aria-labelledby="pay-again-heading" data-pay-again>
             <h2 id="pay-again-heading" class="font-semibold">Pay in person again at</h2>
             <ul class="mt-2 flex flex-wrap gap-2">
                 @foreach ($payAgain as $shop)
@@ -144,6 +166,8 @@
     @endif
 
     {{-- Two ways to pay (ADR 0026). Real tabs with arrow keys when JavaScript runs; plain links to ?tab= without it. --}}
+    </div>
+
     <div id="wallet-tabs" class="wallet-tabs scroll-mt-24" data-tabs>
         <div role="tablist" aria-label="How to pay" class="grid grid-cols-2 overflow-hidden rounded-2xl border-2 border-frame bg-surface">
             @foreach ([
@@ -363,7 +387,7 @@
                     </div>
                 </li>
             @empty
-                <li class="text-muted">No transactions yet. Your employer's first allowance will show here.</li>
+                <li class="text-muted">No transactions yet. Your {{ $building ? 'building\'s first credits' : 'employer\'s first allowance' }} will show here.</li>
             @endforelse
         </ul>
         <x-show-more target="history-rows" :limit="\App\Support\ShowMore::HISTORY" :loaded="$history->count()" noun="transactions" />

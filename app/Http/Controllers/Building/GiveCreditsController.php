@@ -37,7 +37,8 @@ class GiveCreditsController extends Controller
             'occasions' => $building->activeOccasions(),
             'asked' => in_array($asked, $building->activeOccasions(), true) ? $asked : null,
             // People who moved out can't be given credits: Residents lists them.
-            'residents' => $building->employees()->whereNull('left_at')->orderBy('id')->get(),
+            // The newest first: a move-in gift is usually for one of them.
+            'residents' => $building->employees()->whereNull('left_at')->orderByDesc('id')->get(),
             'receiving' => $building->employees()->receivingCredits()->pluck('id')->flip(),
             'givingPaused' => PurchaseStory::paused($building),
         ]);

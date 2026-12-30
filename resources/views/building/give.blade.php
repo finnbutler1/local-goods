@@ -10,13 +10,13 @@
         <x-station-sign as="p">Building · {{ $building->name }}</x-station-sign>
         <h1 class="page-title">Give Credits</h1>
         <p class="page-lede">Choose what for and who. You check the list on the next page: nobody gets anything until you approve it.</p>
-        <p class="mt-2"><a href="{{ route('employer.monthly') }}" class="tap-target font-semibold text-primary underline underline-offset-4">Repeat last month's credits instead</a></p>
+        <p class="mt-2"><a href="{{ route('building.monthly') }}" class="tap-target font-semibold text-primary underline underline-offset-4">Repeat last month's credits instead</a></p>
     </header>
 
     @if ($givingPaused)
         <p class="ledger-note text-sm" data-giving-paused><span class="font-semibold">Giving credits is paused.</span> {{ $givingPaused }}</p>
     @elseif ($residents->isEmpty())
-        <p class="ledger-note border-dashed text-muted">No residents yet. <a href="{{ route('employer.people') }}" class="font-semibold text-primary underline underline-offset-4">Add residents</a></p>
+        <p class="ledger-note border-dashed text-muted">No residents yet. <a href="{{ route('building.residents') }}" class="font-semibold text-primary underline underline-offset-4">Add residents</a></p>
     @else
         <form method="POST" action="{{ route('building.give.preview') }}" data-busy="Checking…" class="max-w-2xl space-y-8">
             @csrf
@@ -35,7 +35,7 @@
                 <legend class="text-xl font-bold tracking-tight">Who?</legend>
                 <label class="flex min-h-11 items-center gap-3">
                     <input type="radio" name="who" value="some" required class="size-5 accent-primary" @checked(old('who', 'some') === 'some')>
-                    <span>Only the residents I tick</span>
+                    <span>Only the residents I tick (the newest are first)</span>
                 </label>
                 <ul class="grid max-h-72 grid-cols-1 gap-1 overflow-y-auto rounded-xl border-2 border-edge px-3 py-2 sm:grid-cols-2" aria-label="Residents">
                     @foreach ($residents as $resident)

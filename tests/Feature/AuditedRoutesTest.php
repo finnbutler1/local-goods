@@ -69,7 +69,7 @@ class AuditedRoutesTest extends TestCase
         'bid-admin.applications.correction' => 'a question to the shop; its own event row says who asked',
         'employer.purchases.checkout' => 'opens the payment page of a purchase already in the log',
         'employer.correction.store' => 'a request; the decision on it is recorded', 'employer.terms.accept' => 'its own row says who and when',
-        'employer.upload.check' => 'reads a file and saves nothing', 'employer.upload.store' => 'names on a list; no access and no money (a group they go into is recorded by EmployeeGroups)',
+        'employer.upload.check' => 'reads a file and saves nothing', 'building.upload.check' => 'the same, at a building\'s address', 'employer.upload.store' => 'names on a list; no access and no money (a group they go into is recorded by EmployeeGroups)',
         'employer.roster.store' => 'a name on a list; no access and no money', 'employer.roster.update' => 'a name on a list; no access and no money', 'employer.roster.destroy' => 'a name on a list; no access and no money',
         'bid-admin.collusion-example' => 'a made-up example', 'bid-admin.reset' => 'local demo only; off on the live site',
         'admin.adjudication.store' => 'retired', 'admin.adjudication.cases.store' => 'retired', 'admin.adjudication.cases.destroy' => 'retired', 'admin.adjudication.close' => 'retired', 'admin.adjudication.publish' => 'retired',

@@ -4,6 +4,7 @@ namespace App\Services\Reports;
 
 use App\Models\CreditLedgerEntry as E;
 use App\Models\District;
+use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\StripeMovement;
@@ -85,7 +86,7 @@ final class Measures
     /** Sum 2: what was spent has been paid to the shops or is owed to them. */
     public const SPENT_SUM = [[self::SPENT], [self::PAID_TO_SHOPS, self::OWED_TO_SHOPS, self::SHOP_FEE]];
 
-    private function __construct(private ?int $employerId = null, private ?int $merchantId = null, private ?int $districtId = null, private bool $demoOnly = false) {}
+    private function __construct(private ?int $employerId = null, private ?int $merchantId = null, private ?int $districtId = null, private bool $demoOnly = false, private ?int $personId = null) {}
 
     public static function employer(Employer|int $employer): self
     {
@@ -95,6 +96,12 @@ final class Measures
     public static function shop(Merchant|int $merchant): self
     {
         return new self(merchantId: $merchant instanceof Merchant ? $merchant->id : $merchant);
+    }
+
+    /** One person's own payments, for spending() only. Never for anyone but them: App\Services\Buildings\ResidentMonth. */
+    public static function ownSpending(Employee $person): self
+    {
+        return new self(employerId: $person->employer_id, personId: $person->id);
     }
 
     /** One district's shops and employers, or every district's. */
@@ -300,6 +307,7 @@ final class Measures
     {
         return $this->lines($before, $from)->join('redemptions as r', 'r.id', '=', 'e.redemption_id')->join('employees as person', 'person.id', '=', 'r.employee_id')
             ->when($this->employerId !== null, fn ($q) => $q->where('person.employer_id', $this->employerId))
+            ->when($this->personId !== null, fn ($q) => $q->where('person.id', $this->personId))
             ->when($this->merchantId !== null, fn ($q) => $q->where('r.merchant_id', $this->merchantId))
             ->when($this->districtId !== null, fn ($q) => $q->whereIn('r.merchant_id', DB::table('merchants')->where('district_id', $this->districtId)->select('id')))
             ->when($this->demoOnly, fn ($q) => $q->whereIn('r.merchant_id', DB::table('merchants')->where('is_demo', true)->select('id')));
