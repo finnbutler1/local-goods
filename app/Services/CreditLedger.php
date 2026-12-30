@@ -322,9 +322,11 @@ class CreditLedger
             Employee::whereKey($employees->pluck('id'))->orderBy('id')->lockForUpdate()->get()->each(self::mustReceive(...));
             OpenShortfalls::refuseGifts($employer);
 
-            if ($total > $employer->balanceCents()) {
+            // Never the true balance: trying amounts would show credit the employer can't see yet (ReturnedCredit).
+            $ready = $employer->readyCents();
+            if ($total > $ready) {
                 throw new InvalidArgumentException('That needs '.Money::format($total).' but only '
-                    .Money::format($employer->balanceCents()).' of paid credits is available. Buy more credits first.');
+                    .Money::format($ready).' of paid credits is available. Buy more credits first.');
             }
 
             $remaining = EmployerProgram::remainingBudgetCents($employer, $at);

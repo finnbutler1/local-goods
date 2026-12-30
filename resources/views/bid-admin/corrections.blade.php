@@ -161,7 +161,7 @@
                                         @endif
                                     </fieldset>
                                 @elseif ($c->type !== Correction::TYPE_MERCHANT_ADJUSTMENT)
-                                    <x-field name="amount" :id="$id.'-amount'" label="Amount to refund ($)" :hint="'Up to '.Money::format(max(0, $row['left_cents'])).'.'" :error="$bag->first('amount') ?: null">
+                                    <x-field name="amount" :id="$id.'-amount'" label="Amount to refund ($)" :hint="'Up to '.Money::format(max(0, $row['left_cents'])).'.'.(($row['held_back_cents'] ?? 0) > 0 ? ' Another '.Money::format($row['held_back_cents']).' came back from a payment that wasn\'t approved. The employer can\'t see it until its next spending update, so it can be refunded after that.' : '')" :error="$bag->first('amount') ?: null">
                                         <input id="{{ $id }}-amount" name="amount" type="text" inputmode="decimal" required value="{{ $bag->any() ? old('amount') : Money::toDollars(max(0, $row['left_cents'])) }}"
                                                class="{{ $input }} max-w-40 {{ $bag->has('amount') ? 'border-hold' : 'border-edge' }}">
                                     </x-field>

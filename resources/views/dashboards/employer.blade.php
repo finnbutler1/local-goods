@@ -209,13 +209,14 @@
                 <dt class="figure-label">Ready to give</dt>
                 <dd class="money mt-2 text-5xl">{{ Money::format($balance) }}</dd>
                 <dd class="mt-1.5 text-sm text-muted">Paid credits not yet given to employees</dd>
-                @if ($returned['count'] > 0)
-                    <dd class="mt-3 border-t border-line pt-2 text-sm" data-returned-credit="{{ $returned['cents'] }}">
-                        @if ($returned['cents'] <= $balance)
-                            Includes {{ Money::format($returned['cents']) }} returned from {{ $returned['count'] }} {{ Str::plural('payment', $returned['count']) }} not approved.
+                @if ($returned->isNotEmpty())
+                    <dd class="mt-3 border-t border-line pt-2 text-sm" data-returned-credit="{{ $returned->sum('cents') }}">
+                        @if ($returned->sum('cents') <= $balance)
+                            Includes {{ Money::format($returned->sum('cents')) }} returned from {{ $returned->sum('count') }} {{ Str::plural('payment', $returned->sum('count')) }} not approved.
                         @else
-                            {{ Money::format($returned['cents']) }} came back from {{ $returned['count'] }} {{ Str::plural('payment', $returned['count']) }} not approved; some of it has been given out again.
+                            {{ Money::format($returned->sum('cents')) }} came back from {{ $returned->sum('count') }} {{ Str::plural('payment', $returned->sum('count')) }} not approved; some of it has been given out again.
                         @endif
+                        @unless ($metrics['instant']) It shows with your spending updates, not on the day. @endunless
                         <a href="#credit-activity" class="font-semibold text-primary underline underline-offset-4">See returned credit</a>
                     </dd>
                 @endif
@@ -435,11 +436,11 @@
             </x-card>
 
             <section aria-labelledby="purchases-heading" class="rule-top min-w-0 xl:col-span-7">
-                <h3 id="purchases-heading" class="text-xl font-bold tracking-tight">{{ $returned['count'] > 0 ? 'Purchases and returned credit' : 'Purchases' }}</h3>
+                <h3 id="purchases-heading" class="text-xl font-bold tracking-tight">{{ $returned->isNotEmpty() ? 'Purchases and returned credit' : 'Purchases' }}</h3>
                 @php
                     // Purchases and returned credit in one list, newest first.
                     $activity = $purchases->map(fn ($p) => ['at' => $p->purchased_at, 'purchase' => $p, 'entry' => null])
-                        ->concat($returned['entries']->map(fn ($e) => ['at' => $e->created_at, 'purchase' => null, 'entry' => $e]))
+                        ->concat($returned->map(fn ($r) => ['at' => $r['month']->copy()->endOfMonth(), 'purchase' => null, 'entry' => $r]))
                         ->sortByDesc('at')->values();
                     if (! $showAllPurchases) {
                         $activity = $activity->take(\App\Support\ShowMore::CAP);
@@ -448,9 +449,9 @@
                 @if ($activity->isEmpty())
                     <p class="ledger-note mt-4 border-dashed text-muted">No purchases yet. Buy credits to fund your team's credits.</p>
                 @else
-                    <x-rtable sticky :label="$returned['count'] > 0 ? 'Purchases and returned credit' : 'Purchases'" id="credit-activity" class="mt-4 scroll-mt-24">
+                    <x-rtable sticky :label="$returned->isNotEmpty() ? 'Purchases and returned credit' : 'Purchases'" id="credit-activity" class="mt-4 scroll-mt-24">
                         <table data-rtable="stack" class="w-full text-left text-sm">
-                            <caption class="sr-only">{{ $returned['count'] > 0 ? 'Purchases and returned credit' : 'Purchases' }}</caption>
+                            <caption class="sr-only">{{ $returned->isNotEmpty() ? 'Purchases and returned credit' : 'Purchases' }}</caption>
                             <thead>
                                 <tr>
                                     <th scope="col" class="py-2 pr-4 text-right">Amount</th>
@@ -463,12 +464,12 @@
                                     @php $folded = $loop->index >= \App\Support\ShowMore::PURCHASES && ! ($item['purchase']?->isPending()); @endphp
                                     @if ($entry = $item['entry'])
                                         <tr class="border-b border-line align-top" data-returned-entry @if ($folded) data-more @endif>
-                                            <th scope="row" data-primary class="tabular py-3 pr-4 text-right text-base font-semibold whitespace-nowrap">+{{ Money::format($entry->amount_cents) }}</th>
+                                            <th scope="row" data-primary class="tabular py-3 pr-4 text-right text-base font-semibold whitespace-nowrap">+{{ Money::format($entry['cents']) }}</th>
                                             <td data-label="Details" class="stack-block py-3 pr-4 text-muted">
-                                                A payment that wasn't approved · {{ $entry->created_at->setTimezone('America/New_York')->format('M j, Y') }}.
+                                                {{ $entry['count'] === 1 ? 'A payment that wasn\'t approved' : $entry['count'].' payments that weren\'t approved' }} · {{ $entry['month']->format('F Y') }}.
                                                 Need to know more? @if ($metrics['instant'])Contact Local Goods.@else<a href="{{ route('contact') }}" class="font-semibold text-primary underline underline-offset-4">Contact Local Goods</a>.@endif
                                             </td>
-                                            <td data-label="Status" class="stack-block py-3"><span class="flex flex-wrap gap-2">@if ($entry->redemption?->isGeneratedDemoActivity()) <x-demo-activity-badge /> @endif<x-badge tone="neutral">Returned credit</x-badge></span></td>
+                                            <td data-label="Status" class="stack-block py-3"><span class="flex flex-wrap gap-2">@if ($entry['generated']) <x-demo-activity-badge /> @endif<x-badge tone="neutral">Returned credit</x-badge></span></td>
                                         </tr>
                                         @continue
                                     @endif
@@ -545,7 +546,7 @@
                         </table>
                     </x-rtable>
                     <x-show-more target="credit-activity-rows" :limit="\App\Support\ShowMore::PURCHASES" :loaded="$activity->count()" noun="purchases"
-                        :total="$showAllPurchases ? null : $purchasesCount + $returned['count']" :reload="route('employer.dashboard', ['all_purchases' => 1]).'#credit-activity'" />
+                        :total="$showAllPurchases ? null : $purchasesCount + $returned->count()" :reload="route('employer.dashboard', ['all_purchases' => 1]).'#credit-activity'" />
                 @endif
             </section>
         </div>

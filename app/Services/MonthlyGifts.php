@@ -100,7 +100,7 @@ class MonthlyGifts
 
         $plan = [
             'month' => $month, 'last' => $last, 'open' => now()->gte($month),
-            'balance' => $employer->balanceCents(), 'budget_left' => EmployerProgram::remainingBudgetCents($employer, $month->copy()->utc()),
+            'balance' => $employer->readyCents(), 'budget_left' => EmployerProgram::remainingBudgetCents($employer, $month->copy()->utc()),
             'rows' => $rows,
         ];
 

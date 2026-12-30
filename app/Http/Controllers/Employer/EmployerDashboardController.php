@@ -9,7 +9,6 @@ use App\Exceptions\EmployeeCantReceive;
 use App\Exceptions\EmployeeOptedOut;
 use App\Http\Controllers\Controller;
 use App\Models\CreditAllocation;
-use App\Models\CreditLedgerEntry;
 use App\Models\CreditPurchase;
 use App\Models\Employer;
 use App\Models\OrganizationMembership;
@@ -24,6 +23,7 @@ use App\Services\Forms\FormSubmissions;
 use App\Services\Payments\PaymentsBlocked;
 use App\Services\Payments\StripeCheckout;
 use App\Services\Payments\StripeGatewayException;
+use App\Services\Reports\ReturnedCredit;
 use App\Services\Sandbox\Sandbox;
 use App\Services\Sandbox\SandboxCheckout;
 use App\Services\Sandbox\SandboxCheckoutUnavailable;
@@ -106,14 +106,14 @@ class EmployerDashboardController extends Controller
             // "Buy the missing $X" (ADR 0061) only fills in the form.
             'buyAmount' => is_string($amount = $request->query('buy')) && preg_match(substr(self::DOLLARS, 6), $amount) === 1 ? $amount : null,
             'metrics' => $metrics->for($employer),
-            'balance' => $employer->balanceCents(),
+            'balance' => $employer->readyCents(),
             'pendingCents' => EmployerProgram::pendingCents($employer),
             'allocatedThisMonth' => EmployerProgram::allocatedInMonthCents($employer),
             'remainingBudget' => EmployerProgram::remainingBudgetCents($employer),
             'purchases' => $employer->creditPurchases()->with(['demoActivity', 'stripeChanges.movements'])->latest('purchased_at')->latest('id')->when(! $request->boolean('all_purchases'), fn ($q) => $q->take(ShowMore::CAP))->get(),
             'purchasesCount' => $employer->creditPurchases()->count(),
             'showAllPurchases' => $request->boolean('all_purchases'),
-            'returned' => self::returnedCredit($employer, $request->boolean('all_purchases') ? PHP_INT_MAX : ShowMore::CAP),
+            'returned' => (new ReturnedCredit($employer))->byMonth(),
             'allocationGroups' => $groups = self::recentAllocationGroups($employer, $request->boolean('all_given') ? PHP_INT_MAX : ShowMore::CAP),
             'allocationGroupsTotal' => self::allocationGroupTotal($employer, $groups),
             'showAllGiven' => $request->boolean('all_given'),
@@ -244,25 +244,6 @@ class EmployerDashboardController extends Controller
         return $purchase->platform_fee_cents > 0
             ? '; '.Money::format($purchase->totalCents()).' '.$verb.', including a '.Money::format($purchase->platform_fee_cents).' platform fee'
             : '';
-    }
-
-    /**
-     * Credit that came back to the employer because a BID admin denied a held
-     * redemption as suspected abuse (ADR 0016): the total, how many, and the
-     * newest entries for the credits activity. Already part of "Ready to
-     * give", since the balance is the sum of the employer's ledger entries.
-     *
-     * @return array{cents: int, count: int, entries: Collection<int, CreditLedgerEntry>}
-     */
-    public static function returnedCredit(Employer $employer, int $recent = 8): array
-    {
-        $query = fn () => $employer->ledgerEntries()->where('type', CreditLedgerEntry::TYPE_REVIEW_DENIED_TO_EMPLOYER);
-
-        return [
-            'cents' => (int) $query()->sum('amount_cents'),
-            'count' => $query()->count(),
-            'entries' => $query()->with('redemption.demoActivity')->latest('created_at')->latest('id')->take($recent)->get(),
-        ];
     }
 
     /**

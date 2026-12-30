@@ -65,10 +65,10 @@ class CorrectionsController extends Controller
         }
 
         if ($correction->type === Correction::TYPE_EMPLOYER_REFUND) {
-            $balance = max(0, $correction->employer->balanceCents());
+            $balance = max(0, $correction->employer->readyCents());
             $purchases = CreditPurchase::where('employer_id', $correction->employer_id)->whereIn('status', CreditPurchase::PAID_STATUSES)->get();
 
-            return ['left_cents' => $balance, 'plan' => CorrectionLimits::employerPlan($purchases, $balance)['plan']];
+            return ['left_cents' => $balance, 'held_back_cents' => max(0, $correction->employer->balanceCents()) - $balance, 'plan' => CorrectionLimits::employerPlan($purchases, $balance)['plan']];
         }
 
         return ['left_cents' => $correction->payout->amount_cents];

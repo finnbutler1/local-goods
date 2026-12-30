@@ -65,7 +65,7 @@ final class Measures
         self::SPENT => ['Spent', 'Payments that cleared, less what shops refunded. Includes any sales tax the shop charged. Counted on the day the payment cleared.'],
         self::WAITING => ['Waiting for a person', 'Payments set aside until a person decides. Not spent, and not owed to the shop yet.'],
         self::WITH_EMPLOYEES => ['Still with employees', 'Credits in employees\' wallets, not spent yet.'],
-        self::NOT_GIVEN => ['Not given out', 'Credits the employer still holds, including any that came back from a payment that was not approved.'],
+        self::NOT_GIVEN => ['Not given out', 'Credits the employer still holds, including any that came back from a payment that was not approved. The employer reads of that part later, with its next spending update.'],
         self::REFUNDED => ['Refunded to the employer', 'Money for credits that went back to the employer\'s card, by a refund or because the bank took it back in a dispute.'],
         self::REFUND_ON_ITS_WAY => ['Refund to the employer on its way', 'Credits set aside for a refund to the employer that has not finished.'],
         self::SHORT_OPEN => ['Still missing', 'Money that went back to the employer\'s card for credits already given out, and that nobody has made up yet.'],

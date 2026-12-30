@@ -216,9 +216,10 @@ class RedemptionItemsTest extends TestCase
             ->assertSee('not sent to Redemption Fraud Detection');
 
         app(RedemptionReviewService::class)->deny($held, $admin, 'Test denial.', DenialReason::SuspectedAbuse);
+        $this->travelTo(now('America/New_York')->startOfMonth()->addMonth()->setDay(5)->setTime(12, 0));   // it shows once its month is open (ReturnedCredit)
         $this->actingAs($this->signIn(Role::EmployerAdmin))->get('/employer')->assertOk()
-            // Only the amount and the date came back (Finn, 2026-12-29): never the order, or whose it was.
-            ->assertSee("A payment that wasn't approved", false)
+            // Only the amount and the month came back (Finn, 2026-12-30): never the order, or whose it was.
+            ->assertSee("A payment that wasn't approved")
             ->assertDontSee('Latte')
             ->assertDontSee('Jordan Rivera');
     }

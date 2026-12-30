@@ -63,7 +63,9 @@ paper. dompdf, mPDF and TCPDF need a second design; Browsershot needs Chrome on 
   still with employees, reports and CSVs. Credits bought, given out and not given out stay live: they are the employer's own
   actions.
 - What moves "not given out": a payment not approved for suspected abuse comes back to it, so its amount and date can be seen.
-  The page lists just those two things. A shop's refund goes to the employee's wallet, so it never shows there.
+  Changed 2026-12-30 (ADR 0062): it now shows only with the next spending update that covers it, or when its month opens on
+  the 5th, as a total for the month (`ReturnedCredit`). Until then it is inside "not shown yet",
+  and "ready to give", the gift and refund checks and Repeat Last Month leave it out too. A shop's refund goes to the employee's wallet, so it never shows there.
 - A refund Stripe dates back counts from the day it was written, or an update already read would change by its amount.
 - "Try it yourself" updates right away, with a note: its people are fictional.
 - Participation is out of the employees given credits, not those with credits left: someone who dropped out of the second

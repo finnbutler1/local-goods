@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Occasion;
 use App\Enums\OrganizationKind;
 use App\Services\Districts\DemoWorld;
+use App\Services\Reports\ReturnedCredit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -105,6 +106,20 @@ class Employer extends Model
     public function balanceCents(): int
     {
         return (int) $this->ledgerEntries()->sum('amount_cents');
+    }
+
+    /**
+     * What its own pages call "ready to give": the balance less credit that
+     * came back from a payment that wasn't approved and may not show yet
+     * (ReturnedCredit). Everything it reads, gives or asks back uses this;
+     * Local Goods' own pages and money checks use balanceCents().
+     */
+    public function readyCents(): int
+    {
+        $balance = $this->balanceCents();
+        $heldBack = (new ReturnedCredit($this))->heldBackCents;
+
+        return $heldBack === 0 ? $balance : max(0, $balance - $heldBack);
     }
 
     /** Corrections asked for by this employer: refunds of unspent credits (ADR 0028). */

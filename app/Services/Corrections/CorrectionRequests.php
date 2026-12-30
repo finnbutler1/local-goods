@@ -78,7 +78,7 @@ class CorrectionRequests
             throw new LogicException('Only the employer\'s HR admin may ask for unspent credits back.');
         }
 
-        if ($employer->balanceCents() <= 0) {
+        if ($employer->readyCents() <= 0) {
             throw new InvalidArgumentException('There are no unspent credits to refund.');
         }
 

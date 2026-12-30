@@ -187,6 +187,8 @@ final class EmployerReport
             $spent += (int) $this->spending->month($month)['rows']->sum('cents');
         }
         $missing = $credits[Measures::SHORT_OPEN] + $credits[Measures::SHORT_COVERED];
+        // Credit that just came back is "not shown yet", like the payment it came from.
+        $credits[Measures::NOT_GIVEN] -= (new ReturnedCredit($this->employer, $end, $this->spending))->heldBackCents;
         $rest = $credits[Measures::BOUGHT] + $missing - $spent - $credits[Measures::NOT_GIVEN] - $credits[Measures::REFUNDED] - $credits[Measures::REFUND_ON_ITS_WAY];
         $if = fn (string $figure, string $label) => $credits[$figure] === 0 ? null : Report::line($label, Report::MONEY, $credits[$figure], Measures::meaning($figure));
 
@@ -195,8 +197,8 @@ final class EmployerReport
             $if(Measures::SHORT_OPEN, 'Plus: still missing'),
             $if(Measures::SHORT_COVERED, 'Plus: covered by Local Goods'),
             Report::line('Spent, as far as it can be shown', Report::MONEY, $spent),
-            Report::line('Still with employees, or not shown yet', Report::MONEY, $rest, 'Credits in wallets, payments waiting for a person, and spending too recent or by too few people to show.'),
-            Report::line('Not given out', Report::MONEY, $credits[Measures::NOT_GIVEN], 'With any credit returned from a payment that was not approved.'),
+            Report::line('Still with employees, or not shown yet', Report::MONEY, $rest, 'Credits in wallets, payments waiting for a person, and spending or returned credit too recent, or by too few people, to show.'),
+            Report::line('Not given out', Report::MONEY, $credits[Measures::NOT_GIVEN], 'With credit returned from payments that were not approved, once an update shows it.'),
             $if(Measures::REFUNDED, 'Refunded to you'),
             $if(Measures::REFUND_ON_ITS_WAY, 'Refund on its way to you'),
             $if(Measures::SHORT_COLLECTED, 'Of what was refunded: made up by you later'),

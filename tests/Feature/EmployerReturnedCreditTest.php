@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\DenialReason;
 use App\Enums\Role;
+use App\Models\Correction;
 use App\Models\CreditLedgerEntry;
 use App\Models\CreditPurchase;
 use App\Models\Employee;
@@ -13,13 +14,18 @@ use App\Models\MerchantPayout;
 use App\Models\Redemption;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
+use App\Services\Corrections\CorrectionDecisions;
 use App\Services\CreditLedger;
 use App\Services\Payments\StripeOnboarding;
 use App\Services\RedemptionReviewService;
 use App\Services\RedemptionService;
+use App\Services\Reports\ReturnedCredit;
 use App\Support\Money;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use InvalidArgumentException;
+use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\Concerns\UsesFakeStripe;
 use Tests\Fakes\FakeClaudeClient;
 use Tests\TestCase;
@@ -32,6 +38,7 @@ use Tests\TestCase;
 class EmployerReturnedCreditTest extends TestCase
 {
     use RefreshDatabase;
+    use SeedsOnAFixedDate;
     use UsesFakeStripe;
 
     private Employer $employer;
@@ -43,6 +50,7 @@ class EmployerReturnedCreditTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seedOnAFixedDate();
         $this->seed(DatabaseSeeder::class);
         $this->employer = Employer::firstOrFail();
         $this->grind = Merchant::where('name', config('demo.accounts.merchant.business'))->firstOrFail();
@@ -86,27 +94,107 @@ class EmployerReturnedCreditTest extends TestCase
             'Ready to give = paid purchases − given out + returned',
         );
 
+        // November 5: October is finished and open, so nothing waits any more.
+        $this->travelTo(Carbon::parse('2026-11-05 09:00', 'America/New_York'));
+        $this->assertSame($balance, $this->employer->readyCents());
         $this->signIn(Role::EmployerAdmin);
         $page = $this->get('/employer')->assertOk()
             ->assertSee(Money::format($balance))
             ->assertSee('Includes $525.00 returned from 2 payments not approved.')
             ->assertSee('data-returned-credit="52500"', false)
             ->assertSee('Purchases and returned credit')
-            ->assertSee('+$300.00')
-            ->assertSee('+$225.00');
+            ->assertDontSee('+$300.00')
+            ->assertDontSee('+$225.00');
 
-        // Only the amount and the date (Finn, 2026-12-29): who, what, which payment and why stay with Local Goods.
+        // One total for the month (Finn, 2026-12-30): no day, no single payment, no who or why.
         preg_match_all('/<tr[^>]*data-returned-entry.*?<\/tr>/s', $page->getContent(), $rows);
-        $this->assertCount(2, $rows[0], 'The mistake went back to its employee, not here');
-        foreach ($rows[0] as $row) {
-            $text = trim(preg_replace('/\s+/', ' ', strip_tags($row)));
-            $this->assertMatchesRegularExpression('/^\+\$\d+\.00 A payment that wasn\'t approved · [A-Z][a-z]{2} \d+, \d{4}\. Need to know more\? Contact Local Goods\. Returned credit$/', html_entity_decode($text, ENT_QUOTES));
-        }
+        $this->assertCount(1, $rows[0], 'The mistake went back to its employee, not here');
+        $this->assertSame('+$525.00 2 payments that weren\'t approved · October 2026. Need to know more? Contact Local Goods. Returned credit',
+            html_entity_decode(trim(preg_replace('/\s+/', ' ', strip_tags($rows[0][0]))), ENT_QUOTES));
         $page->assertDontSee('suspected abuse');
 
         foreach (['Alex Moreau', 'Taylor Brennan', 'Sam Taylor'] as $name) {
             $page->assertDontSee($name);
         }
+    }
+
+    /** A payment refused today: nothing HR reads, or tries, tells them that or its amount (Finn, 2026-12-30). */
+    public function test_it_waits_for_the_next_spending_update(): void
+    {
+        $held = $this->heldRedemption('Alex Moreau', 31700);
+        $this->signIn(Role::EmployerAdmin);
+        $pages = ['/employer', '/employer/monthly', '/employer/billing', '/employer/reports?period=2026-10', '/employer/reports?period=2026-Q4', '/employer/people'];
+        $read = fn () => array_map(fn (string $page) => preg_replace('/\s+/', ' ', strip_tags($this->get($page)->assertOk()->getContent())), $pages);
+        $file = fn () => $this->get('/employer/reports.csv?period=2026-10')->assertOk()->streamedContent();
+        [$before, $csv, $ready] = [$read(), $file(), $this->employer->readyCents()];
+
+        $this->deny($held, DenialReason::SuspectedAbuse);
+
+        $this->assertSame($ready + 31700, $this->employer->balanceCents(), 'The ledger gives it back at once');
+        $this->assertSame($ready, $this->employer->readyCents());
+        $this->assertSame(31700, (new ReturnedCredit($this->employer))->heldBackCents);
+        $this->signIn(Role::EmployerAdmin);
+        $this->assertSame([$before, $csv], [$read(), $file()], 'Every page and file reads the same as before');
+
+        // Trying to give more than "ready" says the same as before, and gives nothing.
+        $someone = $this->employer->employees()->orderBy('id')->skip(5)->firstOrFail();
+        $this->post(route('employer.allocations.store'), ['mode' => 'individual', 'occasion' => 'recognition', 'amount' => Money::toDollars($ready + 100), 'employee_id' => $someone->id])
+            ->assertSessionHasErrors(['amount' => 'That needs '.Money::format($ready + 100).' but only '.Money::format($ready).' of paid credits is available. Buy more credits first.']);
+        // And so does a refund: Local Goods can't send back more than HR can see.
+        $this->post(route('employer.correction.store'), ['reason' => 'bought_too_much'])->assertSessionHas('status');
+        $ask = Correction::where('type', Correction::TYPE_EMPLOYER_REFUND)->latest('id')->firstOrFail();
+        $admin = $this->signIn(Role::PlatformAdmin);
+        $this->get(route('bid-admin.corrections'))->assertOk()->assertSee('Another $317.00 came back from a payment that wasn\'t approved.');
+        try {
+            app(CorrectionDecisions::class)->approveEmployerRefund($ask, $admin, 'Checked with the employer.', $ready + 1);
+            $this->fail('It refunded credit HR can\'t see');
+        } catch (InvalidArgumentException $e) {
+            $this->assertStringContainsString(Money::format($ready), $e->getMessage());
+        }
+    }
+
+    /** It shows with the update that covers it, and one that covers less leaves it out. */
+    public function test_it_shows_with_the_first_update_that_covers_it(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-01 09:00', 'America/New_York'));   // a month with no spending of its own yet
+        $people = $this->employer->employees()->orderBy('id')->skip(10)->take(5)->get()->all();
+        $spend = function (string $day) use ($people) {
+            foreach ($people as $person) {
+                $this->travelTo(Carbon::parse("{$day} 12:00", 'America/New_York'));
+                app(CreditLedger::class)->allocate($this->employer, $person, 500);
+                $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(5, 'clear'));
+                app(RedemptionService::class)->redeem($person->fresh(), $this->grind, 450);
+            }
+        };
+        $spend('2026-12-02');
+        $this->travelTo(Carbon::parse('2026-12-04 12:00', 'America/New_York'));
+        $this->deny($this->heldRedemption('Alex Moreau', 4000), DenialReason::SuspectedAbuse);
+        $at = function (string $when): int {
+            $this->travelTo(Carbon::parse($when, 'America/New_York'));
+
+            return (new ReturnedCredit($this->employer))->heldBackCents;
+        };
+
+        $spend('2026-12-08');
+        $this->assertSame(4000, $at('2026-12-09 08:00'), 'The update that shows now counts through December 2');
+        $spend('2026-12-15');
+        $this->assertSame(0, $at('2026-12-16 08:00'), 'This one counts through December 8');
+    }
+
+    /** With too few people for any update, it isn't kept from them for good: their month opens on the 5th. */
+    public function test_it_never_waits_past_the_fifth(): void
+    {
+        $few = Employer::create(['name' => 'Small Test Employer', 'district_id' => $this->employer->district_id, 'monthly_allowance_cents' => 5000]);
+        $person = Employee::create(['employer_id' => $few->id, 'display_name' => 'Test Person']);
+        app(CreditLedger::class)->purchase($few, 9000, 'SMALL-1');
+        app(CreditLedger::class)->allocate($few, $person, 9000);
+        $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(88, 'hold'));
+        $this->deny(app(RedemptionService::class)->redeem($person->fresh(), $this->grind, 9000), DenialReason::SuspectedAbuse);
+
+        $this->travelTo(Carbon::parse('2026-11-04 23:59', 'America/New_York'));
+        $this->assertSame([9000, 0], [$few->balanceCents(), $few->readyCents()]);
+        $this->travelTo(Carbon::parse('2026-11-05 00:00', 'America/New_York'));
+        $this->assertSame(9000, $few->readyCents());
     }
 
     public function test_no_returned_line_when_nothing_was_denied_to_the_employer(): void

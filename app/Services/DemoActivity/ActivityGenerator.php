@@ -208,7 +208,7 @@ class ActivityGenerator
             ->whereNotNull('stripe_charge_id')->get()->sum(fn (CreditPurchase $p) => $p->unclaimedCents());
         // Less when Stripe took money back and part of it was covered (StripeCredits).
         $unclaimed = min($unclaimed, StripeCredits::leftCents($employer->id));
-        $balance = $employer->balanceCents();
+        $balance = $employer->readyCents();
 
         $needed = max(0, $owed - $balance);
         if ($needed === 0 && $unclaimed >= (int) config('demo_activity.top_up.below_cents')) {
@@ -264,7 +264,7 @@ class ActivityGenerator
             return;
         }
 
-        $room = min($employer->balanceCents(), EmployerProgram::remainingBudgetCents($employer) ?? PHP_INT_MAX);
+        $room = min($employer->readyCents(), EmployerProgram::remainingBudgetCents($employer) ?? PHP_INT_MAX);
         $batch = $missing->take(intdiv(max(0, $room), $amount));
         if ($batch->isEmpty()) {
             return;

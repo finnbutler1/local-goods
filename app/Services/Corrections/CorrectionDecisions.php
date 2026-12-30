@@ -195,8 +195,9 @@ class CorrectionDecisions
                 throw new InvalidArgumentException('Enter an amount more than $0.00.');
             }
 
-            if ($amountCents > $employer->balanceCents()) {
-                throw new InvalidArgumentException('Only '.Money::format(max(0, $employer->balanceCents())).' of unspent credits can be refunded.');
+            // No more than the employer can see: a refund of more would show credit that just came back (ReturnedCredit).
+            if ($amountCents > ($ready = $employer->readyCents())) {
+                throw new InvalidArgumentException('Only '.Money::format(max(0, $ready)).' of unspent credits can be refunded.');
             }
 
             ['plan' => $plan, 'short_cents' => $short] = CorrectionLimits::employerPlan($purchases, $amountCents);
