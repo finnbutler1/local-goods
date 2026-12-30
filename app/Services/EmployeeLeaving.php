@@ -61,7 +61,7 @@ class EmployeeLeaving
             if ($row->hasLeft() === $left) {
                 return false;
             }
-            $row->forceFill(['left_at' => $left ? now() : null])->save();
+            $row->forceFill(['left_at' => $left ? now() : null, 'invite_email' => null])->save();
             EmployeeLeavingChange::create(['employee_id' => $row->id, 'left' => $left, 'changed_by_user_id' => $by->id]);
 
             if ($left) {

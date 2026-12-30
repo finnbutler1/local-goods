@@ -99,6 +99,7 @@
                 </x-field>
                 <x-button type="submit">Add to roster</x-button>
             </form>
+            <p><a href="{{ route('employer.upload') }}" class="tap-target font-semibold text-primary underline underline-offset-4">Add many people from a file</a></p>
         @endif
         @if ($roster->isEmpty())
             <p class="text-muted">Nobody is on the roster yet.</p>

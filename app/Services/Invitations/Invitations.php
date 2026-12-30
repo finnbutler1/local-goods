@@ -366,7 +366,9 @@ class Invitations
             throw new InvalidArgumentException($reason ?? InvitationRules::NOT_ALLOWED);
         }
         $email = strtolower(trim($email));
-        $this->checkEmail($email);
+        if ($reason = self::emailRefusal($email)) {
+            throw new InvalidArgumentException($reason);
+        }
 
         $type = Invitation::typeOf($organization);
         $open = Invitation::where('organization_type', $type)
@@ -407,6 +409,11 @@ class Invitations
             'expires_at' => now()->addDays((int) config('invitations.days', 7)),
         ]);
 
+        if ($invitation->employee_id !== null) {
+            // The address from an uploaded list has done its work (ADR 0061).
+            Employee::whereKey($invitation->employee_id)->whereNotNull('invite_email')->update(['invite_email' => null]);
+        }
+
         AuditLog::record(AuditAction::InviteMade, $madeBy ?? $by, $invitation, self::auditDetails($invitation) + ['replaces_invite' => $replaces]);
 
         $link = route('invite').'#'.$invitation->id.'.'.$token;
@@ -414,18 +421,17 @@ class Invitations
         return ['invitation' => $invitation, 'link' => $link, 'email_link' => $proof === null ? null : $link.'.'.$proof];
     }
 
-    private function checkEmail(string $email): void
+    /** Why an address can't be invited here, or null. */
+    public static function emailRefusal(string $email): ?string
     {
-        if (DemoLogins::isSharedEmail($email)) {
-            throw new InvalidArgumentException(self::DEMO_EMAIL);
-        }
         $sandboxAddress = str_ends_with($email, '@'.config('sandbox.email_domain', 'sandbox.invalid'));
-        if (Sandbox::active() && ! $sandboxAddress) {
-            throw new InvalidArgumentException(self::SANDBOX_EMAIL);
-        }
-        if (! Sandbox::active() && $sandboxAddress) {
-            throw new InvalidArgumentException(self::LIVE_SANDBOX_EMAIL);
-        }
+
+        return match (true) {
+            DemoLogins::isSharedEmail($email) => self::DEMO_EMAIL,
+            Sandbox::active() && ! $sandboxAddress => self::SANDBOX_EMAIL,
+            ! Sandbox::active() && $sandboxAddress => self::LIVE_SANDBOX_EMAIL,
+            default => null,
+        };
     }
 
     private function checkRosterRow(Employer $employer, ?Employee $employee, string $email, $open): void

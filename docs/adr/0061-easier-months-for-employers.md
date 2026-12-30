@@ -75,6 +75,21 @@ Only HR sees a group's name. No report, file or spending figure reads a group, a
 
 A group gives nobody anything by itself.
 
+### Many people from a file
+
+`/employer/roster/upload`: check the file, add the people ticked, send their invites. Three presses.
+
+- `ListFile` reads name, work email and group, up to 200 people and 256 KB, as UTF-8 CSV. Anything it can't read for certain
+  (Excel, another alphabet setting, an open quote) is refused whole, with what to do. Other columns are not read.
+- `ListUpload::check` saves nothing. A cell that starts like a formula, a hidden character, a bad address, an unknown group
+  or an address this employer already used is a problem in its own row. A name that looks like someone else's (`NameMatch`)
+  is shown unticked: two people can share a name, so HR decides.
+- An address is compared only with what this employer typed before, never with accounts. HR can't learn from it who has one.
+- The file is never stored. The rows that passed go back to the page in one encrypted field, for that person, employer and
+  30 minutes. Adding checks everything again under the employer's lock: every ticked row, or nobody.
+- The work email stays in `employees.invite_email` until the invite is made, the person leaves, or 30 days
+  (`invite-emails:purge`). With email off it isn't kept. "Send the next 25" makes ordinary invites.
+
 ### Repeat last month
 
 `/employer/monthly` (`MonthlyGifts`) lists who got a monthly gift last month, with today's amount for each. A changed amount

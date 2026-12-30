@@ -16,6 +16,7 @@ use App\Services\CreditLedger;
 use App\Services\Invitations\Invitations;
 use App\Services\Payments\OperatingAccountSetup;
 use App\Support\Confirmations;
+use Illuminate\Http\UploadedFile;
 use LogicException;
 
 /**
@@ -57,6 +58,7 @@ trait FillsRealForms
             'employer.allocations.store' => $open(Role::EmployerAdmin, route('employer.dashboard'),
                 ['occasion' => 'recognition', 'amount' => '25', 'employee_id' => Employee::orderBy('id')->value('id')], ['mode' => 'individual']),
             'employer.monthly.store' => $this->monthlyForm(),
+            'employer.upload.store' => $this->uploadForm(),
             'employer.purchases.store' => $open(Role::EmployerAdmin, route('employer.dashboard'), ['purchase_amount' => '100']),
 
             'contact.store' => $this->asVisitor(route('contact'), route($route),
@@ -166,6 +168,17 @@ trait FillsRealForms
         $form = $this->formOn(route('employer.monthly'), $to);
 
         return [$to, ['employee_ids' => array_slice($people[1], 0, 2)] + $form];
+    }
+
+    /** A list of three, checked on the real page. */
+    private function uploadForm(): array
+    {
+        $this->signIn(Role::EmployerAdmin);
+        $file = UploadedFile::fake()->createWithContent('list.csv', "name,work email\nWren Example,wren@inbox.test\nXan Sample,\nYael Made-Up,\n");
+        $page = $this->post(route('employer.upload.check'), ['file' => $file])->assertOk()->getContent();
+        $to = route('employer.upload.store');
+
+        return [$to, ['rows' => ['2', '3', '4']] + $this->formIn($page, $to)];
     }
 
     /** Local Goods earned $2.50; the platform admin reviews a sweep of $1.00 and gets the form that confirms it. */

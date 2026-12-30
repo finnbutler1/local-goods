@@ -44,6 +44,8 @@ class FormSubmissions
 
     public const ROSTER = 'roster';
 
+    public const UPLOAD = 'employee-list';
+
     public const GROUP = 'group';
 
     public const MENU_ITEM = 'menu-item';
@@ -94,6 +96,7 @@ class FormSubmissions
         'sandbox.employers.apply.store' => self::SANDBOX_EMPLOYER,
         'feedback.store' => self::FEEDBACK,
         'employer.roster.store' => self::ROSTER,
+        'employer.upload.store' => self::UPLOAD,
         'employer.groups.store' => self::GROUP,
         'merchant.menu.store' => self::MENU_ITEM,
         'merchant.details.store' => self::SHOP_CHANGE,
@@ -227,6 +230,6 @@ class FormSubmissions
     private function refuse(Request $request, string $action, string $why): Response
     {
         return PublicForms::has($request) ? PublicForms::again($request, $why)
-            : $this->results->home($action)->withInput()->with('error', $why);
+            : $this->results->home($action)->withInput($request->except('list'))->with('error', $why);   // an uploaded list never goes in the session
     }
 }

@@ -45,6 +45,8 @@ final class SandboxRoutes
         'employer.people',
         'employer.invitations.*',
         'employer.roster.*',
+        'employer.upload',
+        'employer.upload.*',
         'employer.groups',
         'employer.groups.*',
         'employer.memberships.*',

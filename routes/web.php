@@ -52,6 +52,7 @@ use App\Http\Controllers\Employee\ReceivingCreditsController;
 use App\Http\Controllers\Employer\EmployerDashboardController;
 use App\Http\Controllers\Employer\EmployerReportController;
 use App\Http\Controllers\Employer\GroupController;
+use App\Http\Controllers\Employer\ListUploadController;
 use App\Http\Controllers\Employer\MonthlyGiftsController;
 use App\Http\Controllers\Employer\PayrollReportController;
 use App\Http\Controllers\Employer\PeopleController;
@@ -411,6 +412,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/roster/{employee}/left', [PeopleController::class, 'left'])->whereNumber('employee')->middleware('throttle:60,1,employer.roster.left')->name('roster.left');
         Route::post('/roster/{employee}/back', [PeopleController::class, 'back'])->whereNumber('employee')->middleware(['throttle:60,1,employer.roster.back', EnsureEmployerTermsAccepted::class])->name('roster.back');
         Route::post('/roster/{employee}/remove', [PeopleController::class, 'destroyRoster'])->whereNumber('employee')->middleware('throttle:30,1,employer.roster.destroy')->name('roster.destroy');
+        // Add many people from a CSV file (ADR 0061): checking saves nothing; adding is a second press; invites are a third.
+        Route::get('/roster/upload', [ListUploadController::class, 'show'])->name('upload');
+        Route::get('/roster/upload/sample', [ListUploadController::class, 'sample'])->name('upload.sample');
+        Route::post('/roster/upload', [ListUploadController::class, 'check'])->middleware(['throttle:30,60,employer.upload.check', EnsureEmployerTermsAccepted::class])->name('upload.check');
+        Route::post('/roster/upload/add', [ListUploadController::class, 'store'])->middleware(['throttle:30,60,employer.upload.store', EnsureEmployerTermsAccepted::class])->name('upload.store');
+        Route::post('/roster/upload/invites', [ListUploadController::class, 'invite'])->middleware(['throttle:20,60,employer.upload.invites', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('upload.invites');
         // Groups with their own monthly amount (ADR 0061). Archiving always works; the rest waits for the terms.
         Route::get('/groups', [GroupController::class, 'show'])->name('groups');
         Route::post('/groups', [GroupController::class, 'store'])->middleware(['throttle:30,60,employer.groups.store', EnsureEmployerTermsAccepted::class])->name('groups.store');

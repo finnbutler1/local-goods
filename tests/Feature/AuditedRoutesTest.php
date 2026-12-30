@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\AuditAction;
+use App\Http\Controllers\Employer\ListUploadController;
 use App\Http\Middleware\RecordDownload;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
@@ -23,7 +24,7 @@ class AuditedRoutesTest extends TestCase
         'admin.operating.sweep' => AuditAction::MoneySwept, 'admin.stripe-changes.collect' => AuditAction::ShortfallSettled, 'admin.stripe-changes.cover' => AuditAction::ShortfallSettled,
         'admin.stripe-changes.pay-again' => AuditAction::PaidAgain, 'admin.stripe-changes.record' => AuditAction::RecordedFromStripe, 'admin.reconciliation.retry' => AuditAction::OwedTransfersRetried,
         'employer.purchases.store' => AuditAction::CreditsBought, 'employer.purchases.pay' => AuditAction::PurchasePaymentStarted, 'employer.purchases.cancel' => AuditAction::PurchaseCancelled,
-        'employer.allocations.store' => AuditAction::CreditsGiven, 'employer.monthly.store' => AuditAction::CreditsGiven, 'employer.program.update' => AuditAction::EmployerProgramChanged,
+        'employer.allocations.store' => AuditAction::CreditsGiven, 'employer.monthly.store' => AuditAction::CreditsGiven, 'employer.upload.invites' => AuditAction::InviteMade, 'employer.program.update' => AuditAction::EmployerProgramChanged,
         'bid-admin.program-fee.pay' => AuditAction::ProgramFeeRequested, 'bid-admin.program-fee.note' => AuditAction::ProgramFeeNoted,
         'admin.payment-limits.store' => AuditAction::PaymentLimitsChanged, 'bid-admin.fees.store' => AuditAction::MerchantFeeChanged,
         'bid-admin.partnership.store' => AuditAction::PartnershipChanged, 'bid-admin.program-fee.district' => AuditAction::DistrictProgramChanged,
@@ -67,6 +68,7 @@ class AuditedRoutesTest extends TestCase
         'bid-admin.applications.correction' => 'a question to the shop; its own event row says who asked',
         'employer.purchases.checkout' => 'opens the payment page of a purchase already in the log',
         'employer.correction.store' => 'a request; the decision on it is recorded', 'employer.terms.accept' => 'its own row says who and when',
+        'employer.upload.check' => 'reads a file and saves nothing', 'employer.upload.store' => 'names on a list; no access and no money (a group they go into is recorded by EmployeeGroups)',
         'employer.roster.store' => 'a name on a list; no access and no money', 'employer.roster.update' => 'a name on a list; no access and no money', 'employer.roster.destroy' => 'a name on a list; no access and no money',
         'bid-admin.collusion-example' => 'a made-up example', 'bid-admin.reset' => 'local demo only; off on the live site',
         'admin.adjudication.store' => 'retired', 'admin.adjudication.cases.store' => 'retired', 'admin.adjudication.cases.destroy' => 'retired', 'admin.adjudication.close' => 'retired', 'admin.adjudication.publish' => 'retired',
@@ -124,7 +126,7 @@ class AuditedRoutesTest extends TestCase
             }
             $this->assertFalse(str_ends_with($route->uri(), '.csv') && $report === null, $route->uri().' sends a file and isn\'t recorded');
         }
-        $this->assertSame([], $senders->reject(fn ($c) => isset($recorded[$c]))->values()->all(), 'Sends a file: give its route record-download (ADR 0056)');
+        $this->assertSame([], $senders->reject(fn ($c) => isset($recorded[$c]) || $c === ListUploadController::class /* a made-up sample, the same for everyone */)->values()->all(), 'Sends a file: give its route record-download (ADR 0056)');
         $this->assertCount(7, $recorded);
     }
 }

@@ -61,6 +61,7 @@ class RecordResults
             FormSubmissions::SANDBOX_SHOP => [response()->view('sandbox.apply', ['district' => app(SandboxDistricts::class)->current(), 'application' => MerchantApplication::findOrFail($id), 'sent' => true]), null, null],
             FormSubmissions::SANDBOX_EMPLOYER => [$home, null, null],
             FormSubmissions::GROUP => [$home, 'status', 'Added the group. Nobody is in it yet.'],
+            FormSubmissions::UPLOAD => $this->uploaded($done->result['ids']),
             FormSubmissions::ROSTER => [$home, 'status', 'Added '.Employee::findOrFail($id)->publicLabel().' to the roster. You can now invite them.'],
             FormSubmissions::MENU_ITEM => $this->menuItem(MerchantProduct::findOrFail($id)),
             FormSubmissions::SHOP_CHANGE => [$home, ...self::shopChange(MerchantChangeRequest::findOrFail($id))],
@@ -89,7 +90,7 @@ class RecordResults
         $employer = fn (?int $employerId) => $employerId !== null && $current->employer()?->id === $employerId;
 
         return match ($done->action) {
-            FormSubmissions::ROSTER => $employer(Employee::whereKey($id)->value('employer_id')),
+            FormSubmissions::ROSTER, FormSubmissions::UPLOAD => $employer(Employee::whereKey($id)->value('employer_id')),
             FormSubmissions::GROUP => $employer(EmployeeGroup::whereKey($id)->value('employer_id')),
             FormSubmissions::REFUND_CREDITS => $employer(Correction::whereKey($id)->value('employer_id')),
             FormSubmissions::MENU_ITEM => $merchant(MerchantProduct::whereKey($id)->value('merchant_id')),
@@ -117,6 +118,7 @@ class RecordResults
             // The button is on every page: back to the one it was sent from.
             FormSubmissions::FEEDBACK => str_contains(url()->previous(), '/checking/') ? route('dashboard') : url()->previous(route('dashboard')),
             FormSubmissions::ROSTER => route('employer.people').'#roster',
+            FormSubmissions::UPLOAD => route('employer.upload'),
             FormSubmissions::GROUP => route('employer.groups').'#groups',
             FormSubmissions::MENU_ITEM => route('merchant.menu').'#add',
             FormSubmissions::SHOP_CHANGE => route('merchant.details'),
@@ -158,6 +160,18 @@ class RecordResults
     private function menuItem(MerchantProduct $product): array
     {
         return [redirect()->to(route('merchant.menu').'#product-'.$product->id), 'status', "{$product->name} added to the menu at ".Money::format($product->price_cents).'.'];
+    }
+
+    /**
+     * @param  list<int>  $ids  who an uploaded list added (ADR 0061)
+     * @return array{RedirectResponse, string, string}
+     */
+    private function uploaded(array $ids): array
+    {
+        $added = count($ids) === 1 ? 'Added 1 person to the roster.' : 'Added '.count($ids).' people to the roster.';
+        $waiting = Employee::whereKey($ids)->whereNotNull('invite_email')->count();
+
+        return [redirect()->to(route('employer.upload').'#invites'), 'status', $added.' Nobody was invited or given credits yet.'.($waiting > 0 ? ' Send their invites below.' : '')];
     }
 
     /** @return array{RedirectResponse, string, string} */
