@@ -73,7 +73,19 @@ One group per person, or none (the employer's standard amount). Each has its own
 Only HR sees a group's name. No report, file or spending figure reads a group, and neither AI is ever sent one
 (`GroupsStayPrivateTest`). `NosyHrAdminTest` puts people in groups of 1 to 4 and moves them between looks.
 
-A group gives nobody anything yet. HR reads the amount when giving credits, until "Repeat last month" uses it (step 4).
+A group gives nobody anything by itself.
+
+### Repeat last month
+
+`/employer/monthly` (`MonthlyGifts`) lists who got a monthly gift last month, with today's amount for each. A changed amount
+is marked. Someone new isn't ticked. Someone who left, opted out or has no access can't be ticked. It shows the total, the
+credits ready, the budget left and what is missing; "Buy the missing" only fills in the Buy form.
+
+- Nothing is stored, scheduled or charged. HR can look ahead, and approve from the 1st of that month (DC time).
+- Approval is all or nothing, in one transaction. It locks the employer, then its people, works the list out again and
+  gives only if it is exactly the list HR saw: the same people, amounts, credits and budget. Otherwise nobody gets anything.
+- So two HR admins approving at once give the gifts once (`MysqlMonthlyGiftsRaceTest`, two processes).
+- Amounts never come from the form.
 
 ### Neither AI changes
 

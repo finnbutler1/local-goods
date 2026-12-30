@@ -13,7 +13,7 @@
         <x-station-sign as="p">Employer · {{ $employer->name }}</x-station-sign>
         <h1 class="page-title">Groups</h1>
         <p class="page-lede">Give some people a different monthly amount. Everyone else has your standard amount, {{ Money::format($employer->monthly_allowance_cents) }}.</p>
-        <p class="mt-2 text-muted">A group gives nobody credits by itself. For now it keeps the amount for you to look up when you give credits. We never show spending by group.</p>
+        <p class="mt-2 text-muted">A group gives nobody credits by itself. <a href="{{ route('employer.monthly') }}" class="font-semibold text-primary underline underline-offset-4">Repeat last month</a> uses its amount, once you approve. We never show spending by group.</p>
         <p class="mt-2"><a href="{{ route('employer.people') }}" class="tap-target font-semibold text-primary underline underline-offset-4">Back to People</a></p>
     </header>
 

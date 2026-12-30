@@ -46,6 +46,7 @@
             <exclude>tests/Feature/MysqlEmployerFeeLockTest.php</exclude>
             <exclude>tests/Feature/MysqlEmployerRefundSnapshotTest.php</exclude>
             <exclude>tests/Feature/MysqlInvitationAcceptRaceTest.php</exclude>
+            <exclude>tests/Feature/MysqlMonthlyGiftsRaceTest.php</exclude>
             <exclude>tests/Feature/MysqlPayAgainRaceTest.php</exclude>
             <exclude>tests/Feature/MysqlPaymentLimitRaceTest.php</exclude>
             <exclude>tests/Feature/MysqlRedemptionLockTest.php</exclude>
@@ -112,6 +113,7 @@
             <file>tests/Feature/MysqlEmployerFeeLockTest.php</file>
             <file>tests/Feature/MysqlEmployerRefundSnapshotTest.php</file>
             <file>tests/Feature/MysqlInvitationAcceptRaceTest.php</file>
+            <file>tests/Feature/MysqlMonthlyGiftsRaceTest.php</file>
             <file>tests/Feature/MysqlPayAgainRaceTest.php</file>
             <file>tests/Feature/MysqlPaymentLimitRaceTest.php</file>
             <file>tests/Feature/MysqlRedemptionLockTest.php</file>

@@ -52,6 +52,7 @@ use App\Http\Controllers\Employee\ReceivingCreditsController;
 use App\Http\Controllers\Employer\EmployerDashboardController;
 use App\Http\Controllers\Employer\EmployerReportController;
 use App\Http\Controllers\Employer\GroupController;
+use App\Http\Controllers\Employer\MonthlyGiftsController;
 use App\Http\Controllers\Employer\PayrollReportController;
 use App\Http\Controllers\Employer\PeopleController;
 use App\Http\Controllers\Employer\TermsController as EmployerTermsController;
@@ -387,6 +388,9 @@ Route::middleware('auth')->group(function () {
         // Back from Stripe's hosted Checkout inside a sandbox (ADR 0045 addendum); a 404 anywhere else.
         Route::get('/purchases/{purchase}/sandbox-return', [EmployerDashboardController::class, 'sandboxReturn'])->middleware(['throttle:30,1,employer.purchases.sandbox-return', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('purchases.sandbox-return');
         Route::post('/allocations', [EmployerDashboardController::class, 'allocate'])->middleware([EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('allocations.store');
+        // Repeat last month (ADR 0061): a list to look at, and one approval. Nothing is scheduled.
+        Route::get('/monthly', [MonthlyGiftsController::class, 'show'])->name('monthly');
+        Route::post('/monthly', [MonthlyGiftsController::class, 'store'])->middleware(['throttle:20,1,employer.monthly.store', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('monthly.store');
         // Payroll report: credits given to each employee in a date range, as a CSV. Reads only.
         Route::get('/payroll.csv', PayrollReportController::class)->middleware(['throttle:30,1,employer.payroll.csv', 'record-download:payroll'])->name('payroll.csv');
         // The impact report for a month or quarter, to print or as a CSV (ADR 0060). Reads only.

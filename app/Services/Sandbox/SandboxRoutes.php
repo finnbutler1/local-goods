@@ -33,6 +33,8 @@ final class SandboxRoutes
         'employer.purchases.cancel',
         'employer.purchases.sandbox-return',
         'employer.allocations.store',
+        'employer.monthly',
+        'employer.monthly.store',
         'employer.correction.store',
         'employer.payroll.csv',
         // Impact reports (ADR 0060)

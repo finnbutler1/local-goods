@@ -7,6 +7,7 @@ import './modal-menu.js';
 import './back-to-top.js';
 import './pay-code.js';
 import './decisions.js';
+import './monthly.js';
 
 // The counter page (ADR 0059) loads its own script, with the QR reader, only there.
 if (document.querySelector('[data-counter]')) import('./counter.js');

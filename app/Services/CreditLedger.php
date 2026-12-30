@@ -293,17 +293,27 @@ class CreditLedger
      */
     public function allocateMany(Employer $employer, iterable $employees, int $amountCents, Occasion $occasion, ?Carbon $at = null): array
     {
-        $this->ensurePositive($amountCents);
-        $employees = collect($employees)->values();
+        return $this->allocateEach($employer, collect($employees)->values()->map(fn (Employee $employee) => [$employee, $amountCents])->all(), $occasion, $at);
+    }
 
-        if ($employees->isEmpty()) {
+    /**
+     * The same, with an amount of its own for each person (a monthly gift
+     * with groups, ADR 0061). Still all or nothing.
+     *
+     * @param  list<array{0: Employee, 1: int}>  $gifts
+     * @return list<CreditAllocation>
+     */
+    public function allocateEach(Employer $employer, array $gifts, Occasion $occasion, ?Carbon $at = null): array
+    {
+        if ($gifts === []) {
             throw new InvalidArgumentException('Choose at least one employee.');
         }
-
+        array_walk($gifts, fn (array $gift) => $this->ensurePositive($gift[1]));
+        $employees = collect($gifts)->map(fn (array $gift) => $gift[0]);
+        $total = array_sum(array_column($gifts, 1));
         $at ??= now();
-        $total = $amountCents * $employees->count();
 
-        return $this->solvency->transaction('giving credits to employees', function () use ($employer, $employees, $amountCents, $occasion, $at, $total) {
+        return $this->solvency->transaction('giving credits to employees', function () use ($employer, $employees, $gifts, $occasion, $at, $total) {
             $employer = Employer::whereKey($employer->id)->lockForUpdate()->firstOrFail();
 
             // Lock order: employer, then employees (by id). Anyone who chose to stop
@@ -323,7 +333,7 @@ class CreditLedger
                     .Money::format($remaining).' is left in this month\'s budget.');
             }
 
-            return $employees->map(fn (Employee $employee) => $this->allocate($employer, $employee, $amountCents, $at, $occasion))->all();
+            return array_map(fn (array $gift) => $this->allocate($employer, $gift[0], $gift[1], $at, $occasion), $gifts);
         });
     }
 

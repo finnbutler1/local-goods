@@ -72,10 +72,10 @@ class FormKeyTest extends TestCase
             ->mapWithKeys(fn ($action, $route) => [$route => [$route]])->all();
     }
 
-    /** Forms two of which, exactly alike, are two things on purpose. The rest allow one open invite, request or sweep at a time. */
+    /** Forms two of which, exactly alike, are two things on purpose. The rest allow one open invite, request, sweep or monthly gift at a time. */
     public static function routesThatCanRepeat(): array
     {
-        return array_filter(self::routesWithAKey(), fn ($route) => ! preg_match('/invitations|correction|sweep|details/', $route[0]));
+        return array_filter(self::routesWithAKey(), fn ($route) => ! preg_match('/invitations|correction|sweep|details|monthly/', $route[0]));
     }
 
     /** @return array<string, mixed> the form on its real page, filled in */
@@ -154,7 +154,7 @@ class FormKeyTest extends TestCase
     {
         [$to, $form] = $this->realForm($route);
         if (($typed = $this->typed($form)) === null) {
-            $this->assertContains($route, ['bid-admin.collusion-example', 'employer.invitations.renew', 'bid-admin.invitations.renew', 'admin.invitations.renew'], 'Nothing to fill in');
+            $this->assertContains($route, ['bid-admin.collusion-example', 'employer.monthly.store', 'employer.invitations.renew', 'bid-admin.invitations.renew', 'admin.invitations.renew'], 'Nothing to fill in');
 
             return;
         }

@@ -103,6 +103,8 @@ class EmployerDashboardController extends Controller
             // sandbox account's inside a sandbox (where the live one is blank). Never both.
             'checkoutKey' => StripeMode::active() ? (string) config('services.stripe.key') : SandboxStripe::publishableKey(),
             'buy' => $this->buyState($request, $employer),
+            // "Buy the missing $X" (ADR 0061) only fills in the form.
+            'buyAmount' => is_string($amount = $request->query('buy')) && preg_match(substr(self::DOLLARS, 6), $amount) === 1 ? $amount : null,
             'metrics' => $metrics->for($employer),
             'balance' => $employer->balanceCents(),
             'pendingCents' => EmployerProgram::pendingCents($employer),

@@ -372,7 +372,7 @@
                     @include('partials.customer-funds-note', ['stripe' => $stripe])
                     @php
                         $feeHint = PlatformFee::enabled() ? ' A '.PlatformFee::label().' platform fee is added on top.' : '';
-                        $prefill = old('purchase_amount', $buy['state'] === 'cancelled' ? Money::toDollars($buying->amount_cents) : null);
+                        $prefill = old('purchase_amount', $buy['state'] === 'cancelled' ? Money::toDollars($buying->amount_cents) : $buyAmount);
                     @endphp
                     <form method="POST" action="{{ route('employer.purchases.store') }}" data-busy="{{ $stripe || $sandboxEmbedded ? 'Opening the payment form…' : ($sandboxStripe ? 'Opening Stripe…' : 'Buying…') }}" class="mt-4">
                         @csrf
@@ -571,6 +571,7 @@
         <div>
             <h2 id="allocate-heading" class="stop-subtitle text-2xl">Give credits to your team</h2>
             <p class="mt-1.5 text-muted">Employees are shown by initials and staff number: names stay in your HR system, not here.</p>
+            <p class="mt-3"><x-button :href="route('employer.monthly')" variant="secondary">Repeat last month</x-button></p>
             @php
                 $optedOutCount = $employees->filter->hasOptedOutOfCredits()->count();
                 // Opted out, or no access to the wallet a gift would go to (ADR 0061). People who left aren't in the list.

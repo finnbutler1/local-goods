@@ -42,7 +42,7 @@ class EmployerTermsGateTest extends TestCase
     /** Routes that add to the program: refused until the terms are accepted. */
     private const GATED = [
         'employer.purchases.store', 'employer.purchases.pay', 'employer.purchases.checkout', 'employer.purchases.sandbox-return',
-        'employer.allocations.store', 'employer.invitations.store', 'employer.invitations.renew', 'employer.roster.store', 'employer.roster.update', 'employer.roster.back', 'employer.groups.store', 'employer.groups.update', 'employer.groups.move', 'employer.groups.restore',
+        'employer.allocations.store', 'employer.monthly.store', 'employer.invitations.store', 'employer.invitations.renew', 'employer.roster.store', 'employer.roster.update', 'employer.roster.back', 'employer.groups.store', 'employer.groups.update', 'employer.groups.move', 'employer.groups.restore',
     ];
 
     /** Routes that stop, lower or exit, or accept the terms: never gated. */

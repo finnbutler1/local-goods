@@ -35,6 +35,7 @@ class GroupsStayPrivateTest extends TestCase
         'app/Support/AuditLineText.php' => 'the audit line\'s words',
         'app/Services/Forms/RecordResults.php' => 'whose a sent form is',
         'app/Services/DemoResetter.php' => 'the list of demo tables',
+        'app/Services/MonthlyGifts.php' => 'each person\'s monthly amount, for the gift; never the group\'s name',
         'routes/web.php' => 'the addresses',
     ];
 

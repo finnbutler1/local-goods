@@ -53,6 +53,7 @@ class FormResults
             FormSubmissions::ORDER => $this->order(Redemption::with(['merchant', 'items'])->findOrFail($done->result['redemption_id'])),
             FormSubmissions::PAY_CODE => $this->payCode(PayCode::with('merchant')->findOrFail($done->result['pay_code_id'])),
             FormSubmissions::GIVE => $this->gift($done->result['allocation_ids']),
+            FormSubmissions::MONTHLY => $this->monthly($done->result['allocation_ids']),
             FormSubmissions::BUY => $this->purchase(CreditPurchase::findOrFail($done->result['credit_purchase_id'])),
             default => $this->records->show($done, $repeat, $sentKey),
         };
@@ -65,13 +66,13 @@ class FormResults
      */
     public function maySee(FormSubmission $done): bool
     {
-        if (! in_array($done->action, [FormSubmissions::ORDER, FormSubmissions::PAY_CODE, FormSubmissions::GIVE, FormSubmissions::BUY], true)) {
+        if (! in_array($done->action, [FormSubmissions::ORDER, FormSubmissions::PAY_CODE, FormSubmissions::GIVE, FormSubmissions::MONTHLY, FormSubmissions::BUY], true)) {
             return $this->records->maySee($done);
         }
         $current = app(CurrentOrganization::class);
         $employerId = match ($done->action) {
             FormSubmissions::ORDER, FormSubmissions::PAY_CODE => null,
-            FormSubmissions::GIVE => CreditAllocation::whereKey($done->result['allocation_ids'])->value('employer_id'),
+            FormSubmissions::GIVE, FormSubmissions::MONTHLY => CreditAllocation::whereKey($done->result['allocation_ids'])->value('employer_id'),
             FormSubmissions::BUY => CreditPurchase::whereKey($done->result['credit_purchase_id'])->value('employer_id'),
         };
 
@@ -85,6 +86,7 @@ class FormResults
             FormSubmissions::ORDER => redirect()->to(route('employee.wallet').'#redeem'),
             FormSubmissions::PAY_CODE => redirect()->to(route('employee.wallet', ['tab' => 'in-person']).'#pay'),
             FormSubmissions::GIVE => redirect()->to(route('employer.dashboard').'#allocate'),
+            FormSubmissions::MONTHLY => redirect()->route('employer.monthly'),
             FormSubmissions::BUY => redirect()->to(route('employer.dashboard').'#buy'),
             default => $this->records->home($action),
         };
@@ -131,6 +133,22 @@ class FormResults
         return [redirect()->to(route('employer.dashboard').'#allocate'), 'status', $gifts->count() === 1
             ? $what.' sent to '.$first->employee->initials().' They can spend it now.'
             : $what.' sent to each of '.$gifts->count().' employees ('.Money::format((int) $gifts->sum('amount_cents')).' in all). They can spend it now.'];
+    }
+
+    /**
+     * One approval of "Repeat last month" (ADR 0061); the amounts may differ.
+     *
+     * @param  list<int>  $ids
+     * @return array{RedirectResponse, ?string, ?string}
+     */
+    private function monthly(array $ids): array
+    {
+        $gifts = CreditAllocation::whereKey($ids)->orderBy('id')->get();
+        $first = $gifts->firstOrFail();
+        $month = $first->allocated_at->copy()->setTimezone(config('fraud.timezone'))->format('F');
+
+        return [redirect()->route('employer.monthly'), 'status', "Done: {$month}'s credits went to ".($gifts->count() === 1 ? '1 person' : $gifts->count().' people')
+            .', '.Money::format((int) $gifts->sum('amount_cents')).' in all. They can spend them now.'];
     }
 
     /** @return array{RedirectResponse, ?string, ?string} */

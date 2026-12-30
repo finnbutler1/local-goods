@@ -23,7 +23,7 @@ class AuditedRoutesTest extends TestCase
         'admin.operating.sweep' => AuditAction::MoneySwept, 'admin.stripe-changes.collect' => AuditAction::ShortfallSettled, 'admin.stripe-changes.cover' => AuditAction::ShortfallSettled,
         'admin.stripe-changes.pay-again' => AuditAction::PaidAgain, 'admin.stripe-changes.record' => AuditAction::RecordedFromStripe, 'admin.reconciliation.retry' => AuditAction::OwedTransfersRetried,
         'employer.purchases.store' => AuditAction::CreditsBought, 'employer.purchases.pay' => AuditAction::PurchasePaymentStarted, 'employer.purchases.cancel' => AuditAction::PurchaseCancelled,
-        'employer.allocations.store' => AuditAction::CreditsGiven, 'employer.program.update' => AuditAction::EmployerProgramChanged,
+        'employer.allocations.store' => AuditAction::CreditsGiven, 'employer.monthly.store' => AuditAction::CreditsGiven, 'employer.program.update' => AuditAction::EmployerProgramChanged,
         'bid-admin.program-fee.pay' => AuditAction::ProgramFeeRequested, 'bid-admin.program-fee.note' => AuditAction::ProgramFeeNoted,
         'admin.payment-limits.store' => AuditAction::PaymentLimitsChanged, 'bid-admin.fees.store' => AuditAction::MerchantFeeChanged,
         'bid-admin.partnership.store' => AuditAction::PartnershipChanged, 'bid-admin.program-fee.district' => AuditAction::DistrictProgramChanged,

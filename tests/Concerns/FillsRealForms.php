@@ -56,6 +56,7 @@ trait FillsRealForms
             'employee.pay-code.store' => $open(Role::Employee, route('employee.wallet', ['tab' => 'in-person', 'pay_merchant' => $grind]), ['amount' => '6.50']),
             'employer.allocations.store' => $open(Role::EmployerAdmin, route('employer.dashboard'),
                 ['occasion' => 'recognition', 'amount' => '25', 'employee_id' => Employee::orderBy('id')->value('id')], ['mode' => 'individual']),
+            'employer.monthly.store' => $this->monthlyForm(),
             'employer.purchases.store' => $open(Role::EmployerAdmin, route('employer.dashboard'), ['purchase_amount' => '100']),
 
             'contact.store' => $this->asVisitor(route('contact'), route($route),
@@ -152,6 +153,19 @@ trait FillsRealForms
 
             return $found[1];
         });
+    }
+
+    /** This month's list with two people ticked, each time two others: this month's gift is given once. */
+    private function monthlyForm(): array
+    {
+        $to = route('employer.monthly.store');
+        // The demo's own month is already given: the next one, once.
+        $this->about('next month', fn () => $this->travelTo(now()->addMonthNoOverflow()) ?? true);
+        $this->signIn(Role::EmployerAdmin);
+        preg_match_all('/name="employee_ids\[\]" value="(\d+)"/', $this->get(route('employer.monthly'))->assertOk()->getContent(), $people);
+        $form = $this->formOn(route('employer.monthly'), $to);
+
+        return [$to, ['employee_ids' => array_slice($people[1], 0, 2)] + $form];
     }
 
     /** Local Goods earned $2.50; the platform admin reviews a sweep of $1.00 and gets the form that confirms it. */
