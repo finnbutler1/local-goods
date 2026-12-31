@@ -5,6 +5,7 @@ namespace Tests\Concerns;
 use App\Enums\ContactSenderType;
 use App\Enums\FeedbackCategory;
 use App\Enums\FeedbackSeverity;
+use App\Enums\PayrollCorrectionKind;
 use App\Enums\Role;
 use App\Models\Bid;
 use App\Models\BidProgramFeePayment;
@@ -22,6 +23,7 @@ use App\Models\MerchantPayout;
 use App\Models\MerchantProduct;
 use App\Models\OrganizationMembership;
 use App\Models\Partnership;
+use App\Models\PayrollCorrection;
 use App\Models\Redemption;
 use App\Models\SignInEmailChange;
 use App\Models\User;
@@ -197,6 +199,8 @@ trait TwoTenants
                 'merchantChangeRequest' => $this->shopChange($farragut, self::MARKER_A),
                 'employee' => $users[Role::Employee->value]->employee->id,
                 'employeeGroup' => $this->group($employer, self::MARKER_A),
+                'creditAllocation' => $employer->creditAllocations()->orderBy('id')->value('id'),
+                'payrollCorrection' => $this->payrollCorrection($employer),
                 'signInEmailChange' => $this->signInMove($users[Role::Employee->value]),
                 'redemption' => $held->id,
                 'purchase' => $pending->id,
@@ -302,6 +306,8 @@ trait TwoTenants
                 'merchantChangeRequest' => $this->shopChange($merchant, $m),
                 'employee' => $employees[0]->id,
                 'employeeGroup' => $this->group($employer, $m),
+                'creditAllocation' => $employer->creditAllocations()->orderBy('id')->value('id'),
+                'payrollCorrection' => $this->payrollCorrection($employer),
                 'signInEmailChange' => $this->signInMove($users[Role::Employee->value]),
                 'redemption' => $held->id,
                 'purchase' => $pending->id,
@@ -324,6 +330,14 @@ trait TwoTenants
     private function group(Employer $employer, string $marker): int
     {
         return EmployeeGroup::create(['employer_id' => $employer->id, 'name' => "{$marker} group", 'monthly_cents' => $marker === self::MARKER_B ? self::AMOUNT_B_CENTS : self::AMOUNT_A_CENTS])->id;
+    }
+
+    /** A correction for payroll that HR could cancel (ADR 0065), on another gift than 'creditAllocation'. */
+    private function payrollCorrection(Employer $employer): int
+    {
+        $gift = $employer->creditAllocations()->orderByDesc('id')->value('id');
+
+        return PayrollCorrection::create(['employer_id' => $employer->id, 'credit_allocation_id' => $gift, 'kind' => PayrollCorrectionKind::GivenByMistake, 'once_ref' => "mistake:{$gift}:1"])->id;
     }
 
     /** A move of a sign-in that HR could confirm or refuse (ADR 0061). */

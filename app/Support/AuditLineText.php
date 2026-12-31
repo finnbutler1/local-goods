@@ -17,7 +17,8 @@ class AuditLineText
         'payment_cents' => 'one payment', 'daily_cents' => '24 hours', 'previous_payment_cents' => 'one payment before', 'previous_daily_cents' => '24 hours before',
         'previous_bps' => 'percent fee before', 'previous_fixed_cents' => 'fixed fee before', 'revenue_share_bps' => 'revenue share', 'previous_revenue_share_bps' => 'revenue share before',
         'ai_classification' => 'the AI had suggested', 'organization_type' => 'for', 'replaces_invite' => 'replaces invite', 'invites_revoked' => 'invites revoked with it',
-        'monthly_cents' => 'each month', 'previous_monthly_cents' => 'each month before', 'user_id' => 'whose', 'first' => 'first link', 'remembered' => 'kept signed in on this device', 'platform_admin' => 'platform admin',
+        'monthly_cents' => 'each month', 'previous_monthly_cents' => 'each month before', 'user_id' => 'whose', 'first' => 'first link', 'tax_cover' => 'tax covered by',
+        'other_employer_bps' => 'other employer tax', 'other_employee_bps' => 'other employee tax', 'previous_other_employer_bps' => 'other employer tax before', 'previous_other_employee_bps' => 'other employee tax before', 'remembered' => 'kept signed in on this device', 'platform_admin' => 'platform admin',
     ];
 
     /** Where the record itself is, with the reason given. */
@@ -29,7 +30,7 @@ class AuditLineText
         'partnership' => ['Partnership', 'bid-admin.partnership'], 'district' => ['District', null], 'merchant_review_decision' => ['Candidate decision', 'bid-admin.merchants'],
         'merchant_application' => ['Merchant application', 'bid-admin.applications'], 'employer_application' => ['Employer application', 'bid-admin.employer-applications'],
         'invitation' => ['Invite', 'admin.invitations'], 'organization_membership' => ['Access', null], 'user' => ['Account', null],
-        'employee' => ['Employee', null], 'employee_group' => ['Group', null], 'sign_in_email_change' => ['Sign-in move', 'admin.sign-in-moves'],
+        'employee' => ['Employee', null], 'employee_group' => ['Group', null], 'payroll_correction' => ['Payroll correction', null], 'sign_in_email_change' => ['Sign-in move', 'admin.sign-in-moves'],
     ];
 
     public static function who(AdminAuditEvent $line): string

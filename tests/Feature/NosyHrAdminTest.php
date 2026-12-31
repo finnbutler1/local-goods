@@ -156,7 +156,10 @@ class NosyHrAdminTest extends TestCase
         $now = now()->setTimezone('America/New_York');
         $ranges = collect(range(0, 2))->map(fn ($back) => $now->copy()->startOfMonth()->subMonths($back))
             ->flatMap(fn (Carbon $m) => [[$m, $m->copy()->endOfMonth()], [$m->copy()->startOfQuarter(), $m->copy()->endOfQuarter()]])
-            ->map(fn ($r) => '/employer/payroll.csv?from='.$r[0]->toDateString().'&to='.$r[1]->toDateString());
+            ->flatMap(fn ($r) => array_map(fn ($uri) => $uri.'?from='.$r[0]->toDateString().'&to='.$r[1]->toDateString(), ['/employer/payroll.csv', '/employer/payroll-tax']))
+            // One gift's own page (ADR 0065).
+            ->push('/employer/payroll-tax/year?year=2026', '/employer/payroll-tax/year.csv?year=2026')
+            ->push('/employer/payroll-tax/gifts/'.$this->employer->creditAllocations()->orderBy('id')->value('id'));
 
         // Every month and quarter of the report (ADR 0060), as a page and as a file.
         $reports = collect((new EmployerReport($this->employer->fresh(), true))->choices())
@@ -274,6 +277,7 @@ class NosyHrAdminTest extends TestCase
         $spent = Measures::employer($this->employer);
 
         $this->assertContains('/employer/groups', $this->open, 'The Groups page was swept too');
+        $this->assertContains('/employer/payroll-tax', $this->open, 'and Payroll & Tax');
         $this->assertGreaterThan(3, $this->totals, 'It did look: the months\' updates are there');
         $this->assertContains($spent->spentCents($this->dc('2026-12-01'), $this->dc('2027-01-01')), $amounts, 'December opened complete on January 5');
         $this->assertNotContains($spent->spentCents($this->dc('2026-08-01'), $this->dc('2026-09-01')), $amounts, 'August had 3 people');

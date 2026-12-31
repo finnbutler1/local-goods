@@ -167,7 +167,7 @@ class SandboxMerchantApplicationTest extends TestCase
         // Jordan gets credits and pays there.
         $employeeId = $this->insideSandbox(fn () => Employee::whereHas('user', fn ($q) => $q->where('email', SandboxRoutes::email('employee')))->value('id'));
         $this->switchRole('employer');
-        $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'occasion' => 'recognition', 'amount' => '100', 'employee_id' => $employeeId])
+        $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'recognition', 'amount' => '100', 'employee_id' => $employeeId])
             ->assertSessionHasNoErrors();
         $this->switchRole('employee');
         $this->sandboxGet(route('employee.wallet'))->assertOk()->assertSee('Kettle &amp; Crumb', false);

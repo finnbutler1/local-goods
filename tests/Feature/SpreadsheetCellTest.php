@@ -31,10 +31,10 @@ class SpreadsheetCellTest extends TestCase
 
     public function test_a_cell_that_would_run_as_a_formula_becomes_text(): void
     {
-        foreach (['=1+1', '+1', '-1+1', '-A1', '@SUM(A1)', "\t=1", "\r=1"] as $value) {
+        foreach (['=1+1', '+1', '-1+1', '-A1', '@SUM(A1)', "\t=1", "\r=1", "\n=1", ' =1+1', "\u{FEFF}=1", "\u{00A0}@SUM(A1)", '＝1+1', '＠SUM(A1)', "=1\xFF"] as $value) {
             $this->assertSame("'".$value, SpreadsheetCell::safe($value), json_encode($value));
         }
-        foreach (['-4.13', '-4', '12.50', 'Latte', '1× Latte', '', 'J.R.'] as $value) {
+        foreach (['-4.13', '-4', '12.50', 'Latte', '1× Latte', '', 'J.R.', '00123', ' Latte', 'Ａ1', 'A-1'] as $value) {
             $this->assertSame($value, SpreadsheetCell::safe($value), json_encode($value));
         }
         $this->assertSame('-4.13', SpreadsheetCell::safe(-4.13));

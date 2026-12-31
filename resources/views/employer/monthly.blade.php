@@ -64,7 +64,7 @@
             <x-request-key action="monthly-gifts" />
             <input type="hidden" name="month" value="{{ $plan['month']->format('Y-m') }}">
             <input type="hidden" name="seen" value="{{ $plan['seen'] }}">
-            <x-error-summary :fields="['employee_ids' => ['Who', 'monthly-list']]" />
+            <x-error-summary :fields="['employee_ids' => ['Who', 'monthly-list'], 'tax_cover' => ['Who covers the tax', 'monthly-tax']]" id="monthly-error" />
 
             <div id="monthly-list" tabindex="-1">
                 <x-rtable label="{{ $month }} list" sticky>
@@ -106,7 +106,7 @@
             </div>
 
             @if ($waiting->isNotEmpty())
-                <x-card class="max-w-xl space-y-4">
+                <x-card class="max-w-2xl space-y-4">
                     <dl class="space-y-2" aria-live="polite">
                         <div class="flex justify-between gap-4"><dt data-monthly-people>{{ $tickedPeople === 1 ? '1 person' : $tickedPeople.' people' }} ticked</dt><dd class="money tabular font-bold" data-monthly-total>{{ Money::format($ticked) }}</dd></div>
                         <div class="flex justify-between gap-4"><dt>Credits ready to give</dt><dd class="tabular">{{ Money::format($plan['balance']) }}</dd></div>
@@ -122,6 +122,20 @@
                     <p data-monthly-over @if ($overBudget === 0) hidden @endif class="rounded-lg bg-hold-bg px-3 py-2 text-hold">
                         That is <strong data-monthly-over-by>{{ Money::format($overBudget) }}</strong> over this month's budget. Untick someone, or <a href="{{ route('employer.dashboard') }}#program" class="font-semibold underline underline-offset-4">raise the budget</a>.
                     </p>
+                    @unless ($employer->isBuilding())
+                        <fieldset @disabled(! $mayApprove) class="space-y-2">
+                            <legend class="sr-only">Payroll tax</legend>
+                            <p class="text-sm" data-last-cover="{{ $plan['last_cover']?->value ?? 'none' }}">
+                                @if ($plan['last_cover'] !== null)
+                                    <strong>{{ $lastMonth }}'s choice is filled in: {{ lcfirst($plan['last_cover']->label()) }}.</strong> Check it, or change it.
+                                @else
+                                    {{ $lastMonth }}'s monthly gifts have no single choice recorded, so please choose.
+                                @endif
+                            </p>
+                            @include('employer.partials.tax-estimate', ['id' => 'monthly-tax', 'mode' => 'monthly', 'choose' => true, 'selected' => old('tax_cover', $plan['last_cover']?->value),
+                                'amounts' => $rows->where('status', MonthlyGifts::REPEAT)->pluck('cents')->all(), 'wrong' => $errors->has('tax_cover') ? 'monthly-error' : null])
+                        </fieldset>
+                    @endunless
                     @if ($mayApprove)
                         <x-button type="submit" variant="accent" class="max-sm:w-full">Approve and give the credits</x-button>
                         <p class="text-sm text-muted">Everyone ticked gets their credits at once, or nobody does.</p>

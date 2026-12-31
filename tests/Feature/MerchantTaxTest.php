@@ -26,7 +26,7 @@ use Tests\TestCase;
 
 /**
  * What a merchant sees of DC sales tax (ADR 0027): the breakdown on each
- * redemption and on the pay code review, "Tax collected" this month and
+ * redemption and on the pay code review, "DC sales tax collected" this month and
  * last, a CSV for their records, and a tax category on each menu product.
  */
 class MerchantTaxTest extends TestCase
@@ -107,7 +107,7 @@ class MerchantTaxTest extends TestCase
         $this->signIn(Role::Merchant);
 
         $this->get('/merchant')->assertOk()
-            ->assertSee('Tax collected')
+            ->assertSee('DC sales tax collected')
             ->assertSee('For your records. Your business files and remits DC sales tax; Local Goods does not.')
             ->assertSee('This month (October 2026)')
             ->assertSee('Last month (September 2026)')
@@ -122,7 +122,7 @@ class MerchantTaxTest extends TestCase
         Redemption::where('merchant_id', $this->grind()->id)->update(['tax_basis' => null]);
         $this->signIn(Role::Merchant);
 
-        $this->get('/merchant')->assertOk()->assertSee('Tax not itemized (before tax display)');
+        $this->get('/merchant')->assertOk()->assertSee('DC sales tax not itemized (before tax display)');
     }
 
     public function test_the_pay_code_review_shows_subtotal_tax_and_total(): void

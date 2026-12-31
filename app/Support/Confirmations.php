@@ -16,11 +16,13 @@ use App\Models\Merchant;
 use App\Models\MerchantApplication;
 use App\Models\MerchantPayout;
 use App\Models\OrganizationMembership;
+use App\Models\PayrollCorrection;
 use App\Models\Redemption;
 use App\Models\SignInEmailChange;
 use App\Models\StripeChange;
 use App\Models\StripeShortfallSettlement;
 use App\Models\User;
+use App\Services\Payroll\PayrollPeriod;
 
 /**
  * Every action that asks "are you sure?" first, with its wording. Views pass
@@ -99,6 +101,10 @@ final class Confirmations
 
     public const EMPLOYEE_LEFT = 'employee-left';
 
+    public const CANCEL_PAYROLL_CORRECTION = 'cancel-payroll-correction';
+
+    public const SHARE_FORMER_NUMBER = 'share-former-number';
+
     public const FINISH_SIGN_IN_MOVE = 'finish-sign-in-move';
 
     public const APPROVE_EMPLOYER_APPLICATION = 'approve-employer-application';
@@ -117,6 +123,29 @@ final class Confirmations
             "Cancel purchase {$purchase->reference} for ".Money::format($purchase->totalCents()).'? Nothing has been charged, and to buy credits you would start a new purchase. '.self::CANT_UNDO,
             'Cancel purchase',
             $purchase->id,
+        );
+    }
+
+    public static function cancelPayrollCorrection(PayrollCorrection $correction): Confirmation
+    {
+        return new Confirmation(
+            self::CANCEL_PAYROLL_CORRECTION,
+            'Cancel this correction?',
+            'Cancel "'.PayrollPeriod::detail($correction).'"? It stays in the list, and a new line dated today says it was cancelled. Files you already handed over don\'t change, so tell payroll if they used it. '.self::CANT_UNDO,
+            'Cancel the correction',
+            $correction->id,
+        );
+    }
+
+    /** Says only that a former employee has it, never who. */
+    public static function shareFormerNumber(Employee $employee): Confirmation
+    {
+        return new Confirmation(
+            self::SHARE_FORMER_NUMBER,
+            'A former employee has this number',
+            'A former employee has this number. Use it for '.$employee->publicLabel().' too? That is right if they are the same person, back with a new record.',
+            'Use this number',
+            $employee->id,
         );
     }
 

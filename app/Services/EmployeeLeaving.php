@@ -13,6 +13,7 @@ use App\Services\Auth\SignInEmail;
 use App\Services\Auth\SignInEmailChanges;
 use App\Services\Email\Outbox;
 use App\Services\Invitations\Invitations;
+use App\Services\Payroll\PayrollNumbers;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -37,7 +38,7 @@ class EmployeeLeaving
 {
     public const NOT_YOURSELF = "You can't mark yourself as left. Another HR admin can.";
 
-    public function __construct(private Invitations $invitations, private SignInEmail $signIn, private Outbox $outbox) {}
+    public function __construct(private Invitations $invitations, private SignInEmail $signIn, private Outbox $outbox, private PayrollNumbers $numbers) {}
 
     /** Returns false when the person was already marked as left (nothing changed). */
     public function left(Employee $employee, User $by): bool
@@ -75,6 +76,9 @@ class EmployeeLeaving
             }
             if (! $left && $row->user_id !== null) {
                 SignInEmailChanges::endForReturn(User::findOrFail($row->user_id));
+            }
+            if (! $left) {
+                $this->numbers->giveUpIfTaken($row, $by);
             }
             AuditLog::record(AuditAction::EmployeeLeavingChanged, $by, $row, ['left' => $left]);
 

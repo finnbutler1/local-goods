@@ -75,6 +75,6 @@
     </p>
 </div>
 @if ($menu->isNotEmpty())
-    <p class="text-sm text-muted">Tax on menu items at DC's published rates, shown for your receipt. The shop is responsible for the tax.</p>
+    <p class="text-sm text-muted">DC sales tax on menu items at DC's published rates, shown for your receipt. The shop is responsible for the tax.</p>
 @endif
 <noscript><p class="text-sm text-muted">The total is worked out from the menu prices, plus the DC tax shown next to each item, when you confirm.</p></noscript>

@@ -70,7 +70,7 @@ class TwoStepSignInTest extends TestCase
 
     private function passwordConfirmed(): static
     {
-        return $this->withSession(['auth.password_confirmed_at' => time()]);
+        return $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
     }
 
     private function signOut(): void

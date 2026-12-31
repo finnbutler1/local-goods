@@ -161,10 +161,12 @@ class PeopleController extends Controller
     public function back(Request $request, Employee $employee, EmployeeLeaving $leaving): RedirectResponse
     {
         $this->ownRow($request->user(), $employee);
+        $number = $employee->payroll_number;
         $changed = $leaving->back($employee, $request->user());
+        $lostNumber = $changed && $number !== null && $employee->payroll_number === null;
 
         return redirect()->to(route('employer.people').'#roster')
-            ->with('status', $employee->publicLabel().($changed ? ' is back. You can give them credits again.' : ' wasn\'t marked as '.($this->employer()->isBuilding() ? 'moved out.' : 'left.')));
+            ->with('status', $employee->publicLabel().($changed ? ' is back. You can give them credits again.'.($lostNumber ? ' Someone else on your roster has their old payroll number now, so it was removed from this record.' : '') : ' wasn\'t marked as '.($this->employer()->isBuilding() ? 'moved out.' : 'left.')));
     }
 
     /** HR's word that this person worked here and left. HR is told nothing else about the move. */

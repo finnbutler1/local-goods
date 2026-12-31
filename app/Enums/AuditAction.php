@@ -26,6 +26,7 @@ enum AuditAction: string
     case PurchasePaymentStarted = 'purchase_payment_started';
     case PurchaseCancelled = 'purchase_cancelled';
     case CreditsGiven = 'credits_given';
+    case PayrollCorrected = 'payroll_corrected';
     case ProgramFeeRequested = 'program_fee_requested';
     case ProgramFeeNoted = 'program_fee_noted';
 
@@ -33,6 +34,7 @@ enum AuditAction: string
     case PaymentLimitsChanged = 'payment_limits_changed';
     case MerchantFeeChanged = 'merchant_fee_changed';
     case EmployerProgramChanged = 'employer_program_changed';
+    case PayrollRatesChanged = 'payroll_rates_changed';
     case PartnershipChanged = 'partnership_changed';
     case DistrictProgramChanged = 'district_program_changed';
     case DistrictSignupChanged = 'district_signup_changed';
@@ -59,6 +61,7 @@ enum AuditAction: string
     case EmployeeLeavingChanged = 'employee_leaving_changed';
     case SignInMove = 'sign_in_move';
     case EmployeeGroupChanged = 'employee_group_changed';
+    case PayrollNumberChanged = 'payroll_number_changed';
     case JudgeLinkMade = 'judge_link_made';
     case JudgeLinkRevoked = 'judge_link_revoked';
     case PlatformAdminAdded = 'platform_admin_added';
@@ -102,11 +105,13 @@ enum AuditAction: string
             self::PurchasePaymentStarted => 'Started paying for a purchase again',
             self::PurchaseCancelled => 'Cancelled a purchase',
             self::CreditsGiven => 'Gave credits',
+            self::PayrollCorrected => 'Recorded a payroll correction',
             self::ProgramFeeRequested => 'Started paying the BID program fee',
             self::ProgramFeeNoted => 'Wrote a note on a program fee',
             self::PaymentLimitsChanged => 'Changed the payment limits',
             self::MerchantFeeChanged => 'Changed the merchant fee',
             self::EmployerProgramChanged => 'Changed the employer\'s program amounts',
+            self::PayrollRatesChanged => 'Changed the employer\'s own payroll tax rates',
             self::PartnershipChanged => 'Changed a BID partnership',
             self::DistrictProgramChanged => 'Changed a district\'s program details',
             self::DistrictSignupChanged => 'Opened or closed a district\'s sign-up',
@@ -131,6 +136,7 @@ enum AuditAction: string
             self::EmployeeLeavingChanged => 'Marked an employee as left or back',
             self::SignInMove => 'Worked on moving someone\'s sign-in',
             self::EmployeeGroupChanged => 'Changed an employer\'s groups',
+            self::PayrollNumberChanged => 'Changed an employee\'s payroll number',
             self::JudgeLinkMade => 'Made a judge link',
             self::JudgeLinkRevoked => 'Revoked a judge link',
             self::PlatformAdminAdded => 'Added a platform admin',
@@ -156,11 +162,11 @@ enum AuditAction: string
             self::PaymentApproved, self::PaymentDenied, self::PaymentCancelled, self::CorrectionApproved, self::CorrectionRejected,
             self::CorrectionRetried, self::CorrectionClosed, self::MoneySwept, self::ShortfallSettled, self::PaidAgain,
             self::RecordedFromStripe, self::OwedTransfersRetried, self::CreditsBought, self::PurchasePaymentStarted,
-            self::PurchaseCancelled, self::CreditsGiven, self::ProgramFeeRequested, self::ProgramFeeNoted => 'money',
-            self::PaymentLimitsChanged, self::MerchantFeeChanged, self::EmployerProgramChanged, self::PartnershipChanged,
+            self::PurchaseCancelled, self::CreditsGiven, self::PayrollCorrected, self::ProgramFeeRequested, self::ProgramFeeNoted => 'money',
+            self::PaymentLimitsChanged, self::MerchantFeeChanged, self::EmployerProgramChanged, self::PayrollRatesChanged, self::PartnershipChanged,
             self::DistrictProgramChanged, self::DistrictSignupChanged, self::ApplicationApproved, self::ApplicationDeclined,
             self::ShopConfirmed, self::ShopCheckNoted, self::ShopSuspended, self::ShopReopened, self::PayoutsPaused, self::PayoutsResumed, self::ShopClosed, self::ShopChangeApproved, self::ShopChangeDeclined, self::EligibilityDecided, self::DemoMerchantsConnected, self::OperatingAccountCreated => 'settings',
-            self::InviteMade, self::InviteRevoked, self::InviteUsed, self::AccessRemoved, self::EmployeeLeavingChanged, self::SignInMove, self::EmployeeGroupChanged, self::JudgeLinkMade, self::JudgeLinkRevoked,
+            self::InviteMade, self::InviteRevoked, self::InviteUsed, self::AccessRemoved, self::EmployeeLeavingChanged, self::SignInMove, self::EmployeeGroupChanged, self::PayrollNumberChanged, self::JudgeLinkMade, self::JudgeLinkRevoked,
             self::PlatformAdminAdded, self::PlatformAdminEmailMoved => 'access',
             self::PasswordChanged, self::OtherDevicesSignedOut, self::SignInEmailChanged, self::TwoStepOn, self::TwoStepOff, self::RecoveryCodesMade, self::RecoveryCodeUsed => 'security',
             self::SignedIn, self::SignedOut, self::SignInFailed => 'sign-in',
@@ -197,7 +203,10 @@ enum AuditAction: string
             self::ShortfallSettled => ['method', 'amount_cents'],
             self::RecordedFromStripe, self::OwedTransfersRetried, self::ProgramFeeNoted, self::OperatingAccountCreated, self::OtherDevicesSignedOut,
             self::RecoveryCodeUsed, self::PlatformAdminAdded, self::PlatformAdminEmailMoved => [],
-            self::CreditsGiven => ['employees', 'each_cents', 'total_cents', 'occasion'],
+            self::CreditsGiven => ['employees', 'each_cents', 'total_cents', 'occasion', 'tax_cover'],
+            self::PayrollCorrected => ['kind', 'amount_cents'],
+            self::PayrollRatesChanged => ['other_employer_bps', 'other_employee_bps', 'previous_other_employer_bps', 'previous_other_employee_bps'],
+            self::PayrollNumberChanged => ['change'],
             self::ProgramFeeRequested => ['amount_cents', 'program_year'],
             self::PaymentLimitsChanged => ['payment_cents', 'daily_cents', 'previous_payment_cents', 'previous_daily_cents'],
             self::MerchantFeeChanged => ['fee_bps', 'fixed_cents', 'previous_bps', 'previous_fixed_cents'],

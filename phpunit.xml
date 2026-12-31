@@ -50,6 +50,7 @@
             <exclude>tests/Feature/MysqlMonthlyGiftsRaceTest.php</exclude>
             <exclude>tests/Feature/MysqlPayAgainRaceTest.php</exclude>
             <exclude>tests/Feature/MysqlPaymentLimitRaceTest.php</exclude>
+            <exclude>tests/Feature/MysqlPayrollRaceTest.php</exclude>
             <exclude>tests/Feature/MysqlRedemptionLockTest.php</exclude>
             <exclude>tests/Feature/MysqlRedemptionRefundSnapshotTest.php</exclude>
             <exclude>tests/Feature/MysqlSaleAlertRaceTest.php</exclude>
@@ -66,6 +67,7 @@
             <exclude>tests/Feature/PayCodesMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/PaymentLimitsMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/PayoutRepaymentsMigrationSafetyTest.php</exclude>
+            <exclude>tests/Feature/PayrollTaxMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/ProgramMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/ReviewerFlagMigrationSafetyTest.php</exclude>
             <exclude>tests/Feature/SalesTaxMigrationSafetyTest.php</exclude>
@@ -118,6 +120,7 @@
             <file>tests/Feature/MysqlMonthlyGiftsRaceTest.php</file>
             <file>tests/Feature/MysqlPayAgainRaceTest.php</file>
             <file>tests/Feature/MysqlPaymentLimitRaceTest.php</file>
+            <file>tests/Feature/MysqlPayrollRaceTest.php</file>
             <file>tests/Feature/MysqlRedemptionLockTest.php</file>
             <file>tests/Feature/MysqlRedemptionRefundSnapshotTest.php</file>
             <file>tests/Feature/MysqlSaleAlertRaceTest.php</file>
@@ -134,6 +137,7 @@
             <file>tests/Feature/PayCodesMigrationSafetyTest.php</file>
             <file>tests/Feature/PaymentLimitsMigrationSafetyTest.php</file>
             <file>tests/Feature/PayoutRepaymentsMigrationSafetyTest.php</file>
+            <file>tests/Feature/PayrollTaxMigrationSafetyTest.php</file>
             <file>tests/Feature/ProgramMigrationSafetyTest.php</file>
             <file>tests/Feature/ReviewerFlagMigrationSafetyTest.php</file>
             <file>tests/Feature/SalesTaxMigrationSafetyTest.php</file>

@@ -10,6 +10,13 @@ checks, with no screen reader).
 
 ## What was tested
 
+### Payroll & Tax, automated (2026-12-31, local)
+
+- **What ran.** `npm run test:e2e` in Chromium: Payroll & Tax, the year-end summary, the tax sheet and the employee's wallet at 320px
+  in light and dark (nothing wider than the screen). The two cost cards stack when they are too narrow for their labels. The tax
+  sheet prints on one page. `AccessibilityAudit` checks the markup of the employer's pages.
+- **Not tested** with a screen reader, on a real phone or on a real printer.
+
 ### Building and resident pages, automated (2026-12-30, local)
 
 - **What ran.** `npm run test:e2e` in Chromium: the building's report at 320px in light and dark (nothing wider than the screen),

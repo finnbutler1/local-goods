@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Employer;
 use App\Enums\AuditAction;
 use App\Enums\Occasion;
 use App\Enums\Role;
+use App\Enums\TaxCover;
 use App\Exceptions\EmployeeCantReceive;
 use App\Exceptions\EmployeeOptedOut;
 use App\Http\Controllers\Controller;
@@ -64,6 +65,8 @@ use Symfony\Component\HttpFoundation\Response;
 class EmployerDashboardController extends Controller
 {
     /** Dollars with up to two decimals, like the wallet's amount field. */
+    public const CHOOSE_COVER = 'Choose who covers the payroll tax.';
+
     public const DOLLARS = 'regex:/^\d{1,6}(\.\d{1,2})?$/';
 
     /** The HR admin's own employer (their membership), or the demo employer for a judge (ADR 0047). */
@@ -562,17 +565,21 @@ class EmployerDashboardController extends Controller
             'mode' => ['required', Rule::in(['individual', 'bulk'])],
             'occasion' => ['required', Rule::enum(Occasion::class)->only($employer->organizationKind()->occasions())],
             'amount' => ['required', self::DOLLARS, 'not_regex:/^0+(\.0+)?$/'],
+            // One choice for the whole batch, recorded for payroll only (ADR 0065).
+            'tax_cover' => ['required', Rule::enum(TaxCover::class)],
             'employee_id' => ['required_if:mode,individual', 'nullable', 'integer'],
             'recipients' => ['required_if:mode,bulk', 'nullable', Rule::in(['all', 'selected'])],
             'employee_ids' => ['required_if:recipients,selected', 'array'],
             'employee_ids.*' => ['integer'],
         ], $this->messages() + [
+            'tax_cover.required' => self::CHOOSE_COVER,
+            'tax_cover' => self::CHOOSE_COVER,
             'employee_id.required_if' => 'Choose an employee.',
             'employee_ids.required_if' => 'Tick at least one employee, or choose everyone enrolled.',
         ]);
 
         // What was asked for, not who it reaches: "everyone" sent again after the roster changed is still the same form.
-        $asked = ['employer' => $employer->id, 'occasion' => $data['occasion'], 'cents' => Money::toCents($data['amount']), 'to' => match (true) {
+        $asked = ['employer' => $employer->id, 'occasion' => $data['occasion'], 'cents' => Money::toCents($data['amount']), 'cover' => $data['tax_cover'], 'to' => match (true) {
             $data['mode'] === 'individual' => [(int) $data['employee_id']],
             $data['recipients'] === 'all' => 'all',
             default => collect($data['employee_ids'])->map(fn ($id) => (int) $id)->unique()->sort()->values()->all(),
@@ -598,10 +605,10 @@ class EmployerDashboardController extends Controller
 
         try {
             DB::transaction(function () use ($by, $ledger, $employer, $employees, $data, $attempt) {
-                $gifts = $ledger->allocateMany($employer, $employees, Money::toCents($data['amount']), Occasion::from($data['occasion']));
+                $gifts = $ledger->allocateMany($employer, $employees, Money::toCents($data['amount']), Occasion::from($data['occasion']), taxCover: TaxCover::from($data['tax_cover']));
                 $each = Money::toCents($data['amount']);
                 AuditLog::record(AuditAction::CreditsGiven, $by, $employer, ['employees' => count($gifts), 'each_cents' => $each,
-                    'total_cents' => $each * count($gifts), 'occasion' => $data['occasion']]);
+                    'total_cents' => $each * count($gifts), 'occasion' => $data['occasion'], 'tax_cover' => $data['tax_cover']]);
                 $attempt->finish(['allocation_ids' => array_map(fn (CreditAllocation $gift) => $gift->id, $gifts)]);
             });
         } catch (EmployeeOptedOut|EmployeeCantReceive $e) {

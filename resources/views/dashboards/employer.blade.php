@@ -200,8 +200,8 @@
     <section id="credits" aria-labelledby="credits-heading" class="scroll-mt-24 space-y-8">
         <div>
         <h2 id="credits-heading" class="stop-subtitle text-2xl">Credits</h2>
-        {{-- How credits are taxed for employees (ADR 0027): one honest line, no numbers, not tax advice. --}}
-        <p class="mt-1.5 text-sm text-muted" data-tax-note>Credits that work like cash are generally taxable wages for employees. Confirm the treatment with your tax adviser.</p>
+        {{-- How credits are taxed for employees: payroll tax, never DC sales tax (ADR 0027, ADR 0065): one honest line, no numbers, not tax advice. --}}
+        <p class="mt-1.5 text-sm text-muted" data-tax-note>Credits you give are generally taxable wages for employees. Confirm the treatment with your tax advisor.</p>
         </div>
 
         <dl class="grid gap-x-6 gap-y-10 sm:grid-cols-3">
@@ -415,7 +415,7 @@
                         @csrf
                         <x-request-key action="give-credits" />
                         <input type="hidden" name="mode" value="{{ $mode }}">
-                        <x-error-summary id="allocate-error" class="mb-4" :fields="old('mode') === $mode ? ['occasion' => ['Occasion', $mode.'-occasion'], 'employee_id' => ['Employee', 'individual-employee'], 'recipients' => ['Who', 'bulk-who'], 'employee_ids' => ['Who', 'bulk-who'], 'amount' => ['Amount each', $mode.'-amount']] : []" />
+                        <x-error-summary id="allocate-error" class="mb-4" :fields="old('mode') === $mode ? ['occasion' => ['Occasion', $mode.'-occasion'], 'employee_id' => ['Employee', 'individual-employee'], 'recipients' => ['Who', 'bulk-who'], 'employee_ids' => ['Who', 'bulk-who'], 'amount' => ['Amount each', $mode.'-amount'], 'tax_cover' => ['Who covers the tax', $mode.'-tax']] : []" />
                         <fieldset @disabled($readOnly || $termsPending || $givingPaused) class="space-y-4">
                             <legend class="sr-only">Give credits to {{ strtolower($title) }}</legend>
                             <x-field name="occasion" id="{{ $mode }}-occasion" label="Occasion" :error="false">
@@ -487,6 +487,14 @@
                                        value="{{ old('mode') === $mode ? old('amount') : Money::toDollars($employer->monthly_allowance_cents) }}"
                                        class="{{ $input }} tabular border-muted" {!! $invalid('amount') !!}>
                             </x-field>
+                            @php
+                                $typed = old('mode') === $mode ? (string) old('amount') : Money::toDollars($employer->monthly_allowance_cents);
+                                $each = preg_match('/^\d{1,7}(\.\d{1,2})?$/', $typed) === 1 ? Money::toCents($typed) : 0;
+                                $many = $mode === 'individual' ? 1 : (old('mode') === $mode && old('recipients') === 'selected' ? count((array) old('employee_ids', [])) : $receivingCount);
+                            @endphp
+                            {{-- One choice for the whole batch, never picked for HR (ADR 0065). --}}
+                            @include('employer.partials.tax-estimate', ['id' => $mode.'-tax', 'mode' => $mode, 'amounts' => array_fill(0, $many, $each), 'everyone' => $receivingCount, 'choose' => true,
+                                'selected' => old('mode') === $mode ? old('tax_cover') : null, 'wrong' => old('mode') === $mode && $errors->has('tax_cover') ? 'allocate-error' : null])
                             <x-button type="submit" class="max-sm:w-full" :aria-describedby="$readOnly ? 'read-only-note' : ($termsPending ? 'terms-note' : ($givingPaused ? 'giving-paused-note' : null))">{{ $mode === 'individual' ? 'Give credits' : 'Give credits to everyone chosen' }}</x-button>
                         </fieldset>
                     </form>
@@ -502,35 +510,19 @@
     </section>
 
     {{-- Payroll report (a CSV, reads only), then Taxes and, folded, the CRA note for banks. --}}
-    @php
-        $payrollErrors = $errors->getBag(\App\Http\Controllers\Employer\PayrollReportController::ERRORS);
-        $dcToday = now()->setTimezone(config('fraud.timezone'));
-    @endphp
     <section id="payroll" aria-labelledby="payroll-heading" class="scroll-mt-24 space-y-8">
         <x-card>
-            <h2 id="payroll-heading" class="stop-subtitle text-2xl">Payroll report</h2>
+            <h2 id="payroll-heading" class="stop-subtitle text-2xl">Payroll &amp; Tax</h2>
             <p class="mt-1.5 max-w-3xl text-muted">
-                A spreadsheet (CSV) of the credits given to each employee between two dates, both included, in DC time: initials, staff number,
-                date given and amount, with a total for each employee and a grand total. Only credits given to employees count, not credits
-                bought and not yet given.
+                The payroll file for any days you choose, an estimate of the payroll tax, corrections, and payroll numbers.
+                Only credits given to employees count, not credits bought and not yet given.
             </p>
-            <form method="GET" action="{{ route('employer.payroll.csv') }}" class="mt-5 flex flex-wrap items-end gap-4">
-                <x-error-summary class="basis-full" :bag="\App\Http\Controllers\Employer\PayrollReportController::ERRORS" :fields="['from' => ['First day', 'payroll-from'], 'to' => ['Last day', 'payroll-to']]" />
-                <x-field name="from" id="payroll-from" label="First day" :error="$payrollErrors->first('from') ?: false">
-                    <input id="payroll-from" name="from" type="date" required value="{{ old('from', $dcToday->copy()->startOfMonth()->format('Y-m-d')) }}"
-                           class="{{ $input }} border-muted">
-                </x-field>
-                <x-field name="to" id="payroll-to" label="Last day" :error="$payrollErrors->first('to') ?: false">
-                    <input id="payroll-to" name="to" type="date" required value="{{ old('to', $dcToday->copy()->endOfMonth()->format('Y-m-d')) }}"
-                           class="{{ $input }} border-muted">
-                </x-field>
-                <x-button type="submit" variant="secondary">Download the payroll report (CSV)</x-button>
-            </form>
+            <p class="mt-5"><x-button :href="route('employer.payroll-tax')" variant="secondary">Open Payroll &amp; Tax</x-button></p>
         </x-card>
 
         <section aria-labelledby="taxes-heading" class="rule-top">
             <h3 id="taxes-heading" class="text-xl font-bold tracking-tight">Taxes</h3>
-            @include('partials.employer-taxes', ['reportHref' => '#payroll'])
+            @include('partials.employer-taxes', ['reportHref' => route('employer.payroll-tax')])
         </section>
 
         <details class="rule-top text-sm" data-cra-details>

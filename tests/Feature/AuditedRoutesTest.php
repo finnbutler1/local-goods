@@ -42,6 +42,8 @@ class AuditedRoutesTest extends TestCase
         'employers.apply.status.sign-in' => AuditAction::InviteMade, 'invite.accept' => AuditAction::InviteUsed,
         'admin.invitations.revoke' => AuditAction::InviteRevoked, 'bid-admin.invitations.revoke' => AuditAction::InviteRevoked, 'employer.invitations.revoke' => AuditAction::InviteRevoked,
         'admin.memberships.revoke' => AuditAction::AccessRemoved, 'bid-admin.memberships.revoke' => AuditAction::AccessRemoved, 'employer.memberships.revoke' => AuditAction::AccessRemoved,
+        'employer.payroll-tax.corrections.store' => AuditAction::PayrollCorrected, 'employer.payroll-tax.corrections.cancel' => AuditAction::PayrollCorrected,
+        'employer.payroll-tax.rates' => AuditAction::PayrollRatesChanged, 'employer.payroll-tax.number.update' => AuditAction::PayrollNumberChanged,
         'employer.groups.store' => AuditAction::EmployeeGroupChanged, 'employer.groups.update' => AuditAction::EmployeeGroupChanged, 'employer.groups.move' => AuditAction::EmployeeGroupChanged,
         'employer.groups.archive' => AuditAction::EmployeeGroupChanged, 'employer.groups.restore' => AuditAction::EmployeeGroupChanged,
         'employer.roster.left' => AuditAction::EmployeeLeavingChanged, 'employer.roster.back' => AuditAction::EmployeeLeavingChanged,
@@ -128,6 +130,6 @@ class AuditedRoutesTest extends TestCase
             $this->assertFalse(str_ends_with($route->uri(), '.csv') && $report === null, $route->uri().' sends a file and isn\'t recorded');
         }
         $this->assertSame([], $senders->reject(fn ($c) => isset($recorded[$c]) || $c === ListUploadController::class /* a made-up sample, the same for everyone */)->values()->all(), 'Sends a file: give its route record-download (ADR 0056)');
-        $this->assertCount(9, $recorded);
+        $this->assertCount(10, $recorded);
     }
 }

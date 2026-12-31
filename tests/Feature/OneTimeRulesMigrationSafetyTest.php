@@ -97,7 +97,7 @@ class OneTimeRulesMigrationSafetyTest extends TestCase
         $tables = array_column(Schema::getTables(DB::getDriverName() === 'mysql' ? DB::getDatabaseName() : null), 'name');
         sort($tables);
 
-        return array_values(array_diff($tables, ['migrations', ...self::MERCHANT_CHECK_TABLES, ...self::EMPLOYER_MONTH_TABLES]));
+        return array_values(array_diff($tables, ['migrations', ...self::MERCHANT_CHECK_TABLES, ...self::EMPLOYER_MONTH_TABLES, 'payroll_corrections']));
     }
 
     /** @return array<string, array{columns: list<string>, indexes: list<string>}> */

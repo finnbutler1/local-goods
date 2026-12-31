@@ -3,9 +3,10 @@
 Read this first in every session. It is the source of truth for what we are
 building, for whom, and the rules for working in this repo.
 
-## Current state (2026-12-30)
+## Current state (2026-12-31)
 
-- ADR 0064 (two database logins): on `main`, not pushed or deployed yet. No migration. Runbook: `docs/runbooks/database-logins.md`.
+- ADR 0065 (tax tools for employers), all 5 steps: on `main` (merged 2026-12-31), not pushed or deployed yet. One additive migration (`2027_01_04_000001_add_payroll_tax_records`). New FAQ and Privacy wording, dated 2026-12-31 (the deploy day); Terms unchanged. Employers aren't asked to accept anything again.
+- ADR 0064 (two database logins): deployed in `7f445f0` (2026-12-31, `.deploy-log`). No migration. Runbook: `docs/runbooks/database-logins.md`.
 - ADR 0063 (encrypted database connection) and the unlimited-query scan: deployed in `0fb83e2` (2026-12-31 UTC, `.deploy-log`) and checked on live (Finn: encrypted, certificate checked). No migration.
 - ADR 0062 (residential buildings), all 8 steps: deployed in `ba47ac5` (2026-12-30, `.deploy-log`). One additive migration (four columns). In sandboxes only.
 - ADR 0061 (easier months for employers), all 8 steps: deployed in `cd997fc` (2026-12-30, `.deploy-log`). One additive migration. New FAQ, Terms and Privacy wording and employer terms version 2026-12-30 (approved by Finn; accepted again, demo employers are never asked). After the deploy: `credits:count-locked-out` (read-only, one number), then `employer-terms:notify` (a dry run; `--apply` only at Finn's word).
@@ -236,6 +237,18 @@ Use these exact names in code, UI, and docs.
 - A spending total that is hidden reads "Not shown", never $0.00. Building Home's first sentence comes only from `EmployerReport::latestMonth()`.
 - The sandbox's buildings follow the day the template is built; the employer demo's rows never change for them (`SandboxBuildingsTest`). A finished month opens on the 1st there (`EmployerSpending::$opensOnDay`), on the 5th everywhere else. The two-minute path is `buildings.spec.mjs`.
 
+### Payroll tax (ADR 0065)
+
+- We estimate and explain; never collect, hold, file or pay anyone's tax. Every page and file with a tax figure says "Estimate, not tax advice". Payroll tax is never mixed with DC sales tax (`config/tax.php`).
+- Rates only in `config/payroll_tax.php`, a new block each year, read from the IRS publication itself, never a search result; `App\Support\PayrollTax` is the only reader. Credits count as wages when given (one setting; say that no accountant has confirmed it). Each gift uses the rates of its own year in DC time, and the page shows those rates beside it (`ratesBetween`, `PayrollNewYearTest`).
+- A new way to give credits says who covers the tax (`TaxCover`): one choice for each batch, nothing chosen in advance. Empty = "Not recorded". Buildings are never asked.
+- `PayrollCorrections` is the only writer of `payroll_corrections`: only add, never edit; a cancellation is a new row. It never moves credits. Repayments that count never add up to more than the gift.
+- The payroll file never changes for a past period and holds every row or isn't sent (`PayrollFile`). The year-end summary shows what is true today, and never calls the credits the W-2 amount.
+- `PayrollNumbers` is the only writer of `employees.payroll_number`. Never log or print one. `payroll-numbers:purge` prints only a count.
+- Never ask for a Social Security number, salary, tax form or bank detail, and never add a free-text note. No tax page shows spending (`NosyHrAdminTest`), and nothing here goes to signals or the AI (`FraudInputPayrollTaxTest`).
+- What an employee reads (`PaycheckNote`) promises no amount or date. Never say the file works with a payroll service unless that service's own documents show it.
+- Account deletion, when built, marks the person as left first. A 7-year purge deletes corrections before gifts.
+
 ### Flags and Beanstalk settings
 
 - One switch: `App\Support\EmailDelivery::active()` (`mail.default === 'ses'`, never in a sandbox). `MAIL_MAILER` only in Beanstalk, never in a deploy file, workflow or seeder (`EmailDeployFilesTest`). `ProductionConfig` refuses other real mailers, a From outside uselocalgoods.com, and `AWS_ACCESS_KEY_ID`/`SECRET` while on SES (instance role only).
@@ -389,7 +402,7 @@ Use these exact names in code, UI, and docs.
 
 ### Release notes
 
-- `policies_updated` (Privacy and Terms share it) and `pages_updated.faq` are 2026-12-30 (ADR 0061), `.eval` and `.coming-next` too (ADR 0062); `.security` is 2026-12-28 (ADR 0058); `.who-does-what` and `.business-model` are 2026-12-30 (ADR 0061); change `PrivacyAndTermsPagesTest` with them. Before building the zip, set a page's date (`policies_updated` for Privacy and Terms, `pages_updated.*` for the others) to the deploy day (ask Finn) only for pages whose wording changed in that deploy; leave every other page's date as it is (Finn, 2026-12-23).
+- One date for each page, `pages_updated.*` in `config/localgoods.php` (Finn, 2026-12-31: Privacy and Terms no longer share one). `.privacy` and `.faq` are 2026-12-31 (ADR 0065); `.terms` is 2026-12-30 (ADR 0061), `.eval` and `.coming-next` too (ADR 0062); `.security` is 2026-12-28 (ADR 0058); `.who-does-what` and `.business-model` are 2026-12-30 (ADR 0061); change `PrivacyAndTermsPagesTest` with them. Before building the zip, set a page's date to the deploy day (ask Finn) only for pages whose wording changed in that deploy; leave every other page's date as it is (Finn, 2026-12-23).
 - `scripts/check-advisories.sh` (everything the CI Composer job checks: `composer validate --strict`, the PHP minimum, `check-platform-reqs`, both package audits; run it before each push) also runs in that job, and both test jobs `needs` it (never add an `if:` to them; a skipped job blocks a deploy). A new advisory fails the build: patch/minor within PHP 8.4.1, ask Finn before a major.
 - Platform admin's real inbox: `admin:change-email <from> <to> [--apply]`. Then set `PLATFORM_ADMIN_EMAIL` to the same address at once, or the next deploy seeds a second platform admin at the old one.
 

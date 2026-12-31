@@ -38,6 +38,7 @@ class MembershipRetention
         'partnership_changes.changed_by_user_id',
         'payment_limit_changes.changed_by_user_id',
         'payout_repayments.decided_by_user_id',
+        'payroll_corrections.recorded_by_user_id',
         'redemption_decisions.decided_by_user_id',
         'redemptions.reviewed_by_user_id',
         'stripe_movements.recorded_by_user_id',

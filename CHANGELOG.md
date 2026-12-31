@@ -3,9 +3,18 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-31: Tax tools for employers (ADR 0065)
+
+Not deployed yet. One migration that only adds.
+
+- **What a gift really costs.** Beside Buy Credits, Give Credits and Repeat Last Month, HR sees an estimate with payroll tax, both ways: the tax comes out of the employee's pay, or the employer covers it.
+- **Payroll & Tax** replaces the payroll report: a file that says what to do with each gift, corrections, optional payroll numbers, a year-end summary and a one-page tax sheet for the accountant.
+- **Employees read** that credits usually count as pay, with no amount or date promised.
+- **Estimate, not tax advice.** Local Goods never collects, holds, files or pays anyone's tax. No accountant has confirmed the open questions yet.
+
 ## 2026-12-30: Two database logins, one for the app and one for migrations (ADR 0064)
 
-Not deployed yet. No migration.
+Deployed in `7f445f0` (2026-12-31). No migration.
 
 - **The website's login only reads and writes rows.** Tables are changed by a second login, which a deploy uses only when there are new migrations, and which stays locked the rest of the time.
 - **`scripts/database-logins.sh`** makes, tests, locks and unlocks the two. Passwords are typed at a hidden prompt.

@@ -57,6 +57,10 @@ return [
     // kept only until HR sends that person's invite.
     'invite_email_days' => 30,
 
+    // payroll-numbers:purge (ADR 0065): a former employee's payroll number stays until
+    // December 31 this many years after the year they left, for that year's W-2s.
+    'payroll_number_years_after_leaving' => 1,
+
     // alerts:purge (ADR 0055): fixed problems and alert emails, a year; never
     // an open problem. Error counts (type, file, line, page name), 90 days.
     'alert_months' => 12,

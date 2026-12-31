@@ -18,6 +18,7 @@ use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoHistorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\TestCase;
 
 /**
@@ -27,13 +28,14 @@ use Tests\TestCase;
  */
 class EmployerDashboardTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SeedsOnAFixedDate;
 
     private Employer $employer;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seedOnAFixedDate();   // in the first days of a month too few people have spent to show a total
         $this->seed(DatabaseSeeder::class);
         $this->employer = Employer::firstOrFail();
         $this->signIn(Role::EmployerAdmin);
@@ -101,7 +103,7 @@ class EmployerDashboardTest extends TestCase
         $employee = Employee::orderBy('id')->firstOrFail();
         $before = [$this->employer->balanceCents(), $employee->balanceCents(), CreditAllocation::count()];
 
-        $this->post('/employer/allocations', ['mode' => 'individual', 'occasion' => 'recognition', 'employee_id' => $employee->id, 'amount' => '500'])
+        $this->post('/employer/allocations', ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'recognition', 'employee_id' => $employee->id, 'amount' => '500'])
             ->assertSessionHasErrors(['amount' => 'That needs $500.00 but only '.Money::format($before[0]).' of paid credits is available. Buy more credits first.']);
 
         $this->assertSame($before, [$this->employer->balanceCents(), $employee->balanceCents(), CreditAllocation::count()]);
@@ -113,7 +115,7 @@ class EmployerDashboardTest extends TestCase
         $employee = Employee::where('display_name', DemoHistorySeeder::NAMES[5])->sole();
         [$employerBefore, $employeeBefore] = [$this->employer->balanceCents(), $employee->balanceCents()];
 
-        $this->post('/employer/allocations', ['mode' => 'individual', 'occasion' => 'birthday', 'employee_id' => $employee->id, 'amount' => '25.05'])
+        $this->post('/employer/allocations', ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'birthday', 'employee_id' => $employee->id, 'amount' => '25.05'])
             ->assertSessionHas('status', '$25.05 birthday credit sent to '.$employee->initials().' They can spend it now.');
 
         $this->assertSame($employerBefore - 2505, $this->employer->balanceCents());
@@ -129,12 +131,12 @@ class EmployerDashboardTest extends TestCase
         $before = $all->mapWithKeys(fn ($e) => [$e->id => $e->balanceCents()]);
         $employerBefore = $this->employer->balanceCents();
 
-        $this->post('/employer/allocations', ['mode' => 'bulk', 'recipients' => 'all', 'occasion' => 'recognition', 'amount' => '10'])
+        $this->post('/employer/allocations', ['mode' => 'bulk', 'tax_cover' => 'employee', 'recipients' => 'all', 'occasion' => 'recognition', 'amount' => '10'])
             ->assertSessionHas('status', '$10.00 recognition credit sent to each of 40 employees ($400.00 in all). They can spend it now.');
         $this->assertSame($employerBefore - 40 * 1000, $this->employer->balanceCents());
 
         $ticked = $all->take(3)->pluck('id')->all();
-        $this->post('/employer/allocations', ['mode' => 'bulk', 'recipients' => 'selected', 'employee_ids' => $ticked, 'occasion' => 'welcome', 'amount' => '50'])
+        $this->post('/employer/allocations', ['mode' => 'bulk', 'tax_cover' => 'employee', 'recipients' => 'selected', 'employee_ids' => $ticked, 'occasion' => 'welcome', 'amount' => '50'])
             ->assertSessionHas('status');
 
         foreach ($all as $employee) {
@@ -151,7 +153,7 @@ class EmployerDashboardTest extends TestCase
         // Seeded budget $7,500; normally $6,000 of allowances are already given this month.
         $this->employer->update(['monthly_budget_cents' => EmployerProgram::allocatedInMonthCents($this->employer) + 150000]);
 
-        $this->post('/employer/allocations', ['mode' => 'bulk', 'recipients' => 'all', 'occasion' => 'welcome', 'amount' => '50'])
+        $this->post('/employer/allocations', ['mode' => 'bulk', 'tax_cover' => 'employee', 'recipients' => 'all', 'occasion' => 'welcome', 'amount' => '50'])
             ->assertSessionHasErrors(['amount' => 'That needs $2,000.00 but only $1,500.00 is left in this month\'s budget.']);
 
         $this->assertSame($count, CreditAllocation::count());
@@ -159,12 +161,12 @@ class EmployerDashboardTest extends TestCase
 
     public function test_ticking_nobody_or_someone_from_another_employer_is_refused(): void
     {
-        $this->post('/employer/allocations', ['mode' => 'bulk', 'recipients' => 'selected', 'occasion' => 'monthly', 'amount' => '5'])
+        $this->post('/employer/allocations', ['mode' => 'bulk', 'tax_cover' => 'employee', 'recipients' => 'selected', 'occasion' => 'monthly', 'amount' => '5'])
             ->assertSessionHasErrors('employee_ids');
 
         $outsider = Employer::create(['name' => 'Other Co', 'monthly_allowance_cents' => 100]);
         $stranger = Employee::create(['employer_id' => $outsider->id, 'display_name' => 'Somebody Else']);
-        $this->post('/employer/allocations', ['mode' => 'individual', 'occasion' => 'monthly', 'employee_id' => $stranger->id, 'amount' => '5'])
+        $this->post('/employer/allocations', ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'monthly', 'employee_id' => $stranger->id, 'amount' => '5'])
             ->assertSessionHasErrors('employee_id');
         $this->assertSame(0, $stranger->balanceCents());
     }
@@ -229,7 +231,7 @@ class EmployerDashboardTest extends TestCase
         $employee = Employee::orderBy('id')->firstOrFail();
 
         foreach (['welcome' => 'New-hire welcome', 'birthday' => 'Birthday', 'recognition' => 'Recognition award'] as $occasion => $label) {
-            $this->post('/employer/allocations', ['mode' => 'individual', 'occasion' => $occasion, 'employee_id' => $employee->id, 'amount' => '1']);
+            $this->post('/employer/allocations', ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => $occasion, 'employee_id' => $employee->id, 'amount' => '1']);
             $this->travel(1)->seconds();
         }
 
@@ -246,7 +248,7 @@ class EmployerDashboardTest extends TestCase
         $this->employer->update(['monthly_budget_cents' => null]);
         $this->fund('1000');
 
-        $this->post('/employer/allocations', ['mode' => 'bulk', 'recipients' => 'all', 'occasion' => 'welcome', 'amount' => '25']);
+        $this->post('/employer/allocations', ['mode' => 'bulk', 'tax_cover' => 'employee', 'recipients' => 'all', 'occasion' => 'welcome', 'amount' => '25']);
 
         $section = $this->recentlyGiven();
         $this->assertSame(1, substr_count($section, 'Welcome · 40 employees'));

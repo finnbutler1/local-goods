@@ -77,7 +77,7 @@
     } else {
         // Flat menus (ADR 0025): the sidebar shows up to 5 items and the phone tab bar
         // up to 4. Past that, the first in this list stay and the rest go into a More menu.
-        $priority = ['sandbox', 'dashboard', 'wallet', 'judge-home', 'menu', 'business-model'];
+        $priority = ['sandbox', 'dashboard', 'wallet', 'judge-home', 'menu', 'business-model', 'people', 'reports'];
         $split = function (array $items, int $max) use ($priority): array {
             if (count($items) <= $max) {
                 return [$items, []];

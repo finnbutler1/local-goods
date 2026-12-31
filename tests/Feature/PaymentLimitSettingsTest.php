@@ -90,7 +90,7 @@ class PaymentLimitSettingsTest extends TestCase
         $this->assertSame(1, PaymentLimitChange::count());
 
         // A recently confirmed password elsewhere doesn't count.
-        $this->withSession(['auth.password_confirmed_at' => time()])->post(route('admin.payment-limits.store'), $this->confirm(6000, 9000))->assertStatus(422);
+        $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->post(route('admin.payment-limits.store'), $this->confirm(6000, 9000))->assertStatus(422);
 
         $this->post(route('admin.payment-limits.store'), $this->confirm(6000, 9000, ['limits_password' => self::PASSWORD]))->assertSessionHas('status');
         $this->assertSame([6000, 9000], [PaymentLimits::current()->paymentCents, PaymentLimits::current()->dailyCents]);

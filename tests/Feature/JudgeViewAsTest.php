@@ -123,7 +123,7 @@ class JudgeViewAsTest extends TestCase
         }
 
         $this->post('/employer/purchases', ['purchase_amount' => '10'])->assertForbidden();
-        $this->post('/employer/allocations', ['mode' => 'bulk', 'recipients' => 'all', 'occasion' => 'monthly', 'amount' => '1'])->assertForbidden();
+        $this->post('/employer/allocations', ['mode' => 'bulk', 'tax_cover' => 'employee', 'recipients' => 'all', 'occasion' => 'monthly', 'amount' => '1'])->assertForbidden();
         $this->post('/employer/program', ['monthly_allowance' => '1'])->assertForbidden();
         $this->post("/employer/purchases/{$pending->id}/pay")->assertForbidden();
         $this->assertTrue($pending->fresh()->isPending());

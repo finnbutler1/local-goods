@@ -8,12 +8,14 @@ use App\Enums\Role;
 use App\Models\AdminAuditEvent;
 use App\Models\CreditPurchase;
 use App\Models\DistrictSignupChange;
+use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\Merchant;
 use App\Models\MerchantReviewDecision;
 use App\Models\OperatingAccount;
 use App\Models\OrganizationMembership;
 use App\Models\PaymentLimitChange;
+use App\Models\PayrollCorrection;
 use App\Models\Redemption;
 use App\Models\User;
 use App\Services\Ai\ClaudeClient;
@@ -135,7 +137,29 @@ class AuditedActionsTest extends TestCase
         [$to, $form] = $this->realForm('employer.allocations.store');
         $this->post($to, $form)->assertSessionHasNoErrors();
         $this->post($to, $form);
-        $this->assertAudited(AuditAction::CreditsGiven, $hr, $employer, ['employees' => 1, 'each_cents' => 2500, 'total_cents' => 2500, 'occasion' => 'recognition']);
+        $this->assertAudited(AuditAction::CreditsGiven, $hr, $employer, ['employees' => 1, 'each_cents' => 2500, 'total_cents' => 2500, 'occasion' => 'recognition', 'tax_cover' => 'employee']);
+    }
+
+    /** Payroll (ADR 0065): the kind and an amount, never a payroll number. */
+    public function test_payroll_corrections_numbers_and_rates(): void
+    {
+        [$to, $form] = $this->realForm('employer.payroll-tax.corrections.store');
+        $hr = auth()->user();
+        $this->post($to, $form)->assertSessionHasNoErrors();
+        $this->post($to, $form);
+        $correction = PayrollCorrection::sole();
+        $this->assertAudited(AuditAction::PayrollCorrected, $hr, $correction, ['kind' => 'repaid', 'amount_cents' => 500]);
+
+        $person = Employee::where('employer_id', $correction->employer_id)->orderBy('id')->firstOrFail();
+        $this->post(route('employer.payroll-tax.number.update', $person), ['payroll_number' => 'ZQ-777'])->assertSessionHasNoErrors();
+        $this->post(route('employer.payroll-tax.number.update', $person), ['payroll_number' => 'ZQ-777']);   // the same again changes nothing
+        $this->assertAudited(AuditAction::PayrollNumberChanged, $hr, $person, ['change' => 'added']);
+        $this->assertStringNotContainsString('ZQ-777', json_encode(DB::table('admin_audit_events')->get()));
+
+        $this->post(route('employer.payroll-tax.rates'), ['other_employer' => '2.7'])->assertSessionHasNoErrors();
+        $this->post(route('employer.payroll-tax.rates'), ['other_employer' => '2.7']);
+        $this->assertAudited(AuditAction::PayrollRatesChanged, $hr, $person->employer,
+            ['other_employer_bps' => 270, 'other_employee_bps' => null, 'previous_other_employer_bps' => null, 'previous_other_employee_bps' => null]);
     }
 
     public function test_the_program_fee_started_and_a_note_on_it(): void
@@ -386,7 +410,7 @@ class AuditedActionsTest extends TestCase
     public function test_passwords_other_devices_and_every_two_step_change(): void
     {
         $admin = $this->newStaff();
-        $this->actingAsWithoutTwoStep($admin)->withSession(['auth.password_confirmed_at' => time()]);
+        $this->actingAsWithoutTwoStep($admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
 
         $this->post('/user/two-factor-authentication');
         $this->assertNotAudited(AuditAction::TwoStepOn);
@@ -394,7 +418,7 @@ class AuditedActionsTest extends TestCase
         $this->post('/user/confirmed-two-factor-authentication', ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertSessionHasNoErrors();
         $this->assertAudited(AuditAction::TwoStepOn, $admin, $admin, ['platform_admin' => true]);
 
-        $this->withSession(['auth.password_confirmed_at' => time()])->post('/user/two-factor-recovery-codes', ['codes_password' => self::PASSWORD, 'codes_code' => $admin->fresh()->recoveryCodes()[0]]);
+        $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->post('/user/two-factor-recovery-codes', ['codes_password' => self::PASSWORD, 'codes_code' => $admin->fresh()->recoveryCodes()[0]]);
         $this->assertAudited(AuditAction::RecoveryCodesMade, $admin, $admin, ['platform_admin' => true]);
 
         $this->post(route('account.other-devices'), ['other_devices_password' => self::PASSWORD])->assertSessionHasNoErrors();
@@ -438,6 +462,7 @@ class AuditedActionsTest extends TestCase
     {
         return [
             'payroll' => [Role::EmployerAdmin, 'employer.payroll.csv', 'payroll', 'employer'],
+            'payroll, a whole year' => [Role::EmployerAdmin, 'employer.payroll-tax.year.csv', 'payroll-year', 'employer'],
             'the BID\'s impact data' => [Role::BidAdmin, 'bid-admin.impact.csv', 'impact', 'district'],
             'a merchant\'s sales' => [Role::Merchant, 'merchant.redemptions.csv', 'redemptions', 'merchant'],
             'the business model' => [Role::PlatformAdmin, 'business-model.csv', 'business-model', null],

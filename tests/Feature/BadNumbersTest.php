@@ -79,7 +79,7 @@ class BadNumbersTest extends TestCase
         $enrolled = Employee::where('employer_id', Employer::orderBy('id')->value('id'))->receivingCredits()->orderBy('id')->firstOrFail();
 
         $this->check($hr, fn ($in) => ['POST', '/employer/purchases', $in], 'purchase_amount', self::BAD_MONEY, '50.00');
-        $this->check($hr, fn ($in) => ['POST', '/employer/allocations', ['mode' => 'individual', 'employee_id' => $enrolled->id, 'occasion' => 'welcome', ...$in]], 'amount', self::BAD_MONEY, '1.00');
+        $this->check($hr, fn ($in) => ['POST', '/employer/allocations', ['mode' => 'individual', 'tax_cover' => 'employee', 'employee_id' => $enrolled->id, 'occasion' => 'welcome', ...$in]], 'amount', self::BAD_MONEY, '1.00');
         $this->check($hr, fn ($in) => ['POST', '/employer/program', ['monthly_allowance' => $in['amount']]], 'amount', self::BAD_MONEY, '61.00');
     }
 

@@ -2559,6 +2559,13 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
   .report-building .report-section dl:not(.report-figures) { margin-top: 0.05in; }
   .report-building .report-section dl:not(.report-figures) > div { margin-block: 0; padding-block: 0.02in; }
   .report-building .report-section dd.text-sm, .report-building .report-section p { margin-top: 0; font-size: 8.5pt; }
+  /* The tax sheet (ADR 0065): one page. */
+  .tax-sheet.report { font-size: 9pt; line-height: 1.35; }
+  .tax-sheet.report > * { margin-block: 0 0.08in !important; }
+  .tax-sheet.report :is(h2, h3):not(.report-title) { font-size: 11pt; }
+  .tax-sheet.report h3, .tax-sheet.report li, .tax-sheet.report :is(ul, ol, p) { margin-block: 0.02in 0 !important; }
+  .tax-sheet.report li { line-height: 1.3; }
+  .tax-sheet.report :is(th, td) { padding-block: 0.015in !important; font-size: 9pt; }
   .report .report-bar { height: 0.11in; background: #0a6b67 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 
   .print-only {

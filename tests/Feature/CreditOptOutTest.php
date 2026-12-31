@@ -147,14 +147,14 @@ class CreditOptOutTest extends TestCase
         $message = $employee->publicLabel().' has chosen not to receive credits, so nothing was given or charged.';
 
         foreach ($this->employer->organizationKind()->occasions() as $occasion) {
-            $this->post(route('employer.allocations.store'), ['mode' => 'individual', 'occasion' => $occasion->value, 'amount' => '25', 'employee_id' => $employee->id])
+            $this->post(route('employer.allocations.store'), ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => $occasion->value, 'amount' => '25', 'employee_id' => $employee->id])
                 ->assertRedirect(route('employer.dashboard').'#allocate')
                 ->assertSessionHasErrors(['employee_id' => $message]);
         }
 
         // Ticked along with others: the whole gift is refused, nobody gets anything.
         $others = $this->employer->employees()->where('id', '!=', $employee->id)->orderBy('id')->take(3)->pluck('id')->all();
-        $this->post(route('employer.allocations.store'), ['mode' => 'bulk', 'recipients' => 'selected', 'occasion' => 'monthly', 'amount' => '25', 'employee_ids' => [...$others, $employee->id]])
+        $this->post(route('employer.allocations.store'), ['mode' => 'bulk', 'tax_cover' => 'employee', 'recipients' => 'selected', 'occasion' => 'monthly', 'amount' => '25', 'employee_ids' => [...$others, $employee->id]])
             ->assertSessionHasErrors(['employee_ids' => $message]);
 
         $this->assertSame($before, $this->money());
@@ -205,7 +205,7 @@ class CreditOptOutTest extends TestCase
         $before = CreditAllocation::count();
         // Ids, not the count: on MySQL a rolled-back test never resets AUTO_INCREMENT, so ids run ahead of the count.
         $lastId = (int) CreditAllocation::max('id');
-        $this->post(route('employer.allocations.store'), ['mode' => 'bulk', 'recipients' => 'all', 'occasion' => 'recognition', 'amount' => '5'])
+        $this->post(route('employer.allocations.store'), ['mode' => 'bulk', 'tax_cover' => 'employee', 'recipients' => 'all', 'occasion' => 'recognition', 'amount' => '5'])
             ->assertSessionHasNoErrors()
             ->assertSessionHas('status', fn (string $s) => str_contains($s, "sent to each of {$receiving} employees"));
 
@@ -231,7 +231,7 @@ class CreditOptOutTest extends TestCase
             }
         });
 
-        $this->post(route('employer.allocations.store'), ['mode' => 'individual', 'occasion' => 'monthly', 'amount' => '25', 'employee_id' => $employee->id])
+        $this->post(route('employer.allocations.store'), ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'monthly', 'amount' => '25', 'employee_id' => $employee->id])
             ->assertSessionHasErrors('employee_id');
 
         $this->assertTrue($done, 'The competing opt-out ran');
@@ -248,7 +248,7 @@ class CreditOptOutTest extends TestCase
 
         $this->signIn(Role::EmployerAdmin);
         $balance = $employee->balanceCents();
-        $this->post(route('employer.allocations.store'), ['mode' => 'individual', 'occasion' => 'recognition', 'amount' => '25', 'employee_id' => $employee->id])
+        $this->post(route('employer.allocations.store'), ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'recognition', 'amount' => '25', 'employee_id' => $employee->id])
             ->assertSessionHasNoErrors();
         $this->assertSame($balance + 2500, $employee->balanceCents());
     }

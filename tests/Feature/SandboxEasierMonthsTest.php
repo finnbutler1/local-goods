@@ -61,8 +61,9 @@ class SandboxEasierMonthsTest extends TestCase
         // One person from a group, at its amount.
         $row = collect($rows)->first(fn ($r) => (int) $r[2] !== 15000);
         $this->assertNotNull($row, 'The example groups show on the page');
+        $this->assertStringContainsString('data-last-cover="employee"', $page, 'The sample gifts have a choice, so last month\'s shows');
         $before = $this->insideSandbox(fn () => CreditAllocation::count());
-        $send = ['month' => $month[1], 'seen' => $seen[1], 'employee_ids' => [$row[1]]];
+        $send = ['month' => $month[1], 'seen' => $seen[1], 'employee_ids' => [$row[1]], 'tax_cover' => 'employee'];
         $this->sandboxPost(route('employer.monthly.store'), $send);
         $this->sandboxPost(route('employer.monthly.store'), $send);
         $given = $this->insideSandbox(fn () => CreditAllocation::orderByDesc('id')->first());

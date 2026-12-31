@@ -89,7 +89,7 @@ class SalesTaxDisplayTest extends TestCase
 
         // A row from before tax display (no tax basis) still shows, unchanged.
         $typed->forceFill(['tax_basis' => null])->save();
-        $this->get('/employee')->assertOk()->assertSee('Tax not itemized (before tax display)')->assertSee('$6.50');
+        $this->get('/employee')->assertOk()->assertSee('DC sales tax not itemized (before tax display)')->assertSee('$6.50');
     }
 
     public function test_a_later_rate_change_never_changes_a_receipt(): void

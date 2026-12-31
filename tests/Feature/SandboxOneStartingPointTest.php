@@ -241,7 +241,7 @@ class SandboxOneStartingPointTest extends TestCase
 
         // Give $50 as the employer: no longer low.
         $employeeId = $this->insideSandbox(fn () => Employee::whereHas('user', fn ($q) => $q->where('email', SandboxRoutes::email('employee')))->value('id'));
-        $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'occasion' => 'recognition', 'amount' => '50', 'employee_id' => $employeeId])->assertSessionHasNoErrors();
+        $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'recognition', 'amount' => '50', 'employee_id' => $employeeId])->assertSessionHasNoErrors();
         $this->switchRole('employee');
         $this->sandboxGet(route('employee.wallet'))->assertOk()->assertDontSee('data-sandbox-no-credits', false);
     }

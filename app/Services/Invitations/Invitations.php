@@ -15,6 +15,7 @@ use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
 use App\Services\Employers\EmployerApplications;
+use App\Services\Payroll\PayrollNumbers;
 use App\Services\Sandbox\Sandbox;
 use App\Support\CurrentOrganization;
 use App\Support\DemoLogins;
@@ -524,6 +525,7 @@ class Invitations
         if ($row->user_id === null) {
             $row->forceFill(['user_id' => $user->id])->save();
         }
+        app(PayrollNumbers::class)->giveUpIfTaken($row, $user);   // access is back: someone else may have their number now (ADR 0065)
     }
 
     /**

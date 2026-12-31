@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Enums\PayrollCorrectionKind;
 use App\Enums\ReviewerType;
 use App\Enums\Role;
 use App\Http\Middleware\BlockJudgeWrites;
 use App\Http\Middleware\KeepPersonalContactsToAdjudication;
 use App\Models\BidProgramFeePayment;
 use App\Models\ContactMessage;
+use App\Models\CreditAllocation;
 use App\Models\CreditPurchase;
 use App\Models\District;
 use App\Models\Employee;
@@ -20,6 +22,7 @@ use App\Models\MerchantChangeRequest;
 use App\Models\MerchantProduct;
 use App\Models\OrganizationMembership;
 use App\Models\PayCode;
+use App\Models\PayrollCorrection;
 use App\Models\Redemption;
 use App\Models\SignInEmailChange;
 use App\Models\User;
@@ -125,6 +128,9 @@ class JudgeReadOnlyTest extends TestCase
         // Local Goods was asked to move a sign-in (ADR 0061), so confirming, refusing, finishing and stopping have one to change.
         SignInEmailChange::create(['user_id' => $moving = User::orderBy('id')->value('id'), 'open_user_id' => $moving, 'kind' => SignInEmailChange::BY_LOCAL_GOODS,
             'new_email' => 'own.address@inbox.test', 'token_hash' => hash('sha256', 'fake-sweep-token'), 'expires_at' => now()->addDays(14)]);
+        // A correction for payroll (ADR 0065), so cancelling has one to change.
+        $gift = CreditAllocation::orderBy('id')->firstOrFail();
+        PayrollCorrection::create(['employer_id' => $gift->employer_id, 'credit_allocation_id' => $gift->id, 'kind' => PayrollCorrectionKind::GivenByMistake, 'once_ref' => "mistake:{$gift->id}:1"]);
         $this->judge = $this->signIn(Role::Judge);
     }
 

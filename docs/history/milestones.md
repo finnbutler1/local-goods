@@ -2,7 +2,14 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
-**Two database logins (ADR 0064, 2026-12-30) — not pushed, not deployed.**
+**Tax tools for employers (ADR 0065, all 5 steps, 2026-12-31) — merged into `main`, not pushed, not deployed.**
+Branch `employer-tax-tools`. The full suite also passes with the clock at January 2, 2027. Migration `2027_01_04_000001_add_payroll_tax_records` (four columns, one table). `PayrollTax`,
+`app/Services/Payroll/` (`PayrollPeriod`, `PayrollFile`, `PayrollYear`, `GiftTax`, `PayrollCorrections`, `PayrollNumbers`, `PaycheckNote`),
+`payroll-numbers:purge`, template content version 6. Tests: `Payroll*Test`, `PurgePayrollNumbersTest`, `FraudInputPayrollTaxTest`,
+`payroll-tax.spec.mjs`. Pitfalls: `space-y-*` adds a margin under each block, so a print rule has to set both sides; the sandbox line and footer
+must print on the tax sheet (`data-one-notice` is for impact reports only, `PrintStylesheetTest`); on one MySQL server with several test databases the older `*MigrationSafetyTest`s see each other's tables and fail.
+
+**Two database logins (ADR 0064, 2026-12-30) — deployed in `7f445f0` (2026-12-31, `.deploy-log`).**
 No migration. `DatabaseRights`, `scripts/database-logins.sh`, `database:pending-migrations`, `database:can-migrate`,
 `AlertKind::DatabaseLoginTooStrong`, `migrate_mysql` in the deploy hook. Tests: `DatabaseLoginsTest`, and the MySQL CI job runs as
 `lg_app` through `Tests\Support\DatabaseLoginConnection`. Pitfall: `SHOW GRANTS` alone doesn't list what a role gives, so the

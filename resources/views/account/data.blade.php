@@ -165,6 +165,9 @@
                 <li>Each credit you were given and each payment you made: the amount, the shop, the date and the items you chose.</li>
                 <li>Pay codes you asked for, for ten minutes each. The code is stored encrypted, plus a scrambled copy used to look it up.</li>
                 <li>Any refund request you sent, and the answer.</li>
+                @if ($giver !== 'building')
+                    <li>For your employer's payroll: who covers the tax on each gift, any correction HR recorded, and your number in its payroll system, if HR typed one.</li>
+                @endif
                 <li>Whether you have chosen to stop receiving credits, and each time you stopped or started again (when, and that it was you). No reason is asked for or kept.</li>
             </ul>
             <p class="mt-3">Other people see only your initials and a {{ $giver === 'building' ? '' : 'staff ' }}number, never your full name.</p>
@@ -185,6 +188,7 @@
             <ul class="mt-3 list-disc space-y-1.5 pl-5">
                 <li>Your employer's credit purchases, allowances and budgets.</li>
                 <li>Which staff member received which credits. Staff show as initials and a staff number.</li>
+                <li>For payroll: who covers the tax on each gift, payroll numbers, any tax rates of your own you typed, and the corrections you record, with your account and the date.</li>
             </ul>
         </x-card>
     @elseif ($role === \App\Enums\Role::BidAdmin || $role === \App\Enums\Role::PlatformAdmin)
