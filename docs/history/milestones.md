@@ -9,7 +9,7 @@ Branch `employer-tax-tools`. Migration `2027_01_04_000001_add_payroll_tax_record
 `payroll-tax.spec.mjs`. Pitfalls: `space-y-*` adds a margin under each block, so a print rule has to set both sides; the sandbox line and footer
 must print on the tax sheet (`data-one-notice` is for impact reports only, `PrintStylesheetTest`); on one MySQL server with several test databases the older `*MigrationSafetyTest`s see each other's tables and fail.
 
-**Two database logins (ADR 0064, 2026-12-30) — not pushed, not deployed.**
+**Two database logins (ADR 0064, 2026-12-30) — deployed in `7f445f0` (2026-12-31, `.deploy-log`).**
 No migration. `DatabaseRights`, `scripts/database-logins.sh`, `database:pending-migrations`, `database:can-migrate`,
 `AlertKind::DatabaseLoginTooStrong`, `migrate_mysql` in the deploy hook. Tests: `DatabaseLoginsTest`, and the MySQL CI job runs as
 `lg_app` through `Tests\Support\DatabaseLoginConnection`. Pitfall: `SHOW GRANTS` alone doesn't list what a role gives, so the

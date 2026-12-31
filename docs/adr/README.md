@@ -68,5 +68,5 @@ trade-off in under a minute.
 | [0061](0061-easier-months-for-employers.md) | Easier months for employers: "They've left" stops new gifts and keeps the wallet; no link that opens an account goes to a work mailbox an old employer controls; a personal email, and a sign-in the person can move; groups with their own monthly amount that only HR sees | Accepted, being built |
 | [0062](0062-residential-buildings.md) | Residential buildings: the employer's engine with a building's words, in the sandbox only | Accepted, deployed 2026-12-30 |
 | [0063](0063-encrypted-database-connection.md) | An encrypted database connection, checked at every deploy | Accepted, deployed 2026-12-31 (UTC) |
-| [0064](0064-two-database-logins.md) | Two database logins: one for the app, one for migrations | Accepted, not deployed yet |
+| [0064](0064-two-database-logins.md) | Two database logins: one for the app, one for migrations | Accepted, deployed 2026-12-31 |
 | [0065](0065-tax-tools-for-employers.md) | Tax tools for employers: an estimate before giving, who covers the tax, and a file, a year-end summary and a tax sheet for payroll; we estimate and explain, and never collect, hold, file or pay anyone's tax | Accepted, not deployed yet |

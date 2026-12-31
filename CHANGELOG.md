@@ -14,7 +14,7 @@ Not deployed yet. One migration that only adds.
 
 ## 2026-12-30: Two database logins, one for the app and one for migrations (ADR 0064)
 
-Not deployed yet. No migration.
+Deployed in `7f445f0` (2026-12-31). No migration.
 
 - **The website's login only reads and writes rows.** Tables are changed by a second login, which a deploy uses only when there are new migrations, and which stays locked the rest of the time.
 - **`scripts/database-logins.sh`** makes, tests, locks and unlocks the two. Passwords are typed at a hidden prompt.

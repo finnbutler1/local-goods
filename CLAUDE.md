@@ -3,10 +3,10 @@
 Read this first in every session. It is the source of truth for what we are
 building, for whom, and the rules for working in this repo.
 
-## Current state (2026-12-30)
+## Current state (2026-12-31)
 
 - ADR 0065 (tax tools for employers), all 5 steps: on branch `employer-tax-tools`, not pushed or deployed. One additive migration (`2027_01_04_000001_add_payroll_tax_records`). New FAQ and Privacy wording, Terms unchanged: before the zip, ask Finn for the deploy day and set `policies_updated` and `pages_updated.faq`.
-- ADR 0064 (two database logins): on `main`, not pushed or deployed yet. No migration. Runbook: `docs/runbooks/database-logins.md`.
+- ADR 0064 (two database logins): deployed in `7f445f0` (2026-12-31, `.deploy-log`). No migration. Runbook: `docs/runbooks/database-logins.md`.
 - ADR 0063 (encrypted database connection) and the unlimited-query scan: deployed in `0fb83e2` (2026-12-31 UTC, `.deploy-log`) and checked on live (Finn: encrypted, certificate checked). No migration.
 - ADR 0062 (residential buildings), all 8 steps: deployed in `ba47ac5` (2026-12-30, `.deploy-log`). One additive migration (four columns). In sandboxes only.
 - ADR 0061 (easier months for employers), all 8 steps: deployed in `cd997fc` (2026-12-30, `.deploy-log`). One additive migration. New FAQ, Terms and Privacy wording and employer terms version 2026-12-30 (approved by Finn; accepted again, demo employers are never asked). After the deploy: `credits:count-locked-out` (read-only, one number), then `employer-terms:notify` (a dry run; `--apply` only at Finn's word).
