@@ -2,8 +2,8 @@
 
 @section('title', 'Privacy Policy · Local Goods')
 
-{{-- Plain-English privacy policy. The "Last updated" date is one config value
-     (localgoods.policies_updated) shared with /terms. The cookie and storage
+{{-- Plain-English privacy policy. The "Last updated" date is its own config value
+     (localgoods.pages_updated.privacy). The cookie and storage
      list below is checked against a list in PrivacyPolicyPageTest: add a new
      cookie or storage key to both. Never name a reviewer or BID contact here.
      Every period in the retention table comes from config (retention.php,

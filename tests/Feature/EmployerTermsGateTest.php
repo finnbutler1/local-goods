@@ -296,6 +296,15 @@ class EmployerTermsGateTest extends TestCase
         $this->assertSame(['2026-12-30', '2027-03-01'], EmployerTermsAcceptance::orderBy('id')->pluck('terms_version')->all(), 'The earlier acceptance is kept');
     }
 
+    /** Employers accept a version, never a page's "Last updated" date (Finn, 2026-12-31). */
+    public function test_a_new_date_on_privacy_or_terms_asks_no_one_to_accept_again(): void
+    {
+        $this->acceptAsHr();
+        config(['localgoods.pages_updated.privacy' => '2027-03-04', 'localgoods.pages_updated.terms' => '2027-03-04']);
+        $this->assertFalse(EmployerTerms::pending($this->employer->fresh()));
+        $this->assertSame(1, EmployerTermsAcceptance::count());
+    }
+
     public function test_no_purchase_or_fee_row_exists_before_acceptance_even_with_the_fee_on(): void
     {
         config(['payments.employer_platform_fee_enabled' => true]);

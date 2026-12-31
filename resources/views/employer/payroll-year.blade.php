@@ -61,14 +61,14 @@
             <x-rtable label="Year-end summary, person by person" sticky>
                 <table data-rtable="stack" class="w-full text-left">
                     <caption class="sr-only">Credits given in {{ $summary->year }}, person by person</caption>
-                    <thead><tr><th scope="col">Who</th><th scope="col">Payroll number</th>@foreach ($labels as $label)<th scope="col">{{ $label }}</th>@endforeach</tr></thead>
+                    <thead><tr><th scope="col" class="py-2 pr-6">Who</th><th scope="col" class="py-2 pr-4">Payroll number</th>@foreach ($labels as $label)<th scope="col" class="py-2 pr-4">{{ $label }}</th>@endforeach</tr></thead>
                     <tbody>
                         @foreach ($rows as $row)
                             <tr data-year-person>
-                                <td data-primary><span class="whitespace-nowrap">{{ $row['person']->publicLabel() }}</span>@if ($row['person']->hasLeft()) <span class="text-sm text-muted">(left)</span>@endif</td>
-                                <td data-label="Payroll number" class="tabular">{{ $row['person']->payroll_number ?? '—' }}</td>
+                                <td data-primary class="py-2 pr-6"><span class="whitespace-nowrap">{{ $row['person']->publicLabel() }}</span>@if ($row['person']->hasLeft()) <span class="text-sm text-muted">(left)</span>@endif</td>
+                                <td data-label="Payroll number" class="tabular py-2 pr-4">{{ $row['person']->payroll_number ?? '—' }}</td>
                                 @foreach ($labels as $key => $label)
-                                    <td data-label="{{ $label }}" class="tabular">{{ Money::format($row['sums'][$key]) }}</td>
+                                    <td data-label="{{ $label }}" class="tabular py-2 pr-4">{{ Money::format($row['sums'][$key]) }}</td>
                                 @endforeach
                             </tr>
                         @endforeach

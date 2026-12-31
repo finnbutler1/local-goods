@@ -5,7 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-31)
 
-- ADR 0065 (tax tools for employers), all 5 steps: on branch `employer-tax-tools`, not pushed or deployed. One additive migration (`2027_01_04_000001_add_payroll_tax_records`). New FAQ and Privacy wording, Terms unchanged: before the zip, ask Finn for the deploy day and set `policies_updated` and `pages_updated.faq`.
+- ADR 0065 (tax tools for employers), all 5 steps: on branch `employer-tax-tools`, not pushed or deployed. One additive migration (`2027_01_04_000001_add_payroll_tax_records`). New FAQ and Privacy wording, dated 2026-12-31 (the deploy day); Terms unchanged. Employers aren't asked to accept anything again.
 - ADR 0064 (two database logins): deployed in `7f445f0` (2026-12-31, `.deploy-log`). No migration. Runbook: `docs/runbooks/database-logins.md`.
 - ADR 0063 (encrypted database connection) and the unlimited-query scan: deployed in `0fb83e2` (2026-12-31 UTC, `.deploy-log`) and checked on live (Finn: encrypted, certificate checked). No migration.
 - ADR 0062 (residential buildings), all 8 steps: deployed in `ba47ac5` (2026-12-30, `.deploy-log`). One additive migration (four columns). In sandboxes only.
@@ -402,7 +402,7 @@ Use these exact names in code, UI, and docs.
 
 ### Release notes
 
-- `policies_updated` (Privacy and Terms share it) and `pages_updated.faq` are 2026-12-30 (ADR 0061), `.eval` and `.coming-next` too (ADR 0062); `.security` is 2026-12-28 (ADR 0058); `.who-does-what` and `.business-model` are 2026-12-30 (ADR 0061); change `PrivacyAndTermsPagesTest` with them. Before building the zip, set a page's date (`policies_updated` for Privacy and Terms, `pages_updated.*` for the others) to the deploy day (ask Finn) only for pages whose wording changed in that deploy; leave every other page's date as it is (Finn, 2026-12-23).
+- One date for each page, `pages_updated.*` in `config/localgoods.php` (Finn, 2026-12-31: Privacy and Terms no longer share one). `.privacy` and `.faq` are 2026-12-31 (ADR 0065); `.terms` is 2026-12-30 (ADR 0061), `.eval` and `.coming-next` too (ADR 0062); `.security` is 2026-12-28 (ADR 0058); `.who-does-what` and `.business-model` are 2026-12-30 (ADR 0061); change `PrivacyAndTermsPagesTest` with them. Before building the zip, set a page's date to the deploy day (ask Finn) only for pages whose wording changed in that deploy; leave every other page's date as it is (Finn, 2026-12-23).
 - `scripts/check-advisories.sh` (everything the CI Composer job checks: `composer validate --strict`, the PHP minimum, `check-platform-reqs`, both package audits; run it before each push) also runs in that job, and both test jobs `needs` it (never add an `if:` to them; a skipped job blocks a deploy). A new advisory fails the build: patch/minor within PHP 8.4.1, ask Finn before a major.
 - Platform admin's real inbox: `admin:change-email <from> <to> [--apply]`. Then set `PLATFORM_ADMIN_EMAIL` to the same address at once, or the next deploy seeds a second platform admin at the old one.
 

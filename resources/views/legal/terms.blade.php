@@ -2,7 +2,7 @@
 
 @section('title', 'Terms · Local Goods')
 
-{{-- Plain-English terms. Same "Last updated" config value as /privacy.
+{{-- Plain-English terms. "Last updated" is localgoods.pages_updated.terms.
      Keep dollar figures and percentages out: PublicClaimsTest keeps fee
      figures to the business-model pages. Never name a reviewer or BID contact. --}}
 @php

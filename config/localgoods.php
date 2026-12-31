@@ -15,15 +15,15 @@ return [
     // under the form. The form itself stores messages and never sends email.
     'contact_email' => 'hello@uselocalgoods.com',
 
-    // The "Last updated" date shown on /privacy and /terms. Change it
-    // whenever either page changes in substance.
-    'policies_updated' => '2026-12-30',
-
-    // The "Last updated" date of every other page that shows one
+    // The "Last updated" date of every page that shows one
     // (<x-last-updated page="...">), as YYYY-MM-DD.
     // Update the date when you change the meaning of the page, not for typo fixes.
     // The Guide page gets an entry here when it exists.
+    // Privacy and Terms have one each. Neither asks employers to accept anything
+    // again: that is `employer_signup.terms_version`.
     'pages_updated' => [
+        'privacy' => '2026-12-31',
+        'terms' => '2026-12-30',
         'security' => '2026-12-28',
         'coming-next' => '2026-12-30',
         'who-does-what' => '2026-12-30',
@@ -31,7 +31,7 @@ return [
         'projection' => '2026-12-06',
         'business-model' => '2026-12-30',
         'eval' => '2026-12-30',
-        'faq' => '2026-12-30',
+        'faq' => '2026-12-31',
     ],
 
     // `contact:purge` deletes Contact page messages older than this.

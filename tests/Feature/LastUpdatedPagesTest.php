@@ -13,8 +13,7 @@ use Tests\TestCase;
 
 /**
  * Every public policy / "how it works" page says when it last changed, in one
- * plain paragraph under its h1 (config('localgoods.pages_updated'); /privacy and
- * /terms use policies_updated). The Guide and FAQ pages get a row here when
+ * plain paragraph under its h1 (config('localgoods.pages_updated')). The Guide and FAQ pages get a row here when
  * they are built.
  */
 class LastUpdatedPagesTest extends TestCase

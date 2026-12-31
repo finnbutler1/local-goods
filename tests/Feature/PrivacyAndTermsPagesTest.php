@@ -15,7 +15,7 @@ use Tests\TestCase;
 
 /**
  * The public Privacy Policy (/privacy) and Terms (/terms): open signed out,
- * one shared "Last updated" date, linked from every footer, named services and
+ * a "Last updated" date each, linked from every footer, named services and
  * every cookie / storage key listed (checked against the list below, so a new
  * key fails this test until the policy is updated), and the consent line on
  * the four forms. The accessibility sweep covers both pages automatically
@@ -52,30 +52,26 @@ class PrivacyAndTermsPagesTest extends TestCase
         return preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(str_replace('<wbr>', '', $html)), ENT_QUOTES));
     }
 
-    public function test_both_pages_open_signed_out_with_the_one_last_updated_date(): void
+    public function test_both_pages_open_signed_out_each_with_its_own_last_updated_date(): void
     {
-        config(['localgoods.policies_updated' => '2027-03-04']);
+        config(['localgoods.pages_updated.privacy' => '2027-03-04', 'localgoods.pages_updated.terms' => '2027-02-03']);
 
-        foreach (['/privacy', '/terms'] as $uri) {
-            $this->get($uri)->assertOk()->assertSee('data-last-updated', false)->assertSee('March 4, 2027');
-        }
+        $this->get('/privacy')->assertOk()->assertSee('data-last-updated', false)->assertSee('March 4, 2027')->assertDontSee('February 3, 2027');
+        $this->get('/terms')->assertOk()->assertSee('data-last-updated', false)->assertSee('February 3, 2027')->assertDontSee('March 4, 2027');
     }
 
-    /** Shipped 2026-12-30: easier months for employers (ADR 0061) on Privacy, Terms and the FAQ. Security last changed on 2026-12-28. Who Does What and Business Model say credits have no expiry date today, so they have the same date. The eval and Coming Next pages name residential buildings since that day too (ADR 0062). */
+    /** Shipped 2026-12-31: what is kept for payroll, on Privacy and the FAQ (ADR 0065); the Terms didn't change. Shipped 2026-12-30: easier months for employers (ADR 0061) on Privacy, Terms and the FAQ. Security last changed on 2026-12-28. Who Does What and Business Model say credits have no expiry date today, so they have the same date. The eval and Coming Next pages name residential buildings since that day too (ADR 0062). */
     public function test_the_shipped_date_is_the_last_deploy_that_changed_them(): void
     {
-        $this->assertSame('2026-12-30', config('localgoods.policies_updated'));
-        foreach (['faq' => '2026-12-30', 'security' => '2026-12-28', 'who-does-what' => '2026-12-30', 'business-model' => '2026-12-30', 'eval' => '2026-12-30', 'coming-next' => '2026-12-30'] as $page => $date) {
+        foreach (['privacy' => '2026-12-31', 'terms' => '2026-12-30', 'faq' => '2026-12-31', 'security' => '2026-12-28', 'who-does-what' => '2026-12-30', 'business-model' => '2026-12-30', 'eval' => '2026-12-30', 'coming-next' => '2026-12-30'] as $page => $date) {
             $this->assertSame($date, config("localgoods.pages_updated.{$page}"), $page);
         }
-        foreach (['/privacy', '/terms'] as $uri) {
-            $this->get($uri)->assertOk()->assertSee('December 30, 2026');
-        }
-        $this->get('/privacy')->assertSee("in a way designed to keep one person's spending private", false)->assertDontSee('without being able to work out');
+        $this->get('/terms')->assertOk()->assertSee('December 30, 2026');
+        $this->get('/privacy')->assertOk()->assertSee('December 31, 2026')->assertSee("in a way designed to keep one person's spending private", false)->assertDontSee('without being able to work out');
         $this->get('/terms')->assertSee('What you can see about spending:');
         $this->get('/faq')->assertSee('Can my employer see what I buy?')->assertSee('Can I see how the credits are used?');
         $this->get('/security')->assertOk()->assertSee('December 28, 2026');
-        $this->get('/faq')->assertOk()->assertSee('December 30, 2026');
+        $this->get('/faq')->assertOk()->assertSee('December 31, 2026');
         $this->get('/who-does-what')->assertOk()->assertSee('December 30, 2026')->assertSee('Credits have no expiry date today.');
         $this->signIn(Role::PlatformAdmin);
         $this->get('/business-model')->assertOk()->assertSee('December 30, 2026')->assertSee('Credits have no expiry date today.');
