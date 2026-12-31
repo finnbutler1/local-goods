@@ -3,14 +3,13 @@
 @php
     use App\Enums\TaxCover;
     use App\Services\Payroll\PayrollPeriod;
-    use App\Support\HonestyLabels;
     use App\Support\Money;
     use App\Support\PayrollTax;
     $pay = PayrollTax::estimate(5000, TaxCover::Employee);
     $gross = PayrollTax::estimate(5000, TaxCover::Employer);
     $whole = fn (int $cents) => str_replace('.00', '', Money::format($cents));
 @endphp
-<x-app-shell title="Tax Sheet" active="payroll-tax" :context="collect([$employer->name, $employer->district?->name])->filter()->implode(' · ')" :print-notice="! HonestyLabels::demoForDistrict($employer->district)">
+<x-app-shell title="Tax Sheet" active="payroll-tax" :context="collect([$employer->name, $employer->district?->name])->filter()->implode(' · ')">
 <div class="mx-auto mb-8 max-w-3xl space-y-4 print-hide">
     <h1 class="page-title">Tax Sheet</h1>
     <p class="page-lede">One page to give your accountant or payroll service.</p>
@@ -20,11 +19,10 @@
     </div>
 </div>
 
-<article class="report tax-sheet mx-auto max-w-3xl space-y-5 text-sm" aria-labelledby="sheet-title" data-tax-sheet @if (HonestyLabels::demoForDistrict($employer->district)) data-one-notice @endif>
+<article class="report tax-sheet mx-auto max-w-3xl space-y-5 text-sm" aria-labelledby="sheet-title" data-tax-sheet>
     <header>
         <h2 id="sheet-title" class="report-title text-2xl font-bold tracking-tight text-ink">Local Goods credits and payroll tax</h2>
-        <p class="mt-2"><strong>{{ PayrollTax::NOTICE }}.</strong> For {{ $employer->name }}, {{ now()->setTimezone(config('fraud.timezone'))->format('F j, Y') }}. Local Goods never collects, holds, files or pays payroll tax.</p>
-        <p class="mt-2 inline-block border border-frame px-2 py-1 font-semibold" data-sheet-honesty>{{ HonestyLabels::reportNotice($employer->district) }}</p>
+        <p class="mt-2"><strong>{{ PayrollTax::NOTICE }}.</strong> For {{ $employer->name }}, {{ now()->setTimezone(config('fraud.timezone'))->format('F j, Y') }}. Local Goods is a prototype in test mode: no real money has moved. It never collects, holds, files or pays payroll tax.</p>
         @if ($outOfDate)<p class="mt-2 font-semibold" data-tax-out-of-date>{{ $outOfDate }}</p>@endif
     </header>
     <section aria-labelledby="how-heading">

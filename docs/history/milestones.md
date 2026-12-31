@@ -6,8 +6,8 @@ Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes a
 Branch `employer-tax-tools`. Migration `2027_01_04_000001_add_payroll_tax_records` (four columns, one table). `PayrollTax`,
 `app/Services/Payroll/` (`PayrollPeriod`, `PayrollFile`, `PayrollYear`, `GiftTax`, `PayrollCorrections`, `PayrollNumbers`, `PaycheckNote`),
 `payroll-numbers:purge`, template content version 6. Tests: `Payroll*Test`, `PurgePayrollNumbersTest`, `FraudInputPayrollTaxTest`,
-`payroll-tax.spec.mjs`. Pitfalls: a printed page that must fit one sheet needs `data-one-notice`, or the sandbox bar and the footer push it
-to two; on one MySQL server with several test databases the older `*MigrationSafetyTest`s see each other's tables and fail.
+`payroll-tax.spec.mjs`. Pitfalls: `space-y-*` adds a margin under each block, so a print rule has to set both sides; the sandbox line and footer
+must print on the tax sheet (`data-one-notice` is for impact reports only, `PrintStylesheetTest`); on one MySQL server with several test databases the older `*MigrationSafetyTest`s see each other's tables and fail.
 
 **Two database logins (ADR 0064, 2026-12-30) — not pushed, not deployed.**
 No migration. `DatabaseRights`, `scripts/database-logins.sh`, `database:pending-migrations`, `database:can-migrate`,
