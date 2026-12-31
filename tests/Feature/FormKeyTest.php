@@ -448,7 +448,7 @@ class FormKeyTest extends TestCase
 
         $asked = ['employee' => auth()->user()->employee()->value('id'), 'merchant' => (int) $form['merchant_id'], 'items' => [], 'cents' => 650];
         $this->assertSame(FormSubmissions::fingerprint('order', $asked), $row->fingerprint);
-        config(['app.key' => 'base64:'.base64_encode(str_repeat('x', 32))]);   // an example key
+        config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);   // never the key the test runs with
         $this->assertNotSame(FormSubmissions::fingerprint('order', $asked), $row->fingerprint, 'It depends on APP_KEY');
         $this->assertStringNotContainsString($form[FormKey::FIELD], json_encode($row));
         $this->assertSame(['redemption_id' => Redemption::latest('id')->value('id')], json_decode($row->result, true));
