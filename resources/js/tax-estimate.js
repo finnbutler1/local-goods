@@ -11,7 +11,7 @@ export const estimate = (cents, people, cover, rates, overLimit = false) => {
     const wages = cover === 'employee' ? cents : divide(cents * 10000, 10000 - theirs.reduce((a, b) => a + b, 0));
     const employerTax = tax(wages, [social, rates.medicare, rates.otherEmployer]);
     const extra = wages - cents;
-    const each = { credits: cents, extra, employer_tax: employerTax, employee_tax: cover === 'employee' ? tax(wages, theirs) : 0, total: cents + extra + employerTax };
+    const each = { credits: cents, wages, extra, employer_tax: employerTax, employee_tax: cover === 'employee' ? tax(wages, theirs) : 0, total: cents + extra + employerTax };
 
     return Object.fromEntries(Object.entries(each).map(([name, value]) => [name, value * people]));
 };

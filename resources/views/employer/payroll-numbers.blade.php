@@ -12,7 +12,7 @@
     @if ($readOnly)
         <p class="ledger-note text-sm"><span class="font-semibold">Read-only view.</span> Judges can look here but can't change payroll numbers.</p>
     @endif
-    @if ($people->isEmpty())
+    @if ($people->total() === 0)
         <p class="text-muted">Nobody is on the roster yet.</p>
     @else
         <x-rtable label="Payroll numbers" sticky>
@@ -35,6 +35,7 @@
                 </tbody>
             </table>
         </x-rtable>
+        {{ $people->links() }}
     @endif
 </div>
 </x-app-shell>

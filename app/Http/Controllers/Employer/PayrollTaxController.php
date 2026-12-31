@@ -6,12 +6,12 @@ use App\Enums\AuditAction;
 use App\Http\Controllers\Controller;
 use App\Models\Employer;
 use App\Services\Audit\AuditLog;
+use App\Services\Payroll\GiftTax;
 use App\Services\Payroll\PayrollPeriod;
 use App\Support\CurrentOrganization;
 use App\Support\PayrollTax;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -32,8 +32,7 @@ class PayrollTaxController extends Controller
         $employer = $this->employer();
         [$days, $errors] = self::daysFrom($request);
         $period = PayrollPeriod::days($employer, ...$days);
-        $page = max(1, $request->integer('page', 1));
-        $gifts = $period->gifts->sortByDesc(fn ($g) => [$g->gift->allocated_at->timestamp, $g->gift->id])->values();
+        $gifts = $period->gifts()->with('employee')->orderByDesc('allocated_at')->orderByDesc('id')->paginate(self::PER_PAGE);
 
         return view('employer.payroll-tax', [
             'employer' => $employer,
@@ -43,11 +42,12 @@ class PayrollTaxController extends Controller
             'dayErrors' => $errors,
             'choices' => self::choices(),
             'summary' => $period->summary(),
-            'gifts' => (new LengthAwarePaginator($gifts->forPage($page, self::PER_PAGE), $gifts->count(), self::PER_PAGE, $page, ['path' => route('employer.payroll-tax')]))
-                ->appends(['from' => $days[0], 'to' => $days[1]])->fragment('gifts'),
+            'gifts' => $gifts->setCollection(GiftTax::of($gifts->getCollection())->values())->appends(['from' => $days[0], 'to' => $days[1]])->fragment('gifts'),
+            'corrections' => $period->corrections()->with(['gift.employee', 'cancels'])->orderBy('id')->paginate(self::PER_PAGE, pageName: 'corrections')
+                ->appends(['from' => $days[0], 'to' => $days[1]])->fragment('corrections'),
             'rates' => PayrollTax::rates(),
             'outOfDate' => PayrollTax::outOfDate(),
-            'numbersMissing' => $period->gifts->map(fn ($g) => $g->gift->employee)->unique('id')->whereNull('payroll_number')->count(),
+            'numbersMissing' => $period->numbersMissing(),
         ]);
     }
 

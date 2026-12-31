@@ -122,6 +122,11 @@ class PayrollReportTest extends TestCase
         $this->assertSame($before, $file('2026-11-13', '2026-11-13'));
         [, $changed, $repaid, $cancelled] = $file('2026-11-14', '2026-11-14');
         $this->assertSame(['Correction', '00123', '', 'Employee', 'Who covers the tax changed: Employer (gross-up) to Employee', ''], [$changed[0], $changed[1], $changed[8], $changed[10], $changed[12], $changed[13]]);
+        $this->assertStringContainsString("This replaces the tax instruction on gift G-{$gift->id}. The tax now comes out of the employee's regular pay", $changed[11]);
+        $this->assertStringContainsString('If payroll already added extra pay for this gift, ask your payroll service how to correct it.', $changed[11]);
+        $this->assertStringContainsString("This replaces the tax instruction on gift G-{$gift->id} again. The employer now covers the tax. ".PayrollPeriod::GROSS_UP, $cancelled[11]);
+        $this->assertStringContainsString('If payroll already took this tax from their pay, ask your payroll service how to give it back.', $cancelled[11]);
+        $this->assertStringContainsString('don\'t add them a second time', $changed[11]);
         $this->assertSame(['', '', '12.50'], [$repaid[8], $repaid[10], $repaid[13]]);
         $this->assertSame(['Employer (gross-up)', ''], [$cancelled[10], $cancelled[13]]);
         $this->assertStringStartsWith('Correction cancelled: Who covers the tax changed', $cancelled[12]);

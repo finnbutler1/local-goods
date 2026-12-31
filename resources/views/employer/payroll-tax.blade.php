@@ -8,6 +8,7 @@
     $link = 'font-semibold text-primary underline underline-offset-4';
     $between = $period->from->format('F j, Y').' to '.$period->to->format('F j, Y');
     $estimate = $summary['estimate'];
+    $example = PayrollTax::estimate(5000, \App\Enums\TaxCover::Employer);   // federal rates only
     $own = fn (?int $bps) => $bps === null ? '' : rtrim(PayrollTax::percent($bps), '%');
 @endphp
 <x-app-shell title="Payroll & Tax" active="payroll-tax" :context="collect([$employer->name, $employer->district?->name])->filter()->implode(' · ')">
@@ -29,7 +30,10 @@
     <section aria-labelledby="dont-pay-heading" class="max-w-3xl space-y-3 border-t-[3px] border-hold bg-hold-bg px-4 py-4 text-hold" data-dont-pay-again>
         <h2 id="dont-pay-heading" class="text-xl font-bold">Don't pay it twice</h2>
         <p class="font-semibold">{{ PayrollPeriod::DONT_PAY_AGAIN }}</p>
-        <p>If you cover the tax (gross-up), payroll adds only the extra amount that covers the tax, never the credits themselves.</p>
+        <div data-gross-up>
+            <p><strong>If you cover the tax (gross-up):</strong> {{ lcfirst(PayrollPeriod::GROSS_UP) }}</p>
+            <p>For a $50 gift, about: <strong class="tabular">{{ Money::format($example['credits']) }} + {{ Money::format($example['extra']) }} = {{ Money::format($example['wages']) }}</strong> in taxable wages, and <strong>$0</strong> in cash to the employee.</p>
+        </div>
     </section>
 
     <section id="period" aria-labelledby="period-heading" class="scroll-mt-24 space-y-5">
@@ -90,7 +94,7 @@
     <section id="gifts" aria-labelledby="gifts-heading" class="scroll-mt-24 space-y-4">
         <h2 id="gifts-heading" class="text-2xl font-semibold text-primary">Gifts in these days</h2>
         <p class="text-muted">Open a gift to change who covers the tax, or to record that it was a mistake or was repaid. A correction gets today's date, so files you already handed over don't change.</p>
-        @if ($gifts->isEmpty())
+        @if ($gifts->total() === 0)
             <p class="text-muted">No credits were given in these days.</p>
         @else
             <x-rtable label="Gifts in these days" sticky>
@@ -118,7 +122,7 @@
 
     <section id="corrections" aria-labelledby="corrections-heading" class="scroll-mt-24 space-y-4">
         <h2 id="corrections-heading" class="text-2xl font-semibold text-primary">Corrections recorded in these days</h2>
-        @if ($period->corrections->isEmpty())
+        @if ($corrections->total() === 0)
             <p class="text-muted">None.</p>
         @else
             <x-rtable label="Corrections recorded in these days">
@@ -126,18 +130,19 @@
                     <caption class="sr-only">Corrections recorded, {{ $between }}</caption>
                     <thead><tr><th scope="col">Who</th><th scope="col">Recorded</th><th scope="col">Correction</th><th scope="col">What payroll does</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
                     <tbody>
-                        @foreach ($period->corrections as $c)
+                        @foreach ($corrections as $c)
                             <tr data-correction="{{ $c->kind->value }}">
                                 <td data-primary>{{ $c->gift->employee->publicLabel() }}</td>
                                 <td data-label="Recorded">{{ $c->recordedOn()->format('M j, Y') }}</td>
                                 <td data-label="Correction">{{ PayrollPeriod::detail($c) }}@if ($c->amount_cents) <span class="tabular">({{ Money::format($c->amount_cents) }})</span>@endif</td>
-                                <td data-label="What payroll does">{{ $period->whatToDo($c) }}</td>
+                                <td data-label="What payroll does">{{ PayrollPeriod::whatToDo($c) }}</td>
                                 <td data-label=""><a href="{{ route('employer.payroll-tax.gift', $c->credit_allocation_id) }}" class="tap-target {{ $link }}">Open<span class="sr-only"> the gift to {{ $c->gift->employee->publicLabel() }}, correction {{ $loop->iteration }}</span></a></td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </x-rtable>
+            {{ $corrections->links() }}
         @endif
     </section>
 

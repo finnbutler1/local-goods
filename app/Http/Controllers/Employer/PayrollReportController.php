@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Employer;
 
 use App\Http\Controllers\Controller;
+use App\Services\Payroll\PayrollFile;
 use App\Services\Payroll\PayrollPeriod;
 use App\Support\CurrentOrganization;
-use App\Support\SpreadsheetCell;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -36,17 +36,11 @@ class PayrollReportController extends Controller
         }
 
         // Built before the response, so the rows come from this request's database (a sandbox's, inside one).
-        $rows = PayrollPeriod::days($employer, $from, $to)->rows();
+        $file = PayrollFile::write(PayrollPeriod::days($employer, $from, $to));
 
-        return response()->streamDownload(function () use ($rows) {
-            $out = fopen('php://output', 'w');
-            fputcsv($out, PayrollPeriod::HEADERS, escape: '');
-
-            foreach ($rows as $row) {
-                fputcsv($out, array_map(SpreadsheetCell::safe(...), $row), escape: '');
-            }
-
-            fclose($out);
+        return response()->streamDownload(function () use ($file) {
+            rewind($file);
+            fpassthru($file);
         }, 'local-goods-payroll-'.$from.'-to-'.$to.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 

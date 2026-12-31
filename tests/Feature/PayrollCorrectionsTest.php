@@ -60,7 +60,7 @@ class PayrollCorrectionsTest extends TestCase
     /** @return list<list<string>> */
     private function file(string $from, string $to): array
     {
-        return PayrollPeriod::days($this->employer, $from, $to)->rows();
+        return iterator_to_array(PayrollPeriod::days($this->employer, $from, $to)->rows(), false);
     }
 
     public function test_cancelling_adds_a_row_and_never_touches_the_original(): void

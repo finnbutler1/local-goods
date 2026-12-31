@@ -15,6 +15,7 @@ use App\Services\Payroll\PayrollPeriod;
 use App\Support\PayrollTax;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use InvalidArgumentException;
 use Tests\Concerns\DuringJudging;
 use Tests\Concerns\MakesBuildings;
@@ -93,6 +94,20 @@ class PayrollTaxPageTest extends TestCase
         $this->assertStringContainsString('a little low for anyone paid over $200,000', $buy[0]);
     }
 
+    public function test_the_old_gross_up_wording_is_gone_and_the_new_one_is_everywhere(): void
+    {
+        $this->assertSame('Add both the credits and the extra pay to taxable wages. The extra pay goes to the employee\'s taxes. Don\'t pay either one out in cash.', PayrollPeriod::GROSS_UP);
+        $files = array_merge(...array_map(fn ($dir) => File::allFiles(base_path($dir)), ['app', 'config', 'resources', 'docs/adr']));
+        foreach ([...array_map(fn ($f) => $f->getPathname(), $files), base_path('README.md')] as $file) {
+            $this->assertDoesNotMatchRegularExpression('/adds?\s+only\s+the\s+extra|only\s+the\s+extra\s+(amount|pay)/i', (string) file_get_contents($file), $file);
+        }
+        $this->employerPage();
+        $this->person('Ana Example');
+        $html = html_entity_decode($this->get(route('employer.dashboard'))->getContent(), ENT_QUOTES);
+        $this->assertSame(3, substr_count($html, 'In payroll, add both the credits and the extra pay to taxable wages. The extra pay goes to the employee\'s taxes. Don\'t pay either one out in cash.'), 'Buying, one person, several people');
+        $this->assertSame(3, substr_count($html, '$0 in cash'));
+    }
+
     public function test_the_page_adds_up_with_the_choices_as_they_are_now(): void
     {
         $this->employerPage();
@@ -102,7 +117,7 @@ class PayrollTaxPageTest extends TestCase
 
         $this->get(route('employer.payroll-tax'))->assertOk()
             ->assertSee(PayrollPeriod::DONT_PAY_AGAIN)
-            ->assertSee('payroll adds only the extra amount that covers the tax')
+            ->assertSee('Don\'t pay either one out in cash.')->assertSee('$50.00 + $21.07 = $71.07')
             ->assertSee('3 people')->assertSee('$170.00')->assertSee('$21.07')->assertSee('$9.27')->assertSee('$130.34')
             ->assertSee('are left out of the estimate until you choose')
             ->assertSee('Excel may drop the zeros')->assertSee('Not made for or tested with any payroll service')

@@ -133,7 +133,7 @@ class PayrollNumbersTest extends TestCase
         app(EmployeeLeaving::class)->left($this->ana, $this->hr);
         $this->ana->fresh()->forceFill(['display_name' => 'Former employee', 'user_id' => null])->save();
 
-        $row = PayrollPeriod::days($this->employer, '2026-11-01', '2026-11-30')->rows()[0];
+        $row = iterator_to_array(PayrollPeriod::days($this->employer, '2026-11-01', '2026-11-30')->rows(), false)[0];
         $this->assertSame(['Gift', '00123', 'G-'.$gift->id, '50.00'], [$row[0], $row[1], $row[5], $row[8]]);
         $this->assertStringNotContainsString('Ana', implode(' ', $row));
         $this->expectException(FormerEmployeeHasNumber::class);

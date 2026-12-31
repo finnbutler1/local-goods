@@ -28,6 +28,19 @@ async function fitsAPhone(page, name) {
     await page.emulateMedia({ colorScheme: 'light' });
 }
 
+/** The two ways sit side by side only when there's room: no label in them takes three lines, at any width. */
+async function labelsFit(page, name) {
+    for (const width of [320, 390, 640, 768, 1024, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        const long = await page.locator('[data-tax-way] dt, [data-tax-way] label > span').evaluateAll((all) => all.filter((el) => el.getClientRects().length)
+            .filter((el) => el.getBoundingClientRect().height > 2.2 * parseFloat(getComputedStyle(el).lineHeight)).map((el) => el.textContent));
+        expect(long, `${name} at ${width}px`).toEqual([]);
+        const boxes = await page.locator('[data-tax-way]').evaluateAll((all) => all.slice(0, 2).map((el) => el.getBoundingClientRect().top));
+        if (width <= 390) expect(boxes[1], `${name} stacked at ${width}px`).toBeGreaterThan(boxes[0]);
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+}
+
 test('the estimate follows what HR types, and giving needs a choice', async ({ page }) => {
     await openAsHr(page);
     await page.goto('/employer');
@@ -37,7 +50,9 @@ test('the estimate follows what HR types, and giving needs a choice', async ({ p
     await page.locator('input[name=purchase_amount]').fill('50');
     await expect(way(buy, 'employee', 'total')).toHaveText('$53.83');
     await expect(way(buy, 'employer', 'total')).toHaveText('$76.51');
-    await expect(way(buy, 'employer', 'extra')).toHaveText('$21.07');
+    await expect(way(buy, 'employer', 'extra').first()).toHaveText('$21.07');
+    await expect(way(buy, 'employer', 'wages')).toHaveText('$71.07');
+    await labelsFit(page, 'dashboard');
     await expect(buy.locator('[data-tax-over="employee"]')).toHaveText('$50.73');
     await expect(buy.locator('input[type=radio]')).toHaveCount(0);
     await page.locator('input[name=purchase_amount]').fill('');
@@ -82,6 +97,7 @@ test('the script and the server work out the same numbers', async ({ page }) => 
     await expect(page.locator('[data-last-cover]')).toHaveAttribute('data-last-cover', 'employee');
     await expect(page.locator('input[name=tax_cover]:checked')).toHaveValue('employee');
     await page.locator('[data-tax-mode="monthly"]').screenshot({ path: shot('two-ways-monthly') });
+    await labelsFit(page, 'monthly');
     await fitsAPhone(page, 'monthly-tax');
 });
 

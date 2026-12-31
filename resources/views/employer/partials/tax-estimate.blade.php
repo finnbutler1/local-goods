@@ -4,6 +4,7 @@
      $selected (a TaxCover value or null), $wrong (an error to tie to the choice), $everyone (bulk: how many). --}}
 @php
     use App\Enums\TaxCover;
+    use App\Services\Payroll\PayrollPeriod;
     use App\Support\Money;
     use App\Support\PayrollTax;
     $choose ??= false;
@@ -29,7 +30,8 @@
                 default => 'We record your choice for payroll. It changes nothing you pay Local Goods.',
             } }}
         </p>
-        <div class="mt-2 grid gap-3 sm:grid-cols-2">
+        {{-- Side by side only when this box itself is wide enough, whatever the screen. --}}
+        <div class="@container mt-2"><div class="grid gap-3 @lg:grid-cols-2" data-tax-ways>
             @foreach (TaxCover::cases() as $cover)
                 @php $sum = $normal[$cover->value]; $one = $id.'-'.$cover->value; $gross = $cover === TaxCover::Employer; @endphp
                 <div class="rounded-xl border-2 border-edge p-3 has-[:checked]:border-primary has-[:checked]:bg-band" data-tax-way="{{ $cover->value }}">
@@ -51,14 +53,15 @@
                     </dl>
                     <p class="mt-2 text-sm text-muted">
                         @if ($gross)
-                            In payroll, add only the extra pay. The credits are already given.
+                            In payroll, {{ lcfirst(PayrollPeriod::GROSS_UP) }}
+                            About <span class="tabular"><span data-tax="credits">{{ Money::format($sum['credits']) }}</span> + <span data-tax="extra">{{ Money::format($sum['extra']) }}</span> = <span data-tax="wages">{{ Money::format($sum['wages']) }}</span></span> in taxable wages, $0 in cash.
                         @else
                             About <span class="tabular" data-tax="employee_tax">{{ Money::format($sum['employee_tax']) }}</span> comes out of employees' regular pay.
                         @endif
                     </p>
                 </div>
             @endforeach
-        </div>
+        </div></div>
     </fieldset>
     <div class="space-y-1 text-sm text-muted" data-tax-notes>
         <p>

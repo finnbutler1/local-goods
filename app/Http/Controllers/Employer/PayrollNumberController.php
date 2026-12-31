@@ -18,6 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
 /** Payroll numbers (ADR 0065): optional, typed by HR, one person at a time. Another employer's person is a 404. */
 class PayrollNumberController extends Controller
 {
+    private const PER_PAGE = 50;
+
     public function index(Request $request): View
     {
         $employer = $this->employer();
@@ -25,7 +27,7 @@ class PayrollNumberController extends Controller
         return view('employer.payroll-numbers', [
             'employer' => $employer,
             'readOnly' => $request->user()->isReadOnly(),
-            'people' => $employer->employees()->orderBy('id')->get(),
+            'people' => $employer->employees()->orderBy('id')->paginate(self::PER_PAGE),
         ]);
     }
 
@@ -54,7 +56,10 @@ class PayrollNumberController extends Controller
             return $e->getMessage() === PayrollNumbers::TAKEN ? $to->withInput($request->only('payroll_number')) : $to;
         }
 
-        return redirect()->to(route('employer.payroll-tax.numbers').'#person-'.$employee->id)->with('status', match (true) {
+        // Back to the person's own page of the list.
+        $page = intdiv($employer->employees()->where('id', '<', $employee->id)->count(), self::PER_PAGE) + 1;
+
+        return redirect()->to(route('employer.payroll-tax.numbers', $page === 1 ? [] : ['page' => $page]).'#person-'.$employee->id)->with('status', match (true) {
             ! $changed => $employee->publicLabel().': nothing changed.',
             $employee->refresh()->payroll_number === null => $employee->publicLabel().': payroll number removed.',
             default => $employee->publicLabel().': payroll number saved.',
