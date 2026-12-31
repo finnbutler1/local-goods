@@ -187,6 +187,7 @@ Use these exact names in code, UI, and docs.
 - `LegacyColumnsScanTest::TEMPORARY` is empty and must stay so. Never write or read the three columns again. Never read `users.role` (`LegacyColumnsScanTest` since step 11; it was `ActingRoleScanTest`). The current membership decides access: `User::actingRole()` = role of `CurrentOrganization::current()`.
 - Reviewers = `users.is_reviewer` (backfilled from `role = 'judge'`; set by `ReviewerLinks::invite` and the public judge seed). Never a membership.
 - `SingleTenantShortcutsTest::KNOWN` is empty and must stay so.
+- A query on an organization's or a person's table is plainly limited to them, or goes in `tests/Support/UnlimitedQueries.php` with a true reason (`UnlimitedQueryScanTest` fails on a new one). A new table is watched unless it goes in the test's `PLATFORM_TABLES`.
 - A new leak fails, and a fixed leak still listed fails: steps 1–2 remove entries as they fix them. A moved line fails the scan: update its number.
 - a new table with `employee_id` must be added there.
 - A new `*_by_user_id` column must be classed in `MembershipRetention` (`MembershipRetentionTest`).
