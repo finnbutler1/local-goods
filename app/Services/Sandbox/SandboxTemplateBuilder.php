@@ -2,7 +2,9 @@
 
 namespace App\Services\Sandbox;
 
+use App\Enums\OrganizationKind;
 use App\Enums\Role;
+use App\Enums\TaxCover;
 use App\Models\District;
 use App\Models\Employee;
 use App\Models\Employer;
@@ -45,7 +47,7 @@ class SandboxTemplateBuilder
      * reports, ADR 0060; 4: two example groups, ADR 0061; 5: two residential
      * buildings, ADR 0062).
      */
-    public const CONTENT_VERSION = 5;
+    public const CONTENT_VERSION = 6;
 
     /** Example groups with their own monthly amount (ADR 0061): name => [cents, how many people]. Fictional; never Jordan. */
     public const GROUPS = ['Interns' => [7500, 4], 'Front Desk' => [20000, 3]];
@@ -105,6 +107,7 @@ class SandboxTemplateBuilder
                 $this->addSecondDistrict($second = (new SandboxSecondDistrictSeeder)->run());
                 // Last, so every row before it keeps its number.
                 $this->addBuildings($second);
+                $this->chooseWhoCoversTheTax();
                 $this->ensureDemoOnly();
             });
         } catch (Throwable $e) {
@@ -225,6 +228,14 @@ class SandboxTemplateBuilder
             'password' => '!sandbox-login-has-no-password', 'created_at' => now(), 'updated_at' => now(),
         ]));
         (new SandboxBuildingsSeeder)->run($district, $manager);
+    }
+
+    /** The sample gifts have a choice, so the payroll pages look complete (ADR 0065). A building's never have one. */
+    private function chooseWhoCoversTheTax(): void
+    {
+        DB::table('credit_allocations')->whereNull('tax_cover')
+            ->whereIn('employer_id', DB::table('employers')->where('kind', OrganizationKind::Employer->value)->select('id'))
+            ->update(['tax_cover' => TaxCover::Employee->value]);
     }
 
     /** Sandboxes stay demo-only (ADR 0047 §7): a template never holds a real district, BID, employer or merchant. */

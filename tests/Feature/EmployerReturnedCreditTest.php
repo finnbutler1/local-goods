@@ -138,7 +138,7 @@ class EmployerReturnedCreditTest extends TestCase
 
         // Trying to give more than "ready" says the same as before, and gives nothing.
         $someone = $this->employer->employees()->orderBy('id')->skip(5)->firstOrFail();
-        $this->post(route('employer.allocations.store'), ['mode' => 'individual', 'occasion' => 'recognition', 'amount' => Money::toDollars($ready + 100), 'employee_id' => $someone->id])
+        $this->post(route('employer.allocations.store'), ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'recognition', 'amount' => Money::toDollars($ready + 100), 'employee_id' => $someone->id])
             ->assertSessionHasErrors(['amount' => 'That needs '.Money::format($ready + 100).' but only '.Money::format($ready).' of paid credits is available. Buy more credits first.']);
         // And so does a refund: Local Goods can't send back more than HR can see.
         $this->post(route('employer.correction.store'), ['reason' => 'bought_too_much'])->assertSessionHas('status');

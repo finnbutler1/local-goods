@@ -65,7 +65,7 @@ class SandboxMerchantSwitchTest extends TestCase
     {
         $this->startSandbox();
         $employeeId = $this->insideSandbox(fn () => Employee::whereHas('user', fn ($q) => $q->where('email', SandboxRoutes::email('employee')))->value('id'));
-        $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'occasion' => 'recognition', 'amount' => '100', 'employee_id' => $employeeId])
+        $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'recognition', 'amount' => '100', 'employee_id' => $employeeId])
             ->assertSessionHasNoErrors();
     }
 

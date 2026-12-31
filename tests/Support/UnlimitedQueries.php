@@ -340,6 +340,8 @@ final class UnlimitedQueries
                 ],
                 'app/Services/Forms/RecordResults.php' => [
                     'show | MerchantApplication::findOrFail',
+                    'show | PayrollCorrection::findOrFail',
+                    'maySee | PayrollCorrection::whereKey.value',
                     'show | Employee::findOrFail',
                     'show | MerchantProduct::findOrFail',
                     'show | MerchantChangeRequest::findOrFail',
@@ -705,6 +707,7 @@ final class UnlimitedQueries
                     'addExampleGroups | User::where.firstOrFail',
                     'addSecondDistrict | User::findOrFail',
                     'addBuildings | User::findOrFail',
+                    'chooseWhoCoversTheTax | table employers::table.where.select',
                     'ensureDemoOnly | table {?}::table.where.exists',
                 ],
                 'app/Support/CurrentOrganization.php' => [

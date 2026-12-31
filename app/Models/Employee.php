@@ -38,6 +38,12 @@ class Employee extends Model
             && OrganizationMembership::matching($this->user_id, OrganizationMembership::TYPE_EMPLOYER, $this->employer_id, Role::Employee->value)->active()->doesntExist();
     }
 
+    /** Works here now: hasn't left, and their access wasn't removed. A payroll number is unique among these people (ADR 0065). */
+    public function isCurrent(): bool
+    {
+        return ! $this->hasLeft() && ! $this->isCutOff();
+    }
+
     /** "Everyone enrolled": not opted out, not left, and able to reach the credits. CreditLedger::allocate refuses the same people. */
     public function scopeReceivingCredits(Builder $query): void
     {

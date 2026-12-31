@@ -91,7 +91,7 @@ class DoubleSubmitTest extends TestCase
         $this->buyCredits(100000);
         $employee = Employee::orderBy('id')->firstOrFail();
         $before = $employee->balanceCents();
-        $form = $this->giftForm(['mode' => 'individual', 'occasion' => 'recognition', 'amount' => '25', 'employee_id' => $employee->id]);
+        $form = $this->giftForm(['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'recognition', 'amount' => '25', 'employee_id' => $employee->id]);
 
         $first = $this->messageAfter($this->post(route('employer.allocations.store'), $form));
         $second = $this->messageAfter($this->post(route('employer.allocations.store'), $form));
@@ -106,7 +106,7 @@ class DoubleSubmitTest extends TestCase
         $this->signIn(Role::EmployerAdmin);
         $this->buyCredits(100000);
         [$gifts, $balance] = [CreditAllocation::count(), Employer::orderBy('id')->first()->balanceCents()];
-        $form = $this->giftForm(['mode' => 'bulk', 'recipients' => 'all', 'occasion' => 'recognition', 'amount' => '5']);
+        $form = $this->giftForm(['mode' => 'bulk', 'tax_cover' => 'employee', 'recipients' => 'all', 'occasion' => 'recognition', 'amount' => '5']);
 
         $first = $this->messageAfter($this->post(route('employer.allocations.store'), $form));
         $second = $this->messageAfter($this->post(route('employer.allocations.store'), $form));

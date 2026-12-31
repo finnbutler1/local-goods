@@ -132,14 +132,14 @@ class PersonalRecordIdorTest extends TestCase
         });
 
         // An allocation naming their employee gives them nothing (the form only looks inside my employer).
-        $this->actingAs($me)->post('/employer/allocations', ['mode' => 'individual', 'employee_id' => $theirEmployee->id, 'amount' => '5', 'occasion' => 'welcome', ...$this->confirmed()]);
-        $this->actingAs($me)->post('/employer/allocations', ['mode' => 'bulk', 'recipients' => 'selected', 'employee_ids' => [$theirEmployee->id], 'amount' => '5', 'occasion' => 'welcome', ...$this->confirmed()]);
+        $this->actingAs($me)->post('/employer/allocations', ['mode' => 'individual', 'tax_cover' => 'employee', 'employee_id' => $theirEmployee->id, 'amount' => '5', 'occasion' => 'welcome', ...$this->confirmed()]);
+        $this->actingAs($me)->post('/employer/allocations', ['mode' => 'bulk', 'tax_cover' => 'employee', 'recipients' => 'selected', 'employee_ids' => [$theirEmployee->id], 'amount' => '5', 'occasion' => 'welcome', ...$this->confirmed()]);
         $this->assertSame($before, CreditLedgerEntry::where('employee_id', $theirEmployee->id)->count());
 
         // Control: the same form does give to my own enrolled employee, so it was the employer check that stopped it.
         $myEmployee = $mine->employees()->receivingCredits()->orderBy('id')->firstOrFail();
         $mineBefore = CreditLedgerEntry::where('employee_id', $myEmployee->id)->count();
-        $this->actingAs($me)->post('/employer/allocations', ['mode' => 'individual', 'employee_id' => $myEmployee->id, 'amount' => '5', 'occasion' => 'welcome'])->assertSessionHasNoErrors();
+        $this->actingAs($me)->post('/employer/allocations', ['mode' => 'individual', 'tax_cover' => 'employee', 'employee_id' => $myEmployee->id, 'amount' => '5', 'occasion' => 'welcome'])->assertSessionHasNoErrors();
         $this->assertGreaterThan($mineBefore, CreditLedgerEntry::where('employee_id', $myEmployee->id)->count());
         $this->assertSame(CreditPurchase::STATUS_PENDING, $theirPurchase->fresh()->status);
         $this->assertNull($theirEmployee->fresh()->removed_at ?? null);

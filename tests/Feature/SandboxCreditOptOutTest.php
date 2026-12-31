@@ -47,7 +47,7 @@ class SandboxCreditOptOutTest extends TestCase
         $this->sandboxGet(route('employer.dashboard'))->assertOk()->assertSee('· Opted out');
         $allocations = $this->insideSandbox(fn () => CreditAllocation::count());
         $balance = $this->insideSandbox(fn () => $jordan->balanceCents());
-        $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'occasion' => 'recognition', 'amount' => '100', 'employee_id' => $jordan->id])
+        $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'recognition', 'amount' => '100', 'employee_id' => $jordan->id])
             ->assertSessionHasErrors(['employee_id' => $jordan->publicLabel().' has chosen not to receive credits, so nothing was given or charged.']);
         $this->assertSame($allocations, $this->insideSandbox(fn () => CreditAllocation::count()));
         $this->assertSame($balance, $this->insideSandbox(fn () => $jordan->balanceCents()));
@@ -56,7 +56,7 @@ class SandboxCreditOptOutTest extends TestCase
         $this->switchRole('employee');
         $this->sandboxPost(route('employee.credits.update'), ['receive' => '1'])->assertRedirect(route('employee.credits'));
         $this->switchRole('employer');
-        $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'occasion' => 'recognition', 'amount' => '100', 'employee_id' => $jordan->id])
+        $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'recognition', 'amount' => '100', 'employee_id' => $jordan->id])
             ->assertSessionHasNoErrors();
         $this->assertSame($balance + 10000, $this->insideSandbox(fn () => $jordan->balanceCents()));
     }

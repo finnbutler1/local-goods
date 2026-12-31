@@ -88,7 +88,7 @@ class SandboxWalkthroughTest extends TestCase
         $employeeId = $this->insideSandbox(fn () => Employee::whereHas('user', fn ($q) => $q->where('email', 'employee@sandbox.invalid'))->value('id'));
         $balance = fn () => $this->insideSandbox(fn () => Employee::find($employeeId)->balanceCents());
         $before = $balance();
-        $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'occasion' => 'recognition', 'amount' => '100', 'employee_id' => $employeeId])
+        $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'recognition', 'amount' => '100', 'employee_id' => $employeeId])
             ->assertSessionHasNoErrors();
         $this->assertSame($before + 10000, $balance());
 

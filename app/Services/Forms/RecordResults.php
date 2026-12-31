@@ -19,6 +19,7 @@ use App\Models\MerchantProduct;
 use App\Models\MerchantReviewDecision;
 use App\Models\OperatingSweep;
 use App\Models\OrganizationMembership;
+use App\Models\PayrollCorrection;
 use App\Services\Districts\MerchantApplications;
 use App\Services\Eligibility\MerchantCandidates;
 use App\Services\Employers\EmployerApplications;
@@ -60,6 +61,7 @@ class RecordResults
             FormSubmissions::SHOP_APPLICATION, FormSubmissions::EMPLOYER_APPLICATION => [$this->application($done, $repeat, $sentKey), null, null],
             FormSubmissions::SANDBOX_SHOP => [response()->view('sandbox.apply', ['district' => app(SandboxDistricts::class)->current(), 'application' => MerchantApplication::findOrFail($id), 'sent' => true]), null, null],
             FormSubmissions::SANDBOX_EMPLOYER => [$home, null, null],
+            FormSubmissions::PAYROLL_CORRECTION => $this->payrollCorrection(PayrollCorrection::findOrFail($id)),
             FormSubmissions::GROUP => [$home, 'status', 'Added the group. Nobody is in it yet.'],
             FormSubmissions::UPLOAD => $this->uploaded($done->result['ids']),
             FormSubmissions::ROSTER => [$home, 'status', 'Added '.($added = Employee::findOrFail($id))->publicLabel().($added->employer?->isBuilding() ? '' : ' to the roster').'. You can now invite them.'],
@@ -91,6 +93,7 @@ class RecordResults
 
         return match ($done->action) {
             FormSubmissions::ROSTER, FormSubmissions::UPLOAD => $employer(Employee::whereKey($id)->value('employer_id')),
+            FormSubmissions::PAYROLL_CORRECTION => $employer(PayrollCorrection::whereKey($id)->value('employer_id')),
             FormSubmissions::GROUP => $employer(EmployeeGroup::whereKey($id)->value('employer_id')),
             FormSubmissions::REFUND_CREDITS => $employer(Correction::whereKey($id)->value('employer_id')),
             FormSubmissions::MENU_ITEM => $merchant(MerchantProduct::whereKey($id)->value('merchant_id')),
@@ -119,6 +122,7 @@ class RecordResults
             FormSubmissions::FEEDBACK => str_contains(url()->previous(), '/checking/') ? route('dashboard') : url()->previous(route('dashboard')),
             FormSubmissions::ROSTER => route('employer.people').'#roster',
             FormSubmissions::UPLOAD => route('employer.upload'),
+            FormSubmissions::PAYROLL_CORRECTION => route('employer.payroll-tax').'#gifts',
             FormSubmissions::GROUP => route('employer.groups').'#groups',
             FormSubmissions::MENU_ITEM => route('merchant.menu').'#add',
             FormSubmissions::SHOP_CHANGE => route('merchant.details'),
@@ -173,6 +177,13 @@ class RecordResults
         $waiting = Employee::whereKey($ids)->whereNotNull('invite_email')->count();
 
         return [redirect()->to(route('employer.upload').'#invites'), 'status', $added.' Nobody was invited or given credits yet.'.($waiting > 0 ? ' Send their invites below.' : '')];
+    }
+
+    /** @return array{RedirectResponse, string, string} */
+    private function payrollCorrection(PayrollCorrection $correction): array
+    {
+        return [redirect()->route('employer.payroll-tax.gift', $correction->credit_allocation_id), 'status',
+            'Recorded: '.lcfirst($correction->kind->label()).'. It is in the payroll file for '.$correction->recordedOn()->format('F j, Y').'. No credits moved.'];
     }
 
     /** @return array{RedirectResponse, string, string} */

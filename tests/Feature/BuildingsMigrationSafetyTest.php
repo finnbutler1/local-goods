@@ -27,7 +27,7 @@ class BuildingsMigrationSafetyTest extends TestCase
         [$columns, $rows] = [$this->columns(), $this->rows()];
         $this->assertNotEmpty($rows['employers']);
 
-        $this->migrateAgain();
+        $this->migrateAgainBeforePayrollTax();
         (require base_path(self::FILE))->up();   // as after a run that stopped halfway
 
         foreach ($this->columns() as $table => $names) {

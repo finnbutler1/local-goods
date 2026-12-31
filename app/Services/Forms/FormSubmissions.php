@@ -50,6 +50,8 @@ class FormSubmissions
 
     public const GROUP = 'group';
 
+    public const PAYROLL_CORRECTION = 'payroll-correction';
+
     public const MENU_ITEM = 'menu-item';
 
     public const SHOP_CHANGE = 'shop-change';
@@ -101,6 +103,7 @@ class FormSubmissions
         'employer.roster.store' => self::ROSTER,
         'employer.upload.store' => self::UPLOAD,
         'employer.groups.store' => self::GROUP,
+        'employer.payroll-tax.corrections.store' => self::PAYROLL_CORRECTION,
         'merchant.menu.store' => self::MENU_ITEM,
         'merchant.details.store' => self::SHOP_CHANGE,
         'admin.changelog.store' => self::CHANGELOG,

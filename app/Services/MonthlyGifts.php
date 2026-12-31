@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\AuditAction;
 use App\Enums\Occasion;
+use App\Enums\TaxCover;
 use App\Exceptions\EmployeeCantReceive;
 use App\Exceptions\EmployeeOptedOut;
 use App\Models\CreditAllocation;
@@ -12,6 +13,7 @@ use App\Models\Employer;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
 use App\Services\Payments\OpenShortfalls;
+use App\Services\Payroll\GiftTax;
 use App\Support\Money;
 use Closure;
 use Illuminate\Support\Carbon;
@@ -54,6 +56,8 @@ class MonthlyGifts
 
     public const NOBODY = 'Tick at least one person.';
 
+    public const NO_CHOICE = 'Choose who covers the payroll tax. Nobody was given anything.';
+
     public const NOT_YET = 'You can approve this from the 1st of that month. Nobody was given anything.';
 
     public function __construct(private CreditLedger $ledger) {}
@@ -65,7 +69,9 @@ class MonthlyGifts
     }
 
     /**
-     * @return array{month: Carbon, last: Carbon, open: bool, balance: int, budget_left: ?int, seen: string,
+     * `last_cover`: who covered the tax on last month's gifts, if it was the same for all of them (ADR 0065). HR confirms it.
+     *
+     * @return array{month: Carbon, last: Carbon, last_cover: ?TaxCover, open: bool, balance: int, budget_left: ?int, seen: string,
      *     rows: list<array{employee: Employee, status: string, cents: int, last_cents: ?int}>}
      */
     public function plan(Employer $employer, Carbon $month): array
@@ -99,7 +105,7 @@ class MonthlyGifts
         }
 
         $plan = [
-            'month' => $month, 'last' => $last, 'open' => now()->gte($month),
+            'month' => $month, 'last' => $last, 'last_cover' => $this->lastCover($employer, $last), 'open' => now()->gte($month),
             'balance' => $employer->readyCents(), 'budget_left' => EmployerProgram::remainingBudgetCents($employer, $month->copy()->utc()),
             'rows' => $rows,
         ];
@@ -117,10 +123,13 @@ class MonthlyGifts
      *
      * @throws InvalidArgumentException with the plain reason; nothing was given
      */
-    public function approve(Employer $employer, string $month, array $employeeIds, string $seen, User $by, ?Closure $whenGiven = null): array
+    public function approve(Employer $employer, string $month, array $employeeIds, string $seen, User $by, ?Closure $whenGiven = null, ?TaxCover $taxCover = null): array
     {
         if ($employeeIds === []) {
             throw new InvalidArgumentException(self::NOBODY);
+        }
+        if ($taxCover === null && ! $employer->isBuilding()) {
+            throw new InvalidArgumentException(self::NO_CHOICE);
         }
         $now = now();
         if ($month !== self::monthOf($now)->format('Y-m')) {
@@ -128,7 +137,7 @@ class MonthlyGifts
         }
 
         try {
-            return DB::transaction(function () use ($employer, $employeeIds, $seen, $by, $now, $whenGiven) {
+            return DB::transaction(function () use ($employer, $employeeIds, $seen, $by, $now, $whenGiven, $taxCover) {
                 // Every gift, purchase, group and leaving waits for the employer; an opt-out for the person. Locks before any plain read (ADR 0048).
                 $locked = Employer::whereKey($employer->id)->lockForUpdate()->firstOrFail();
                 Employee::where('employer_id', $locked->id)->orderBy('id')->lockForUpdate()->get();
@@ -140,10 +149,10 @@ class MonthlyGifts
                     throw new InvalidArgumentException(self::CHANGED);
                 }
 
-                $gifts = $this->ledger->allocateEach($locked, $chosen->map(fn (array $row) => [$row['employee'], $row['cents']])->values()->all(), Occasion::Monthly, $now);
+                $gifts = $this->ledger->allocateEach($locked, $chosen->map(fn (array $row) => [$row['employee'], $row['cents']])->values()->all(), Occasion::Monthly, $now, $taxCover);
                 $amounts = $chosen->pluck('cents')->unique();
                 AuditLog::record(AuditAction::CreditsGiven, $by, $locked, ['employees' => count($gifts), 'total_cents' => (int) $chosen->sum('cents'), 'occasion' => Occasion::Monthly->value]
-                    + ($amounts->count() === 1 ? ['each_cents' => $amounts->first()] : []));
+                    + ($amounts->count() === 1 ? ['each_cents' => $amounts->first()] : []) + ($taxCover === null ? [] : ['tax_cover' => $taxCover->value]));
                 $whenGiven && $whenGiven($gifts);
 
                 return $gifts;
@@ -165,6 +174,20 @@ class MonthlyGifts
         return CreditAllocation::where('employer_id', $employer->id)->where($this->monthly(...))
             ->where('allocated_at', '>=', $start)->where('allocated_at', '<', $end)
             ->groupBy('employee_id')->selectRaw('employee_id, SUM(amount_cents) as cents')->pluck('cents', 'employee_id')->map(fn ($cents) => (int) $cents)->all();
+    }
+
+    /** The one choice behind all of that month's monthly gifts, as corrected since; null when it was mixed or not recorded. */
+    private function lastCover(Employer $employer, Carbon $month): ?TaxCover
+    {
+        if ($employer->isBuilding()) {
+            return null;
+        }
+        [$start, $end] = EmployerProgram::month($month);
+        $gifts = CreditAllocation::where('employer_id', $employer->id)->where($this->monthly(...))
+            ->where('allocated_at', '>=', $start)->where('allocated_at', '<', $end)->orderBy('id')->get();
+        $covers = GiftTax::of($gifts)->map(fn (GiftTax $gift) => $gift->cover()?->value)->unique();
+
+        return $covers->count() === 1 && $covers->first() !== null ? TaxCover::from($covers->first()) : null;
     }
 
     /** The oldest gifts have no occasion: they were the monthly allowance. */

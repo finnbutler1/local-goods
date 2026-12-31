@@ -3,6 +3,7 @@
 namespace App\Services\DemoActivity;
 
 use App\Enums\Occasion;
+use App\Enums\TaxCover;
 use App\Models\Correction;
 use App\Models\CreditAllocation;
 use App\Models\CreditPurchase;
@@ -272,7 +273,7 @@ class ActivityGenerator
 
         $slot = 'allowance-'.($day->actions()->where('kind', DemoActivityAction::KIND_ALLOWANCE)->count() + 1);
         $this->attempt($day, $slot, DemoActivityAction::KIND_ALLOWANCE, $now, [], function (DemoActivityAction $action) use ($employer, $batch, $amount) {
-            $this->ledger->allocateMany($employer, $batch, $amount, Occasion::Monthly);
+            $this->ledger->allocateMany($employer, $batch, $amount, Occasion::Monthly, taxCover: TaxCover::Employee);   // nobody is there to choose (ADR 0065)
             $action->forceFill(['amount_cents' => $amount * $batch->count()])->save();
 
             return 'Gave '.$batch->count().' employees this month\'s '.Money::format($amount).' allowance.';
@@ -452,7 +453,7 @@ class ActivityGenerator
             $random = new Randomizer(new Mt19937(crc32($day->date->toDateString().':recognition') & 0x7FFFFFFF));
             $employee = $people[$random->getInt(0, $people->count() - 1)];
 
-            $this->ledger->allocateMany($employer, [$employee], $amount, Occasion::Recognition);
+            $this->ledger->allocateMany($employer, [$employee], $amount, Occasion::Recognition, taxCover: TaxCover::Employee);
             $action->forceFill(['employee_id' => $employee->id, 'amount_cents' => $amount])->save();
 
             return 'Gave '.$employee->initials().' a '.Money::format($amount).' recognition award.';

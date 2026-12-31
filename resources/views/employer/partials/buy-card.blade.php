@@ -179,6 +179,9 @@
                                     @endif
                                 </p>
                             @endif
+                            @unless ($building)
+                                @include('employer.partials.tax-estimate', ['id' => 'buy-tax', 'mode' => 'buy', 'amounts' => [preg_match('/^\d{1,7}(\.\d{1,2})?$/', (string) $prefill) === 1 ? Money::toCents((string) $prefill) : 0]])
+                            @endunless
                             <x-button type="submit" variant="accent" class="max-sm:w-full" :aria-describedby="$readOnly ? 'read-only-note' : ($termsPending ? 'terms-note' : null)">
                                 {{ $buy['state'] === 'cancelled' ? 'Try again' : ($stripe ? 'Buy credits' : ($sandboxCard ? 'Buy credits (Stripe test mode, no real money)' : 'Buy credits (simulated, no real money)')) }}
                             </x-button>

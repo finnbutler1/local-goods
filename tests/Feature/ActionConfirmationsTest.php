@@ -94,7 +94,7 @@ class ActionConfirmationsTest extends TestCase
         $this->fund('500');
 
         $toast = $this->toast($this->followingRedirects()->post('/employer/allocations', [
-            'mode' => 'individual', 'occasion' => 'monthly', 'employee_id' => $this->jordan->id, 'amount' => '50',
+            'mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'monthly', 'employee_id' => $this->jordan->id, 'amount' => '50',
         ]));
 
         $this->assertStringContainsString('$50.00 sent to J.R. They can spend it now.', $toast);
@@ -108,7 +108,7 @@ class ActionConfirmationsTest extends TestCase
         $this->fund('1000');
 
         $toast = $this->toast($this->followingRedirects()->post('/employer/allocations', [
-            'mode' => 'bulk', 'recipients' => 'all', 'occasion' => 'welcome', 'amount' => '10',
+            'mode' => 'bulk', 'tax_cover' => 'employee', 'recipients' => 'all', 'occasion' => 'welcome', 'amount' => '10',
         ]));
 
         $this->assertStringContainsString('$10.00 welcome credit sent to each of 40 employees ($400.00 in all). They can spend it now.', $toast);

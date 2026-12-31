@@ -44,6 +44,7 @@ class WriteRoutesDoneOnceTest extends TestCase
         'employer.upload.check' => 'reads a file and saves nothing', 'building.upload.check' => 'the same, at a building\'s address', 'employer.upload.invites' => 'each person is invited once',
         'employer.roster.destroy' => 'removed once', 'admin.adjudication.cases.destroy' => 'removed once',
         'admin.invitations.revoke' => 'revoked once', 'bid-admin.invitations.revoke' => 'revoked once', 'employer.invitations.revoke' => 'revoked once',
+        'employer.payroll-tax.corrections.cancel' => 'cancelled once: a unique index on the line it cancels',
         'admin.memberships.revoke' => 'removed once', 'bid-admin.memberships.revoke' => 'removed once', 'employer.memberships.revoke' => 'removed once',
         'admin.reviewers.revoke' => 'revoked once',
         'admin.sign-in-moves.store' => 'one open move per person (unique)', 'admin.sign-in-moves.notify' => 'the wait starts once', 'admin.sign-in-moves.complete' => 'moved once', 'admin.sign-in-moves.stop' => 'stopped once',
@@ -54,6 +55,7 @@ class WriteRoutesDoneOnceTest extends TestCase
     /** Sets something to a value: twice is the same as once. Where a history is kept, a repeat is refused or at most adds the same line again. */
     private const SETS_A_VALUE = [
         'sign-in-email.trust', 'sign-in-email.later',
+        'employer.payroll-tax.rates', 'employer.payroll-tax.number.update',
         'employer.groups.update', 'employer.groups.move', 'employer.groups.archive', 'employer.groups.restore',
         'employee.credits.update', 'account.email-preferences', 'admin.contact.update', 'admin.feedback.update', 'feedback.update',
         'building.amounts.update', 'employer.program.update', 'employer.roster.update', 'employer.roster.left', 'employer.roster.back', 'merchant.menu.update', 'email.unsubscribe.store',

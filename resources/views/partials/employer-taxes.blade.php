@@ -1,6 +1,6 @@
 {{-- How credits are treated for payroll taxes, for employers (never DC sales tax, which shops charge). General information only, never
      tax advice: no rates, no figures, no conclusions beyond these lines. The heading is the
-     includer's. $reportHref (optional) links "the payroll report"; without it, plain words. --}}
+     includer's. $reportHref (optional) links "the payroll file"; without it, plain words. --}}
 @php
     $link = 'font-semibold text-primary underline decoration-accent decoration-2 underline-offset-4 hover:decoration-primary';
     $reportHref ??= null;
@@ -14,7 +14,7 @@
     </li>
     <li>
         Use the
-        @if ($reportHref)<a href="{{ $reportHref }}" class="{{ $link }}">payroll report</a>@else payroll report on the employer dashboard @endif
+        @if ($reportHref)<a href="{{ $reportHref }}" class="{{ $link }}">payroll file</a>@else payroll file on the Payroll &amp; Tax page @endif
         to add the credits each employee received to payroll.
     </li>
     <li class="font-semibold">Local Goods doesn't give tax advice; check with your payroll provider or tax advisor.</li>

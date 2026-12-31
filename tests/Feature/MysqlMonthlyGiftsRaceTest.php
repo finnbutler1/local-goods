@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Occasion;
 use App\Enums\Role;
+use App\Enums\TaxCover;
 use App\Models\Bid;
 use App\Models\CreditAllocation;
 use App\Models\CreditLedgerEntry;
@@ -61,7 +62,7 @@ class MysqlMonthlyGiftsRaceTest extends TestCase
             $this->travelTo('2027-01-04 15:00:00');
             $seen = app(MonthlyGifts::class)->plan($employer->fresh(), now())['seen'];
 
-            $said = $this->bothAtOnce(fn (int $who) => count(app(MonthlyGifts::class)->approve($employer, '2027-01', array_column($people, 'id'), $seen, $hr[$who])));
+            $said = $this->bothAtOnce(fn (int $who) => count(app(MonthlyGifts::class)->approve($employer, '2027-01', array_column($people, 'id'), $seen, $hr[$who], taxCover: TaxCover::Employee)));
 
             sort($said);
             $this->assertSame([(string) self::PEOPLE, MonthlyGifts::CHANGED], $said, "Round {$round}");

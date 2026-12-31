@@ -4,6 +4,7 @@ namespace Tests\Concerns;
 
 use App\Enums\Role;
 use App\Models\ContactMessage;
+use App\Models\CreditAllocation;
 use App\Models\CreditPurchase;
 use App\Models\District;
 use App\Models\Employee;
@@ -59,7 +60,7 @@ trait FillsRealForms
             'employee.redeem' => $open(Role::Employee, route('employee.wallet', ['merchant' => $grind]), ['amount' => '6.50']),
             'employee.pay-code.store' => $open(Role::Employee, route('employee.wallet', ['tab' => 'in-person', 'pay_merchant' => $grind]), ['amount' => '6.50']),
             'employer.allocations.store' => $open(Role::EmployerAdmin, route('employer.dashboard'),
-                ['occasion' => 'recognition', 'amount' => '25', 'employee_id' => Employee::orderBy('id')->value('id')], ['mode' => 'individual']),
+                ['occasion' => 'recognition', 'tax_cover' => 'employee', 'amount' => '25', 'employee_id' => Employee::orderBy('id')->value('id')], ['mode' => 'individual']),
             'employer.monthly.store' => $this->monthlyForm(),
             'building.give.store' => $this->buildingGiftForm(),
             'employer.upload.store' => $this->uploadForm(),
@@ -72,6 +73,7 @@ trait FillsRealForms
                 $this->employerApplicationData() + ['district_id' => $this->openDistrict()->id, 'prototype' => '1', 'authority' => '1']),
 
             'feedback.store' => $open(Role::Employee, route('employee.wallet'), ['category' => 'ux_design', 'rating' => '4', 'severity' => 'nice_to_have', 'comment' => 'Example comment.']),
+            'employer.payroll-tax.corrections.store' => $open(Role::EmployerAdmin, route('employer.payroll-tax.gift', $gift = $this->ownGift()), ['repaid_amount' => '5.00', 'repaid_on' => now('America/New_York')->format('Y-m-d')], ['kind' => 'repaid'], [$gift]),
             'employer.groups.store' => $open(Role::EmployerAdmin, route('employer.groups'), ['group_name' => 'Example group', 'monthly' => '75']),
             'employer.roster.store' => $open(Role::EmployerAdmin, route('employer.people'), ['display_name' => 'Wren Okafor']),
             'merchant.menu.store' => $open(Role::Merchant, route('merchant.menu'), ['name' => 'Example Muffin', 'price' => '4.25']),
@@ -137,6 +139,12 @@ trait FillsRealForms
         return $this->about('sale', fn () => $this->cleared(650, $this->signIn(Role::Employee)->employee()->first()));
     }
 
+    /** The demo employer's newest gift. */
+    private function ownGift(): int
+    {
+        return $this->about('gift', fn () => (int) CreditAllocation::where('employer_id', Employer::orderBy('id')->value('id'))->latest('id')->value('id'));
+    }
+
     private function stripePayout(): MerchantPayout
     {
         return $this->about('payout', function () {
@@ -171,7 +179,7 @@ trait FillsRealForms
         preg_match_all('/name="employee_ids\[\]" value="(\d+)"/', $this->get(route('employer.monthly'))->assertOk()->getContent(), $people);
         $form = $this->formOn(route('employer.monthly'), $to);
 
-        return [$to, ['employee_ids' => array_slice($people[1], 0, 2)] + $form];
+        return [$to, ['employee_ids' => array_slice($people[1], 0, 2), 'tax_cover' => 'employee'] + $form];
     }
 
     /** A building's move-in gift for two residents, checked on the real page. */

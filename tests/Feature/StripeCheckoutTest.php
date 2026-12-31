@@ -100,7 +100,7 @@ class StripeCheckoutTest extends TestCase
         $this->openCheckout();
         $balance = Employer::firstOrFail()->balanceCents();
 
-        $this->post('/employer/allocations', ['mode' => 'bulk', 'recipients' => 'all', 'occasion' => 'monthly', 'amount' => (string) ($balance / 100 + 1)])
+        $this->post('/employer/allocations', ['mode' => 'bulk', 'tax_cover' => 'employee', 'recipients' => 'all', 'occasion' => 'monthly', 'amount' => (string) ($balance / 100 + 1)])
             ->assertSessionHasErrors('amount');
     }
 

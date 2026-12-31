@@ -76,7 +76,7 @@ class SandboxEarlierMonthsTest extends TestCase
 
         $jordan = $this->insideSandbox(fn () => Employee::whereHas('user', fn ($q) => $q->where('email', SandboxRoutes::email('employee')))->sole());
         $before = $this->insideSandbox(fn () => $jordan->balanceCents());
-        $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'occasion' => 'recognition', 'amount' => '10', 'employee_id' => $jordan->id])->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'recognition', 'amount' => '10', 'employee_id' => $jordan->id])->assertSessionHasNoErrors()->assertSessionMissing('error');
         $this->assertSame($before + 1000, $this->insideSandbox(fn () => $jordan->fresh()->balanceCents()));
         $this->assertSame(0, $this->insideSandbox(fn () => EmployerTermsAcceptance::count()));
     }

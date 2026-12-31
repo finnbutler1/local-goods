@@ -90,7 +90,7 @@ class MonthlyGiftsTest extends TestCase
     {
         $plan ??= $this->plan();
 
-        return $this->post(route('employer.monthly.store'), $with + ['month' => $plan['month']->format('Y-m'), 'seen' => $plan['seen'], 'employee_ids' => array_map(fn ($n) => (string) $this->people[$n]->id, $who)]);
+        return $this->post(route('employer.monthly.store'), $with + ['tax_cover' => 'employee', 'month' => $plan['month']->format('Y-m'), 'seen' => $plan['seen'], 'employee_ids' => array_map(fn ($n) => (string) $this->people[$n]->id, $who)]);
     }
 
     /** @return array{int, int, int} */
@@ -188,7 +188,7 @@ class MonthlyGiftsTest extends TestCase
         $this->people['Zed'] = Employee::create(['employer_id' => $other->id, 'display_name' => 'Zed Test']);
         $this->assertNothingGiven(fn () => $this->approve(['Ana', 'Zed']), MonthlyGifts::CHANGED);
         $this->assertNothingGiven(fn () => $this->approve(['Ana'], app(MonthlyGifts::class)->plan($other, now())), MonthlyGifts::CHANGED);
-        $this->post(route('employer.monthly.store'), ['month' => '2027-01', 'seen' => $this->plan()['seen']])->assertSessionHasErrors(['employee_ids' => MonthlyGifts::NOBODY]);
+        $this->post(route('employer.monthly.store'), ['tax_cover' => 'employee', 'month' => '2027-01', 'seen' => $this->plan()['seen']])->assertSessionHasErrors(['employee_ids' => MonthlyGifts::NOBODY]);
         // An amount sent along changes nothing.
         $this->approve(['Ana'], null, ['amount' => '9999', 'cents' => [$this->people['Ana']->id => 999999]])->assertSessionHas('status');
         $this->assertSame(15000, CreditAllocation::latest('id')->first()->amount_cents);

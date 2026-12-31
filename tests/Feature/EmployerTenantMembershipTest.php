@@ -60,14 +60,14 @@ class EmployerTenantMembershipTest extends TestCase
         $ownEmployee = $employerB->employees()->orderBy('id')->value('id');
         $aAllocations = CreditAllocation::where('employer_id', $employerA->id)->count();
 
-        $this->actingAs($hr)->post('/employer/allocations', ['mode' => 'individual', 'occasion' => Occasion::Recognition->value,
+        $this->actingAs($hr)->post('/employer/allocations', ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => Occasion::Recognition->value,
             'amount' => '1.00', 'employee_id' => $ownEmployee])->assertRedirect();
         $this->assertSame(1, CreditAllocation::where('employer_id', $employerB->id)->where('employee_id', $ownEmployee)->where('amount_cents', 100)->count());
         $this->assertSame($aAllocations, CreditAllocation::where('employer_id', $employerA->id)->count());
 
         // A's employee isn't B's to give to.
         $aEmployee = $employerA->employees()->orderBy('id')->value('id');
-        $this->actingAs($hr)->post('/employer/allocations', ['mode' => 'individual', 'occasion' => Occasion::Recognition->value,
+        $this->actingAs($hr)->post('/employer/allocations', ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => Occasion::Recognition->value,
             'amount' => '1.00', 'employee_id' => $aEmployee]);
         $this->assertSame(0, CreditAllocation::where('employee_id', $aEmployee)->where('amount_cents', 100)->count());
 

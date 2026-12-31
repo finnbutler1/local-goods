@@ -60,6 +60,8 @@ class TenantWriteIsolationTest extends TestCase
     /** The confirmation key a route asks for (Confirmations), so the "Are you sure?" page isn't what stops it. */
     private const CONFIRM = [
         'employer.roster.left' => Confirmations::EMPLOYEE_LEFT,
+        'employer.payroll-tax.corrections.cancel' => Confirmations::CANCEL_PAYROLL_CORRECTION,
+        'employer.payroll-tax.number.update' => Confirmations::SHARE_FORMER_NUMBER,
         'employer.purchases.cancel' => Confirmations::CANCEL_PURCHASE,
         'merchant.redemption.cancel' => Confirmations::CANCEL_HELD_PAYMENT,
         'bid-admin.deny' => Confirmations::DENY_HELD_PAYMENT,
@@ -228,6 +230,8 @@ class TenantWriteIsolationTest extends TestCase
             'name' => 'Synthetic item',
             'group_name' => 'Synthetic group',
             'monthly' => '5.00',
+            'kind' => $routeName === 'employer.payroll-tax.corrections.store' ? 'given_by_mistake' : null,
+            'payroll_number' => 'X-1',
             'price' => '3.00',
             'comment' => 'Synthetic.',
             'status' => 'fixed',
@@ -251,7 +255,7 @@ class TenantWriteIsolationTest extends TestCase
             Role::EmployerAdmin => [
                 'employer.purchases.store' => ['purchase_amount' => '100.00'],
                 'employer.program.update' => ['monthly_allowance' => '99.00'],
-                'employer.allocations.store' => ['mode' => 'individual', 'occasion' => Occasion::Recognition->value, 'amount' => '1.00', 'employee_id' => $otherEmployee],
+                'employer.allocations.store' => ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => Occasion::Recognition->value, 'amount' => '1.00', 'employee_id' => $otherEmployee],
                 'employer.correction.store' => ['reason' => self::REASON['employer.correction.store'], 'note' => 'Synthetic note.'],
             ],
             Role::BidAdmin => [
@@ -297,6 +301,7 @@ class TenantWriteIsolationTest extends TestCase
             'employees' => $rows('employees', fn ($q) => $q->whereIn('id', $employees)),
             'credit_purchases' => $rows('credit_purchases', fn ($q) => $q->where('employer_id', $employer)),
             'credit_allocations' => $rows('credit_allocations', fn ($q) => $q->where('employer_id', $employer)->orWhereIn('employee_id', $employees)),
+            'payroll_corrections' => $rows('payroll_corrections', fn ($q) => $q->where('employer_id', $employer)),
             'credit_ledger_entries' => $rows('credit_ledger_entries', fn ($q) => $q->where('employer_id', $employer)->orWhereIn('employee_id', $employees)->orWhereIn('merchant_id', $merchants)),
             'redemptions' => $rows('redemptions', fn ($q) => $q->whereIn('id', $redemptions)),
             'redemption_decisions' => $rows('redemption_decisions', fn ($q) => $q->whereIn('redemption_id', $redemptions)),

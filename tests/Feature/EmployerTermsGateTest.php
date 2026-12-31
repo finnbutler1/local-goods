@@ -47,6 +47,7 @@ class EmployerTermsGateTest extends TestCase
 
     /** Routes that stop, lower or exit, or accept the terms: never gated. */
     private const ALWAYS = [
+        'employer.payroll-tax.corrections.store', 'employer.payroll-tax.corrections.cancel', 'employer.payroll-tax.rates', 'employer.payroll-tax.number.update',   // what already happened, for payroll
         'employer.purchases.cancel', 'employer.invitations.revoke', 'employer.roster.destroy', 'employer.roster.left', 'employer.groups.archive', 'employer.sign-in-moves.confirm', 'employer.sign-in-moves.refuse', 'employer.memberships.revoke',
         'employer.correction.store', 'employer.terms.accept',
         'building.amounts.update',   // an amount gives nobody anything: giving is gated
@@ -126,7 +127,7 @@ class EmployerTermsGateTest extends TestCase
         $bought = CreditPurchase::where('employer_id', $meridian->id)->count();
         $this->post(route('employer.purchases.store'), ['purchase_amount' => '100'])->assertSessionHasNoErrors()->assertSessionMissing('error');
         $this->assertSame($bought + 1, CreditPurchase::where('employer_id', $meridian->id)->count());
-        $this->post(route('employer.allocations.store'), ['mode' => 'individual', 'occasion' => 'recognition', 'amount' => '10', 'employee_id' => $employee->id])->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $this->post(route('employer.allocations.store'), ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'recognition', 'amount' => '10', 'employee_id' => $employee->id])->assertSessionHasNoErrors()->assertSessionMissing('error');
         $this->assertSame($before + 1000, $employee->fresh()->balanceCents());
         $this->assertSame(0, EmployerTermsAcceptance::where('employer_id', $meridian->id)->count());
     }
@@ -154,7 +155,7 @@ class EmployerTermsGateTest extends TestCase
         $posts = [
             route('employer.purchases.store') => ['purchase_amount' => '100'],
             route('employer.purchases.pay', $purchase) => [],
-            route('employer.allocations.store') => ['mode' => 'individual', 'occasion' => Occasion::Monthly->value, 'amount' => '5', 'employee_id' => $roster->id],
+            route('employer.allocations.store') => ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => Occasion::Monthly->value, 'amount' => '5', 'employee_id' => $roster->id],
             route('employer.invitations.store') => ['role' => 'employee', 'email' => 'casey@calloway.example', 'employee_id' => $roster->id],
             route('employer.invitations.renew', $invite) => ['confirmed' => Confirmations::NEW_INVITATION_LINK],
             route('employer.roster.store') => ['display_name' => 'Riley Quinn'],

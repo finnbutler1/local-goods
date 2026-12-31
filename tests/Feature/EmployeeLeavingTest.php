@@ -91,9 +91,9 @@ class EmployeeLeavingTest extends TestCase
         $this->get(route('employer.people'))->assertSee('Left on March 3, 2027')->assertSee("They're back");
 
         // Refused one by one, in a list, straight through the ledger, and left out of "Everyone enrolled".
-        $gift = ['mode' => 'individual', 'occasion' => 'monthly', 'amount' => '5'];
+        $gift = ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'monthly', 'amount' => '5'];
         $this->post(route('employer.allocations.store'), $gift + ['employee_id' => $this->person->id])->assertSessionHasErrors(['employee_id' => $this->person->publicLabel().' has left, so nothing was given or charged.']);
-        $this->post(route('employer.allocations.store'), ['mode' => 'bulk', 'recipients' => 'selected', 'employee_ids' => $this->employer->employees()->pluck('id')->all()] + $gift)->assertSessionHasErrors('employee_ids');
+        $this->post(route('employer.allocations.store'), ['mode' => 'bulk', 'tax_cover' => 'employee', 'recipients' => 'selected', 'employee_ids' => $this->employer->employees()->pluck('id')->all()] + $gift)->assertSessionHasErrors('employee_ids');
         $this->assertSame($lines, DB::table('credit_ledger_entries')->count(), 'Nobody in the list got any');
         try {
             app(CreditLedger::class)->allocate($this->employer, $this->person, 500);
@@ -101,7 +101,7 @@ class EmployeeLeavingTest extends TestCase
         } catch (EmployeeCantReceive) {
         }
         $given = CreditAllocation::max('id');
-        $this->post(route('employer.allocations.store'), ['mode' => 'bulk', 'recipients' => 'all'] + $gift)->assertSessionHasNoErrors();
+        $this->post(route('employer.allocations.store'), ['mode' => 'bulk', 'tax_cover' => 'employee', 'recipients' => 'all'] + $gift)->assertSessionHasNoErrors();
         $got = CreditAllocation::where('id', '>', $given)->pluck('employee_id');
         $this->assertCount($this->employer->employees()->count() - 1, $got);
         $this->assertNotContains($this->person->id, $got);

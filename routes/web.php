@@ -59,7 +59,10 @@ use App\Http\Controllers\Employer\EmployerReportController;
 use App\Http\Controllers\Employer\GroupController;
 use App\Http\Controllers\Employer\ListUploadController;
 use App\Http\Controllers\Employer\MonthlyGiftsController;
+use App\Http\Controllers\Employer\PayrollCorrectionController;
+use App\Http\Controllers\Employer\PayrollNumberController;
 use App\Http\Controllers\Employer\PayrollReportController;
+use App\Http\Controllers\Employer\PayrollTaxController;
 use App\Http\Controllers\Employer\PeopleController;
 use App\Http\Controllers\Employer\TermsController as EmployerTermsController;
 use App\Http\Controllers\Employers\ApplyController as EmployerApplyController;
@@ -402,6 +405,18 @@ Route::middleware('auth')->group(function () {
         Route::post('/monthly', [MonthlyGiftsController::class, 'store'])->middleware(['throttle:20,1,employer.monthly.store', EnsureEmailVerified::class, EnsureEmployerTermsAccepted::class])->name('monthly.store');
         // Payroll report: credits given to each employee in a date range, as a CSV. Reads only.
         Route::get('/payroll.csv', PayrollReportController::class)->middleware(['kind:employer', 'throttle:30,1,employer.payroll.csv', 'record-download:payroll'])->name('payroll.csv');
+        // Payroll & Tax (ADR 0065): estimates, what payroll needs, corrections and payroll numbers. Never what anyone spent.
+        // Recording what happened never waits for the terms, and moves no credits.
+        Route::middleware('kind:employer')->prefix('payroll-tax')->group(function () {
+            Route::get('/', [PayrollTaxController::class, 'show'])->name('payroll-tax');
+            Route::post('/rates', [PayrollTaxController::class, 'rates'])->middleware('throttle:30,1,employer.payroll-tax.rates')->name('payroll-tax.rates');
+            Route::get('/gifts/{creditAllocation}', [PayrollCorrectionController::class, 'show'])->whereNumber('creditAllocation')->name('payroll-tax.gift');
+            Route::post('/gifts/{creditAllocation}/corrections', [PayrollCorrectionController::class, 'store'])->whereNumber('creditAllocation')->middleware('throttle:60,1,employer.payroll-tax.corrections.store')->name('payroll-tax.corrections.store');
+            Route::post('/corrections/{payrollCorrection}/cancel', [PayrollCorrectionController::class, 'cancel'])->whereNumber('payrollCorrection')->middleware('throttle:60,1,employer.payroll-tax.corrections.cancel')->name('payroll-tax.corrections.cancel');
+            Route::get('/numbers', [PayrollNumberController::class, 'index'])->name('payroll-tax.numbers');
+            Route::get('/numbers/{employee}', [PayrollNumberController::class, 'edit'])->whereNumber('employee')->name('payroll-tax.number');
+            Route::post('/numbers/{employee}', [PayrollNumberController::class, 'update'])->whereNumber('employee')->middleware('throttle:120,1,employer.payroll-tax.number.update')->name('payroll-tax.number.update');
+        });
         // Billing (ADR 0061): what was paid and what went back, and a receipt to print. Reads only.
         Route::get('/billing', [BillingController::class, 'show'])->middleware('kind:employer')->name('billing');
         Route::get('/billing/{creditPurchase}', [BillingController::class, 'receipt'])->whereNumber('creditPurchase')->middleware('kind:employer')->name('billing.receipt');

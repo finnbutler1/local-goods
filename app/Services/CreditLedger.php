@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Occasion;
+use App\Enums\TaxCover;
 use App\Exceptions\EmployeeCantReceive;
 use App\Exceptions\EmployeeOptedOut;
 use App\Models\Correction;
@@ -294,9 +295,9 @@ class CreditLedger
      * @param  iterable<Employee>  $employees
      * @return list<CreditAllocation>
      */
-    public function allocateMany(Employer $employer, iterable $employees, int $amountCents, Occasion $occasion, ?Carbon $at = null): array
+    public function allocateMany(Employer $employer, iterable $employees, int $amountCents, Occasion $occasion, ?Carbon $at = null, ?TaxCover $taxCover = null): array
     {
-        return $this->allocateEach($employer, collect($employees)->values()->map(fn (Employee $employee) => [$employee, $amountCents])->all(), $occasion, $at);
+        return $this->allocateEach($employer, collect($employees)->values()->map(fn (Employee $employee) => [$employee, $amountCents])->all(), $occasion, $at, $taxCover);
     }
 
     /**
@@ -306,7 +307,7 @@ class CreditLedger
      * @param  list<array{0: Employee, 1: int}>  $gifts
      * @return list<CreditAllocation>
      */
-    public function allocateEach(Employer $employer, array $gifts, Occasion $occasion, ?Carbon $at = null): array
+    public function allocateEach(Employer $employer, array $gifts, Occasion $occasion, ?Carbon $at = null, ?TaxCover $taxCover = null): array
     {
         if ($gifts === []) {
             throw new InvalidArgumentException('Choose at least one employee.');
@@ -316,7 +317,7 @@ class CreditLedger
         $total = array_sum(array_column($gifts, 1));
         $at ??= now();
 
-        return $this->solvency->transaction('giving credits to employees', function () use ($employer, $employees, $gifts, $occasion, $at, $total) {
+        return $this->solvency->transaction('giving credits to employees', function () use ($employer, $employees, $gifts, $occasion, $at, $total, $taxCover) {
             $employer = Employer::whereKey($employer->id)->lockForUpdate()->firstOrFail();
 
             // Lock order: employer, then employees (by id). Anyone who chose to stop
@@ -343,7 +344,7 @@ class CreditLedger
                     .Money::format($remaining).' is left in this month\'s budget.');
             }
 
-            return array_map(fn (array $gift) => $this->allocate($employer, $gift[0], $gift[1], $at, $occasion), $gifts);
+            return array_map(fn (array $gift) => $this->allocate($employer, $gift[0], $gift[1], $at, $occasion, $taxCover), $gifts);
         });
     }
 
@@ -360,19 +361,23 @@ class CreditLedger
 
     /**
      * Moves credits from the employer to one employee. Refuses more than the
-     * employer has bought and not yet handed out.
+     * employer has bought and not yet handed out. $taxCover is only recorded
+     * for payroll (ADR 0065): it changes no amount and no ledger line.
      */
-    public function allocate(Employer $employer, Employee $employee, int $amountCents, ?Carbon $at = null, ?Occasion $occasion = null): CreditAllocation
+    public function allocate(Employer $employer, Employee $employee, int $amountCents, ?Carbon $at = null, ?Occasion $occasion = null, ?TaxCover $taxCover = null): CreditAllocation
     {
         $this->ensurePositive($amountCents);
 
         if ($employee->employer_id !== $employer->id) {
             throw new InvalidArgumentException(self::NOT_THIS_EMPLOYERS);
         }
+        if ($taxCover !== null && $employer->isBuilding()) {
+            throw new InvalidArgumentException('A gift to a resident has no payroll tax choice.');
+        }
 
         $at ??= now();
 
-        return $this->solvency->transaction('giving credits to an employee', function () use ($employer, $employee, $amountCents, $at, $occasion) {
+        return $this->solvency->transaction('giving credits to an employee', function () use ($employer, $employee, $amountCents, $at, $occasion, $taxCover) {
             Employer::whereKey($employer->id)->lockForUpdate()->first();
 
             // Every allocation passes here (dashboard, demo activity, seeders). The
@@ -391,7 +396,7 @@ class CreditLedger
                 'amount_cents' => $amountCents,
                 'allocated_at' => $at,
                 'occasion' => $occasion,
-            ]);
+            ] + ($taxCover === null ? [] : ['tax_cover' => $taxCover]));
 
             CreditLedgerEntry::create([
                 'employer_id' => $employer->id,

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\TaxCover;
+use App\Models\Employer;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 use LogicException;
@@ -107,6 +108,42 @@ final class PayrollTax
             'extra' => $extra,
             'total' => $cents + $extra + $employerTax,
         ]);
+    }
+
+    /**
+     * The same for gifts of different amounts, one person each, with the employer's own rates.
+     *
+     * @param  list<int>  $gifts  cents
+     * @return array{credits: int, wages: int, employee_tax: int, employer_tax: int, extra: int, total: int}
+     */
+    public static function forEmployer(Employer $employer, array $gifts, TaxCover $cover, ?Carbon $at = null, bool $overLimit = false): array
+    {
+        $sum = ['credits' => 0, 'wages' => 0, 'employee_tax' => 0, 'employer_tax' => 0, 'extra' => 0, 'total' => 0];
+        foreach (array_count_values($gifts) as $cents => $people) {
+            $one = self::estimate($cents, $cover, $people, $at, (int) $employer->other_employer_tax_bps, (int) $employer->other_employee_tax_bps, $overLimit);
+            $sum = array_map(fn (string $key) => $sum[$key] + $one[$key], array_combine(array_keys($sum), array_keys($sum)));
+        }
+
+        return $sum;
+    }
+
+    /**
+     * The rates for resources/js/tax-estimate.js, which follows what HR types with the same sums.
+     *
+     * @return array{social: int, medicare: int, income: int, otherEmployer: int, otherEmployee: int}
+     */
+    public static function forScript(Employer $employer): array
+    {
+        $rates = self::rates();
+
+        return ['social' => $rates['social_security_bps'], 'medicare' => $rates['medicare_bps'], 'income' => $rates['income_tax_bps'],
+            'otherEmployer' => (int) $employer->other_employer_tax_bps, 'otherEmployee' => (int) $employer->other_employee_tax_bps];
+    }
+
+    /** 620 => "6.2%" */
+    public static function percent(int $bps): string
+    {
+        return rtrim(rtrim(number_format($bps / 100, 2, '.', ''), '0'), '.').'%';
     }
 
     /** @param  list<int>  $rates */

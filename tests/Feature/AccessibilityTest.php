@@ -115,8 +115,8 @@ class AccessibilityTest extends TestCase
         return [
             'login, wrong password' => [null, '/login', 'post', '/login', ['email' => 'nobody@example.com', 'password' => 'wrong']],
             'buy credits, not a number' => [Role::EmployerAdmin, '/employer', 'post', '/employer/purchases', ['purchase_amount' => 'abc']],
-            'give credits to one person, bad amount' => [Role::EmployerAdmin, '/employer', 'post', '/employer/allocations', ['mode' => 'individual', 'occasion' => 'monthly', 'employee_id' => '', 'amount' => 'abc']],
-            'give credits to several, nobody ticked' => [Role::EmployerAdmin, '/employer', 'post', '/employer/allocations', ['mode' => 'bulk', 'occasion' => 'monthly', 'recipients' => 'selected', 'amount' => '5']],
+            'give credits to one person, bad amount' => [Role::EmployerAdmin, '/employer', 'post', '/employer/allocations', ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'monthly', 'employee_id' => '', 'amount' => 'abc']],
+            'give credits to several, nobody ticked' => [Role::EmployerAdmin, '/employer', 'post', '/employer/allocations', ['mode' => 'bulk', 'tax_cover' => 'employee', 'occasion' => 'monthly', 'recipients' => 'selected', 'amount' => '5']],
             'program setup, bad budget' => [Role::EmployerAdmin, '/employer', 'post', '/employer/program', ['monthly_budget' => 'abc', 'monthly_allowance' => '']],
             'redeem, nothing chosen' => [Role::Employee, '/employee', 'post', '/employee/redeem', ['merchant_id' => '', 'amount' => 'abc']],
             'redeem from a menu, bad quantity' => [Role::Employee, '/employee', 'post', '/employee/redeem', ['merchant_id' => 'grind', 'items' => ['latte' => '99']]],

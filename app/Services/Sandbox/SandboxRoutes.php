@@ -38,6 +38,8 @@ final class SandboxRoutes
         'employer.monthly.store',
         'employer.correction.store',
         'employer.payroll.csv',
+        'employer.payroll-tax',
+        'employer.payroll-tax.*',
         // Impact reports (ADR 0060)
         'employer.billing',
         'employer.billing.receipt',

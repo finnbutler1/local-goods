@@ -42,7 +42,7 @@ class EmployerTaxesAndCraTest extends TestCase
             $taxes = $this->element($html, '/<ul\b[^>]*data-employer-taxes[^>]*>.*?<\/ul>/s');
             $this->assertStringContainsString(self::NO_ADVICE, $taxes);
             $this->assertStringContainsString('href="https://www.irs.gov/publications/p15b"', $html);
-            $this->assertStringContainsString('href="#payroll"', $html);
+            $this->assertStringContainsString('href="'.route('employer.payroll-tax').'"', $html);
 
             $details = $this->element($html, '/<details\b[^>]*data-cra-details[^>]*>.*?<\/details>/s');
             $this->assertMatchesRegularExpression('/<details\b(?![^>]*\bopen\b)[^>]*data-cra-details/', $html, 'Collapsed by default');

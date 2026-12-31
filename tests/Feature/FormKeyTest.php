@@ -144,7 +144,7 @@ class FormKeyTest extends TestCase
     /** Something a person typed into this form. */
     private function typed(array $form): ?string
     {
-        return array_values(array_intersect(['amount', 'purchase_amount', 'message', 'business_name', 'organization_name', 'group_name', 'comment', 'display_name', 'name', 'body', 'note', 'reason', 'email'], array_keys($form)))[0] ?? null;
+        return array_values(array_intersect(['amount', 'repaid_amount', 'purchase_amount', 'message', 'business_name', 'organization_name', 'group_name', 'comment', 'display_name', 'name', 'body', 'note', 'reason', 'email'], array_keys($form)))[0] ?? null;
     }
 
     // ---- Same key, other details
@@ -194,7 +194,7 @@ class FormKeyTest extends TestCase
     {
         $gift = $this->form('employer.allocations.store');
         $this->post(route('employer.allocations.store'), $gift)->assertSessionHasNoErrors();
-        foreach ([['amount' => '26'], ['occasion' => 'birthday'], ['employee_id' => Employee::orderByDesc('id')->value('id')], ['mode' => 'bulk', 'recipients' => 'all']] as $change) {
+        foreach ([['amount' => '26'], ['occasion' => 'birthday'], ['employee_id' => Employee::orderByDesc('id')->value('id')], ['mode' => 'bulk', 'tax_cover' => 'employee', 'recipients' => 'all']] as $change) {
             $this->assertNothingDone(fn () => $this->post(route('employer.allocations.store'), $change + $gift), FormSubmissions::CHANGED);
         }
 

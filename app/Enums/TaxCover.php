@@ -19,4 +19,10 @@ enum TaxCover: string
     {
         return $this === self::Employee ? 'Tax comes out of the employee\'s pay' : 'Employer covers the tax (gross-up)';
     }
+
+    /** For a table or the payroll file. */
+    public function short(): string
+    {
+        return $this === self::Employee ? 'Employee' : 'Employer (gross-up)';
+    }
 }

@@ -161,7 +161,7 @@ class MerchantGroupsTest extends TestCase
             ['risk_score' => 10, 'decision' => 'clear', 'explanation' => 'Looks like a normal purchase.'])));
         $this->startSandbox();
         $employeeId = $this->insideSandbox(fn () => Employee::whereHas('user', fn ($q) => $q->where('email', SandboxRoutes::email('employee')))->value('id'));
-        $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'occasion' => 'recognition', 'amount' => '100', 'employee_id' => $employeeId])
+        $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'recognition', 'amount' => '100', 'employee_id' => $employeeId])
             ->assertSessionHasNoErrors();
         [$salon, $cut, $florist] = $this->insideSandbox(function () {
             $salon = Merchant::where('name', 'K Street Cuts')->firstOrFail();
