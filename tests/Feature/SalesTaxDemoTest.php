@@ -22,7 +22,7 @@ use Tests\TestCase;
  * The demo's sales tax data (ADR 0027): every menu product has a tax
  * category after seeding, Reset demo and the menu-only seed; seeded
  * typed-in history says tax is included; three seeded menu orders carry
- * DC tax, so the merchant's "Tax collected" isn't empty.
+ * DC tax, so the merchant's "DC sales tax collected" isn't empty.
  */
 class SalesTaxDemoTest extends TestCase
 {

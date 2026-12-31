@@ -9,7 +9,7 @@ use App\Support\TaxBreakdown;
 use Illuminate\Support\Carbon;
 
 /**
- * "Tax collected" on the merchant dashboard (ADR 0027): the DC sales tax
+ * "DC sales tax collected" on the merchant dashboard (ADR 0027): the DC sales tax
  * added to this merchant's cleared menu orders, this calendar month and
  * last, in DC time. For the merchant's records only; the merchant files and
  * remits the tax. Typed-in amounts already include whatever tax the shop
@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  * Refunds (ADR 0028): the tax on refunded menu items, from the order's own
  * snapshot, comes off in the month the refund completed (DC time).
  * tax_cents stays the tax added at checkout; net_tax_cents is what the
- * merchant collected after refunds, the figure "Tax collected" shows.
+ * merchant collected after refunds, the figure "DC sales tax collected" shows.
  */
 class MerchantTaxSummary
 {

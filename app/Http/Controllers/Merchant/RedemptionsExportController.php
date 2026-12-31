@@ -80,7 +80,7 @@ class RedemptionsExportController extends Controller
             match (true) {
                 $tax?->isAdded() => implode('; ', array_map(fn ($line) => TaxBreakdown::lineLabel($line['label'], $line['rate_bps']).' '.Money::format($line['tax_cents']), $tax->lines)),
                 $tax !== null => 'Amount includes any tax charged by the shop',
-                default => 'Tax not itemized (before tax display)',
+                default => 'DC sales tax not itemized (before tax display)',
             },
             $redemption->cleared_at === null ? '' : Carbon::parse($redemption->cleared_at, 'UTC')->setTimezone(config('fraud.timezone'))->format('Y-m-d'),
             $cleared ? '' : Money::toDollars($redemption->amount_cents),

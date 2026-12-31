@@ -17,7 +17,7 @@ class EmployerTaxNoteTest extends TestCase
 {
     use DuringJudging, RefreshDatabase;
 
-    private const NOTE = 'Credits that work like cash are generally taxable wages for employees. Confirm the treatment with your tax adviser.';
+    private const NOTE = 'Credits you give are generally taxable wages for employees. Confirm the treatment with your tax advisor.';
 
     public function test_the_note_is_on_the_employer_dashboard_with_no_numbers(): void
     {

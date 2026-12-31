@@ -105,7 +105,7 @@ test.describe('print', () => {
         await page.goto('/merchant');
         await expectCleanPrint(page, { signedIn: true });
         await expect(page.getByRole('heading', { name: 'Redemptions received' })).toBeVisible();
-        await expect(page.getByRole('heading', { name: 'Tax collected' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'DC sales tax collected' })).toBeVisible();
         // No row is folded away: the browser fires beforeprint, which app.js answers by opening them
         // (emulateMedia alone doesn't fire it, so send it ourselves).
         await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));

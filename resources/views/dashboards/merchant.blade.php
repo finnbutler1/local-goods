@@ -197,7 +197,7 @@
 
     {{-- DC sales tax on cleared menu orders (ADR 0027), for the merchant's records. Not tax advice; they file it. --}}
     <section id="tax" aria-labelledby="tax-heading" class="rule-top scroll-mt-24" data-tax-summary>
-        <h2 id="tax-heading" class="stop-subtitle text-2xl">Tax collected</h2>
+        <h2 id="tax-heading" class="stop-subtitle text-2xl">DC sales tax collected</h2>
         <p class="mt-1.5 text-sm text-ink">For your records. Your business files and remits DC sales tax; Local Goods does not.</p>
         <dl class="mt-5 grid max-w-3xl gap-6 sm:grid-cols-2">
             @foreach (['this_month' => 'This month', 'last_month' => 'Last month'] as $key => $title)

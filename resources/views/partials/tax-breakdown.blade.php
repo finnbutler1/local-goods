@@ -37,5 +37,5 @@
 @elseif ($tax)
     <p class="{{ $class }}" data-tax-note>Amount includes any tax charged by the shop.</p>
 @else
-    <p class="{{ $class }}" data-tax-note>Tax not itemized (before tax display)</p>
+    <p class="{{ $class }}" data-tax-note>DC sales tax not itemized (before tax display)</p>
 @endif

@@ -15,7 +15,7 @@ use Tests\Concerns\UsesFakeStripe;
 use Tests\TestCase;
 
 /**
- * A refunded taxed order lowers the merchant's "Tax collected" (ADR 0028)
+ * A refunded taxed order lowers the merchant's "DC sales tax collected" (ADR 0028)
  * in the month the refund completed, by the tax on the refunded items from
  * the order's own snapshot. The CSV shows each completed refund as its own
  * row with negative amounts. Typed-in amounts never split out tax.

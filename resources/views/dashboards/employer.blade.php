@@ -200,8 +200,8 @@
     <section id="credits" aria-labelledby="credits-heading" class="scroll-mt-24 space-y-8">
         <div>
         <h2 id="credits-heading" class="stop-subtitle text-2xl">Credits</h2>
-        {{-- How credits are taxed for employees (ADR 0027): one honest line, no numbers, not tax advice. --}}
-        <p class="mt-1.5 text-sm text-muted" data-tax-note>Credits that work like cash are generally taxable wages for employees. Confirm the treatment with your tax adviser.</p>
+        {{-- How credits are taxed for employees: payroll tax, never DC sales tax (ADR 0027, ADR 0065): one honest line, no numbers, not tax advice. --}}
+        <p class="mt-1.5 text-sm text-muted" data-tax-note>Credits you give are generally taxable wages for employees. Confirm the treatment with your tax advisor.</p>
         </div>
 
         <dl class="grid gap-x-6 gap-y-10 sm:grid-cols-3">
