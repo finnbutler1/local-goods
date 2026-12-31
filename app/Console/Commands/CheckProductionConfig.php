@@ -28,6 +28,10 @@ class CheckProductionConfig extends Command
             return self::FAILURE;
         }
 
+        if (config('database.tls_off') === true) {
+            $this->warn('Warning: DB_TLS is "false", so the connection to the database is not encrypted. Remove it as soon as you can.');
+        }
+
         $this->info('Production settings are safe.');
 
         return self::SUCCESS;

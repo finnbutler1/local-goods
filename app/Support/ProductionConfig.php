@@ -79,6 +79,10 @@ class ProductionConfig
         if (($sandbox = SandboxStripe::publishableProblem()) !== null) {
             $problems[] = $sandbox;
         }
+        // Connects for real: encrypted, with Amazon's certificate checked (ADR 0063). DB_TLS "false" is allowed, and warned about.
+        if (($database = DatabaseEncryption::problem()) !== null) {
+            $problems[] = $database;
+        }
         // Email (ADR 0047 step 10): unset or "log" is always fine.
         if (($email = EmailDelivery::problem()) !== null) {
             $problems[] = $email;

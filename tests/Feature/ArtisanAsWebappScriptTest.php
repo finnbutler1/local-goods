@@ -66,7 +66,7 @@ class ArtisanAsWebappScriptTest extends TestCase
 
     public static function allowed(): array
     {
-        return [['demo:check-mail-guard'], ['demo:update-emails'], ['demo:update-emails --apply'],
+        return [['database:check-connection'], ['demo:check-mail-guard'], ['demo:update-emails'], ['demo:update-emails --apply'],
             ['employer-terms:notify'], ['employer-terms:notify --apply'],
             ['memberships:audit'],
             ['stripe:check-reversals'],
@@ -151,7 +151,7 @@ class ArtisanAsWebappScriptTest extends TestCase
     {
         return [[[]], [['migrate:fresh']], [['db:wipe']], [['tinker']], [['demo:update-emails', '--force']],
             [['demo:check-mail-guard;', 'rm', '-rf', '/']], [['demo:update-emails', '--apply', '--env=local']],
-            [['stripe:check-app-refunds', '--apply']], [['credits:check-mixed', '--env=local']], [['credits:count-locked-out', '--apply']], [['purchases:check-references', '--apply']], [['payments:limit-preview', '--apply']],
+            [['database:check-connection', '--database=other']], [['stripe:check-app-refunds', '--apply']], [['credits:check-mixed', '--env=local']], [['credits:count-locked-out', '--apply']], [['purchases:check-references', '--apply']], [['payments:limit-preview', '--apply']],
             [['reports:check', '--apply']], [['reports:check', '--env=local']], [['applications:check-unfinished', '--apply']], [['applications:check-unfinished', '--env=local']],
             [['memberships:purge']], [['memberships:top-up']], [['memberships:top-up', '--apply']], [['memberships:audit', '--apply']], [['memberships:audit', '--env=local']],
             // auth:disable-two-step: exactly one plain email, then optionally --apply.

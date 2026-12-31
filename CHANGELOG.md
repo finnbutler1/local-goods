@@ -3,6 +3,15 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
+## 2026-12-30: An encrypted database connection, checked at every deploy (ADR 0063)
+
+Not deployed yet. No migration.
+
+- **The app checks the database's certificate** and its name on every connection. A deploy with a wrong or missing certificate stops before it changes anything.
+- **`database:check-connection`** shows how the app is connected (read-only), and the Alerts page has a line for the website itself.
+- **The emergency switch can't be forgotten:** while it is off, Admin Home and an alert say so.
+- **A test finds new code that reads an organization's or a person's table without a limit.** Gifts, roster changes and a moved sign-in also check, at the last step, whose record it is.
+
 ## 2026-12-30: Residential buildings, the resident's side and the demo (ADR 0062)
 
 Not deployed yet, and only for the sandbox: no real building can join.

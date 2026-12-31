@@ -37,6 +37,13 @@
             <p class="mt-2">Set the three Stripe test keys in the Beanstalk console to switch payments back on.</p>
         </section>
     @endif
+    @if ($databaseOff)
+        <section role="alert" aria-labelledby="database-off-heading" class="border-t-[3px] border-hold bg-hold-bg px-4 py-4 text-hold sm:px-5" data-database-not-encrypted>
+            <h2 id="database-off-heading" class="text-lg font-bold tracking-tight">The database connection is not encrypted</h2>
+            <p class="mt-1">The site works as usual, but what it and its database send each other could be read inside our network.</p>
+            <p class="mt-2">In the Beanstalk console, remove DB_TLS. It is set to "false" only for an emergency. This goes away once the connection is encrypted again.</p>
+        </section>
+    @endif
     @if ($waitingSales?->sales > 0)
         <p class="border-t-[3px] border-hold bg-hold-bg px-4 py-4 text-hold sm:px-5" data-unfunded-sales="{{ $waitingSales->sales }}">
             {{ $waitingSales->sales }} {{ Str::plural('sale', (int) $waitingSales->sales) }} ({{ \App\Support\Money::format((int) $waitingSales->cents) }}) from when payments were blocked {{ $waitingSales->sales == 1 ? 'is' : 'are' }} still owed to merchants.

@@ -221,6 +221,7 @@ class AlertsTest extends TestCase
             AlertKind::WebhookFailing => AlertFile::webhook(AlertFile::STRIPE_UNREADABLE),
             AlertKind::StripeMessageStuck => AlertFile::clash('evt_example_stuck'),
             AlertKind::FraudCheckDown => $this->lastChecks('fallback', 'fallback', 'fallback'),
+            AlertKind::DatabaseNotEncrypted => config(['database.tls_off' => true]),
             AlertKind::DiskFull => $this->server['disk'] = 86,
             AlertKind::MemoryFull => $this->highMemory(),
             AlertKind::AppError => $this->errors(5),

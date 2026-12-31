@@ -9,6 +9,7 @@ use App\Models\AppError;
 use App\Services\Alerts\AlertFile;
 use App\Services\Alerts\AlertSender;
 use App\Support\AlertAddress;
+use App\Support\DatabaseEncryption;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -17,8 +18,8 @@ use Throwable;
 
 /**
  * Alerts (ADR 0055), platform admin only: what is open, what was fixed, the
- * errors of the last week, and a button that sends a sample. Reads stored rows
- * only. Never shows the address alerts go to.
+ * errors of the last week, how this very page is connected to the database, and
+ * a button that sends a sample. Otherwise reads stored rows only. Never shows the address alerts go to.
  */
 class AlertController extends Controller
 {
@@ -28,6 +29,7 @@ class AlertController extends Controller
     {
         return view('admin.alerts', [
             'whyOff' => AlertAddress::whyOff(),
+            'database' => DatabaseEncryption::now(),
             'open' => AlertProblem::open()->orderBy('first_seen_at')->orderBy('id')->get(),
             'fixed' => AlertProblem::whereNotNull('fixed_at')->latest('fixed_at')->latest('id')->limit(self::SHOWN)->get(),
             'appErrors' => AppError::whereIn('kind', [AlertFile::APP_ERROR, AlertFile::SCHEDULED, AlertFile::WEBHOOK, AlertFile::CLASH])->where('period_start', '>=', now()->subWeek())

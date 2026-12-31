@@ -325,6 +325,6 @@ trait LoadsDemoDataOnce
     {
         $c = self::$demoServer;
 
-        return new PDO("mysql:host={$c['host']};port={$c['port']}", $c['username'], $c['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        return new PDO("mysql:host={$c['host']};port={$c['port']}", $c['username'], $c['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION] + ($c['options'] ?? []));
     }
 }

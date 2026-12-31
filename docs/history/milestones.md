@@ -2,7 +2,12 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
-**Residential buildings (ADR 0062, all 8 steps, 2026-12-30) — not pushed, not deployed.**
+**Encrypted database connection (ADR 0063, 2026-12-30) — not pushed, not deployed.**
+No migration. `DatabaseEncryption`, `database:check-connection`, `AlertKind::DatabaseNotEncrypted`, `resources/certs/rds-us-east-1.crt`,
+`UnlimitedQueryScanTest`. Tests: `DatabaseEncryptionTest`. Pitfall: a test that points `database.default` at another connection must put
+it back before `RefreshDatabase` rolls back, or every later test in the run fails.
+
+**Residential buildings (ADR 0062, all 8 steps, 2026-12-30) — deployed in `ba47ac5` (2026-12-30, `.deploy-log`).**
 Branch `step-13-buildings`. Migration `2027_01_03_000001_add_buildings` (four columns on `employers`). `OrganizationKind`, `BuildingGifts`,
 `ReturnedCredit`, `AllBuildings`, `PaidToShops`, `ResidentMonth`, `SandboxBuildingsSeeder` (template content version 5), sandbox roles
 `building_manager` and `resident`. Tests: `BuildingPagesTest`, `BuildingReportTest`, `NosyBuildingManagerTest`, `ResidentWalletTest`,

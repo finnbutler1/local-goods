@@ -19,6 +19,7 @@ enum AlertKind: string
     case WebhookFailing = 'webhook_failing';
     case StripeMessageStuck = 'stripe_message_stuck';
     case FraudCheckDown = 'fraud_check_down';
+    case DatabaseNotEncrypted = 'database_not_encrypted';
     case DiskFull = 'disk_full';
     case MemoryFull = 'memory_full';
     case AppError = 'app_error';
@@ -41,6 +42,7 @@ enum AlertKind: string
             self::WebhookFailing => 'Messages from Stripe are failing',
             self::StripeMessageStuck => 'A message from Stripe can\'t be recorded',
             self::FraudCheckDown => 'The fraud check is down',
+            self::DatabaseNotEncrypted => 'The database connection is not encrypted',
             self::DiskFull => 'The server\'s disk is nearly full',
             self::MemoryFull => 'The server is short of memory',
             self::AppError => 'An app error keeps happening',
@@ -63,6 +65,7 @@ enum AlertKind: string
             self::WebhookFailing => 'The app is refusing or failing on messages from Stripe, so a paid purchase may not turn into credits.',
             self::StripeMessageStuck => 'One message from Stripe clashes with something already saved, so nothing in it was recorded. Stripe sends it again a few times, then stops. Other messages are not held up.',
             self::FraudCheckDown => 'The last three fraud checks did not finish. No money is at risk: every payment waits for a person.',
+            self::DatabaseNotEncrypted => 'What the app and its database send each other could be read inside our network. Everything else works as usual.',
             self::DiskFull => 'When the disk is full, pages and uploads stop working.',
             self::MemoryFull => 'Memory has been nearly used up for at least 15 minutes. Pages may become slow or fail.',
             self::AppError => 'The same error has happened at least 5 times in 15 minutes.',
@@ -85,6 +88,7 @@ enum AlertKind: string
             self::WebhookFailing => 'in Stripe, open Developers, then Webhooks, and look at the failed deliveries. Check that both signing secrets in Beanstalk match. Then send the failed ones again.',
             self::StripeMessageStuck => 'in Stripe, open Developers, then Webhooks, and find the failed delivery at this time. Then open Reconciliation to see what is missing. Once the cause is fixed, send the message again from Stripe.',
             self::FraudCheckDown => 'check the Anthropic account (credit, key and status page). Approve or deny waiting payments on Fraud Review.',
+            self::DatabaseNotEncrypted => 'in the Beanstalk console, remove DB_TLS (it is "false" only for an emergency). Then look at Alerts: it says how the website is connected.',
             self::DiskFull => 'in Beanstalk, request the full logs, then deploy again or replace the server to clear old files.',
             self::MemoryFull => 'restart the app server in Beanstalk. If it comes back, the server needs more memory.',
             self::AppError => 'open Alerts for where it happens, then find the time in the Beanstalk logs.',
@@ -105,7 +109,7 @@ enum AlertKind: string
             self::ShopToConfirm => 'admin.shop-checks',
             self::FraudCheckDown => 'bid-admin.dashboard',
             self::AdminTwoStepOff, self::AdminNewRecoveryCodes, self::AdminAdded => 'admin.audit-log',
-            self::WebhookFailing, self::DiskFull, self::MemoryFull, self::AppError => 'admin.alerts',
+            self::WebhookFailing, self::DatabaseNotEncrypted, self::DiskFull, self::MemoryFull, self::AppError => 'admin.alerts',
         };
     }
 

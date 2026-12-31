@@ -37,6 +37,19 @@
         @endforelse
     </section>
 
+    <section aria-labelledby="database-heading">
+        <h2 id="database-heading" class="text-2xl font-semibold text-primary">Database connection</h2>
+        <p class="mt-2" data-database-connection>
+            @if ($database === null)
+                This copy of the app isn't on MySQL, so there is no connection to encrypt.
+            @elseif ($database['cipher'] === '')
+                The website's own connection is <strong>not encrypted</strong>.
+            @else
+                The website's own connection is <strong>encrypted</strong> ({{ $database['version'] }}, {{ $database['cipher'] }}).
+            @endif
+        </p>
+    </section>
+
     <section aria-labelledby="sample-heading">
         <h2 id="sample-heading" class="text-2xl font-semibold text-primary">Alert emails</h2>
         <p class="mt-2">Alert emails are <strong data-alerts-on>{{ $whyOff === null ? 'on' : 'off' }}</strong>.</p>

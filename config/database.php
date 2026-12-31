@@ -3,7 +3,17 @@
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
+// The connection to MySQL (ADR 0063): in production it is encrypted and the server's certificate is checked
+// against Amazon's. Only DB_TLS exactly "false" switches that off. A test or a rehearsal gives its own
+// certificate with MYSQL_ATTR_SSL_CA, which switches it on anywhere.
+$tlsOff = env('DB_TLS') === false;
+$tls = ! $tlsOff && (env('APP_ENV', 'production') === 'production' || filled(env('MYSQL_ATTR_SSL_CA')));
+$tlsCertificate = env('MYSQL_ATTR_SSL_CA') ?: base_path('resources/certs/rds-us-east-1.crt');
+
 return [
+
+    // Read by App\Support\DatabaseEncryption, which warns while it is off.
+    'tls_off' => $tlsOff,
 
     /*
     |--------------------------------------------------------------------------
@@ -68,9 +78,12 @@ return [
             'engine' => null,
             // Store and read timestamps in UTC, matching the app and SQLite.
             'timezone' => env('DB_TIMEZONE', '+00:00'),
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            'tls' => $tls,
+            'tls_ca' => $tlsCertificate,
+            'options' => extension_loaded('pdo_mysql') && $tls ? [
+                Mysql::ATTR_SSL_CA => $tlsCertificate,
+                Mysql::ATTR_SSL_VERIFY_SERVER_CERT => true,
+            ] : [],
         ],
 
         'mariadb' => [

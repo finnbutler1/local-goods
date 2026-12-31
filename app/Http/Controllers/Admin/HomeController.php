@@ -12,6 +12,7 @@ use App\Models\SolvencyCheckRun;
 use App\Services\DemoActivity\ActivityStatus;
 use App\Services\Payments\StripeFunding;
 use App\Support\CurrentOrganization;
+use App\Support\DatabaseEncryption;
 use App\Support\EmailCard;
 use App\Support\PublicJudgeLink;
 use App\Support\RecentActivity;
@@ -52,6 +53,8 @@ class HomeController extends Controller
             'publicJudgeUrl' => $platform ? $publicJudgeLink->url() : null,
             // Payments blocked (ADR 0051): which setting, never its value, and what is waiting.
             'blocked' => $platform && StripeMode::blocked() ? StripeMode::settingProblems() : null,
+            // The database connection (ADR 0063): never left off by accident.
+            'databaseOff' => $platform && DatabaseEncryption::isOff(),
             'waitingSales' => $platform ? StripeFunding::waiting()->selectRaw('count(*) as sales, coalesce(sum(amount_cents), 0) as cents')->reorder()->toBase()->first() : null,
             'email' => $platform ? EmailCard::summary() : null,
         ]);

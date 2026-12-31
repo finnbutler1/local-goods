@@ -5,7 +5,8 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-30)
 
-- ADR 0062 (residential buildings), all 8 steps: on `main`, not pushed or deployed yet. One additive migration (four columns). In sandboxes only.
+- ADR 0063 (encrypted database connection) and the unlimited-query scan: on `main`, not pushed or deployed yet. No migration. After the deploy: `database:check-connection` (read-only).
+- ADR 0062 (residential buildings), all 8 steps: deployed in `ba47ac5` (2026-12-30, `.deploy-log`). One additive migration (four columns). In sandboxes only.
 - ADR 0061 (easier months for employers), all 8 steps: deployed in `cd997fc` (2026-12-30, `.deploy-log`). One additive migration. New FAQ, Terms and Privacy wording and employer terms version 2026-12-30 (approved by Finn; accepted again, demo employers are never asked). After the deploy: `credits:count-locked-out` (read-only, one number), then `employer-terms:notify` (a dry run; `--apply` only at Finn's word).
 - ADR 0060 (impact reports): deployed in `cac0790` (2026-12-30 UTC, `.deploy-log`). One set of numbers (`Measures`), the group of 5, an employer's spending updated at most once a day, and reports for employers, the BID and shops. New employer terms version 2026-12-29 (accepted again; demo employers are never asked). No migration. After the deploy: `reports:check` (read-only), then `employer-terms:notify` (a dry run; `--apply` only at Finn's word).
 - ADR 0059 (faster checkout, clear payment status): deployed in `1a9fe6f` (2026-12-29, `.deploy-log`). One additive migration. Finn does `docs/runbooks/real-phone-checkout-test.md`, then `payments:timings` on live.
@@ -249,6 +250,13 @@ Use these exact names in code, UI, and docs.
 - `App\Support\PublicJudgeLink::url()` reads `PUBLIC_JUDGE_URL` (Beanstalk only; never ask for, print or commit it).
 - APP_URL = `https://uselocalgoods.com` (Beanstalk only). Never redirect `/stripe/webhook` or `/up`; keep `SESSION_DOMAIN` unset. Judge links are path-based, so old ones still work: never press New link for this.
 - Reset demo: the `reset-demo` gate also needs `config('demo.reset_enabled')` (true only when APP_ENV is local/testing, no env override) and refuses whenever `app()->isProduction()`. Never add a switch that turns it on live.
+
+### Database connection (ADR 0063)
+
+- In production MySQL is reached only with TLS, certificate and server name checked: one place, `config/database.php`. A new connection to it copies the default one's `options` (as `HealthController` does), never its own.
+- `DB_TLS` (Beanstalk only, never in a deploy file or seeder): only exactly `false` switches it off, for an emergency. Admin Home, an alert and the daily summary say so until it is removed.
+- `DatabaseEncryption::problem()` runs in the deploy check before migrating and never repeats an error's own words. `database:check-connection` is read-only and must stay so.
+- `CreditLedger::allocateEach`, `RosterRows::rename/remove` and `SignInEmailChanges::finish` check whose record it is themselves, after the lock: keep that when changing them.
 
 ### Alerts (ADR 0055)
 

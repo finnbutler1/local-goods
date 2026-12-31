@@ -17,6 +17,7 @@ use App\Models\SolvencyCheckRun;
 use App\Models\StripeEvent;
 use App\Services\Audit\AuditLog;
 use App\Services\Payments\OpenShortfalls;
+use App\Support\DatabaseEncryption;
 use App\Support\StripeMode;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -71,6 +72,7 @@ class AlertProblems
             AlertKind::WebhookFailing->value => fn () => $this->webhook(),
             AlertKind::StripeMessageStuck->value => fn () => $this->stuckMessages(),
             AlertKind::FraudCheckDown->value => fn () => $one(AlertKind::FraudCheckDown, $this->fraudCheckDown()),
+            AlertKind::DatabaseNotEncrypted->value => fn () => $one(AlertKind::DatabaseNotEncrypted, DatabaseEncryption::isOff()),
             AlertKind::DiskFull->value => fn () => $one(AlertKind::DiskFull, ($this->server->diskPercent() ?? 0) > (int) config('alerts.disk_percent')),
             AlertKind::MemoryFull->value => fn () => $one(AlertKind::MemoryFull, $this->memoryFull()),
             AlertKind::AppError->value => fn () => $this->repeatedErrors(),
