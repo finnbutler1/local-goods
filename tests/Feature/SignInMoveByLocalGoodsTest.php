@@ -10,8 +10,10 @@ use App\Mail\PasswordResetEmail;
 use App\Mail\SignInMovedEmail;
 use App\Mail\SignInNoticeEmail;
 use App\Models\AdminAuditEvent;
+use App\Models\District;
 use App\Models\Employee;
 use App\Models\Employer;
+use App\Models\Merchant;
 use App\Models\OrganizationMembership;
 use App\Models\Redemption;
 use App\Models\SignInEmailChange;
@@ -23,8 +25,10 @@ use App\Support\Confirmations;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\MakesInvitations;
+use Tests\Concerns\PlacesMerchantsInTheDistrict;
 use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\Concerns\SendsEmail;
 use Tests\TestCase;
@@ -36,7 +40,7 @@ use Tests\TestCase;
  */
 class SignInMoveByLocalGoodsTest extends TestCase
 {
-    use MakesInvitations, RefreshDatabase, SeedsOnAFixedDate, SendsEmail;
+    use MakesInvitations, PlacesMerchantsInTheDistrict, RefreshDatabase, SeedsOnAFixedDate, SendsEmail;
 
     private const WORK = 'pat.worker@oldjob.test';
 
@@ -169,6 +173,39 @@ class SignInMoveByLocalGoodsTest extends TestCase
     }
 
     /** The old employer runs it all, from an address of its own: HR's yes is there, the payments aren't. */
+    /** The shops to choose from: this person's district, and only those that have taken a payment. */
+    public function test_the_shop_list_is_the_shops_that_have_taken_payments_in_their_district(): void
+    {
+        $this->start();
+        $this->hrSaysYes();
+        $used = $this->wallet->redemptions()->pluck('merchant_id')->unique();
+        $paid = Merchant::whereHas('redemptions', fn ($q) => $q->where('status', Redemption::STATUS_APPROVED))->whereNotIn('id', $used)->orderBy('id')->get();
+        $this->assertGreaterThanOrEqual(3, $paid->count());
+        [$elsewhere, $suspended, $onlyWaiting] = $paid->all();
+        $other = District::create(['name' => 'Other District', 'slug' => 'other-district'] + $this->person->employee->employer->district->only([
+            'boundary_geojson', 'boundary_sha256', 'description', 'source_name', 'source_url', 'source_edited_on', 'retrieved_on', 'is_demo']));
+        DB::table('merchants')->where('id', $elsewhere->id)->update(['district_id' => $other->id]);
+        DB::table('merchants')->where('id', $suspended->id)->update(['suspended_at' => now()]);
+        DB::table('redemptions')->where('merchant_id', $onlyWaiting->id)->update(['status' => Redemption::STATUS_UNDER_REVIEW]);
+        $new = Merchant::forceCreate(['name' => 'Not Open Yet', 'category' => 'cafe', 'address' => '1 Example St NW', 'is_demo' => true, 'live_at' => null] + $this->inTheDistrict());
+
+        $this->openLink();
+        $page = $this->get(route('sign-in-move.show'))->assertOk()->assertSee($suspended->name);
+        preg_match_all('/<option value="(\d+)"/', $page->getContent(), $options);
+        $shown = collect($options[1])->map(fn ($id) => (int) $id)->unique();
+        $this->assertContains($suspended->id, $shown, 'They may have paid there before it was suspended');
+        $this->assertSame([], $used->diff($shown)->values()->all(), 'Every shop they can answer with is there');
+        $this->assertSame([], $shown->intersect([$elsewhere->id, $onlyWaiting->id, $new->id])->values()->all());
+
+        // One that isn't on the list is refused like any wrong form, and doesn't use up a try.
+        [$first, $second] = $this->countable()->take(2)->values();
+        foreach ([$elsewhere, $new] as $shop) {
+            $this->post(route('sign-in-move.prove'), $this->answers([$first, $second], ['shop_1' => $shop->id]))->assertSessionHasErrors(['shop_1' => 'Choose the shop.']);
+        }
+        $this->assertSame(0, $this->change()->failed_proofs);
+        $this->post(route('sign-in-move.prove'), $this->answers([$first, $second]))->assertRedirect(route('sign-in-move.show'))->assertSessionHas('status');
+    }
+
     public function test_three_wrong_tries_stop_it_and_block_a_new_one(): void
     {
         $this->start();

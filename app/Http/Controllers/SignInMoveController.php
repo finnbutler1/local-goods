@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Merchant;
+use App\Models\Redemption;
 use App\Models\SignInEmailChange;
 use App\Services\Auth\PaymentProof;
 use App\Services\Auth\SignInEmailChanges;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use InvalidArgumentException;
@@ -56,8 +58,7 @@ class SignInMoveController extends Controller
         return view('sign-in-move.show', [
             'proved' => $change->proved_at !== null,
             'triesLeft' => SignInEmailChanges::TRIES - $change->failed_proofs,
-            // Every shop that ever took a payment here is public already; the list says nothing about this person.
-            'shops' => Merchant::orderBy('name')->pluck('name', 'id'),
+            'shops' => $this->shops($change),
             'count' => PaymentProof::NEEDED,
         ]);
     }
@@ -68,9 +69,10 @@ class SignInMoveController extends Controller
         if ($change === null) {
             return redirect()->route('sign-in-move')->with('error', self::OVER);
         }
+        $shops = $this->shops($change)->keys()->all();
         $rules = $messages = [];
         foreach (range(1, PaymentProof::NEEDED) as $n) {
-            $rules += ["shop_{$n}" => ['required', 'integer', Rule::exists('merchants', 'id')], "day_{$n}" => ['required', 'date_format:Y-m-d'], "amount_{$n}" => ['required', 'regex:/^\\$?\d{1,4}(\.\d{2})?$/']];
+            $rules += ["shop_{$n}" => ['required', 'integer', Rule::in($shops)], "day_{$n}" => ['required', 'date_format:Y-m-d'], "amount_{$n}" => ['required', 'regex:/^\\$?\d{1,4}(\.\d{2})?$/']];
             $messages += ["shop_{$n}.*" => 'Choose the shop.', "day_{$n}.*" => 'Choose the day.', "amount_{$n}.*" => 'Enter the exact amount, like 6.50.'];
         }
         $data = $request->validate($rules, $messages);
@@ -89,6 +91,20 @@ class SignInMoveController extends Controller
         return $change->refresh()->isOpen()
             ? redirect()->route('sign-in-move.show')->withErrors(['payments' => self::WRONG])
             : redirect()->route('sign-in-move')->with('error', self::OVER);
+    }
+
+    /**
+     * Every shop in the person's district that has taken a payment, from
+     * anyone: enough to answer with, and nothing about which ones they used.
+     *
+     * @return Collection<int, string> id => name
+     */
+    private function shops(SignInEmailChange $change): Collection
+    {
+        $district = $change->user?->employee?->employer?->district_id;
+
+        return $district === null ? collect() : Merchant::inDistrict($district)
+            ->whereHas('redemptions', fn ($q) => $q->where('status', Redemption::STATUS_APPROVED))->orderBy('name')->orderBy('id')->pluck('name', 'id');
     }
 
     private function current(Request $request): ?SignInEmailChange
