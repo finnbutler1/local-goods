@@ -34,7 +34,7 @@ class PasswordToggleTest extends TestCase
     public function test_every_password_input_has_a_toggle(string $url, array $fields): void
     {
         $user = User::factory()->role(Role::PlatformAdmin)->create();
-        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
+        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
         if (str_starts_with($url, '/login') || str_starts_with($url, '/reset-password')) {
             auth()->logout();
         }

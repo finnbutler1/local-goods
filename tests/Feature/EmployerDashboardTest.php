@@ -18,6 +18,7 @@ use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoHistorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\TestCase;
 
 /**
@@ -27,13 +28,14 @@ use Tests\TestCase;
  */
 class EmployerDashboardTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SeedsOnAFixedDate;
 
     private Employer $employer;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seedOnAFixedDate();   // in the first days of a month too few people have spent to show a total
         $this->seed(DatabaseSeeder::class);
         $this->employer = Employer::firstOrFail();
         $this->signIn(Role::EmployerAdmin);

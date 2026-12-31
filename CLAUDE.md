@@ -240,7 +240,7 @@ Use these exact names in code, UI, and docs.
 ### Payroll tax (ADR 0065)
 
 - We estimate and explain; never collect, hold, file or pay anyone's tax. Every page and file with a tax figure says "Estimate, not tax advice". Payroll tax is never mixed with DC sales tax (`config/tax.php`).
-- Rates only in `config/payroll_tax.php`, a new block each year, read from the IRS publication itself, never a search result; `App\Support\PayrollTax` is the only reader. Credits count as wages when given (one setting; say that no accountant has confirmed it).
+- Rates only in `config/payroll_tax.php`, a new block each year, read from the IRS publication itself, never a search result; `App\Support\PayrollTax` is the only reader. Credits count as wages when given (one setting; say that no accountant has confirmed it). Each gift uses the rates of its own year in DC time, and the page shows those rates beside it (`ratesBetween`, `PayrollNewYearTest`).
 - A new way to give credits says who covers the tax (`TaxCover`): one choice for each batch, nothing chosen in advance. Empty = "Not recorded". Buildings are never asked.
 - `PayrollCorrections` is the only writer of `payroll_corrections`: only add, never edit; a cancellation is a new row. It never moves credits. Repayments that count never add up to more than the gift.
 - The payroll file never changes for a past period and holds every row or isn't sent (`PayrollFile`). The year-end summary shows what is true today, and never calls the credits the W-2 amount.

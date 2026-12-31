@@ -410,7 +410,7 @@ class AuditedActionsTest extends TestCase
     public function test_passwords_other_devices_and_every_two_step_change(): void
     {
         $admin = $this->newStaff();
-        $this->actingAsWithoutTwoStep($admin)->withSession(['auth.password_confirmed_at' => time()]);
+        $this->actingAsWithoutTwoStep($admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
 
         $this->post('/user/two-factor-authentication');
         $this->assertNotAudited(AuditAction::TwoStepOn);
@@ -418,7 +418,7 @@ class AuditedActionsTest extends TestCase
         $this->post('/user/confirmed-two-factor-authentication', ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertSessionHasNoErrors();
         $this->assertAudited(AuditAction::TwoStepOn, $admin, $admin, ['platform_admin' => true]);
 
-        $this->withSession(['auth.password_confirmed_at' => time()])->post('/user/two-factor-recovery-codes', ['codes_password' => self::PASSWORD, 'codes_code' => $admin->fresh()->recoveryCodes()[0]]);
+        $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->post('/user/two-factor-recovery-codes', ['codes_password' => self::PASSWORD, 'codes_code' => $admin->fresh()->recoveryCodes()[0]]);
         $this->assertAudited(AuditAction::RecoveryCodesMade, $admin, $admin, ['platform_admin' => true]);
 
         $this->post(route('account.other-devices'), ['other_devices_password' => self::PASSWORD])->assertSessionHasNoErrors();

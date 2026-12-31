@@ -214,7 +214,7 @@ class RequiredTwoStepTest extends TestCase
         $user = $this->staff(Role::PlatformAdmin);
         $key = $user->two_factor_secret;
         $this->actingAs($user);
-        $this->withSession(['auth.password_confirmed_at' => time()]);   // a password given a moment ago isn't enough
+        $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);   // a password given a moment ago isn't enough
         foreach ([[], ['move_password' => 'wrong-example']] as $data) {
             $this->delete('/user/two-factor-authentication', ['move_code' => 'fake-recovery-code-one'] + $data)->assertSessionHasErrorsIn('moveTwoStep', 'move_password');
         }

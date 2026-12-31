@@ -12,16 +12,18 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\DuringJudging;
+use Tests\Concerns\SeedsOnAFixedDate;
 use Tests\TestCase;
 
 /** The BID impact page (ADR 0017). */
 class BidImpactPageTest extends TestCase
 {
-    use DuringJudging, RefreshDatabase;
+    use DuringJudging, RefreshDatabase, SeedsOnAFixedDate;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seedOnAFixedDate();   // in the first days of a month too few people have spent to show a total
         $this->seed(DatabaseSeeder::class);
     }
 

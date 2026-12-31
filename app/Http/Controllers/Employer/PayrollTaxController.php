@@ -45,7 +45,7 @@ class PayrollTaxController extends Controller
             'gifts' => $gifts->setCollection(GiftTax::of($gifts->getCollection())->values())->appends(['from' => $days[0], 'to' => $days[1]])->fragment('gifts'),
             'corrections' => $period->corrections()->with(['gift.employee', 'cancels'])->orderBy('id')->paginate(self::PER_PAGE, pageName: 'corrections')
                 ->appends(['from' => $days[0], 'to' => $days[1]])->fragment('corrections'),
-            'rates' => PayrollTax::rates(),
+            'ratesByYear' => PayrollTax::ratesBetween($period->from, $period->to),   // each gift is estimated with its own year's
             'outOfDate' => PayrollTax::outOfDate(),
             'numbersMissing' => $period->numbersMissing(),
         ]);

@@ -128,7 +128,7 @@ class PasswordAgainTest extends TestCase
     {
         [$url, $data] = $this->action($route);
         $data += ['confirmed' => $key];
-        $this->withSession(['auth.password_confirmed_at' => time()]);   // given elsewhere a moment ago: doesn't count
+        $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);   // given elsewhere a moment ago: doesn't count
         $rows = fn () => collect(['admin_audit_events', 'credit_ledger_entries', 'operating_sweeps', 'merchant_fee_changes', 'invitations', 'stripe_shortfall_settlements', 'payout_repayments'])
             ->mapWithKeys(fn ($t) => [$t => DB::table($t)->count()])->all() + ['active' => OrganizationMembership::active()->count(), 'links' => User::pluck('invite_token_hash', 'id')->all()];
         $before = $rows();

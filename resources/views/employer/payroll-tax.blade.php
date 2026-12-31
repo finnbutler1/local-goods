@@ -9,6 +9,8 @@
     $between = $period->from->format('F j, Y').' to '.$period->to->format('F j, Y');
     $estimate = $summary['estimate'];
     $example = PayrollTax::estimate(5000, \App\Enums\TaxCover::Employer);   // federal rates only
+    // Each gift is estimated with the rates of the year it was given in.
+    $limits = collect($ratesByYear)->map(fn ($rates) => str_replace('.00', '', Money::format($rates['social_security_limit_cents'])).' in '.$rates['year'])->implode(', ');
     $own = fn (?int $bps) => $bps === null ? '' : rtrim(PayrollTax::percent($bps), '%');
 @endphp
 <x-app-shell title="Payroll & Tax" active="payroll-tax" :context="collect([$employer->name, $employer->district?->name])->filter()->implode(' · ')">
@@ -73,7 +75,7 @@
                 <div class="flex justify-between gap-4"><dt>Your payroll tax, about</dt><dd class="tabular">{{ Money::format($estimate['employer_tax']) }}</dd></div>
                 <div class="flex justify-between gap-4 font-bold"><dt>Credits and tax together, about</dt><dd class="tabular">{{ Money::format($estimate['total']) }}</dd></div>
             </dl>
-            <p class="text-sm text-muted">{{ PayrollTax::NOTICE }}. With the choices as they are now.@if ($summary['by']['none'] > 0) Gifts marked "Not recorded" are left out of the estimate until you choose.@endif It assumes nobody has reached the Social Security limit ({{ str_replace('.00', '', Money::format($rates['social_security_limit_cents'])) }} in {{ $rates['year'] }}).</p>
+            <p class="text-sm text-muted">{{ PayrollTax::NOTICE }}. With the choices as they are now.@if ($summary['by']['none'] > 0) Gifts marked "Not recorded" are left out of the estimate until you choose.@endif It assumes nobody has reached the Social Security limit ({{ $limits }}).</p>
         </x-card>
     </section>
 
@@ -152,7 +154,8 @@
 
     <section id="rates" aria-labelledby="rates-heading" class="max-w-3xl scroll-mt-24 space-y-5">
         <h2 id="rates-heading" class="text-2xl font-semibold text-primary">Rates and sources</h2>
-        <p>Federal rates for {{ $rates['year'] }}, checked on {{ \Illuminate\Support\Carbon::parse($rates['checked_on'])->format('F j, Y') }}. For estimates only.</p>
+        @foreach ($ratesByYear as $rates)
+        <p data-rates-year="{{ $rates['year'] }}">Federal rates for {{ $rates['year'] }}, checked on {{ \Illuminate\Support\Carbon::parse($rates['checked_on'])->format('F j, Y') }}. For estimates only.@if (count($ratesByYear) > 1) Used for gifts given in {{ $rates['year'] }}.@endif</p>
         <dl class="space-y-2">
             <div class="flex justify-between gap-4"><dt>Social Security, you and the employee each</dt><dd class="tabular">{{ PayrollTax::percent($rates['social_security_bps']) }}</dd></div>
             <div class="flex justify-between gap-4"><dt>Social Security stops above, each year</dt><dd class="tabular">{{ str_replace('.00', '', Money::format($rates['social_security_limit_cents'])) }}</dd></div>
@@ -165,6 +168,7 @@
                 <li><a href="{{ $source['url'] }}" class="{{ $link }}" rel="noopener">{{ $source['name'] }}</a></li>
             @endforeach
         </ul>
+        @endforeach
         <p class="text-sm text-muted">We count credits as wages on the day you give them. That is our assumption: no accountant has confirmed it, so ask yours. Not included: federal and state unemployment tax, DC Paid Family Leave, state income tax, and the higher rate above $1 million of extra pay.</p>
 
         <form method="POST" action="{{ route('employer.payroll-tax.rates') }}" data-busy="Saving…" class="max-w-xl space-y-4">

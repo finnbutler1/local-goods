@@ -53,6 +53,23 @@ final class PayrollTax
         return ['year' => $use, 'current' => $use === $year] + $years[$use];
     }
 
+    /**
+     * The rates behind an estimate for gifts given between two days: one block for each year, oldest first.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function ratesBetween(Carbon $from, Carbon $to): array
+    {
+        $years = [];
+        $day = self::day($from)->startOfYear();
+        for (; $day->year <= self::day($to)->year; $day->addYear()) {
+            $rates = self::rates($day);
+            $years[$rates['year']] = $rates;
+        }
+
+        return array_values($years);
+    }
+
     /** Why the rates need a look, in one sentence; null = nothing to do. */
     public static function outOfDate(?Carbon $at = null): ?string
     {
