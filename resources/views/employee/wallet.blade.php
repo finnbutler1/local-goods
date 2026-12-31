@@ -118,6 +118,9 @@
         @unless ($employee->hasLeft())
             <p class="mt-4 text-sm text-night-muted">{{ Money::format($employee->monthlyCents()) }} added each month by {{ $employee->employer->name }}</p>
         @endunless
+        @unless ($building)
+            <p class="mt-1 text-sm text-night-muted">Credits may show on your pay stub. <a href="#history" class="tap-target font-semibold text-on-night underline underline-offset-4">Credits and your paycheck</a></p>
+        @endunless
         <p class="mt-1 text-sm text-night-muted">{{ $employee->employer->is_demo || \App\Services\Sandbox\Sandbox::active() ? 'Demo account' : \App\Support\HonestyLabels::REAL_TITLE.': '.\App\Support\HonestyLabels::NO_REAL_MONEY }}</p>
     </section>
 
@@ -369,11 +372,21 @@
     <section id="history" aria-labelledby="history-heading" class="wallet-history scroll-mt-24 pt-4">
         <x-station-sign heading-id="history-heading">Transaction history</x-station-sign>
         <p class="mt-3 text-[0.9375rem] text-muted">Every credit in and out of your wallet, newest first, from the Local Goods ledger.</p>
+        @unless ($building)
+            <div class="mt-4 max-w-2xl rounded-2xl border-2 border-line px-4 py-3 text-[0.9375rem]" data-paycheck>
+                <h3 class="font-bold">Credits and your paycheck</h3>
+                <p class="mt-1">{{ \App\Services\Payroll\PaycheckNote::GENERAL }}</p>
+                <p class="mt-1 text-sm text-muted">{{ \App\Support\PayrollTax::NOTICE }}. This is not DC sales tax, which shops charge.</p>
+            </div>
+        @endunless
         <ul id="history-rows" class="ruled-rows mt-4 border-t-0">
             @forelse ($history as $row)
                 <li class="flex items-start justify-between gap-3 py-3!" @if ($loop->index >= \App\Support\ShowMore::HISTORY) data-more @endif>
                     <div class="min-w-0">
                         <p class="text-[0.9375rem] font-bold">{{ $row['entry']->employeeDescription() }}</p>
+                        @if ($row['entry']->type === \App\Models\CreditLedgerEntry::TYPE_ALLOWANCE && ($note = $payNotes[$row['entry']->credit_allocation_id] ?? null))
+                            <p class="text-sm text-muted" data-pay-note>{{ $note }}</p>
+                        @endif
                         @if ($row['entry']->type === \App\Models\CreditLedgerEntry::TYPE_REDEMPTION && $row['entry']->redemption)
                             <p class="text-sm text-muted" data-channel>{{ $row['entry']->redemption->channelLabel() }}</p>
                         @endif

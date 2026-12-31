@@ -130,6 +130,6 @@ class AuditedRoutesTest extends TestCase
             $this->assertFalse(str_ends_with($route->uri(), '.csv') && $report === null, $route->uri().' sends a file and isn\'t recorded');
         }
         $this->assertSame([], $senders->reject(fn ($c) => isset($recorded[$c]) || $c === ListUploadController::class /* a made-up sample, the same for everyone */)->values()->all(), 'Sends a file: give its route record-download (ADR 0056)');
-        $this->assertCount(9, $recorded);
+        $this->assertCount(10, $recorded);
     }
 }

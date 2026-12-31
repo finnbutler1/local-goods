@@ -462,6 +462,7 @@ class AuditedActionsTest extends TestCase
     {
         return [
             'payroll' => [Role::EmployerAdmin, 'employer.payroll.csv', 'payroll', 'employer'],
+            'payroll, a whole year' => [Role::EmployerAdmin, 'employer.payroll-tax.year.csv', 'payroll-year', 'employer'],
             'the BID\'s impact data' => [Role::BidAdmin, 'bid-admin.impact.csv', 'impact', 'district'],
             'a merchant\'s sales' => [Role::Merchant, 'merchant.redemptions.csv', 'redemptions', 'merchant'],
             'the business model' => [Role::PlatformAdmin, 'business-model.csv', 'business-model', null],

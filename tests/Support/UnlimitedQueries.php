@@ -605,6 +605,9 @@ final class UnlimitedQueries
                     'touchedMoney | table {?}::table.where.exists',
                     'due | OrganizationMembership::whereNotNull.where.orderBy.get',
                 ],
+                'app/Services/Payroll/PayrollNumbers.php' => [
+                    'clearOld | Employee::whereNotNull.where',
+                ],
                 'app/Services/PayCodes.php' => [
                     'issue | PayCode::where.where.exists',
                     'expireStale | PayCode::where.where.update',

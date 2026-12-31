@@ -101,6 +101,31 @@ test('the script and the server work out the same numbers', async ({ page }) => 
     await fitsAPhone(page, 'monthly-tax');
 });
 
+test('the year-end summary fits a phone, the tax sheet prints on one page, and an employee reads about their pay', async ({ page }) => {
+    await openAsHr(page);
+    await page.goto('/employer/payroll-tax');
+    await page.getByRole('link', { name: 'Year-end summary' }).click();
+    await expect(page.locator('[data-not-the-w2]')).toContainText('not the W-2 amount');
+    await page.screenshot({ path: shot('year-end'), fullPage: true });
+    await fitsAPhone(page, 'year-end');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download the summary (CSV)' }).click()]);
+    expect(readFileSync(await download.path(), 'utf8')).toContain('Not the W-2 amount');
+
+    await page.goto('/employer/payroll-tax/tax-sheet');
+    await fitsAPhone(page, 'tax-sheet');
+    await page.screenshot({ path: shot('tax-sheet'), fullPage: true });
+    const pdf = await page.pdf({ path: join(process.env.E2E_SCRATCH_DIR, 'tax-sheet.pdf'), preferCSSPageSize: true, printBackground: true });
+    expect((pdf.toString('latin1').match(/\/Type\s*\/Page(?!s)/g) || []).length).toBe(1);
+
+    await page.getByRole('navigation', { name: 'Sandbox roles' }).getByRole('button', { name: /Employee/ }).first().click();
+    await page.waitForLoadState('load');
+    await page.goto('/employee');
+    await expect(page.locator('[data-paycheck]')).toContainText('Your employer\'s payroll decides how');
+    await expect(page.locator('[data-pay-note]').first()).toContainText('Your employer can change this.');
+    await fitsAPhone(page, 'wallet');
+    await page.locator('#history').screenshot({ path: shot('employee-wording') });
+});
+
 test('a gift is corrected, the correction is cancelled, and the file says so', async ({ page }) => {
     await openAsHr(page);
     await page.goto('/employer/payroll-tax');

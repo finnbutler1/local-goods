@@ -3,10 +3,15 @@
 namespace App\Services\Payroll;
 
 use App\Enums\AuditAction;
+use App\Enums\Role;
 use App\Models\Employee;
 use App\Models\Employer;
+use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as Query;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -75,6 +80,33 @@ class PayrollNumbers
         $this->write($back, null, $by);
 
         return true;
+    }
+
+    /**
+     * Clears the numbers of people who left, or whose access was removed, once
+     * December 31 of the year after that has passed (DC time). HR still needs
+     * them for that year's W-2s. Returns only how many. payroll-numbers:purge.
+     *
+     * A removed membership can be deleted before then (memberships:purge). With
+     * no date left to read, the number stays while the person has a gift that
+     * new, and goes after that.
+     */
+    public function clearOld(bool $dryRun = false): int
+    {
+        $today = now()->setTimezone(config('fraud.timezone'));
+        $before = Carbon::create($today->year - (int) config('retention.payroll_number_years_after_leaving'), 1, 1, 0, 0, 0, $today->getTimezone())->utc();
+        $access = fn (Query $q) => $q->selectRaw('1')->from('organization_memberships')->whereColumn('organization_memberships.user_id', 'employees.user_id')
+            ->whereColumn('organization_memberships.organization_id', 'employees.employer_id')->where('organization_type', OrganizationMembership::TYPE_EMPLOYER)->where('role', Role::Employee->value);
+        $old = fn () => Employee::whereNotNull('payroll_number')->where(fn (Builder $q) => $q->where('left_at', '<', $before)
+            ->orWhere(fn (Builder $q) => $q->whereNull('left_at')->whereNotNull('user_id')
+                ->whereNotExists(fn (Query $m) => $access($m)->where(fn (Query $m) => $m->whereNull('revoked_at')->orWhere('revoked_at', '>=', $before)))
+                ->where(fn (Builder $q) => $q->whereExists($access)->orWhereDoesntHave('creditAllocations', fn (Builder $g) => $g->where('allocated_at', '>=', $before)))));
+        if ($dryRun) {
+            return $old()->count();
+        }
+
+        // Checked again in the update itself: someone may have come back since.
+        return $old()->pluck('id')->chunk(500)->sum(fn (Collection $ids) => $old()->whereKey($ids->all())->update(['payroll_number' => null]));
     }
 
     /** @throws InvalidArgumentException */

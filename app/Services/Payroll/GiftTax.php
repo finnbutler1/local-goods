@@ -73,6 +73,11 @@ final readonly class GiftTax
         return (int) $this->active()->where('kind', PayrollCorrectionKind::Repaid)->sum('amount_cents');
     }
 
+    public function repaidSameYearCents(): int
+    {
+        return (int) $this->active()->where('kind', PayrollCorrectionKind::Repaid)->filter($this->sameYear(...))->sum('amount_cents');
+    }
+
     public function leftToRepayCents(): int
     {
         return max(0, $this->gift->amount_cents - $this->repaidCents());

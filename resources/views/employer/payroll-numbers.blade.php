@@ -6,6 +6,7 @@
         <h1 class="page-title">Payroll Numbers</h1>
         <p class="page-lede">Add the number your payroll system uses for each person, so payroll can match them. It's optional.</p>
         <p class="mt-2 font-semibold">Never enter a Social Security number.</p>
+        <p class="mt-2 text-muted">When someone leaves, their number stays until December 31 of the next year, for their W-2. Then we clear it. You can remove it sooner.</p>
         <p class="mt-2 text-muted">Zeros at the start stay in our file. Excel may drop them when it opens the file: in Excel, use Data, then From Text/CSV, and set that column to Text.</p>
         <p class="mt-2"><a href="{{ route('employer.payroll-tax') }}" class="tap-target font-semibold text-primary underline underline-offset-4">Back to Payroll &amp; Tax</a></p>
     </header>

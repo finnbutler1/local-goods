@@ -63,6 +63,7 @@ use App\Http\Controllers\Employer\PayrollCorrectionController;
 use App\Http\Controllers\Employer\PayrollNumberController;
 use App\Http\Controllers\Employer\PayrollReportController;
 use App\Http\Controllers\Employer\PayrollTaxController;
+use App\Http\Controllers\Employer\PayrollYearController;
 use App\Http\Controllers\Employer\PeopleController;
 use App\Http\Controllers\Employer\TermsController as EmployerTermsController;
 use App\Http\Controllers\Employers\ApplyController as EmployerApplyController;
@@ -413,6 +414,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/gifts/{creditAllocation}', [PayrollCorrectionController::class, 'show'])->whereNumber('creditAllocation')->name('payroll-tax.gift');
             Route::post('/gifts/{creditAllocation}/corrections', [PayrollCorrectionController::class, 'store'])->whereNumber('creditAllocation')->middleware('throttle:60,1,employer.payroll-tax.corrections.store')->name('payroll-tax.corrections.store');
             Route::post('/corrections/{payrollCorrection}/cancel', [PayrollCorrectionController::class, 'cancel'])->whereNumber('payrollCorrection')->middleware('throttle:60,1,employer.payroll-tax.corrections.cancel')->name('payroll-tax.corrections.cancel');
+            Route::get('/year', [PayrollYearController::class, 'show'])->name('payroll-tax.year');
+            Route::get('/year.csv', [PayrollYearController::class, 'file'])->middleware(['throttle:30,1,employer.payroll-tax.year.csv', 'record-download:payroll-year'])->name('payroll-tax.year.csv');
+            Route::get('/tax-sheet', [PayrollYearController::class, 'sheet'])->name('payroll-tax.sheet');
             Route::get('/numbers', [PayrollNumberController::class, 'index'])->name('payroll-tax.numbers');
             Route::get('/numbers/{employee}', [PayrollNumberController::class, 'edit'])->whereNumber('employee')->name('payroll-tax.number');
             Route::post('/numbers/{employee}', [PayrollNumberController::class, 'update'])->whereNumber('employee')->middleware('throttle:120,1,employer.payroll-tax.number.update')->name('payroll-tax.number.update');

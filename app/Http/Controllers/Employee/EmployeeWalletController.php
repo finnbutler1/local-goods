@@ -10,6 +10,7 @@ use App\Services\Buildings\ResidentMonth;
 use App\Services\Forms\FormAttempt;
 use App\Services\Forms\FormSubmissions;
 use App\Services\PayCodes;
+use App\Services\Payroll\PaycheckNote;
 use App\Services\RedemptionBasket;
 use App\Services\RedemptionService;
 use App\Services\Reviews\PaymentDecisions;
@@ -110,6 +111,7 @@ class EmployeeWalletController extends Controller
             'search' => $search,
             'group' => $group,
             'history' => $history,
+            'payNotes' => PaycheckNote::byGift($employee, $entries->pluck('credit_allocation_id')),
             'historyCount' => $employee->ledgerEntries()->count(),
             'showAllHistory' => $showAll,
             'recent' => $recent,

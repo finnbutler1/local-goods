@@ -158,6 +158,7 @@ class NosyHrAdminTest extends TestCase
             ->flatMap(fn (Carbon $m) => [[$m, $m->copy()->endOfMonth()], [$m->copy()->startOfQuarter(), $m->copy()->endOfQuarter()]])
             ->flatMap(fn ($r) => array_map(fn ($uri) => $uri.'?from='.$r[0]->toDateString().'&to='.$r[1]->toDateString(), ['/employer/payroll.csv', '/employer/payroll-tax']))
             // One gift's own page (ADR 0065).
+            ->push('/employer/payroll-tax/year?year=2026', '/employer/payroll-tax/year.csv?year=2026')
             ->push('/employer/payroll-tax/gifts/'.$this->employer->creditAllocations()->orderBy('id')->value('id'));
 
         // Every month and quarter of the report (ADR 0060), as a page and as a file.

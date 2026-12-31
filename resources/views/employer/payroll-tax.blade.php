@@ -18,6 +18,11 @@
         <h1 class="page-title">Payroll &amp; Tax</h1>
         <p class="page-lede">What payroll needs to know about the credits you gave, and what they may cost with payroll tax.</p>
         <p class="mt-2"><strong>{{ PayrollTax::NOTICE }}.</strong> Local Goods never collects, holds, files or pays anyone's payroll tax. This is not DC sales tax, which shops charge.</p>
+        <nav aria-label="Payroll and tax pages" class="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+            <a href="{{ route('employer.payroll-tax.year') }}" class="tap-target {{ $link }}">Year-end summary</a>
+            <a href="{{ route('employer.payroll-tax.sheet') }}" class="tap-target {{ $link }}">Tax sheet for your accountant</a>
+            <a href="{{ route('employer.payroll-tax.numbers') }}" class="tap-target {{ $link }}">Payroll numbers</a>
+        </nav>
     </header>
 
     @if ($readOnly)
@@ -88,7 +93,6 @@
             <li>It has no tax estimates, so nobody adds the tax twice.</li>
             <li>Credits that came back to you from payments aren't in it. Your dashboard shows only their total for a month.</li>
         </ul>
-        <p><a href="{{ route('employer.payroll-tax.numbers') }}" class="tap-target {{ $link }}">Payroll numbers</a></p>
     </section>
 
     <section id="gifts" aria-labelledby="gifts-heading" class="scroll-mt-24 space-y-4">
