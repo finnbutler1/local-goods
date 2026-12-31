@@ -41,6 +41,13 @@ The FAQ and the Terms list these as "not decided yet", and promise nothing about
 - **What do unclaimed-property laws ask of us** for credits nobody uses, the case above included?
 - **What happens to credits if an employer or Local Goods closes?**
 - **Are the tax sentences right?** We say credits are generally taxable wages, and that this isn't tax advice.
+- **May a payroll number stay** until its normal date (December 31 of the year after the person left) once they ask for their account to be deleted? (ADR 0065)
+
+## Needs an accountant's view first
+
+The tax tools (ADR 0065) are built, and say that no accountant has confirmed them. The eight questions are in
+[ADR 0065](adr/0065-tax-tools-for-employers.md) and on the tax sheet. The first matters most: are credits wages when they are
+given, as we count them, or when they are spent?
 
 ## Fine for now, looked at again when something changes
 

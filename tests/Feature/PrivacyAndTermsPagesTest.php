@@ -127,6 +127,24 @@ class PrivacyAndTermsPagesTest extends TestCase
         $this->assertStringContainsString("Needs a lawyer's view first", file_get_contents(base_path('docs/before-real-money.md')));
     }
 
+    /** Tax tools (ADR 0065): what is kept for payroll, how long and why, and that we never handle the tax. The Terms don't change (Finn). */
+    public function test_the_payroll_records_are_written_down(): void
+    {
+        foreach ([
+            '/privacy' => ["Payroll records of an employer's gifts:", "the number that person has in the employer's own payroll system", "Only that employer's HR admins see these in the app.", 'We never ask for Social Security numbers, salaries, tax forms or bank details, and there is nowhere to type a note.',
+                'until the end of the year after they left or their access was removed', "The employer still needs that year's totals after someone leaves.", 'its gifts to you and its payroll corrections stay too, without your name', 'payroll numbers, who covers the tax or payroll corrections, card or bank details'],
+            '/faq' => ["doesn't pay it again in cash", 'The Payroll & Tax page has a file for your payroll', 'We never collect, hold, file or pay payroll tax', "Your employer's payroll decides how", 'This is not DC sales tax'],
+        ] as $uri => $phrases) {
+            $text = $this->text($uri);
+            foreach ($phrases as $phrase) {
+                $this->assertStringContainsString($phrase, $text, $uri);
+            }
+            $this->assertStringNotContainsString('adds only the extra', $text, $uri);
+            $this->assertStringNotContainsStringIgnoringCase('payroll report', $text, $uri);
+        }
+        $this->assertSame(1, config('retention.payroll_number_years_after_leaving'), 'Privacy says the year after: change both');
+    }
+
     /** Employer sign-up (ADR 0047 step 8): what the form keeps and why, the attestation, BID visibility, retention, and the employer terms. */
     public function test_employer_sign_up_is_covered_on_both_pages(): void
     {

@@ -5,6 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2026-12-30)
 
+- ADR 0065 (tax tools for employers), all 5 steps: on branch `employer-tax-tools`, not pushed or deployed. One additive migration (`2027_01_04_000001_add_payroll_tax_records`). New FAQ and Privacy wording, Terms unchanged: before the zip, ask Finn for the deploy day and set `policies_updated` and `pages_updated.faq`.
 - ADR 0064 (two database logins): on `main`, not pushed or deployed yet. No migration. Runbook: `docs/runbooks/database-logins.md`.
 - ADR 0063 (encrypted database connection) and the unlimited-query scan: deployed in `0fb83e2` (2026-12-31 UTC, `.deploy-log`) and checked on live (Finn: encrypted, certificate checked). No migration.
 - ADR 0062 (residential buildings), all 8 steps: deployed in `ba47ac5` (2026-12-30, `.deploy-log`). One additive migration (four columns). In sandboxes only.
@@ -235,6 +236,18 @@ Use these exact names in code, UI, and docs.
 - `Measures::ownSpending` is for the person themselves, through `ResidentMonth` only (`ResidentWalletTest`).
 - A spending total that is hidden reads "Not shown", never $0.00. Building Home's first sentence comes only from `EmployerReport::latestMonth()`.
 - The sandbox's buildings follow the day the template is built; the employer demo's rows never change for them (`SandboxBuildingsTest`). A finished month opens on the 1st there (`EmployerSpending::$opensOnDay`), on the 5th everywhere else. The two-minute path is `buildings.spec.mjs`.
+
+### Payroll tax (ADR 0065)
+
+- We estimate and explain; never collect, hold, file or pay anyone's tax. Every page and file with a tax figure says "Estimate, not tax advice". Payroll tax is never mixed with DC sales tax (`config/tax.php`).
+- Rates only in `config/payroll_tax.php`, a new block each year, read from the IRS publication itself, never a search result; `App\Support\PayrollTax` is the only reader. Credits count as wages when given (one setting; say that no accountant has confirmed it).
+- A new way to give credits says who covers the tax (`TaxCover`): one choice for each batch, nothing chosen in advance. Empty = "Not recorded". Buildings are never asked.
+- `PayrollCorrections` is the only writer of `payroll_corrections`: only add, never edit; a cancellation is a new row. It never moves credits. Repayments that count never add up to more than the gift.
+- The payroll file never changes for a past period and holds every row or isn't sent (`PayrollFile`). The year-end summary shows what is true today, and never calls the credits the W-2 amount.
+- `PayrollNumbers` is the only writer of `employees.payroll_number`. Never log or print one. `payroll-numbers:purge` prints only a count.
+- Never ask for a Social Security number, salary, tax form or bank detail, and never add a free-text note. No tax page shows spending (`NosyHrAdminTest`), and nothing here goes to signals or the AI (`FraudInputPayrollTaxTest`).
+- What an employee reads (`PaycheckNote`) promises no amount or date. Never say the file works with a payroll service unless that service's own documents show it.
+- Account deletion, when built, marks the person as left first. A 7-year purge deletes corrections before gifts.
 
 ### Flags and Beanstalk settings
 

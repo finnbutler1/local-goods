@@ -29,7 +29,7 @@
                 'If you left before you ever signed in, nobody can use those credits today. What should happen to them is not decided yet.',
             ]],
             ['Do I pay tax on credits?', [
-                'Generally yes: credits from an employer are usually taxable wages, so they can show up on your pay. Your employer\'s payroll handles that. This is general information, not tax advice.',
+                'Generally yes: credits from an employer are usually taxable wages, so they may show on your pay stub, and tax may come out of your regular pay. Your employer\'s payroll decides how, so ask them if you have a question. This is not DC sales tax, which shops charge. It is general information, not tax advice.',
             ]],
             ['Can I opt out of receiving credits?', [
                 'Yes. Open <a href="'.e(route('employee.credits')).'" class="'.$link.'">Receiving Credits</a> in your account menu to stop (or start again) at any time. Your employer sees only that you opted out, never why.',
@@ -63,7 +63,8 @@
                 'You can ask for a refund of credits you have not given out. A person at Local Goods decides and tells you why. It goes back to the card that paid, newest payment first. Credits already given to employees can\'t be refunded. For a fee, email us and a person will look at it.',
             ]],
             ['How are credits taxed?', [
-                'Credits you give are generally taxable wages, so add them to payroll. The payroll report on your dashboard lists what each person was given. We don\'t give tax advice: check with your payroll provider or tax advisor.',
+                'Credits you give are generally taxable wages, so add them to payroll. The employee already has the credits: payroll adds the amount to taxable wages and doesn\'t pay it again in cash. When you give credits, you say who covers the employee\'s tax: it comes out of their pay, or you cover it (a gross-up).',
+                'The Payroll &amp; Tax page has a file for your payroll, a year-end summary to check against your records, and a one-page sheet for your accountant. Its cost figures are estimates. We never collect, hold, file or pay payroll tax, and we don\'t give tax advice: check with your payroll provider or tax advisor.',
             ]],
             ['Can I see how the credits are used?', [
                 'Yes, in totals. Reports for a month or quarter show how much was spent, how many employees took part, how many shops they used and what kinds of shop. You can print them, save them as a PDF or download them as a spreadsheet.',
