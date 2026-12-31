@@ -43,7 +43,7 @@ test('the estimate follows what HR types, and giving needs a choice', async ({ p
     await page.locator('input[name=purchase_amount]').fill('');
     await expect(way(buy, 'employee', 'total')).toHaveText('$0.00');
     await page.locator('input[name=purchase_amount]').fill('500');
-    await page.locator('form:has(input[name=purchase_amount])').screenshot({ path: shot('estimate-buy') });
+    await buy.screenshot({ path: shot('estimate-buy') });
 
     // One person: no choice made for HR, and none sent without one.
     const give = page.locator('form:has([data-tax-mode="individual"])');
@@ -55,7 +55,7 @@ test('the estimate follows what HR types, and giving needs a choice', async ({ p
     await give.getByRole('button', { name: 'Give credits' }).click();
     expect(await give.locator('input[name=tax_cover]').first().evaluate((el) => el.validity.valueMissing), 'the browser asks for a choice').toBe(true);
     await give.getByRole('radio', { name: /Employer covers/i }).check();
-    await give.screenshot({ path: shot('two-ways-give') });
+    await box.screenshot({ path: shot('two-ways-give') });
 
     // Several people: each person's tax is rounded, then added up, as payroll does.
     const many = page.locator('form:has([data-tax-mode="bulk"])');
