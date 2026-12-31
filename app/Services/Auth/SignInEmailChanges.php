@@ -329,7 +329,8 @@ class SignInEmailChanges
             $done = DB::transaction(function () use ($user, $changeId, $record, $byLocalGoods) {
                 $login = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
                 $row = Change::whereKey($changeId)->lockForUpdate()->firstOrFail();
-                if (! $row->isOpen() || $row->isByLocalGoods() !== $byLocalGoods) {
+                // The new address goes only on the login the change was asked for, whatever a caller passes.
+                if ($row->user_id !== $login->id || ! $row->isOpen() || $row->isByLocalGoods() !== $byLocalGoods) {
                     throw new InvalidArgumentException(self::NOT_VALID);
                 }
                 if (self::isTaken($row->new_email, $login)) {

@@ -113,7 +113,7 @@ class PeopleController extends Controller
         $this->editableRow($request->user(), $employee, $roster);
         $name = $request->validateWithBag('rename'.$employee->id, ['display_name' => ['required', 'string', 'min:2', 'max:80']])['display_name'];
         try {
-            $row = $roster->rename($employee, $name);
+            $row = $roster->rename($this->employer(), $employee, $name);
         } catch (InvalidArgumentException) {
             abort(404);
         }
@@ -128,7 +128,7 @@ class PeopleController extends Controller
             return $ask;
         }
         try {
-            $roster->remove($employee);
+            $roster->remove($this->employer(), $employee);
         } catch (InvalidArgumentException) {
             abort(404);
         }

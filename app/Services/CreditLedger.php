@@ -39,6 +39,8 @@ use InvalidArgumentException;
  */
 class CreditLedger
 {
+    public const NOT_THIS_EMPLOYERS = 'That employee does not work for this employer.';
+
     /** Every operation here that we decide is checked against the solvency rule at its end (ADR 0033). */
     public function __construct(private SolvencyGuard $solvency) {}
 
@@ -319,7 +321,12 @@ class CreditLedger
 
             // Lock order: employer, then employees (by id). Anyone who chose to stop
             // receiving credits (ADR 0046), or left (ADR 0061), refuses the whole gift before anything is written.
-            Employee::whereKey($employees->pluck('id'))->orderBy('id')->lockForUpdate()->get()->each(self::mustReceive(...));
+            // First of all: everyone works for this employer, so a refusal says nothing about anyone else's people.
+            $locked = Employee::whereKey($employees->pluck('id'))->orderBy('id')->lockForUpdate()->get();
+            if ($locked->contains(fn (Employee $employee) => $employee->employer_id !== $employer->id)) {
+                throw new InvalidArgumentException(self::NOT_THIS_EMPLOYERS);
+            }
+            $locked->each(self::mustReceive(...));
             OpenShortfalls::refuseGifts($employer);
 
             // Never the true balance: trying amounts would show credit the employer can't see yet (ReturnedCredit).
@@ -360,7 +367,7 @@ class CreditLedger
         $this->ensurePositive($amountCents);
 
         if ($employee->employer_id !== $employer->id) {
-            throw new InvalidArgumentException('That employee does not work for this employer.');
+            throw new InvalidArgumentException(self::NOT_THIS_EMPLOYERS);
         }
 
         $at ??= now();

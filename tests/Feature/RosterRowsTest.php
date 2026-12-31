@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\CreditLedgerEntry;
 use App\Models\Employee;
+use App\Models\Employer;
 use App\Services\Invitations\RosterRows;
 use App\Support\Confirmations;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
+use InvalidArgumentException;
 use Tests\Concerns\MakesInvitations;
 use Tests\TestCase;
 
@@ -56,6 +58,21 @@ class RosterRowsTest extends TestCase
         $this->post(route('employer.roster.destroy', $row))->assertOk()->assertSee('Remove from roster');
         $this->assertNotNull($row->fresh());
         $this->post(route('employer.roster.destroy', $row), ['confirmed' => Confirmations::REMOVE_ROSTER_ROW])->assertRedirect();
+        $this->assertNull($row->fresh());
+    }
+
+    /** The check is inside, so a new page that forgets it still can't touch another employer's row. */
+    public function test_another_employers_row_is_never_renamed_or_removed(): void
+    {
+        $row = $this->rosterRow(null, 'Quill Ashdown');
+        $other = Employer::forceCreate(['name' => 'Other Example Employer', 'monthly_allowance_cents' => 5000, 'staff_count' => 10, 'is_demo' => true]);
+        $roster = app(RosterRows::class);
+
+        $this->assertThrows(fn () => $roster->rename($other, $row, 'Someone Else'), InvalidArgumentException::class, RosterRows::NOT_EDITABLE);
+        $this->assertThrows(fn () => $roster->remove($other, $row), InvalidArgumentException::class, RosterRows::NOT_EDITABLE);
+        $this->assertSame('Quill Ashdown', $row->fresh()->display_name);
+
+        $roster->remove($row->employer, $row);
         $this->assertNull($row->fresh());
     }
 

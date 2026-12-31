@@ -35,7 +35,7 @@ class JudgeController extends Controller
             [
                 'title' => 'See tax at checkout',
                 'look_for' => 'Order from a menu in the wallet. Each item shows its DC sales tax, and the total adds it up before paying; the merchant dashboard shows the tax collected, for the shop\'s own records.',
-                'url' => ($grind = Merchant::where('name', config('demo.accounts.merchant.business'))->value('id'))
+                'url' => ($grind = Merchant::where('is_demo', true)->where('name', config('demo.accounts.merchant.business'))->value('id'))
                     ? route('employee.wallet', ['merchant' => $grind]).'#redeem'
                     : route('judge.view-as', Role::Employee->value),
                 'available' => true,

@@ -27,6 +27,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use InvalidArgumentException;
 use Tests\Concerns\MakesInvitations;
 use Tests\Concerns\PlacesMerchantsInTheDistrict;
 use Tests\Concerns\SeedsOnAFixedDate;
@@ -204,6 +205,19 @@ class SignInMoveByLocalGoodsTest extends TestCase
         }
         $this->assertSame(0, $this->change()->failed_proofs);
         $this->post(route('sign-in-move.prove'), $this->answers([$first, $second]))->assertRedirect(route('sign-in-move.show'))->assertSessionHas('status');
+    }
+
+    /** The last step itself refuses a change that was asked for someone else. */
+    public function test_a_change_is_only_ever_written_on_its_own_login(): void
+    {
+        $this->start();
+        $this->hrSaysYes();
+        $victim = User::factory()->role(Role::Employee)->create(['email' => 'someone.else@oldjob.test']);
+        $finish = new \ReflectionMethod(SignInEmailChanges::class, 'finish');
+
+        $this->assertThrows(fn () => $finish->invoke(app(SignInEmailChanges::class), $victim, $this->change()->id, null, true), InvalidArgumentException::class, SignInEmailChanges::NOT_VALID);
+        $this->assertSame(['someone.else@oldjob.test', null], [$victim->fresh()->email, $victim->fresh()->personal_email]);
+        $this->assertTrue($this->change()->isOpen());
     }
 
     public function test_three_wrong_tries_stop_it_and_block_a_new_one(): void

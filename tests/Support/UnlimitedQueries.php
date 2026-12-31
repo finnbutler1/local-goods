@@ -219,7 +219,7 @@ final class UnlimitedQueries
                     'actionFor | CorrectionAction::where.where.first',
                 ],
                 'app/Services/CreditLedger.php' => [
-                    'allocateEach | Employee::whereKey.orderBy.lockForUpdate.get.each',
+                    'allocateEach | Employee::whereKey.orderBy.lockForUpdate.get',
                 ],
                 'app/Services/Districts/DistrictRules.php' => [
                     'ensureRedeemable | District::find',
@@ -250,7 +250,6 @@ final class UnlimitedQueries
                 ],
                 'app/Services/Reports/EmployerSpending.php' => [
                     '__construct | Employer::find',
-                    'all | table credit_ledger_entries::table.where.max',
                 ],
                 'app/Services/Reports/PaidToShops.php' => [
                     'paidSales | MerchantPayout::whereKey.get.keyBy',
@@ -260,6 +259,21 @@ final class UnlimitedQueries
                 ],
                 'app/Support/ReviewTimes.php' => [
                     'decider | District::find',
+                ],
+            ],
+        ],
+        [
+            'Reads only a time from the whole ledger, never a row: when the last line before a refund was written, so the refund shows in the right month.',
+            [
+                'app/Services/Reports/EmployerSpending.php' => [
+                    'all | table credit_ledger_entries::table.where.max',
+                ],
+            ],
+        ],
+        [
+                'app/Support/DatabaseEncryption.php' => [
+                    'now | DB (raw)::selectOne',
+                    'now | DB (raw)::scalar',
                 ],
             ],
         ],
@@ -300,11 +314,18 @@ final class UnlimitedQueries
             ],
         ],
         [
-            'What the person\'s own form made (ADR 0052): the number comes from the saved form, never from the page, and maySee() asks who owns it.',
+            'An order or pay code from the person\'s own form (ADR 0052). Only the browser session or login that sent the form gets this far (the form\'s owner); maySee() then asks only that they still act as an employee.',
             [
                 'app/Services/Forms/FormResults.php' => [
                     'answer | Redemption::with.findOrFail',
                     'answer | PayCode::with.findOrFail',
+                ],
+            ],
+        ],
+        [
+            'What the person\'s own form made (ADR 0052): the number comes from the saved form, never from the page, and maySee() asks who owns it.',
+            [
+                'app/Services/Forms/FormResults.php' => [
                     'answer | CreditPurchase::findOrFail',
                     'maySee | CreditAllocation::whereKey.value',
                     'maySee | CreditPurchase::whereKey.value',
@@ -631,7 +652,7 @@ final class UnlimitedQueries
             'The demo organizations, or a sandbox, where everything belongs to one visitor.',
             [
                 'app/Http/Controllers/JudgeController.php' => [
-                    'tour | Merchant::where.value',
+                    'tour | Merchant::where.where.value',
                 ],
                 'app/Http/Controllers/SandboxController.php' => [
                     'signInAs | User::where.first',

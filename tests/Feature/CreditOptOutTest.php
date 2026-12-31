@@ -23,6 +23,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use InvalidArgumentException;
 use LogicException;
 use Tests\Concerns\DuringJudging;
 use Tests\Concerns\SeedsOnAFixedDate;
@@ -173,6 +174,21 @@ class CreditOptOutTest extends TestCase
         $this->assertThrows(fn () => $ledger->allocateMany($this->employer, $everyone, 500, Occasion::Recognition), EmployeeOptedOut::class);
 
         $this->assertSame($before, $this->money());
+    }
+
+    /** Refused before anything about that person is looked at: not even that they opted out. */
+    public function test_a_gift_to_another_employers_person_says_only_that(): void
+    {
+        $mine = $this->employer->employees()->orderBy('id')->firstOrFail();
+        $other = Employer::forceCreate(['name' => 'Other Example Employer', 'monthly_allowance_cents' => 5000, 'staff_count' => 10, 'is_demo' => true]);
+        $theirs = Employee::forceCreate(['employer_id' => $other->id, 'display_name' => 'Someone Else', 'credits_opted_out_at' => now()]);
+        $lines = CreditLedgerEntry::count();
+
+        // Also when the row in hand claims to be ours: the locked one decides.
+        foreach ([$theirs, (clone $theirs)->forceFill(['employer_id' => $this->employer->id])] as $given) {
+            $this->assertThrows(fn () => app(CreditLedger::class)->allocateMany($this->employer, [$mine, $given], 100, Occasion::Monthly), InvalidArgumentException::class, CreditLedger::NOT_THIS_EMPLOYERS);
+        }
+        $this->assertSame($lines, CreditLedgerEntry::count());
     }
 
     public function test_everyone_enrolled_leaves_out_people_who_opted_out(): void
