@@ -83,6 +83,41 @@ class DeployHookTest extends TestCase
         $this->assertStringNotContainsString('app:check-production-config ||', $script, 'A failed check must stop the deploy.');
     }
 
+    /**
+     * New tables are made by lg_migrate (ADR 0064): only when there are new migrations, only
+     * after a check that it can, and with its password in no other command, setting or message.
+     */
+    public function test_only_the_migration_commands_get_the_migration_login(): void
+    {
+        $script = $this->code(self::HOOK);
+        $order = array_map(fn (string $part) => strpos($script, $part), ['app:check-production-config', 'database:pending-migrations', 'password="$(migrate_password)"',
+            'DB_PASSWORD="$password" php artisan database:can-migrate', 'DB_PASSWORD="$password" php artisan migrate --force', 'demo:seed-accounts']);
+
+        $this->assertNotContains(false, $order);
+        $sorted = $order;
+        sort($sorted);
+        $this->assertSame($sorted, $order);
+        $this->assertSame(3, substr_count($script, '$password'), 'Asked if it is empty, and given to two commands');
+        $this->assertStringNotContainsString('export DB_', $script);
+        $this->assertDoesNotMatchRegularExpression('/echo[^\n]*\$\{?password/', $script);
+        // Every "migrate --force" on MySQL comes after a check that its login may change tables.
+        $this->assertSame(2, substr_count($script, 'database:can-migrate --no-interaction'));
+    }
+
+    public function test_the_logins_script_never_takes_a_password_as_an_argument(): void
+    {
+        foreach (['scripts/database-logins.sh', 'scripts/database-logins.php'] as $path) {
+            $this->assertDoesNotMatchRegularExpression('/--password|PASSWORD=/i', $this->code($path), $path);
+        }
+        $this->assertTrue(is_executable($this->root('scripts/database-logins.sh')));
+        foreach ([[], ['create', 'a-password-not-real'], ['drop']] as $arguments) {
+            $process = new Process([$this->root('scripts/database-logins.sh'), ...$arguments], null, ['GET_CONFIG' => $this->root('tests/Support/no-such-file')]);
+            $process->run();
+            $this->assertNotSame(0, $process->getExitCode());
+            $this->assertStringNotContainsString('a-password-not-real', $process->getOutput().$process->getErrorOutput());
+        }
+    }
+
     public static function badSettings(): array
     {
         return [

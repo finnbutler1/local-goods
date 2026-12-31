@@ -3,9 +3,18 @@
 What has shipped in Local Goods so far, newest first. Dates come from the
 commit history.
 
-## 2026-12-30: An encrypted database connection, checked at every deploy (ADR 0063)
+## 2026-12-30: Two database logins, one for the app and one for migrations (ADR 0064)
 
 Not deployed yet. No migration.
+
+- **The website's login only reads and writes rows.** Tables are changed by a second login, which a deploy uses only when there are new migrations, and which stays locked the rest of the time.
+- **`scripts/database-logins.sh`** makes, tests, locks and unlocks the two. Passwords are typed at a hidden prompt.
+- **`database:check-connection`** and the Alerts page say whether the app's login can change tables, and an alert says if the app ever goes back to one that can.
+- **Every test on MySQL runs as the app's limited login**, so a feature that needs more rights fails before a deploy.
+
+## 2026-12-30: An encrypted database connection, checked at every deploy (ADR 0063)
+
+Deployed in `0fb83e2` (2026-12-31 UTC). No migration.
 
 - **The app checks the database's certificate** and its name on every connection. A deploy with a wrong or missing certificate stops before it changes anything.
 - **`database:check-connection`** shows how the app is connected (read-only), and the Alerts page has a line for the website itself.

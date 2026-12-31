@@ -18,6 +18,7 @@ use App\Models\StripeEvent;
 use App\Services\Audit\AuditLog;
 use App\Services\Payments\OpenShortfalls;
 use App\Support\DatabaseEncryption;
+use App\Support\DatabaseRights;
 use App\Support\StripeMode;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -37,7 +38,7 @@ class AlertProblems
     /** @var list<string> kinds that could not be looked at in the last update() */
     public array $unread = [];
 
-    public function __construct(private ServerHealth $server) {}
+    public function __construct(private ServerHealth $server, private DatabaseRights $rights) {}
 
     public function update(): void
     {
@@ -73,6 +74,7 @@ class AlertProblems
             AlertKind::StripeMessageStuck->value => fn () => $this->stuckMessages(),
             AlertKind::FraudCheckDown->value => fn () => $one(AlertKind::FraudCheckDown, $this->fraudCheckDown()),
             AlertKind::DatabaseNotEncrypted->value => fn () => $one(AlertKind::DatabaseNotEncrypted, DatabaseEncryption::isOff()),
+            AlertKind::DatabaseLoginTooStrong->value => fn () => $one(AlertKind::DatabaseLoginTooStrong, $this->loginTooStrong()),
             AlertKind::DiskFull->value => fn () => $one(AlertKind::DiskFull, ($this->server->diskPercent() ?? 0) > (int) config('alerts.disk_percent')),
             AlertKind::MemoryFull->value => fn () => $one(AlertKind::MemoryFull, $this->memoryFull()),
             AlertKind::AppError->value => fn () => $this->repeatedErrors(),
@@ -180,6 +182,18 @@ class AlertProblems
         return $last->count() === 3 && $last->every(fn ($by) => $by === 'fallback')
             // Once down, it is down until a check finishes.
             || ($last->first() === 'fallback' && AlertProblem::where('open_key', AlertKind::FraudCheckDown->value)->exists());
+    }
+
+    /** Only once the app has run on the limited login (ADR 0064): going back to a stronger one is never quiet. */
+    private function loginTooStrong(): bool
+    {
+        $changes = $this->rights->tableChanges();
+        $limitedBefore = AlertState::get(AlertState::LIMITED_LOGIN_SINCE) !== null;
+        if ($changes === [] && ! $limitedBefore) {
+            AlertState::set(AlertState::LIMITED_LOGIN_SINCE, CarbonImmutable::now());
+        }
+
+        return $limitedBefore && $changes !== null && $changes !== [];
     }
 
     private function memoryFull(): bool

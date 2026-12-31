@@ -31,6 +31,7 @@ use App\Services\Audit\AuditLog;
 use App\Services\Email\Outbox;
 use App\Services\Payments\OpenShortfalls;
 use App\Services\Solvency\SolvencyCheck;
+use App\Support\DatabaseRights;
 use App\Support\StripeMode;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
@@ -222,6 +223,7 @@ class AlertsTest extends TestCase
             AlertKind::StripeMessageStuck => AlertFile::clash('evt_example_stuck'),
             AlertKind::FraudCheckDown => $this->lastChecks('fallback', 'fallback', 'fallback'),
             AlertKind::DatabaseNotEncrypted => config(['database.tls_off' => true]),
+            AlertKind::DatabaseLoginTooStrong => $this->backOnTheStrongLogin(),
             AlertKind::DiskFull => $this->server['disk'] = 86,
             AlertKind::MemoryFull => $this->highMemory(),
             AlertKind::AppError => $this->errors(5),
@@ -858,5 +860,11 @@ class AlertsTest extends TestCase
     {
         $this->assertSame(75, ServerHealth::memoryIn("MemTotal:        1000 kB\nMemFree:           50 kB\nMemAvailable:     250 kB\n"));
         $this->assertNull(ServerHealth::memoryIn(''));
+    }
+
+    private function backOnTheStrongLogin(): void
+    {
+        AlertState::set(AlertState::LIMITED_LOGIN_SINCE, now()->subDay()->toImmutable());
+        $this->mock(DatabaseRights::class)->allows('tableChanges')->andReturn(['CREATE', 'ALTER', 'DROP']);
     }
 }

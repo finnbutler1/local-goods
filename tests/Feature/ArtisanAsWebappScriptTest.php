@@ -37,6 +37,8 @@ class ArtisanAsWebappScriptTest extends TestCase
         'sandbox:prune' => 'scheduler, every hour',
         // Each deploy runs these (.platform/hooks/predeploy/01_database.sh).
         'app:check-production-config' => 'deploy',
+        'database:pending-migrations' => 'deploy',
+        'database:can-migrate' => 'deploy',
         'demo:seed-accounts' => 'deploy',
         'demo:seed-if-empty' => 'deploy',
         'ledger:check-solvency' => 'deploy; the result is on Where the Money Is',

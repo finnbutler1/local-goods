@@ -3,13 +3,15 @@
 namespace App\Console\Commands;
 
 use App\Support\DatabaseEncryption;
+use App\Support\DatabaseRights;
 use Illuminate\Console\Command;
 use Throwable;
 
 /**
  * Shows that the app's own connection to the database is encrypted and that
  * the certificate is checked (ADR 0063). Uses the app's own settings, changes
- * nothing, and never prints a password or the server's address.
+ * nothing, and never prints a password or the server's address. Also says
+ * whether its login can change tables (ADR 0064).
  */
 class CheckDatabaseConnection extends Command
 {
@@ -17,7 +19,7 @@ class CheckDatabaseConnection extends Command
 
     protected $description = 'Show whether the app\'s own database connection is encrypted, and which login it uses (read-only)';
 
-    public function handle(): int
+    public function handle(DatabaseRights $rights): int
     {
         try {
             $now = DatabaseEncryption::now();
@@ -32,6 +34,8 @@ class CheckDatabaseConnection extends Command
             return self::SUCCESS;
         }
         $this->line('Login: '.$now['login']);
+        $changes = $rights->tableChanges() ?? [];
+        $this->line('Can this login create, change or drop tables? '.($changes === [] ? 'No.' : 'Yes: '.implode(', ', $changes).'.'));
         if ($now['cipher'] === '') {
             $this->error('Encrypted: NO.'.(config('database.tls_off') === true ? ' DB_TLS is "false": remove it in the Beanstalk console.' : ''));
 

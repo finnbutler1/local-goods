@@ -20,6 +20,7 @@ use App\Support\PasswordAgain;
 use App\Support\RequiredTwoStep;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Routing\Events\RouteMatched;
@@ -30,6 +31,7 @@ use ReflectionClass;
 use ReflectionMethod;
 use Tests\Attributes\OnlyOnMysql;
 use Tests\Concerns\LoadsDemoDataOnce;
+use Tests\Support\DatabaseLoginConnection;
 use Tests\Support\OutsideServices;
 
 abstract class TestCase extends BaseTestCase
@@ -48,6 +50,7 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         UserFactory::$roles = [];
+        Connection::resolverFor('mysql', fn ($pdo, $database, $prefix, $config) => new DatabaseLoginConnection($pdo, $database, $prefix, $config));
         $this->leaveDemoDataBeforeRebuild();
         parent::setUp();
         if (! $this->staffTimeout) {

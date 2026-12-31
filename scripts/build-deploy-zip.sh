@@ -152,6 +152,7 @@ if [ -n "$snapshot" ]; then
     fi
     [ "$snapshot_given" = "$snapshot" ] || fail "The snapshot was not confirmed. The name must be exactly: $snapshot"
     echo "Snapshot confirmed by you: $snapshot (this script can't check it in AWS)."
+    echo "${bold}Before you upload: unlock lg_migrate on the server, and lock it again after the deploy${reset} (docs/runbooks/database-logins.md)."
 else
     [ -z "$snapshot_given" ] || fail "This deploy has no database migrations, so it needs no snapshot. Run this script without --snapshot-available."
     echo "No migrations in this deploy."

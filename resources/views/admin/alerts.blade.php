@@ -47,6 +47,9 @@
             @else
                 The website's own connection is <strong>encrypted</strong> ({{ $database['version'] }}, {{ $database['cipher'] }}).
             @endif
+            @if ($tableChanges !== null)
+                Its login @if ($tableChanges === []) <strong>can't</strong> @else <strong>can</strong> @endif create, change or drop tables.
+            @endif
         </p>
     </section>
 

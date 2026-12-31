@@ -10,6 +10,7 @@ use App\Services\Alerts\AlertFile;
 use App\Services\Alerts\AlertSender;
 use App\Support\AlertAddress;
 use App\Support\DatabaseEncryption;
+use App\Support\DatabaseRights;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -30,6 +31,7 @@ class AlertController extends Controller
         return view('admin.alerts', [
             'whyOff' => AlertAddress::whyOff(),
             'database' => DatabaseEncryption::now(),
+            'tableChanges' => app(DatabaseRights::class)->tableChanges(),
             'open' => AlertProblem::open()->orderBy('first_seen_at')->orderBy('id')->get(),
             'fixed' => AlertProblem::whereNotNull('fixed_at')->latest('fixed_at')->latest('id')->limit(self::SHOWN)->get(),
             'appErrors' => AppError::whereIn('kind', [AlertFile::APP_ERROR, AlertFile::SCHEDULED, AlertFile::WEBHOOK, AlertFile::CLASH])->where('period_start', '>=', now()->subWeek())

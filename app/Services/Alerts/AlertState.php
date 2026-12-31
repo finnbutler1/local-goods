@@ -17,6 +17,9 @@ class AlertState
     /** When the newest deploy or settings change started. */
     public const DEPLOYED = 'deployed';
 
+    /** The app has run on a database login that can't change tables (ADR 0064). */
+    public const LIMITED_LOGIN_SINCE = 'limited_login_since';
+
     public const MEMORY_HIGH_SINCE = 'memory_high_since';
 
     /** Set once the platform admins there were at the first look are known (ADR 0056). */

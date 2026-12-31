@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Testing\Fakes\Fake;
 use PDO;
 use RuntimeException;
+use Tests\Support\DatabaseLoginConnection;
 
 /**
  * Loads the demo data once per seed date and lets every test share it (ADR 0054).
@@ -155,7 +156,7 @@ trait LoadsDemoDataOnce
     {
         $copy = ['pdo' => null, 'name' => null, 'print' => ''];
         if ($connection instanceof MySqlConnection) {
-            self::$demoServer = $connection->getConfig();
+            self::$demoServer = DatabaseLoginConnection::asSetup($connection->getConfig());
             $copy['name'] = $connection->getConfig('database').'_demo_'.bin2hex(random_bytes(4));
             $connection->statement("create database `{$copy['name']}` character set utf8mb4 collate utf8mb4_unicode_ci");
         } else {

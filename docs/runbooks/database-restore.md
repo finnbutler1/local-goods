@@ -101,6 +101,9 @@ restore time: if an account was at risk, change its password again.
 
 ## 3. Point the app at the restored instance
 
+If the copy is from before the app's own database logins were made, or before their
+passwords changed, read [After restoring a snapshot](database-logins.md#after-restoring-a-snapshot) first.
+
 1. In the new instance's page, copy its endpoint.
 2. Elastic Beanstalk → the environment → Configuration → environment properties:
    change **`DB_HOST`** to it and apply. Change nothing else. Don't put the

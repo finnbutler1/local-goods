@@ -67,7 +67,43 @@ if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
     touch storage/database.sqlite
 fi
 
-php artisan migrate --force --no-interaction
+# New tables and columns (ADR 0064). The website's login may only read and
+# write rows, so migrations run as lg_migrate, and only when there are new
+# ones. Its password is read here, from Parameter Store, and given to the two
+# commands that need it, never to the website's settings. Without that entry,
+# the website's login is used if it may change tables.
+MIGRATE_LOGIN=lg_migrate
+migrate_password() {
+    "${AWS_CLI:-aws}" ssm get-parameter --region us-east-1 --name /local-goods/db-migrate-password \
+        --with-decryption --query Parameter.Value --output text --cli-connect-timeout 5 --cli-read-timeout 15 2>/dev/null || true
+}
+migrate_mysql() {
+    local pending=0 password=""
+    php artisan database:pending-migrations --no-interaction || pending=$?
+    case "$pending" in
+        0) return 0 ;;
+        3) ;;
+        *) fail "could not tell whether there are new migrations. Nothing was migrated." ;;
+    esac
+    password="$(migrate_password)"
+    if [ -n "$password" ]; then
+        echo "Migrating as $MIGRATE_LOGIN."
+        DB_USERNAME="$MIGRATE_LOGIN" DB_PASSWORD="$password" php artisan database:can-migrate --no-interaction \
+            || fail "$MIGRATE_LOGIN can't be used (see the line above). Nothing was migrated."
+        DB_USERNAME="$MIGRATE_LOGIN" DB_PASSWORD="$password" php artisan migrate --force --no-interaction \
+            || fail "a migration failed (see above)."
+    else
+        echo "No password for $MIGRATE_LOGIN could be read from Parameter Store, so the website's login is tried."
+        php artisan database:can-migrate --no-interaction \
+            || fail "there are new migrations, and no login that may run them. Nothing was migrated."
+        php artisan migrate --force --no-interaction
+    fi
+}
+if [ "$USE_SQLITE" = true ]; then
+    php artisan migrate --force --no-interaction
+else
+    migrate_mysql
+fi
 php artisan demo:seed-accounts --no-interaction
 php artisan demo:seed-if-empty --no-interaction
 

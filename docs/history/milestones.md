@@ -2,7 +2,13 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
-**Encrypted database connection (ADR 0063, 2026-12-30) — not pushed, not deployed.**
+**Two database logins (ADR 0064, 2026-12-30) — not pushed, not deployed.**
+No migration. `DatabaseRights`, `scripts/database-logins.sh`, `database:pending-migrations`, `database:can-migrate`,
+`AlertKind::DatabaseLoginTooStrong`, `migrate_mysql` in the deploy hook. Tests: `DatabaseLoginsTest`, and the MySQL CI job runs as
+`lg_app` through `Tests\Support\DatabaseLoginConnection`. Pitfall: `SHOW GRANTS` alone doesn't list what a role gives, so the
+login's active role is named in the question (`USING`).
+
+**Encrypted database connection (ADR 0063, 2026-12-30) — deployed in `0fb83e2` (2026-12-31 UTC, `.deploy-log`).**
 No migration. `DatabaseEncryption`, `database:check-connection`, `AlertKind::DatabaseNotEncrypted`, `resources/certs/rds-us-east-1.crt`,
 `UnlimitedQueryScanTest`. Tests: `DatabaseEncryptionTest`. Pitfall: a test that points `database.default` at another connection must put
 it back before `RefreshDatabase` rolls back, or every later test in the run fails.

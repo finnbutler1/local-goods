@@ -271,11 +271,15 @@ final class UnlimitedQueries
             ],
         ],
         [
-            'Asks the database server only how this connection is encrypted and which login it uses. Reads no table.',
+            'Asks the database server only how this connection is encrypted, which login it uses and what that login may do. Reads no table.',
             [
                 'app/Support/DatabaseEncryption.php' => [
                     'now | DB (raw)::selectOne',
                     'now | DB (raw)::scalar',
+                ],
+                'app/Support/DatabaseRights.php' => [
+                    'have | DB (raw)::scalar',
+                    'have | DB (raw)::select',
                 ],
             ],
         ],

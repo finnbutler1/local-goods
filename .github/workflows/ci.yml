@@ -202,8 +202,12 @@ jobs:
       DB_HOST: 127.0.0.1
       DB_PORT: 3306
       DB_DATABASE: testing
-      DB_USERNAME: root
+      # The app's side of every test runs as the live site does (ADR 0064): lg_app can't change
+      # tables. Migrations go through lg_migrate. "Make the two logins" below creates both.
+      DB_USERNAME: lg_app
       DB_PASSWORD: password
+      DB_TEST_SETUP_USERNAME: lg_migrate
+      DB_TEST_SETUP_PASSWORD: password
 
     steps:
       - uses: actions/checkout@v7
@@ -248,6 +252,9 @@ jobs:
         # Only what would survive a crash changes. Locking, isolation level and
         # SQL mode stay MySQL's own, so the race tests mean the same.
         run: mysql -h 127.0.0.1 -uroot -ppassword -e "SET GLOBAL innodb_flush_log_at_trx_commit = 0; SET GLOBAL sync_binlog = 0;"
+
+      - name: Make the two logins
+        run: php tests/Support/database-logins-sql.php testing password | mysql -h 127.0.0.1 -uroot -ppassword
 
       - name: Run tests
         # Nothing may be skipped here: this is the only job that runs the MySQL-only tests.
