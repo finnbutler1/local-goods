@@ -150,11 +150,25 @@ class DropdownMenuTest extends TestCase
 
     public function test_roles_with_few_pages_have_no_more_menu(): void
     {
-        foreach ([Role::Employee, Role::Merchant, Role::EmployerAdmin] as $role) {
+        foreach ([Role::Employee, Role::Merchant] as $role) {
             $this->signIn($role);
             $html = $this->get(route($role->dashboardRoute()))->getContent();
             $this->assertStringNotContainsString('data-menu-button', str($html)->after('<aside')->before('</aside>')->toString(), $role->value);
             $this->assertStringNotContainsString('id="tab-more"', $html, $role->value);
+        }
+    }
+
+    /** HR has five pages: all in the sidebar, and on a phone the two about money go into More (ADR 0065). */
+    public function test_hr_sees_every_page_in_the_sidebar_and_billing_and_payroll_under_more_on_a_phone(): void
+    {
+        $this->signIn(Role::EmployerAdmin);
+        $html = $this->get(route('employer.dashboard'))->assertOk()->getContent();
+        $side = str($html)->after('<aside')->before('</aside>')->toString();
+        $this->assertStringNotContainsString('data-menu-button', $side);
+        $more = $this->menu($html, 'tab-more');
+        foreach (['employer.people' => false, 'employer.reports' => false, 'employer.billing' => true, 'employer.payroll-tax' => true] as $route => $underMore) {
+            $this->assertStringContainsString('href="'.route($route).'"', $side, $route);
+            $this->assertSame($underMore, str_contains($more, 'href="'.route($route).'"'), $route);
         }
     }
 
