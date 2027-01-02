@@ -111,6 +111,10 @@ test.describe('print', () => {
         expect(await page.locator('[data-more]:visible').count()).toBe(await page.locator('[data-more]').count());
         // Nothing runs off the right edge of the paper (Letter minus margins is 7.3in).
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
+        // The sentence about refunded tax stays in its own column, whichever month it is under.
+        const refunded = page.locator('[data-tax-refunded]');
+        expect(await refunded.count()).toBeGreaterThan(0);
+        expect(await refunded.evaluateAll((all) => all.every((e) => e.scrollWidth <= e.clientWidth))).toBe(true);
         await savePdf(page, 'print-merchant');
     });
 

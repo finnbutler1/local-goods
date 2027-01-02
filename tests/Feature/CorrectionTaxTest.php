@@ -53,7 +53,7 @@ class CorrectionTaxTest extends TestCase
         $this->signIn(Role::Merchant);
         $this->get(route('merchant.dashboard'))->assertOk()
             ->assertSee('data-tax-month="this_month">'.Money::format($after['net_tax_cents']), false)
-            ->assertSee('less $0.38 refunded on 1 refund');
+            ->assertSeeText('less $0.38 refunded on 1 refund');
     }
 
     public function test_the_tax_comes_off_in_the_month_the_refund_completed(): void
