@@ -56,13 +56,29 @@ class EmployeeWalletMapTest extends TestCase
         $this->assertStringContainsString('data-stop="Press Room Deli"', $html);
     }
 
-    /** The list works alone: the map is folded, and everything on it is in the list (ADR 0066). */
-    public function test_the_map_is_folded_and_comes_after_the_list(): void
+    /** The list works alone: the map is folded under a button beside the count, and everything on it is in the list (ADR 0066 addendum). */
+    public function test_the_map_is_folded_beside_the_count_and_above_the_list(): void
     {
         $html = $this->get('/explore')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('/<details class="explore-map" data-explore-map>/', $html);
-        $this->assertGreaterThan(strpos($html, 'class="merchant-line'), strpos($html, 'data-explore-map'));
+        $this->assertGreaterThan(strpos($html, 'data-shop-count'), strpos($html, 'data-explore-map'));
+        $this->assertLessThan(strpos($html, 'class="merchant-line'), strpos($html, 'data-explore-map'));
+    }
+
+    /** With many shops: no line through them all, and a name without room waits for its stop to be pointed at. */
+    public function test_a_crowded_map_has_no_line_and_no_names_on_top_of_each_other(): void
+    {
+        $map = fn (int $many) => (new DistrictDiagram(array_map(fn (int $i) => ['name' => "Example Shop {$i}", 'lat' => 38.900 + ($i % 10) * 0.0006, 'lng' => -77.045 + intdiv($i, 10) * 0.0007, 'href' => "/shops/{$i}"], range(1, $many)), '', 'Map'));
+        $this->assertFalse($map(DistrictDiagram::CROWDED)->crowded());
+        $this->assertCount(0, array_filter(array_column($map(DistrictDiagram::CROWDED)->points, 'tucked')));
+
+        $crowded = $map(100);
+        $this->assertTrue($crowded->crowded());
+        $this->assertCount(100, $crowded->points, 'every shop still has its stop');
+        $shown = array_filter($crowded->points, fn (array $p) => ! ($p['tucked'] ?? false));
+        $this->assertGreaterThan(0, count($shown));
+        $this->assertLessThan(100, count($shown));
     }
 
     public function test_no_spendable_merchants_means_no_map_and_the_page_still_works(): void

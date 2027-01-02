@@ -8,6 +8,7 @@ use App\Services\PayCodes;
 use App\Services\Reviews\PaymentDecisions;
 use App\Support\MerchantGroups;
 use App\Support\OldWalletLinks;
+use App\Support\PaymentsInShort;
 use App\Support\PlacesToSpend;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,15 +23,11 @@ class ExploreController extends Controller
 {
     use ResolvesEmployee;
 
-    /** Decided payments listed here; the Wallet has the rest. */
-    public const DECIDED = 3;
-
     public function show(Request $request, PayCodes $codes): View
     {
         $employee = $this->employee($request);
         $places = PlacesToSpend::of($employee);
         $group = MerchantGroups::known((string) $request->string('group'));
-        $decided = PaymentDecisions::ofEmployee($employee)->recent();
 
         return view('employee.explore', [
             'employee' => $employee,
@@ -43,9 +40,8 @@ class ExploreController extends Controller
             'payAgain' => $places->payAgain(),
             'newToYou' => $places->newToYou(),
             'liveCode' => $codes->liveFor($employee)?->load('merchant'),
-            'waiting' => $employee->waitingPayments()->get(),
-            'decided' => $decided->take(self::DECIDED),
-            'moreDecided' => $decided->count() > self::DECIDED,
+            'waiting' => PaymentsInShort::waiting($employee->waitingPayments()->get()),
+            'decided' => PaymentsInShort::decided(PaymentDecisions::ofEmployee($employee)->recent()),
         ]);
     }
 

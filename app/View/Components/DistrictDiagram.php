@@ -20,6 +20,9 @@ class DistrictDiagram extends Component
     /** Labels may run past the boundary's padding, so the drawing is a little wider. */
     public const BLEED = 20;
 
+    /** With more linked stops than this, no line joins them, and a name with no room shows only when pointed at or focused. */
+    public const CROWDED = 20;
+
     /**
      * The four streets that frame the district, as [latitude, longitude]
      * points, each with where its label sits (on the first segment).
@@ -100,7 +103,7 @@ class DistrictDiagram extends Component
 
                 continue;
             }
-            $chosen = 'right';
+            $chosen = null;
             foreach (['right', 'left', 'above', 'below', 'below-right', 'below-left'] as $side) {
                 $candidate = $box($point, $side);
                 $inside = $candidate[0] >= -self::BLEED && $candidate[2] <= DistrictMap::WIDTH + self::BLEED;
@@ -111,8 +114,13 @@ class DistrictDiagram extends Component
                     break;
                 }
             }
-            $points[$index]['side'] = $chosen;
-            $boxes[] = $box($points[$index], $chosen);
+            $points[$index]['side'] = $chosen ?? 'right';
+            if ($chosen === null && count($points) > self::CROWDED) {
+                $points[$index]['tucked'] = true;
+
+                continue;
+            }
+            $boxes[] = $box($points[$index], $points[$index]['side']);
         }
 
         return $points;
@@ -162,6 +170,11 @@ class DistrictDiagram extends Component
         }
 
         return $d;
+    }
+
+    public function crowded(): bool
+    {
+        return $this->linked() && count($this->points) > self::CROWDED;
     }
 
     /** @return list<string> one path per street */

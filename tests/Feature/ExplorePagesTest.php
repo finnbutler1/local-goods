@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\DenialReason;
 use App\Enums\Role;
 use App\Models\Employee;
 use App\Models\Merchant;
@@ -10,6 +11,7 @@ use App\Services\Ai\ClaudeClient;
 use App\Services\RedemptionReviewService;
 use App\Services\RedemptionService;
 use App\Support\MerchantGroups;
+use App\Support\PaymentsInShort;
 use App\Support\PlacesToSpend;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -100,21 +102,52 @@ class ExplorePagesTest extends TestCase
         $this->assertSame(array_values(MerchantGroups::GROUPS), array_values(PlacesToSpend::of($this->jordan)->groups()->all()));
     }
 
+    /** Explore says it in a line each, with a link to the full story in the Wallet (ADR 0066 addendum). */
     public function test_a_waiting_payment_and_then_its_decision_show_on_explore_and_the_wallet(): void
     {
         $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(90, 'hold'));
-        $payment = app(RedemptionService::class)->redeem($this->jordan, $this->shop('Farragut Grind'), 850);
-        foreach (['/explore', '/wallet'] as $page) {
-            $this->get($page)->assertOk()->assertSee('data-waiting="'.$payment->id.'"', false)->assertSee('$8.50 of your credits is set aside')->assertDontSee('Farragut Grind, $8.50: Approved.');
-        }
+        $pay = fn (int $cents) => app(RedemptionService::class)->redeem($this->jordan, $this->shop('Farragut Grind'), $cents);
+        $lines = function (): array {
+            preg_match_all('~<a href="[^"]*/wallet#(waiting|decided)-heading" data-\1-in-short[^>]*>([^<]*)</a>~', $this->get('/explore')->assertOk()->getContent(), $found);
 
-        app(RedemptionReviewService::class)->approve($payment->fresh(), $this->signIn(Role::BidAdmin), 'Example reason.');
+            return array_combine($found[1], $found[2]);
+        };
+        $this->assertSame([], $lines());
+        $this->get('/explore')->assertDontSee('data-payments-in-short', false);
+
+        $first = $pay(850);
+        $this->assertSame(['waiting' => '1 payment waiting · $8.50'], $lines());
+        $this->get('/explore')->assertDontSee('is set aside');
+        $this->get('/wallet')->assertOk()->assertSee('data-waiting="'.$first->id.'"', false)->assertSee('$8.50 of your credits is set aside')->assertSee('id="waiting-heading"', false);
+
+        $second = $pay(425);
+        $this->assertSame(['waiting' => '2 payments waiting · $12.75'], $lines());
+
+        $admin = $this->signIn(Role::BidAdmin);
+        app(RedemptionReviewService::class)->deny($first->fresh(), $admin, 'Example reason.', DenialReason::cases()[0]);
         $this->signIn(Role::Employee);
-        foreach (['/explore', '/wallet'] as $page) {
-            $this->get($page)->assertOk()->assertSee('data-decided-recently', false)->assertSee('Farragut Grind, $8.50: Approved.')->assertDontSee('data-waiting="'.$payment->id.'"', false);
-        }
+        $this->assertSame(['waiting' => '1 payment waiting · $4.25', 'decided' => '1 payment not approved · $8.50'], $lines());
+
+        app(RedemptionReviewService::class)->approve($second->fresh(), $admin, 'Example reason.');
+        $this->signIn(Role::Employee);
+        $this->assertSame(['decided' => '1 approved, 1 not approved · See both'], $lines());
+        $this->get('/wallet')->assertOk()->assertSee('id="decided-heading"', false)->assertSee('Farragut Grind, $4.25: Approved.')->assertSee('Farragut Grind, $8.50: Not approved.')->assertDontSee('data-waiting="', false);
+
         $this->travel(8)->days();
-        $this->get('/explore')->assertOk()->assertDontSee('data-decided-recently', false);
+        $this->assertSame([], $lines());
+    }
+
+    /** Every outcome is named, in the same words as everywhere else, whichever way it went. */
+    public function test_the_short_line_names_every_outcome(): void
+    {
+        $line = fn (string ...$headings) => PaymentsInShort::decided(collect($headings)->map(fn (string $h) => ['heading' => $h, 'cents' => 650]));
+        $this->assertNull($line());
+        $this->assertSame('1 payment approved · $6.50', $line('Approved'));
+        $this->assertSame('1 payment not approved · $6.50', $line('Not approved'));
+        $this->assertSame('1 payment cancelled · $6.50', $line('Cancelled'));
+        $this->assertSame('2 payments not approved · See both', $line('Not approved', 'Not approved'));
+        $this->assertSame('1 not approved, 2 approved · See all', $line('Not approved', 'Approved', 'Approved'));
+        $this->assertSame('1 approved, 1 not approved, 1 cancelled', $line('Approved', 'Not approved', 'Cancelled'));
     }
 
     public function test_every_shop_they_cant_use_gives_the_same_page(): void

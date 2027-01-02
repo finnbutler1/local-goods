@@ -165,6 +165,111 @@ test('without JavaScript: the whole list, the kinds as links, a shop and its for
     await expect(page.getByRole('button', { name: 'Get pay code' })).toBeVisible();
 });
 
+/** With a payment waiting and one decided: the search, every kind and the first shop sit above the tab bar. In the sandbox, measured from below its banner. */
+async function shopsComeFirst(page, decided) {
+    await page.goto('/explore');
+    await page.evaluate(() => document.fonts.ready);
+    const card = page.locator('[data-payments-in-short]');
+    await expect(card.getByRole('link')).toHaveText([/^1 payment waiting · \$4\.25$/, decided]);
+    const at = await page.evaluate(() => {
+        const box = (e) => e.getBoundingClientRect();
+        const banner = document.querySelector('[data-sandbox-bar]');
+        const from = banner ? box(banner).bottom : 0;
+        const tabs = [...document.querySelectorAll('nav[aria-label="App"]')].map((n) => box(n)).filter((r) => r.height > 0 && r.top > 400).at(-1);
+        const shop = document.querySelector('[data-shop]:not([hidden])');
+        return {
+            room: tabs.top, wide: document.documentElement.scrollWidth - window.innerWidth,
+            search: box(document.querySelector('[data-shop-search]')).bottom - from,
+            kinds: Math.max(...[...document.querySelectorAll('[data-group]')].map((e) => box(e).bottom)) - from,
+            shop: box(shop).bottom - from,
+            beside: Math.abs(box(document.querySelector('[data-shop-count]')).top - box(document.querySelector('[data-explore-map] summary')).top),
+            lines: [...document.querySelectorAll('[data-payments-in-short] a')].map((a) => { const range = document.createRange(); range.selectNodeContents(a); return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size; }),
+        };
+    });
+    expect(at.search).toBeLessThan(at.room);
+    expect(at.kinds).toBeLessThan(at.room);
+    expect(at.shop).toBeLessThanOrEqual(at.room);
+    expect(at.wide).toBe(0);
+    expect(at.beside).toBeLessThan(2);
+    expect(at.lines).toEqual([1, 1]);
+    for (const [line, heading] of [[0, 'Waiting for a person'], [1, 'Decided recently']]) {
+        await page.goto('/explore');
+        await card.getByRole('link').nth(line).click();
+        await expect(page).toHaveURL(/\/wallet#(waiting|decided)-heading$/);
+        await expect(page.getByRole('heading', { name: heading })).toBeInViewport();
+    }
+}
+async function order(page, shop, amount) {
+    const form = await openShop(page, shop, 'to-go');
+    await form.locator('input[name=amount]').fill(amount);
+    await page.getByRole('button', { name: 'Confirm redemption' }).click();
+    await expect(page.locator('#confirmation-heading')).toBeVisible();
+}
+
+test('shops come first, with a payment waiting and one not approved', async ({ page, browser }) => {
+    await signIn(page);
+    await order(page, 'Farragut Grind', '6.50');
+    const bid = await (await browser.newContext()).newPage();
+    await bid.goto('/login');
+    await bid.locator('#email').fill('sam.taylor@goldentriangle.uselocalgoods.com');
+    await bid.locator('#password').fill(process.env.E2E_BID_PASSWORD);
+    await bid.getByRole('button', { name: 'Log in' }).click();
+    await bid.waitForURL((url) => !url.pathname.startsWith('/login'));
+    await bid.goto('/bid-admin');
+    const held = bid.locator('li[id^="redemption-"]').filter({ has: bid.getByRole('button', { name: 'Deny $6.50 at Farragut Grind' }) }).first();
+    await held.locator('textarea[name=reason]').fill('An example, for this test.');
+    await held.locator('input[name=denial]').first().check();
+    await held.getByRole('button', { name: 'Deny $6.50 at Farragut Grind' }).click();
+    await bid.locator('dialog[open] [data-confirm-button]').click();
+    await bid.waitForLoadState('load');
+    await order(page, 'Farragut Grind', '4.25');
+    await shopsComeFirst(page, '1 payment not approved · $6.50');
+});
+
+test('shops come first for a resident too, below the sandbox\'s banner, with a payment approved', async ({ page }) => {
+    await page.goto('/sandbox');
+    await page.getByRole('button', { name: 'Start my sandbox' }).click();
+    await page.waitForURL((url) => !url.pathname.endsWith('/sandbox'));
+    const be = async (who) => {
+        await page.goto('/sandbox/home');
+        await page.getByRole('navigation', { name: 'Sandbox roles' }).getByRole('button', { name: new RegExp(`Switch to ${who}`) }).click();
+        await page.waitForURL((url) => !url.pathname.endsWith('/sandbox/home'));
+    };
+    await be('Resident');
+    await order(page, 'Thistledown Kitchen', '6.50');
+    await be('Local Goods reviewer');
+    await page.goto('/bid-admin');
+    const held = page.locator('li[id^="redemption-"]').filter({ has: page.getByRole('button', { name: 'Approve $6.50 at Thistledown Kitchen' }) }).first();
+    await held.locator('textarea[name=reason]').fill('An example, for this test.');
+    await held.getByRole('button', { name: 'Approve $6.50 at Thistledown Kitchen' }).click();
+    await page.waitForLoadState('load');
+    await be('Resident');
+    await order(page, 'Thistledown Kitchen', '4.25');
+    await shopsComeFirst(page, '1 payment approved · $6.50');
+});
+
+test('the map shows what the list shows, opens the stop that was pressed, and is still open on the way back', async ({ page }) => {
+    await signIn(page);
+    await page.getByText('Map', { exact: true }).click();
+    const stops = page.locator('[data-stop-link]:visible');
+    await expect(stops).toHaveCount(await shown(page).count());
+    await page.getByRole('list', { name: 'Filter by kind of business' }).getByRole('link', { name: 'Food & drink' }).click();
+    await expect(stops).toHaveCount(await shown(page).count());
+    const last = shown(page).last().getByRole('link');
+    await last.hover();
+    await page.waitForTimeout(400);
+    const y = await page.evaluate(() => window.scrollY);
+    await last.click();
+    await page.waitForURL(/\/shops\/\d+$/);
+    await page.goBack();
+    await expect(stops).toHaveCount(await shown(page).count());
+    await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - y)).toBeLessThan(5);
+
+    const name = await stops.first().getAttribute('aria-label');
+    await stops.first().locator('[data-stop]').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+});
+
 for (const colorScheme of ['light', 'dark']) {
     test(`fits a 320px phone (${colorScheme}): nothing sideways, 44px to press`, async ({ browser }) => {
         const page = await (await browser.newContext({ viewport: { width: 320, height: 640 }, colorScheme })).newPage();

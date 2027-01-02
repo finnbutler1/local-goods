@@ -667,6 +667,15 @@
         cursor: pointer;
     }
 
+    /* A crowded map: a name with no room of its own shows when its stop is pointed at or focused. */
+    .dd-label-tucked {
+        visibility: hidden;
+    }
+
+    .dd-link:is(:hover, :focus-visible) + .dd-label-tucked {
+        visibility: visible;
+    }
+
     .dd-link:focus-visible {
         outline: none;
     }
@@ -1632,7 +1641,7 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
 }
 
 /* Explore and the Wallet on a wide screen (ADR 0066). Explore: the search,
-   list and map on the left, "pay again" and "new to you" on the right. Wallet:
+   map and list on the left, "pay again" and "new to you" on the right. Wallet:
    the balance and what waits on the left, every credit in and out on the
    right. Both keep their phone order. Unlayered, so these win over the
    spacing utilities. */
@@ -1656,14 +1665,19 @@ table.statement > :is(tbody, tfoot) > tr.statement-after > td {
     }
 
     .explore-desk > .explore-find,
-    .explore-desk > .explore-list,
-    .explore-desk > .explore-map {
+    .explore-desk > .explore-list {
         grid-column: 1 / 9;
     }
 
     .explore-desk > .explore-side {
         grid-column: 9 / -1;
-        grid-row: 2 / span 3;
+        grid-row: 2 / span 2;
+        flex-direction: column;
+        overflow: visible;
+    }
+
+    .explore-desk > .explore-side ul {
+        flex-wrap: wrap;
     }
 
     .wallet-desk {

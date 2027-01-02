@@ -12,7 +12,7 @@ if (page && hash !== '' && !document.getElementById(hash)) {
 
 // 2. Someone who had to sign in first: the sign-in form carries "shop=12",
 // "search=…" or a part of the old page ("history") on to the next page, and browsers keep it over the redirects.
-if (['/login', '/two-factor-challenge'].includes(window.location.pathname) && /^(shop=\d+|search=|group=|(history|recent-heading|decided-heading|browse|pay|redeem|wallet-tabs)$)/.test(hash)) {
+if (['/login', '/two-factor-challenge'].includes(window.location.pathname) && /^(shop=\d+|search=|group=|(history|recent-heading|waiting-heading|decided-heading|browse|pay|redeem|wallet-tabs)$)/.test(hash)) {
     document.querySelectorAll('form[method="post" i]').forEach((form) => {
         if (new URL(form.action).origin === window.location.origin) form.action = form.action.split('#')[0] + '#' + hash;
     });

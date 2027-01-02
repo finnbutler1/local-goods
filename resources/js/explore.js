@@ -13,11 +13,14 @@ if (explore) {
     const suggestions = explore.querySelector('[data-suggestions]');
     const count = explore.querySelector('[data-shop-count]');
     const none = explore.querySelector('[data-no-shops]');
+    const map = explore.querySelector('[data-explore-map]');
+    const route = map?.querySelector('.dd-route');
+    const stops = [...(map?.querySelectorAll('[data-stop-link]') ?? [])].map((link) => [link, link.nextElementSibling, document.getElementById(`merchant-${link.getAttribute('href').split('/').pop()}`)]);
     const arrived = new URLSearchParams(window.location.hash.slice(1));
     let group = chips.find((chip) => chip.getAttribute('aria-current') === 'true')?.dataset.group ?? '';
     let said = null;
 
-    const remember = () => window.history.replaceState({ ...window.history.state, explore: { search: input.value, group, y: window.scrollY } }, '');
+    const remember = () => window.history.replaceState({ ...window.history.state, explore: { search: input.value, group, y: window.scrollY, map: map?.open ?? false } }, '');
     const show = (now = false) => {
         const words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
         let shown = 0;
@@ -28,6 +31,9 @@ if (explore) {
         chips.forEach((chip) => (chip.dataset.group === group ? chip.setAttribute('aria-current', 'true') : chip.removeAttribute('aria-current')));
         if (suggestions) suggestions.hidden = group !== '' || words.length > 0;
         none.hidden = shown > 0;
+        // The map shows the same shops as the list. Its line joins every stop, so it goes when some are left out.
+        stops.forEach(([link, label, shop]) => [link, label].forEach((part) => part.classList.toggle('hidden', shop?.hidden ?? false)));
+        route?.classList.toggle('hidden', shown < shops.length);
         const kind = group === '' ? '' : ` in ${chips.find((chip) => chip.dataset.group === group)?.textContent.trim()}`;
         const say = () => { count.textContent = `${shown} ${shown === 1 ? 'place' : 'places'}${kind}${words.length ? ' matching your search' : ''}`; };
         // Said once typing stops, not at every letter. Coming Back, at once: a longer line would move the list after it was put back.
@@ -56,6 +62,18 @@ if (explore) {
         input.focus();
     });
 
+    // Stops can be closer together than a finger: the nearest one to the press opens, not the one drawn last.
+    map?.querySelector('svg')?.addEventListener('click', (event) => {
+        const pressed = event.target.closest('[data-stop-link]');
+        if (!pressed || event.detail === 0) return;   // 0: from the keyboard, so it is the focused one
+        const away = (link) => { const dot = link.querySelector('[data-stop]').getBoundingClientRect(); return Math.hypot(dot.x + dot.width / 2 - event.clientX, dot.y + dot.height / 2 - event.clientY); };
+        const nearest = stops.filter(([, , shop]) => !shop?.hidden).map(([link]) => link).reduce((best, link) => (away(link) < away(best) ? link : best), pressed);
+        if (nearest === pressed) return;
+        event.preventDefault();
+        event.stopPropagation();
+        nearest.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey }));
+    });
+
     // To a shop's page: say in the # part that it was opened from here, so its "Explore" link can go back. A new tab has nothing to go back to.
     explore.addEventListener('click', (event) => {
         const link = event.target.closest('a[href]');
@@ -66,6 +84,7 @@ if (explore) {
         event.preventDefault();
         window.location.assign(href + (href.includes('#') ? '' : '#') + FROM);
     });
+    map?.addEventListener('toggle', remember);
     let moved = null;
     window.addEventListener('scroll', () => {
         clearTimeout(moved);
@@ -77,6 +96,7 @@ if (explore) {
         if (!was) return false;
         input.value = was.search;
         group = was.group;
+        if (map) map.open = was.map ?? false;   // it is above the list, so it must be open or shut before the place is set
         show(true);
         const back = () => window.scrollTo({ top: was.y, behavior: 'instant' });
         back();

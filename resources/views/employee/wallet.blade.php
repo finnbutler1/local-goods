@@ -13,6 +13,7 @@
 <div class="wallet-desk max-w-2xl space-y-6" data-old-links="{{ json_encode(['browse' => route('explore').'#browse', 'pay' => route('pay').'#pay', 'redeem' => route('pay', ['tab' => 'to-go']).'#redeem', 'wallet-tabs' => route('pay')]) }}">
     <div class="wallet-live space-y-6 empty:hidden">
         @include('employee.partials.notices')
+        @include('employee.partials.personal-email')
         @include('partials.decided-now', ['url' => route('wallet').'#decided-heading'])
     </div>
 
