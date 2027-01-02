@@ -28,7 +28,7 @@ class MembershipEnforcementTest extends TestCase
         'platform_admin' => '/admin',
         'bid_admin' => '/bid-admin/home',
         'employer_admin' => '/employer',
-        'employee' => '/employee',
+        'employee' => '/wallet',
         'merchant' => '/merchant',
     ];
 
@@ -91,9 +91,9 @@ class MembershipEnforcementTest extends TestCase
         $user = $this->bare(Role::Employee);
         OrganizationMembership::ensure($user, Role::Employee, Employer::orderBy('id')->first());
 
-        $this->actingAs($user)->get('/employee')->assertOk();
+        $this->actingAs($user)->get('/wallet')->assertOk();
         $this->actingAs($user)->get('/employer')->assertForbidden()->assertDontSee('Meridian Policy Group');
-        $this->get('/dashboard')->assertRedirect(route('employee.wallet'));
+        $this->get('/dashboard')->assertRedirect(route('explore'));
     }
 
     public function test_one_membership_lands_on_its_home_with_no_choice_page(): void
@@ -109,7 +109,7 @@ class MembershipEnforcementTest extends TestCase
     {
         $judge = User::factory()->role(Role::Judge)->create();
 
-        foreach (['/bid-admin/home', '/employer', '/employee', '/merchant'] as $uri) {
+        foreach (['/bid-admin/home', '/employer', '/wallet', '/merchant'] as $uri) {
             $this->actingAs($judge)->get($uri)->assertOk();
         }
         $this->actingAs($judge)->get('/admin')->assertForbidden();

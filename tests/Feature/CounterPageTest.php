@@ -260,12 +260,15 @@ class CounterPageTest extends TestCase
         $this->assertStringNotContainsString('://', PayCodeQr::PREFIX);
 
         $code = $this->code();
-        $wallet = $this->actingAs($this->signIn(Role::Employee))->get(route('employee.wallet'))->assertOk()->getContent();
-        $this->assertStringContainsString(PayCodeQr::of($code->code)->path, $wallet);
-        $this->assertDoesNotMatchRegularExpression('/(href|src|action)="[^"]*'.$code->code.'/i', $wallet);
-        $this->assertMatchesRegularExpression('/<\/svg>\s*<p[^>]*>Show this to the cashier\. They scan it from their Local Goods Counter page\.<\/p>/', $wallet);
-        // Inside the card that is never printed.
-        $this->assertMatchesRegularExpression('/<div class="print-hide[^>]*data-pay-code/', $wallet);
+        $this->actingAs($this->signIn(Role::Employee));
+        foreach ([route('explore'), route('pay'), route('shops.show', $code->merchant_id)] as $page) {
+            $html = $this->get($page)->assertOk()->getContent();
+            $this->assertStringContainsString(PayCodeQr::of($code->code)->path, $html);
+            $this->assertDoesNotMatchRegularExpression('/(href|src|action)="[^"]*'.$code->code.'/i', $html);
+            $this->assertMatchesRegularExpression('/<\/svg>\s*<p[^>]*>Show this to the cashier\. They scan it from their Local Goods Counter page\.<\/p>/', $html);
+            // Inside the card that is never printed.
+            $this->assertMatchesRegularExpression('/<div class="print-hide[^>]*data-pay-code/', $html);
+        }
     }
 
     public function test_the_sandbox_button_is_only_for_sandboxes(): void
@@ -279,16 +282,18 @@ class CounterPageTest extends TestCase
     {
         $this->actingAs($this->signIn(Role::Employee));
         $last = $this->jordan->redemptions()->whereIn('status', ['approved', 'under_review'])->latest()->latest('id')->pluck('merchant_id')->unique()->take(3)->values();
-        $page = $this->get(route('employee.wallet'))->assertOk();
+        $page = $this->get(route('explore'))->assertOk();
         foreach ($last as $id) {
-            $page->assertSee(e(route('employee.wallet', ['tab' => 'in-person', 'pay_merchant' => $id]).'#pay'), false);
+            $page->assertSee(e(route('shops.show', ['merchant' => $id, 'pay' => 'in-person']).'#pay'), false);
         }
         $this->assertSame($last->count(), substr_count(str($page->getContent())->after('data-pay-again')->before('</nav>')->toString(), '<li>'));
-        $this->get(route('employee.wallet', ['tab' => 'in-person', 'pay_merchant' => $last[0]]))->assertOk()->assertSee('Get pay code')->assertDontSee('data-pay-again', false);
+        $this->get(route('shops.show', ['merchant' => $last[0], 'pay' => 'in-person']))->assertOk()->assertSee('Get pay code')->assertDontSee('data-pay-again', false);
 
         // A shop that stopped taking sales isn't offered.
         Merchant::whereKey($last[0])->update(['suspended_at' => now()]);
-        $this->get(route('employee.wallet'))->assertOk()->assertDontSee('pay_merchant='.$last[0].'#', false);
+        foreach ([route('explore'), route('pay')] as $page) {
+            $this->assertStringNotContainsString('/shops/'.$last[0].'"', str_replace('?pay=in-person#pay', '', $this->get($page)->assertOk()->getContent()));
+        }
     }
 
     public function test_only_the_wrapper_knows_the_qr_library_and_it_loads_only_for_a_scan(): void

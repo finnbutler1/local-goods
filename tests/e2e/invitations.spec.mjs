@@ -70,7 +70,7 @@ test('an employee invite is accepted in another browser; a revoked link is not v
     await invitee.locator('#invite-password').fill('e2e-a-long-made-up-password');
     await invitee.locator('#invite-password-confirmation').fill('e2e-a-long-made-up-password');
     await invitee.getByRole('button', { name: 'Create my account' }).click();
-    await invitee.waitForURL(/\/employee$/);
+    await invitee.waitForURL(/\/explore$/);
     await expect(invitee.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(invitee.locator('[data-toasts] [data-toast]').first()).toContainText('You now have access as Employee');
 

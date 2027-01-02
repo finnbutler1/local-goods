@@ -170,7 +170,7 @@ class SandboxMerchantApplicationTest extends TestCase
         $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'recognition', 'amount' => '100', 'employee_id' => $employeeId])
             ->assertSessionHasNoErrors();
         $this->switchRole('employee');
-        $this->sandboxGet(route('employee.wallet'))->assertOk()->assertSee('Kettle &amp; Crumb', false);
+        $this->sandboxGet(route('explore'))->assertOk()->assertSee('Kettle &amp; Crumb', false);
         $this->sandboxPost(route('employee.redeem'), ['merchant_id' => $merchant->id, 'amount' => '12.34'])->assertSessionHasNoErrors();
         $this->assertSame($merchant->id, $this->insideSandbox(fn () => Redemption::orderByDesc('id')->value('merchant_id')));
 
@@ -214,9 +214,9 @@ class SandboxMerchantApplicationTest extends TestCase
         $this->assertTrue($merchant->is_demo);
 
         $this->switchRole('employee');
-        $this->sandboxGet(route('employee.wallet'))->assertOk()->assertSee('Thistledown Teas');
+        $this->sandboxGet(route('explore'))->assertOk()->assertSee('Thistledown Teas');
         $this->sandboxPost(route('sandbox.district'), ['district' => 'golden-triangle']);
-        $this->sandboxGet(route('employee.wallet'))->assertOk()->assertDontSee('Thistledown Teas');
+        $this->sandboxGet(route('explore'))->assertOk()->assertDontSee('Thistledown Teas');
     }
 
     public function test_an_address_outside_the_district_is_refused_and_nothing_is_saved(): void

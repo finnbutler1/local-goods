@@ -50,7 +50,7 @@ test('a group, someone who left, and their wallet', async ({ page }) => {
 
     await role(page, /Employee/).click();
     await page.waitForLoadState('load');
-    await page.goto('/employee');
+    await page.goto('/wallet');
     await expect(page.locator('[data-left-notice]')).toContainText('The credits here are still yours to spend');
     await fitsAPhone(page, 'wallet-left');
 

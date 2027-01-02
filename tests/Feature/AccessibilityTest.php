@@ -83,16 +83,19 @@ class AccessibilityTest extends TestCase
             'reset password' => AccessibilityAudit::problems($this->get('/reset-password/some-token?email=someone@example.com')->assertOk()->getContent()),
             'old invite link' => AccessibilityAudit::problems($this->get('/invite/old-token')->getContent()),
             'adjudication case' => AccessibilityAudit::problems($this->actingAs($this->signIn(Role::Judge))->get('/adjudicate?n=1')->assertOk()->getContent()),
-            'redeem from a menu' => AccessibilityAudit::problems($this->actingAs($this->signIn(Role::Employee))->get('/employee?merchant='.Merchant::where('name', 'Farragut Grind')->value('id'))->assertOk()->getContent()),
-            'redeem, suspicious example' => AccessibilityAudit::problems($this->actingAs($this->signIn(Role::Employee))->get('/employee?suspicious=1')->assertOk()->getContent()),
-            'pay in person, from a menu' => AccessibilityAudit::problems($this->actingAs($this->signIn(Role::Employee))->get('/employee?tab=in-person&pay_merchant='.Merchant::where('name', 'Farragut Grind')->value('id'))->assertOk()->getContent()),
+            'redeem from a menu' => AccessibilityAudit::problems($this->actingAs($this->signIn(Role::Employee))->get(route('shops.show', ['merchant' => Merchant::where('name', 'Farragut Grind')->value('id'), 'pay' => 'to-go']))->assertOk()->getContent()),
+            'redeem, suspicious example' => AccessibilityAudit::problems($this->actingAs($this->signIn(Role::Employee))->followingRedirects()->get('/pay?suspicious=1')->assertOk()->getContent()),
+            'pay in person, from a menu' => AccessibilityAudit::problems($this->actingAs($this->signIn(Role::Employee))->get(route('shops.show', ['merchant' => Merchant::where('name', 'Farragut Grind')->value('id'), 'pay' => 'in-person']))->assertOk()->getContent()),
             'pay in person, sample code for judges' => AccessibilityAudit::problems($this->actingAs($this->signIn(Role::Judge))->followingRedirects()->get(route('judge.view-as', 'employee'))->assertOk()->getContent()),
         ]);
 
-        // A live pay code on the wallet.
+        // A live pay code, on each page that shows it.
         $employee = $this->signIn(Role::Employee);
         $this->actingAs($employee)->post('/employee/pay-code', ['pay_merchant_id' => Merchant::where('name', 'Farragut Grind')->value('id'), 'amount' => '5'])->assertRedirect();
-        $found += array_filter(['pay code screen' => AccessibilityAudit::problems($this->actingAs($employee)->get('/employee')->assertOk()->assertSee('data-pay-code', false)->getContent())]);
+        foreach (['/explore', '/pay', '/shops/'.Merchant::where('name', 'Farragut Grind')->value('id')] as $page) {
+            $found += array_filter(['pay code screen on '.$page => AccessibilityAudit::problems($this->actingAs($employee)->get($page)->assertOk()->assertSee('data-pay-code', false)->getContent())]);
+        }
+        $found += array_filter(['a shop that isn\'t available' => AccessibilityAudit::problems($this->get('/shops/999999')->assertNotFound()->getContent())]);
 
         // The cashier's review card for that code.
         $merchant = $this->signIn(Role::Merchant);
@@ -109,6 +112,19 @@ class AccessibilityTest extends TestCase
         $this->assertNoProblems(array_filter(['/styleguide' => AccessibilityAudit::problems($this->get('/styleguide')->assertOk()->getContent())]));
     }
 
+    /** A shop is picked from a list of links, so there is no field to mark: the error is above the list and the summary leads to it. */
+    public function test_an_order_with_no_shop_says_so_above_the_list(): void
+    {
+        $this->signIn(Role::Employee);
+        foreach ([['/employee/redeem', ['merchant_id' => '', 'amount' => '5'], 'order-shops'], ['/employee/pay-code', ['pay_merchant_id' => '', 'amount' => '5'], 'pay-merchant']] as [$to, $data, $list]) {
+            $html = $this->followingRedirects()->post($to, $data)->assertOk()->getContent();
+            $this->assertStringContainsString('data-error-summary', $html);
+            $this->assertStringContainsString('href="#'.$list.'"', $html);
+            $this->assertStringContainsString('id="'.$list.'-error"', $html);
+            $this->assertNoProblems(array_filter([$to => AccessibilityAudit::problems($html)]));
+        }
+    }
+
     /** @return array<string, array{0: ?Role, 1: string, 2: string, 3: string, 4: array<string, mixed>}> */
     public static function formsWithErrors(): array
     {
@@ -118,16 +134,15 @@ class AccessibilityTest extends TestCase
             'give credits to one person, bad amount' => [Role::EmployerAdmin, '/employer', 'post', '/employer/allocations', ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'monthly', 'employee_id' => '', 'amount' => 'abc']],
             'give credits to several, nobody ticked' => [Role::EmployerAdmin, '/employer', 'post', '/employer/allocations', ['mode' => 'bulk', 'tax_cover' => 'employee', 'occasion' => 'monthly', 'recipients' => 'selected', 'amount' => '5']],
             'program setup, bad budget' => [Role::EmployerAdmin, '/employer', 'post', '/employer/program', ['monthly_budget' => 'abc', 'monthly_allowance' => '']],
-            'redeem, nothing chosen' => [Role::Employee, '/employee', 'post', '/employee/redeem', ['merchant_id' => '', 'amount' => 'abc']],
-            'redeem from a menu, bad quantity' => [Role::Employee, '/employee', 'post', '/employee/redeem', ['merchant_id' => 'grind', 'items' => ['latte' => '99']]],
-            'redeem from a menu, nothing picked' => [Role::Employee, '/employee', 'post', '/employee/redeem', ['merchant_id' => 'grind', 'items' => ['latte' => '0']]],
-            'pay code, bad amount' => [Role::Employee, '/employee', 'post', '/employee/pay-code', ['pay_merchant_id' => 'grind', 'amount' => 'abc']],
-            'pay code from a menu, nothing picked' => [Role::Employee, '/employee', 'post', '/employee/pay-code', ['pay_merchant_id' => 'grind', 'items' => ['latte' => '0']]],
+            'redeem from a menu, bad quantity' => [Role::Employee, '/wallet', 'post', '/employee/redeem', ['merchant_id' => 'grind', 'items' => ['latte' => '99']]],
+            'redeem from a menu, nothing picked' => [Role::Employee, '/wallet', 'post', '/employee/redeem', ['merchant_id' => 'grind', 'items' => ['latte' => '0']]],
+            'pay code, bad amount' => [Role::Employee, '/wallet', 'post', '/employee/pay-code', ['pay_merchant_id' => 'grind', 'amount' => 'abc']],
+            'pay code from a menu, nothing picked' => [Role::Employee, '/wallet', 'post', '/employee/pay-code', ['pay_merchant_id' => 'grind', 'items' => ['latte' => '0']]],
             'deny, no reason given' => [Role::BidAdmin, '/bid-admin', 'post', 'deny', ['reason' => '']],
             'menu, change a product badly' => [Role::Merchant, '/merchant/menu', 'post', 'menu-product', ['name' => '', 'price' => 'free']],
             'pay code at the counter, not valid' => [Role::Merchant, '/merchant', 'post', '/merchant/pay-code', ['pay_code' => 'ZZZZZZ']],
             'menu, add a product badly' => [Role::Merchant, '/merchant/menu', 'post', '/merchant/menu', ['name' => '', 'price' => '0']],
-            'feedback, empty' => [Role::Employee, '/employee', 'post', '/feedback', ['page_url' => 'http://localhost/employee']],
+            'feedback, empty' => [Role::Employee, '/wallet', 'post', '/feedback', ['page_url' => 'http://localhost/employee']],
             'change password, wrong current one' => [Role::Employee, '/account', 'put', '/user/password', ['current_password' => 'wrong', 'password' => 'x', 'password_confirmation' => 'y']],
             'apply to join, empty' => [null, '/apply', 'post', '/apply', []],
             'merchant fee review, bad' => [Role::PlatformAdmin, '/bid-admin/fees', 'post', '/bid-admin/fees/review', ['percent' => 'abc', 'fixed' => 'x', 'reason' => '']],

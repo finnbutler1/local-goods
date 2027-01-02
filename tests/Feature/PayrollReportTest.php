@@ -135,6 +135,7 @@ class PayrollReportTest extends TestCase
 
     public function test_only_credits_given_count_not_credits_bought_and_not_yet_given(): void
     {
+        $this->seedOnAFixedDate(); // On the 1st of a month the seed gives that day's allowances.
         $this->seed(DatabaseSeeder::class);
         $employer = $this->employer();
         $ledger = app(CreditLedger::class);

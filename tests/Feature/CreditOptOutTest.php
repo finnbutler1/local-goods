@@ -100,13 +100,13 @@ class CreditOptOutTest extends TestCase
         $this->assertSame(1, CreditOptOutChange::count());
 
         $this->get(route('employee.credits'))->assertOk()->assertSee('You have stopped receiving credits')->assertSee('Start receiving credits again');
-        $this->get(route('employee.wallet'))->assertOk()->assertSee('data-opted-out-notice', false);
+        $this->get(route('wallet'))->assertOk()->assertSee('data-opted-out-notice', false);
 
         // Start again: no question asked.
         $this->post(route('employee.credits.update'), ['receive' => '1'])
             ->assertSessionHas('status', 'You will receive credits again. Your employer can give you credits from now on.');
         $this->assertFalse($employee->fresh()->hasOptedOutOfCredits());
-        $this->get(route('employee.wallet'))->assertOk()->assertDontSee('data-opted-out-notice', false);
+        $this->get(route('wallet'))->assertOk()->assertDontSee('data-opted-out-notice', false);
 
         $log = CreditOptOutChange::orderBy('id')->get();
         $this->assertSame([true, false], $log->pluck('opted_out')->all());

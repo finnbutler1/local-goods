@@ -93,7 +93,7 @@ class SandboxWalkthroughTest extends TestCase
         $this->assertSame($before + 10000, $balance());
 
         // 3. Pay at a merchant as the employee: the fraud check clears it.
-        $this->switchRole('employee')->assertRedirect(route('employee.wallet'));
+        $this->switchRole('employee')->assertRedirect(route('explore'));
         $grind = $this->insideSandbox(fn () => Merchant::where('name', 'Farragut Grind')->value('id'));
         $this->sandboxPost(route('employee.redeem'), ['merchant_id' => $grind, 'amount' => '12.50'])->assertSessionHasNoErrors();
         $cleared = $this->insideSandbox(fn () => Redemption::orderByDesc('id')->first());

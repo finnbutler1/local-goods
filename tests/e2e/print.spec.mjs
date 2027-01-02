@@ -5,6 +5,7 @@
 // Local only, like the other specs: `npm run test:e2e`. The scratch app has no
 // Stripe keys, so the header says "Simulated payments, no real money".
 import { test, expect } from './csp-guard.mjs';
+import { openShop } from './shops.mjs';
 import { giveCode } from './two-step.mjs';
 import { join } from 'node:path';
 
@@ -71,9 +72,7 @@ test.describe('print', () => {
 
     test('employee wallet, with a live pay code that must not print', async ({ page }) => {
         await logIn(page, 'employee');
-        await page.goto('/employee?tab=in-person');
-        await page.locator('#pay-merchant').selectOption({ index: 1 });
-        await page.getByRole('button', { name: 'Next' }).click();
+        await openShop(page, 'Farragut Grind', 'in-person');
         await page.locator('#pay-amount').fill('4.00');
         await page.getByRole('button', { name: 'Get pay code' }).click();
         const card = page.locator('[data-pay-code], .pay-body .font-display').first();
@@ -88,7 +87,7 @@ test.describe('print', () => {
         }
         // The receipts the person can print stay.
         await page.emulateMedia({ media: 'screen' });
-        await page.goto('/employee#history');
+        await page.goto('/wallet#history');
         await expectCleanPrint(page, { signedIn: true });
         await savePdf(page, 'print-employee-wallet');
     });
@@ -112,6 +111,10 @@ test.describe('print', () => {
         expect(await page.locator('[data-more]:visible').count()).toBe(await page.locator('[data-more]').count());
         // Nothing runs off the right edge of the paper (Letter minus margins is 7.3in).
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
+        // The sentence about refunded tax stays in its own column, whichever month it is under.
+        const refunded = page.locator('[data-tax-refunded]');
+        expect(await refunded.count()).toBeGreaterThan(0);
+        expect(await refunded.evaluateAll((all) => all.every((e) => e.scrollWidth <= e.clientWidth))).toBe(true);
         await savePdf(page, 'print-merchant');
     });
 

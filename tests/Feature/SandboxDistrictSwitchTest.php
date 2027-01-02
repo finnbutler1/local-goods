@@ -155,7 +155,7 @@ class SandboxDistrictSwitchTest extends TestCase
 
         // Order to go from the menu: an oat latte, prepared food, 10% tax.
         $this->switchRole('employee');
-        $this->sandboxGet(route('employee.wallet'))->assertOk()->assertSee('Kettlewhistle Café')->assertDontSee('Farragut Grind');
+        $this->sandboxGet(route('explore'))->assertOk()->assertSee('Kettlewhistle Café')->assertDontSee('Farragut Grind');
         $this->sandboxPost(route('employee.redeem'), ['merchant_id' => $cafe->id, 'items' => [$latte->id => 1]])->assertSessionHasNoErrors();
         $sale = $this->insideSandbox(fn () => Redemption::orderByDesc('id')->firstOrFail());
         $this->assertSame([$cafe->id, Redemption::CHANNEL_TO_GO, Redemption::STATUS_APPROVED], [$sale->merchant_id, $sale->channel, $sale->status]);

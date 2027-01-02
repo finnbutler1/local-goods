@@ -51,8 +51,11 @@ use App\Http\Controllers\Districts\WhoDoesWhatController;
 use App\Http\Controllers\EmailUnsubscribeController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\Employee\EmployeeWalletController;
+use App\Http\Controllers\Employee\ExploreController;
 use App\Http\Controllers\Employee\PayCodeController;
+use App\Http\Controllers\Employee\PayController;
 use App\Http\Controllers\Employee\ReceivingCreditsController;
+use App\Http\Controllers\Employee\ShopPageController;
 use App\Http\Controllers\Employer\BillingController;
 use App\Http\Controllers\Employer\EmployerDashboardController;
 use App\Http\Controllers\Employer\EmployerReportController;
@@ -275,9 +278,14 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('role:employee')->group(function () {
-        Route::get('/employee', [EmployeeWalletController::class, 'show'])->name('employee.wallet');
-        // The same wallet at a resident's address (ADR 0062). Its forms and links use the one above, which leads here.
-        Route::get('/wallet', [EmployeeWalletController::class, 'show'])->name('resident.wallet');
+        // Three tabs and a page for each shop, for employees and residents alike (ADR 0066). Opening one records nothing (PrivatePages).
+        Route::get('/explore', [ExploreController::class, 'show'])->name('explore');
+        Route::get('/shops', fn () => redirect()->route('explore'))->name('shops.index');
+        Route::get('/shops/{merchant}', [ShopPageController::class, 'show'])->where('merchant', '[0-9]{1,18}')->name('shops.show');
+        Route::get('/pay', [PayController::class, 'show'])->name('pay');
+        Route::get('/wallet', [EmployeeWalletController::class, 'show'])->name('wallet');
+        // Where all of it was before: old links, bookmarks and emails lead on from here, for good (OldWalletLinks).
+        Route::get('/employee', [ExploreController::class, 'oldWallet'])->name('employee.home');
         // Receiving credits (ADR 0046): stop (asks first) or start again. Credits already given stay theirs.
         Route::get('/employee/decisions', [PaymentDecisionsController::class, 'forEmployee'])->middleware('throttle:60,1,employee.decisions')->name('employee.decisions');
         Route::get('/account/credits', [ReceivingCreditsController::class, 'show'])->name('employee.credits');

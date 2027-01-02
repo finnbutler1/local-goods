@@ -38,7 +38,7 @@ class OtherDevicesController extends Controller
             AuditLog::record(AuditAction::OtherDevicesSignedOut, $request->user(), $request->user());
         }
 
-        // From the wallet of someone who left their job (ADR 0061), back to the wallet.
-        return redirect()->route($request->input('from') === 'wallet' ? 'employee.wallet' : 'account')->with('status', 'Logged out of all other devices. You are still logged in here.');
+        // From the notice someone who left their job sees (ADR 0061), back to their own pages.
+        return redirect()->route($request->input('from') === 'wallet' ? 'explore' : 'account')->with('status', 'Logged out of all other devices. You are still logged in here.');
     }
 }

@@ -76,7 +76,7 @@ class MovingOutTest extends TestCase
         $this->assertNull($login->refresh()->sign_in_email_untrusted_at);
         $this->assertSame('wren@inbox.test', SignInEmail::forLinks($login));
         $this->assertSame(1, DB::table(config('auth.passwords.users.table'))->count(), 'A link already sent still works');
-        $this->actingAsWithoutMembership($login)->get(route('resident.wallet'))->assertOk()->assertSee('You moved out of Example House')->assertDontSee('password links');
+        $this->actingAsWithoutMembership($login)->get(route('wallet'))->assertOk()->assertSee('You moved out of Example House')->assertDontSee('password links');
     }
 
     public function test_an_address_nobody_confirmed_stops_getting_them(): void
@@ -86,7 +86,7 @@ class MovingOutTest extends TestCase
 
         $this->assertNotNull($login->refresh()->sign_in_email_untrusted_at);
         $this->assertFalse($this->resetLinkSent($login));
-        $this->actingAsWithoutMembership($login)->get(route('resident.wallet'))->assertOk()->assertSee('because nobody confirmed it');
+        $this->actingAsWithoutMembership($login)->get(route('wallet'))->assertOk()->assertSee('because nobody confirmed it');
 
         // Moving back opens nothing again, as for a job.
         app(EmployeeLeaving::class)->back($wallet->refresh(), $this->manager);

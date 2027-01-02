@@ -115,7 +115,7 @@ class SandboxMerchantSwitchTest extends TestCase
         $this->assertTrue($sale->isApproved());
 
         // The confirmation offers to see it as that merchant.
-        $this->sandboxGet(route('employee.wallet'))->assertOk()
+        $this->sandboxGet(route('pay'))->assertOk()
             ->assertSee('data-see-as-merchant', false)
             ->assertSee('name="merchant_id" value="'.$other->id.'"', false)
             ->assertSee('See this as the merchant');
@@ -318,7 +318,7 @@ class SandboxMerchantSwitchTest extends TestCase
         $this->sandboxPost(route('employee.redeem'), ['merchant_id' => $other->id, 'amount' => '13.37'])->assertSessionHasNoErrors();
 
         // The role bar is just the five role buttons: no merchant list there any more.
-        $this->sandboxGet(route('employee.wallet'))->assertOk()
+        $this->sandboxGet(route('wallet'))->assertOk()
             ->assertDontSee('sandbox-merchant-pick', false)
             ->assertDontSee('data-sandbox-merchant-picker', false);
 

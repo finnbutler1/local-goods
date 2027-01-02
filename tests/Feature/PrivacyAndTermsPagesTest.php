@@ -60,18 +60,18 @@ class PrivacyAndTermsPagesTest extends TestCase
         $this->get('/terms')->assertOk()->assertSee('data-last-updated', false)->assertSee('February 3, 2027')->assertDontSee('March 4, 2027');
     }
 
-    /** Shipped 2026-12-31: what is kept for payroll, on Privacy and the FAQ (ADR 0065); the Terms didn't change. Shipped 2026-12-30: easier months for employers (ADR 0061) on Privacy, Terms and the FAQ. Security last changed on 2026-12-28. Who Does What and Business Model say credits have no expiry date today, so they have the same date. The eval and Coming Next pages name residential buildings since that day too (ADR 0062). */
+    /** Shipped 2027-01-02: shops looked at and searches are not recorded, on Privacy and the FAQ (ADR 0066). Shipped 2026-12-31: what is kept for payroll, on Privacy and the FAQ (ADR 0065); the Terms didn't change. Shipped 2026-12-30: easier months for employers (ADR 0061) on Privacy, Terms and the FAQ. Security last changed on 2026-12-28. Who Does What and Business Model say credits have no expiry date today, so they have the same date. The eval and Coming Next pages name residential buildings since that day too (ADR 0062). */
     public function test_the_shipped_date_is_the_last_deploy_that_changed_them(): void
     {
-        foreach (['privacy' => '2026-12-31', 'terms' => '2026-12-30', 'faq' => '2026-12-31', 'security' => '2026-12-28', 'who-does-what' => '2026-12-30', 'business-model' => '2026-12-30', 'eval' => '2026-12-30', 'coming-next' => '2026-12-30'] as $page => $date) {
+        foreach (['privacy' => '2027-01-02', 'terms' => '2026-12-30', 'faq' => '2027-01-02', 'security' => '2026-12-28', 'who-does-what' => '2026-12-30', 'business-model' => '2026-12-30', 'eval' => '2026-12-30', 'coming-next' => '2026-12-30'] as $page => $date) {
             $this->assertSame($date, config("localgoods.pages_updated.{$page}"), $page);
         }
         $this->get('/terms')->assertOk()->assertSee('December 30, 2026');
-        $this->get('/privacy')->assertOk()->assertSee('December 31, 2026')->assertSee("in a way designed to keep one person's spending private", false)->assertDontSee('without being able to work out');
+        $this->get('/privacy')->assertOk()->assertSee('January 1, 2027')->assertSee("in a way designed to keep one person's spending private", false)->assertDontSee('without being able to work out');
         $this->get('/terms')->assertSee('What you can see about spending:');
         $this->get('/faq')->assertSee('Can my employer see what I buy?')->assertSee('Can I see how the credits are used?');
         $this->get('/security')->assertOk()->assertSee('December 28, 2026');
-        $this->get('/faq')->assertOk()->assertSee('December 31, 2026');
+        $this->get('/faq')->assertOk()->assertSee('January 1, 2027');
         $this->get('/who-does-what')->assertOk()->assertSee('December 30, 2026')->assertSee('Credits have no expiry date today.');
         $this->signIn(Role::PlatformAdmin);
         $this->get('/business-model')->assertOk()->assertSee('December 30, 2026')->assertSee('Credits have no expiry date today.');
@@ -319,7 +319,7 @@ class PrivacyAndTermsPagesTest extends TestCase
 
         foreach ([Role::Employee, Role::Merchant, Role::EmployerAdmin, Role::BidAdmin, Role::PlatformAdmin] as $role) {
             $html = $this->actingAs($this->signIn($role))->get(match ($role) {
-                Role::Employee => '/employee', Role::Merchant => '/merchant', Role::EmployerAdmin => '/employer',
+                Role::Employee => '/wallet', Role::Merchant => '/merchant', Role::EmployerAdmin => '/employer',
                 Role::BidAdmin => '/bid-admin', default => '/admin',
             })->assertOk()->getContent();
             $this->assertStringContainsString('href="'.route('privacy').'"', $html, $role->value);

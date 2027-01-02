@@ -83,12 +83,6 @@ enum OrganizationKind: string
         return $this === self::Building ? 'building.home' : Role::EmployerAdmin->dashboardRoute();
     }
 
-    /** Where the people it gives credits to land: the same wallet, at a neutral address for a resident. */
-    public function walletRoute(): string
-    {
-        return $this === self::Building ? 'resident.wallet' : 'employee.wallet';
-    }
-
     /**
      * A building manager's own menu; null = the role's usual one.
      *

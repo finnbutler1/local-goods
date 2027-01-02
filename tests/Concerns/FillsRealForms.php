@@ -57,8 +57,8 @@ trait FillsRealForms
         };
 
         return match ($route) {
-            'employee.redeem' => $open(Role::Employee, route('employee.wallet', ['merchant' => $grind]), ['amount' => '6.50']),
-            'employee.pay-code.store' => $open(Role::Employee, route('employee.wallet', ['tab' => 'in-person', 'pay_merchant' => $grind]), ['amount' => '6.50']),
+            'employee.redeem' => $open(Role::Employee, route('shops.show', ['merchant' => $grind, 'pay' => 'to-go']), ['amount' => '6.50']),
+            'employee.pay-code.store' => $open(Role::Employee, route('shops.show', ['merchant' => $grind, 'pay' => 'in-person']), ['amount' => '6.50']),
             'employer.allocations.store' => $open(Role::EmployerAdmin, route('employer.dashboard'),
                 ['occasion' => 'recognition', 'tax_cover' => 'employee', 'amount' => '25', 'employee_id' => Employee::orderBy('id')->value('id')], ['mode' => 'individual']),
             'employer.monthly.store' => $this->monthlyForm(),
@@ -72,7 +72,7 @@ trait FillsRealForms
             'employers.apply.store' => $this->asVisitor(route('employers.apply'), route($route),
                 $this->employerApplicationData() + ['district_id' => $this->openDistrict()->id, 'prototype' => '1', 'authority' => '1']),
 
-            'feedback.store' => $open(Role::Employee, route('employee.wallet'), ['category' => 'ux_design', 'rating' => '4', 'severity' => 'nice_to_have', 'comment' => 'Example comment.']),
+            'feedback.store' => $open(Role::Employee, route('wallet'), ['category' => 'ux_design', 'rating' => '4', 'severity' => 'nice_to_have', 'comment' => 'Example comment.']),
             'employer.payroll-tax.corrections.store' => $open(Role::EmployerAdmin, route('employer.payroll-tax.gift', $gift = $this->ownGift()), ['repaid_amount' => '5.00', 'repaid_on' => now('America/New_York')->format('Y-m-d')], ['kind' => 'repaid'], [$gift]),
             'employer.groups.store' => $open(Role::EmployerAdmin, route('employer.groups'), ['group_name' => 'Example group', 'monthly' => '75']),
             'employer.roster.store' => $open(Role::EmployerAdmin, route('employer.people'), ['display_name' => 'Wren Okafor']),
@@ -95,7 +95,7 @@ trait FillsRealForms
             'bid-admin.invitations.renew' => $open(Role::BidAdmin, route('bid-admin.people'), ['confirmed' => Confirmations::NEW_INVITATION_LINK], [], [$this->openInvitation()]),
             'admin.invitations.renew' => $open(Role::PlatformAdmin, route('admin.invitations'), ['confirmed' => Confirmations::NEW_INVITATION_LINK], [], [$this->openInvitation()]),
 
-            'employee.correction.store' => $open(Role::Employee, route('employee.wallet'), ['reason' => 'wrong_amount', 'note' => 'Example note.'], [], [$this->ownSale()]),
+            'employee.correction.store' => $open(Role::Employee, route('wallet'), ['reason' => 'wrong_amount', 'note' => 'Example note.'], [], [$this->ownSale()]),
             'merchant.correction.redemption' => $open(Role::Merchant, route('merchant.dashboard'), ['reason' => 'wrong_amount', 'note' => 'Example note.'], [], [$this->ownSale()]),
             'merchant.correction.payout' => $open(Role::Merchant, route('merchant.dashboard'), ['reason' => 'not_received', 'note' => 'Example note.'], [], [$this->stripePayout()]),
             'employer.correction.store' => $open(Role::EmployerAdmin, route('employer.dashboard'), ['reason' => 'bought_too_much', 'note' => 'Example note.']),

@@ -208,7 +208,8 @@
                     <dd class="text-sm text-muted">On {{ $month['orders'] }} cleared menu {{ Str::plural('order', $month['orders']) }}</dd>
                     @if ($month['refunds'] > 0)
                         {{-- Refunds (ADR 0028): their tax comes off in the month the refund completed. --}}
-                        <dd class="tabular text-sm text-muted" data-tax-refunded="{{ $key }}">{{ Money::format($month['tax_cents']) }} added at checkout, less {{ Money::format($month['refunded_tax_cents']) }} refunded on {{ $month['refunds'] }} {{ Str::plural('refund', $month['refunds']) }}</dd>
+                        {{-- Only the amounts are "tabular": printed, that class keeps its text on one line. --}}
+                        <dd class="text-sm text-muted" data-tax-refunded="{{ $key }}"><span class="tabular">{{ Money::format($month['tax_cents']) }}</span> added at checkout, less <span class="tabular">{{ Money::format($month['refunded_tax_cents']) }}</span> refunded on {{ $month['refunds'] }} {{ Str::plural('refund', $month['refunds']) }}</dd>
                     @endif
                 </div>
             @endforeach

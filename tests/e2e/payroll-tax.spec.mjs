@@ -119,7 +119,7 @@ test('the year-end summary fits a phone, the tax sheet prints on one page, and a
 
     await page.getByRole('navigation', { name: 'Sandbox roles' }).getByRole('button', { name: /Employee/ }).first().click();
     await page.waitForLoadState('load');
-    await page.goto('/employee');
+    await page.goto('/wallet');
     await expect(page.locator('[data-paycheck]')).toContainText('Your employer\'s payroll decides how');
     await expect(page.locator('[data-pay-note]').first()).toContainText('Your employer can change this.');
     await fitsAPhone(page, 'wallet');

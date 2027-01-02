@@ -10,6 +10,14 @@ checks, with no screen reader).
 
 ## What was tested
 
+### Explore, shop pages, Pay and Wallet, automated (2027-01-01, local)
+
+- **What ran.** `explore.spec.mjs` in Chromium: all four pages at 320px in light and dark (nothing wider than the screen, 44px to
+  press); finding a shop and changing the way to pay with the keyboard alone; the number of places found is announced once typing
+  stops; and the whole list, a shop's page and its forms without JavaScript. `AccessibilityAudit` checks the markup of each page.
+- **Not tested** with a screen reader or on a real phone.
+- Explore after its new layout (2027-01-02): at 390 × 844 the search, the kinds and the first shop show above the tab bar with a payment waiting and one decided, signed in and in the sandbox; nothing sideways at 320 px; the Map button is a native `summary`; a refused payment is said in words, in the same style as an approved one.
+
 ### Payroll & Tax, automated (2026-12-31, local)
 
 - **What ran.** `npm run test:e2e` in Chromium: Payroll & Tax, the year-end summary, the tax sheet and the employee's wallet at 320px

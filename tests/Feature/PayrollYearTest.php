@@ -149,7 +149,7 @@ class PayrollYearTest extends TestCase
         $this->ana->forceFill(['user_id' => $login->id])->save();
         OrganizationMembership::ensure($login, Role::Employee, $this->employer);
         $old = $this->gift($this->ana, 5000, null);
-        $wallet = fn () => html_entity_decode($this->actingAs($login)->get(route('employee.wallet'))->assertOk()->getContent(), ENT_QUOTES);
+        $wallet = fn () => html_entity_decode($this->actingAs($login)->get(route('wallet'))->assertOk()->getContent(), ENT_QUOTES);
 
         // "Not recorded": the general words only.
         $this->assertStringContainsString(PaycheckNote::GENERAL, $wallet());
@@ -180,7 +180,7 @@ class PayrollYearTest extends TestCase
         $resident->forceFill(['user_id' => $login->id])->save();
         OrganizationMembership::ensure($login, Role::Employee, Employer::findOrFail($building->id));
         app(CreditLedger::class)->allocate($building, $resident, 1000, null, Occasion::MoveIn);
-        $html = $this->actingAs($login)->followingRedirects()->get(route('employee.wallet'))->assertOk()->getContent();
+        $html = $this->actingAs($login)->followingRedirects()->get(route('wallet'))->assertOk()->getContent();
         foreach (['paycheck', 'pay stub', 'data-pay-note', 'Payroll'] as $words) {
             $this->assertStringNotContainsString($words, $html);
         }

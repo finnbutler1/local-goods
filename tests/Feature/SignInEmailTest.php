@@ -121,7 +121,7 @@ class SignInEmailTest extends TestCase
     {
         app(EmployeeLeaving::class)->left($this->wallet, $this->hr);
         EmailOptOuts::stop(self::WORK, EmailCategory::PaymentUpdates);
-        $this->actingAs($this->person->fresh())->get(route('employee.wallet'))->assertOk()->assertSee('Move your sign-in to your own email');
+        $this->actingAs($this->person->fresh())->get(route('wallet'))->assertOk()->assertSee('Move your sign-in to your own email');
         $this->ask('move')->assertSessionHas('notice', SignInEmailChanges::SENT);
         $this->post(route('sign-in-email.confirm.store'), ['link' => $this->linkTo()])->assertRedirect(route('sign-in-email'))->assertSessionHas('status');
 
@@ -212,13 +212,15 @@ class SignInEmailTest extends TestCase
 
     public function test_the_wallet_invites_once_and_hr_never_sees_whether_they_did(): void
     {
-        $this->get(route('employee.wallet'))->assertOk()->assertSee('data-personal-email-invite', false);
+        $this->get(route('explore'))->assertOk()->assertSee('data-personal-email-invite', false);
+        $this->get(route('wallet'))->assertOk()->assertSee('data-personal-email-invite', false);
         $this->actingAs($this->hr)->get(route('employer.people'));   // lets the last message go by
         $people = fn () => preg_replace(['/nonce="[^"]+"/', '/value="[^"]{20,}"/', '/content="[A-Za-z0-9]{40}"/', '/data-token="[^"]+"/'], '', $this->actingAs($this->hr)->get(route('employer.people'))->assertOk()->getContent());
         $before = $people();
 
-        $this->actingAs($this->person)->post(route('sign-in-email.later'))->assertRedirect(route('employee.wallet'));
-        $this->get(route('employee.wallet'))->assertOk()->assertDontSee('data-personal-email-invite', false);
+        $this->actingAs($this->person)->post(route('sign-in-email.later'))->assertRedirect(route('explore'));
+        $this->get(route('explore'))->assertOk()->assertDontSee('data-personal-email-invite', false);
+        $this->get(route('wallet'))->assertOk()->assertDontSee('data-personal-email-invite', false);
         $this->get(route('account'))->assertOk()->assertSee('Manage your sign-in email');
 
         $this->ask('move');
@@ -245,7 +247,7 @@ class SignInEmailTest extends TestCase
         $this->actingAs($this->signIn(Role::PlatformAdmin))->get(route('sign-in-email'))->assertNotFound();
         config(['demo.accounts.employee.email' => self::WORK]);
         $this->actingAs($this->person)->get(route('sign-in-email'))->assertNotFound();
-        $this->get(route('employee.wallet'))->assertOk()->assertDontSee('data-personal-email-invite', false);
+        $this->get(route('wallet'))->assertOk()->assertDontSee('data-personal-email-invite', false);
         config(['demo.accounts.employee.email' => 'nobody@inbox.test']);
         $this->emailOff();
         $this->get(route('sign-in-email'))->assertNotFound();

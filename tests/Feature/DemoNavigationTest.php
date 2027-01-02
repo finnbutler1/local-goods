@@ -32,7 +32,7 @@ class DemoNavigationTest extends TestCase
                 $this->assertStringContainsString('href="'.route($item['route']).'"', $html);
             }
             if ($role !== Role::Employee) {
-                $this->assertStringNotContainsString('href="'.route('employee.wallet').'"', $html, $role->value);
+                $this->assertStringNotContainsString('href="'.route('wallet').'"', $html, $role->value);
             }
             if (! in_array($role, [Role::BidAdmin, Role::PlatformAdmin], true)) {
                 $this->assertStringNotContainsString('href="'.route('bid-admin.dashboard').'"', $html, $role->value);

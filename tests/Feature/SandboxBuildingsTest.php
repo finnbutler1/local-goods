@@ -120,13 +120,13 @@ class SandboxBuildingsTest extends TestCase
     public function test_the_role_bar_follows_the_buildings_and_leaves_them_with_the_district(): void
     {
         $this->startSandbox();
-        $this->switchRole('resident')->assertRedirect(route('resident.wallet'));
-        $this->sandboxGet('/wallet')->assertOk()->assertSee('Resident')->assertSee(SandboxBuildingsSeeder::LARGER)
+        $this->switchRole('resident')->assertRedirect(route('explore'));
+        $this->sandboxGet('/explore')->assertOk()->assertSee('Resident')->assertSee(SandboxBuildingsSeeder::LARGER)
             ->assertSee('<span class="sr-only">Switch to </span>Resident<span class="sr-only"> (current)</span>', false)
             ->assertSee('Larkspur Row BID<span class="sr-only"> (current)</span>', false);
 
         // The buildings are only in Larkspur Row: the other district gives the closest usual role.
-        $this->sandboxPost(route('sandbox.district'), ['district' => config('districts.default_slug')])->assertRedirect(route('employee.wallet'));
+        $this->sandboxPost(route('sandbox.district'), ['district' => config('districts.default_slug')])->assertRedirect(route('explore'));
         $this->switchRole('building_manager');
         $this->sandboxPost(route('sandbox.district'), ['district' => SandboxSecondDistrictSeeder::SLUG])->assertRedirect(route('building.home'));
         $this->sandboxPost(route('sandbox.district'), ['district' => config('districts.default_slug')])->assertRedirect(route('employer.dashboard'));
@@ -149,10 +149,9 @@ class SandboxBuildingsTest extends TestCase
         $this->sandboxPost(route('building.give.store'), $gift + ['seen' => $seen[1]])->assertSessionHasNoErrors()->assertSessionHas('status');
 
         $before = $this->report();
-        $this->sandboxPost(route('sandbox.role'), ['role' => 'resident', 'step' => $step + 1])->assertRedirect(route('resident.wallet'));
+        $this->sandboxPost(route('sandbox.role'), ['role' => 'resident', 'step' => $step + 1])->assertRedirect(route('explore'));
         $this->sandboxGet('/wallet')->assertOk()->assertSee('data-own-month', false)->assertSee('<dd class="mt-1 text-2xl font-bold tabular" data-own-spent>$8.50</dd>', false);
         $this->sandboxPost(route('employee.redeem'), ['merchant_id' => $shop->id, 'amount' => '12.00'])->assertSessionHasNoErrors();
-        $this->sandboxGet('/employee')->assertRedirect(route('resident.wallet'));
         $this->sandboxGet('/wallet')->assertSee('data-own-spent>$20.50</dd>', false);
 
         $this->sandboxPost(route('sandbox.role'), ['role' => 'building_manager', 'step' => $step + 2])->assertRedirect(route('building.reports', ['period' => '2026-10']));

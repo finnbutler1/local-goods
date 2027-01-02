@@ -191,10 +191,13 @@ class DistrictRulesTest extends TestCase
         $this->signIn(Role::Employee);
         $hidden = $this->newMerchant(['name' => 'Off The Map Cafe']);
 
-        $this->get('/employee')->assertOk()->assertSee('Farragut Grind')->assertDontSee('Off The Map Cafe');
+        foreach (['/explore', '/pay'] as $page) {
+            $this->get($page)->assertOk()->assertSee('Farragut Grind')->assertDontSee('Off The Map Cafe');
+        }
+        $this->get('/shops/'.$hidden->id)->assertNotFound()->assertSee("This shop isn't available", false)->assertDontSee('Off The Map Cafe');
 
-        $this->from('/employee')->post('/employee/redeem', ['merchant_id' => $hidden->id, 'amount' => '5.00'])
-            ->assertRedirect('/employee')
+        $this->from('/wallet')->post('/employee/redeem', ['merchant_id' => $hidden->id, 'amount' => '5.00'])
+            ->assertRedirect(route('shops.show', ['merchant' => $hidden->id, 'pay' => 'to-go']).'#redeem')
             ->assertSessionHasErrors(['merchant_id' => str_replace(':district', 'Golden Triangle BID', DistrictRules::NOT_REDEEMABLE)]);
         $this->assertSame(0, $hidden->redemptions()->count());
     }

@@ -219,11 +219,11 @@ class ShopStatusTest extends TestCase
         $open = app(PayCodes::class)->issue($employee, $this->shop(), 1000);
         $this->changes()->suspend($this->shop(), $this->admin(), self::WHY);
         $this->assertSame([PayCode::STATUS_CANCELLED, PayCode::BY_SHOP_STOPPED], [$open->fresh()->status, $open->fresh()->cancelled_by]);
-        $this->actingAs($login)->get(route('employee.wallet', ['pay_code' => $open->id]))->assertOk()
+        $this->actingAs($login)->get(route('pay', ['pay_code' => $open->id]))->assertOk()
             ->assertSee('taking Local Goods credits, so your pay code was cancelled. Your credits are still yours.', false)->assertDontSee(self::WHY);
 
         // No new code.
-        $this->from('/employee')->post(route('employee.pay-code.store'), ['pay_merchant_id' => $this->shop()->id, 'amount' => '10.00'])
+        $this->from('/wallet')->post(route('employee.pay-code.store'), ['pay_merchant_id' => $this->shop()->id, 'amount' => '10.00'])
             ->assertSessionHasErrors(['pay_merchant_id' => DistrictRules::NOT_TAKING_SALES], null, 'payCode');
         $this->changes()->reopen($this->shop(), $this->admin(), 'Example: it is back.');
 
@@ -247,10 +247,14 @@ class ShopStatusTest extends TestCase
         $this->employee()->forceFill(['user_id' => $login->id])->save();
         $this->changes()->suspend($this->shop(), $this->admin(), self::WHY);
 
-        $this->actingAs($login)->from('/employee')->followingRedirects()->post(route('employee.redeem'), ['merchant_id' => $this->shop()->id, 'amount' => '10.00'])
+        $this->actingAs($login)->from('/wallet')->followingRedirects()->post(route('employee.redeem'), ['merchant_id' => $this->shop()->id, 'amount' => '10.00'])
             ->assertSee(DistrictRules::NOT_TAKING_SALES)->assertDontSee(self::WHY);
-        $wallet = $this->get('/employee')->getContent();
-        $this->assertStringNotContainsString('<option value="'.$this->shop()->id.'"', $wallet, 'Gone from the list');
+        $this->actingAs($login)->from('/wallet')->followingRedirects()->post(route('employee.pay-code.store'), ['pay_merchant_id' => $this->shop()->id, 'amount' => '10.00'])
+            ->assertSee(DistrictRules::NOT_TAKING_SALES)->assertDontSee(self::WHY);
+        foreach (['/explore', '/pay'] as $page) {
+            $this->assertStringNotContainsString('/shops/'.$this->shop()->id, $this->get($page)->assertOk()->getContent(), 'Gone from the list');
+        }
+        $this->get('/shops/'.$this->shop()->id)->assertNotFound()->assertDontSee('Farragut Grind')->assertDontSee(self::WHY);
         $this->assertStringNotContainsString('Farragut Grind', $this->get('/district')->getContent(), 'And from the map');
         $this->assertSame(10000, $this->employee()->balanceCents());
     }

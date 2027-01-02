@@ -16,7 +16,7 @@
         @foreach ($streetLabels() as $label)
             <text class="dd-street-label" x="{{ $label['x'] }}" y="{{ $label['y'] }}" transform="rotate({{ $label['angle'] }} {{ $label['x'] }} {{ $label['y'] }})" text-anchor="{{ $label['anchor'] }}" aria-hidden="true">{{ $label['text'] }}</text>
         @endforeach
-        <path class="dd-route dd-draw" d="{{ $route($points) }}" pathLength="1" />
+        @unless ($crowded())<path class="dd-route dd-draw" d="{{ $route($points) }}" pathLength="1" />@endunless
         @foreach ($points as $point)
             @php([$lx, $ly, $anchor] = $labelAt($point))
             @if ($point['href'])
@@ -28,7 +28,7 @@
             @else
                 <circle class="{{ $point['local'] ? 'dd-local' : 'dd-stop' }}" cx="{{ $point['x'] }}" cy="{{ $point['y'] }}" r="{{ $point['local'] ? 22 : 15 }}" data-stop="{{ $point['name'] }}" @if ($point['local']) data-local-stop @endif />
             @endif
-            <text @class(['dd-label', 'dd-label-local' => $point['local']]) x="{{ $lx }}" y="{{ $ly }}" text-anchor="{{ $anchor }}" aria-hidden="true">@foreach ($point['lines'] as $i => $line)<tspan x="{{ $lx }}" dy="{{ $i === 0 ? 0 : 26 }}">{{ $line }}</tspan>@endforeach</text>
+            <text @class(['dd-label', 'dd-label-local' => $point['local'], 'dd-label-tucked' => $point['tucked'] ?? false]) x="{{ $lx }}" y="{{ $ly }}" text-anchor="{{ $anchor }}" aria-hidden="true">@foreach ($point['lines'] as $i => $line)<tspan x="{{ $lx }}" dy="{{ $i === 0 ? 0 : 26 }}">{{ $line }}</tspan>@endforeach</text>
             @if ($point['local'])
                 <text class="dd-label-sub" x="{{ $lx }}" y="{{ $ly + 26 }}" text-anchor="{{ $anchor }}" aria-hidden="true">local stop</text>
             @endif

@@ -91,7 +91,7 @@ class HonestyLabelsWorldTest extends TestCase
 
     public function test_the_real_wording_names_the_prototype_and_the_money_mode(): void
     {
-        $wallet = $this->actingAs($this->tenantUser('B', Role::Employee))->get('/employee')->assertOk();
+        $wallet = $this->actingAs($this->tenantUser('B', Role::Employee))->get('/wallet')->assertOk();
         $wallet->assertSee('Prototype. Payments are simulated: no real money is charged or paid out.')
             ->assertSee('data-honesty-real', false)
             ->assertSee('Prototype · Simulated payments, no real money');
@@ -105,7 +105,7 @@ class HonestyLabelsWorldTest extends TestCase
                 ->assertSee('Demo: fictional data · Simulated payments, no real money')
                 ->assertDontSee('data-honesty-real', false);
         }
-        $this->actingAs($this->tenantUser('A', Role::Employee))->get('/employee')->assertOk()->assertSee('Demo account');
+        $this->actingAs($this->tenantUser('A', Role::Employee))->get('/wallet')->assertOk()->assertSee('Demo account');
         $this->actingAs($this->tenantUser('A', Role::BidAdmin))->get('/bid-admin/impact')->assertOk()->assertSee('Demo data: all people and transactions are fictional.');
     }
 

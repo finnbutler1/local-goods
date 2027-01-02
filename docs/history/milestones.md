@@ -2,7 +2,21 @@
 
 Moved from `CLAUDE.md` on 2026-12-18, unchanged, newest first. These are notes as they were written: a later milestone can replace an earlier one, and "not deployed" means at the time of writing. Standing rules are in [CLAUDE.md](../../CLAUDE.md).
 
-**Tax tools for employers (ADR 0065, all 5 steps, 2026-12-31) — merged into `main`, not pushed, not deployed.**
+**Explore home and shop pages (ADR 0066, Release A, 2027-01-01) — on the branch `explore-home`, not merged, pushed or deployed.**
+No migration. `PrivatePages`, `OldWalletLinks`, `PlacesToSpend`, `PayPage`, `PrivateStartSession`, `ExploreController`, `ShopPageController`, `PayController`,
+`explore.js`, `old-links.js`, `.platform/nginx/conf.d/private-pages.conf` and `elasticbeanstalk/private-pages.conf`. Tests: `PrivatePagesTest`, `OldWalletLinksTest`,
+`ExplorePagesTest`, `explore.spec.mjs`, `tests/webserver/private-pages.mjs`. 
+Taps, before → after: in person at a recent shop 3 → 3, at any other shop 6 → 4, a menu order from the list 3 → 3 (from the form, or now Pay, 5 → 5), the live code and the balance 0 → 0.
+Server time locally: 33 ms → 17 to 24 ms; page size zipped 17 KB → 10 to 12 KB.
+Pitfalls: nginx logs a request in the location where it ends, so a rule on the page's own address does nothing once `try_files` has sent it to `index.php`;
+nginx's error log names the whole request and can't be given a format, so it is off for these pages and the access log carries the status instead;
+Laravel keeps the last page and the page asked for before signing in in the session.
+Added before the merge (ADR 0066 addendum): shops first on Explore, the Map button beside the count, both server logs written in Beanstalk's own formats, the print width of the merchant dashboard.
+With 100 shops: 18 → 32 ms on the server, 12 → 20 KB zipped, at most 17 ms a letter on a four times slower processor.
+More pitfalls: a screen-reader-only (`sr-only`) text inside a row that slides sideways makes the whole page wider unless the row is `relative`; the print rule for `.tabular` keeps text on
+one line, so that class goes on an amount, never on a sentence; `summary` has its own padding on phones, which utilities don't override.
+
+**Tax tools for employers (ADR 0065, all 5 steps, 2026-12-31) — deployed in `5030a22` (`.deploy-log`).**
 Branch `employer-tax-tools`. The full suite also passes with the clock at January 2, 2027. Migration `2027_01_04_000001_add_payroll_tax_records` (four columns, one table). `PayrollTax`,
 `app/Services/Payroll/` (`PayrollPeriod`, `PayrollFile`, `PayrollYear`, `GiftTax`, `PayrollCorrections`, `PayrollNumbers`, `PaycheckNote`),
 `payroll-numbers:purge`, template content version 6. Tests: `Payroll*Test`, `PurgePayrollNumbersTest`, `FraudInputPayrollTaxTest`,

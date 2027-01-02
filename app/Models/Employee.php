@@ -99,6 +99,12 @@ class Employee extends Model
         return $this->hasMany(Redemption::class);
     }
 
+    /** Their payments a person still has to look at, oldest first. */
+    public function waitingPayments(): HasMany
+    {
+        return $this->redemptions()->with('merchant')->where('status', Redemption::STATUS_UNDER_REVIEW)->oldest()->oldest('id');
+    }
+
     /**
      * "Hayden Marsh" becomes "H.M.". Outside the employee's own wallet,
      * pages show this, never the full name (ADR 0014).

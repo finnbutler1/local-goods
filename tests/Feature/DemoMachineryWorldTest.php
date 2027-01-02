@@ -92,7 +92,7 @@ class DemoMachineryWorldTest extends TestCase
         $this->assertTrue(CurrentOrganization::demoDistrict()->is_demo);
 
         $this->signIn(Role::Judge);
-        $this->get('/employee')->assertOk()->assertSee('Farragut Grind')->assertDontSee('Real Person Synthetic')->assertDontSee('Real District Synthetic');
+        $this->get('/wallet')->assertOk()->assertSee('Farragut Grind')->assertDontSee('Real Person Synthetic')->assertDontSee('Real District Synthetic');
         $this->get('/merchant')->assertOk()->assertDontSee('50 Massachusetts Ave NE');
         $this->assertNotSame($this->real['employer']->id, CurrentOrganization::demoEmployer()->id, 'Same name, but the demo one');
     }
@@ -173,13 +173,13 @@ class DemoMachineryWorldTest extends TestCase
         $this->buildRealWorld();
 
         $this->signIn(Role::Employee);
-        $this->get('/employee')->assertOk()->assertSee('Demo Tools');
+        $this->get('/wallet')->assertOk()->assertSee('Demo Tools');
         $this->get('/employee/demo-tools')->assertOk();
 
         $user = User::factory()->role(Role::Employee)->create(['name' => 'Real Person Synthetic']);
         $this->real['employee']->update(['user_id' => $user->id]);
         OrganizationMembership::ensure($user, Role::Employee, $this->real['employer']);
-        $this->actingAs($user)->get('/employee')->assertOk()->assertDontSee('Demo Tools');
+        $this->actingAs($user)->get('/wallet')->assertOk()->assertDontSee('Demo Tools');
         $this->get('/employee/demo-tools')->assertNotFound();
 
         $this->actingAs($this->realBidAdmin())->get('/bid-admin/demo-activity')->assertOk()->assertSee('data-demo-activity-elsewhere', false);

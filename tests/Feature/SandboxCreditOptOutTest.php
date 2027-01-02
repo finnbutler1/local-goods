@@ -34,7 +34,7 @@ class SandboxCreditOptOutTest extends TestCase
         $this->assertStringStartsWith('Jordan Rivera', $jordan->display_name);
 
         $this->switchRole('employee');
-        $this->sandboxGet(route('employee.wallet'))->assertOk()->assertSee(route('employee.credits'), false);
+        $this->sandboxGet(route('wallet'))->assertOk()->assertSee(route('employee.credits'), false);
         $this->sandboxGet(route('employee.credits'))->assertOk()->assertSee('Stop receiving credits')
             ->assertDontSee('data-shared-login-note', false);
         $this->sandboxPost(route('employee.credits.update'), ['receive' => '0', 'confirmed' => Confirmations::STOP_RECEIVING_CREDITS])

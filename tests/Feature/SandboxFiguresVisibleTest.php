@@ -49,7 +49,7 @@ class SandboxFiguresVisibleTest extends TestCase
         $grind = $this->insideSandbox(fn () => Merchant::where('name', 'Farragut Grind')->value('id'));
         $this->sandboxPost(route('employee.redeem'), ['merchant_id' => $grind, 'amount' => '13.57'])->assertSessionHasNoErrors();
         $walletBalance = $this->insideSandbox(fn () => Employee::whereHas('user', fn ($q) => $q->where('email', 'employee@sandbox.invalid'))->firstOrFail()->balanceCents());
-        $this->sandboxGet(route('employee.wallet'))->assertOk()
+        $this->sandboxGet(route('wallet'))->assertOk()
             ->assertSee('aria-label="Available balance: '.Money::format($walletBalance).'"', false)
             ->assertSee('$13.57');
 

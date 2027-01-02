@@ -20,6 +20,8 @@ use App\Http\Middleware\UseSandbox;
 use App\Services\Alerts\AlertFile;
 use App\Services\Forms\PublicForms;
 use App\Services\Sandbox\Sandbox;
+use App\Support\OldWalletLinks;
+use App\Support\PrivatePages;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -51,7 +53,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['role' => EnsureUserHasRole::class, 'kind' => EnsureOrganizationKind::class, 'sandbox' => RequireSandbox::class, 'record-download' => RecordDownload::class]);
         // "Try it yourself" sandboxes (ADR 0045): after cookies are decrypted, before the session starts.
         $middleware->prependToPriorityList(before: StartSession::class, prepend: UseSandbox::class);
-        $middleware->redirectGuestsTo(fn (Request $request) => Sandbox::active() ? route('sandbox.home') : route('login'));
+        $middleware->redirectGuestsTo(function (Request $request) {
+            $keep = PrivatePages::is($request) ? OldWalletLinks::throughSignIn($request)[1] : '';
+
+            return Sandbox::active() ? route('sandbox.home') : route('login').($keep === '' ? '' : '#'.$keep);
+        });
         // A mail app's one-click unsubscribe (RFC 8058) posts with no session: the signature is the check (ADR 0047 step 10).
         $middleware->validateCsrfTokens(except: ['email/unsubscribe']);
         $middleware->append(NoCameraByDefault::class);
@@ -59,8 +65,15 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Alerts (ADR 0055): one line in a local file, as well as the usual log. Never throws.
-        $exceptions->report(function (Throwable $e): void {
+        $exceptions->report(function (Throwable $e): bool {
             AlertFile::exception($e);
+            if (! PrivatePages::is(request())) {
+                return true;
+            }
+            // An employee's or resident's page: the log never says which shop, or who (ADR 0066). false = not the usual line as well.
+            PrivatePages::log($e);
+
+            return false;
         });
         // A pay code is never sent back to the page as old input (ADR 0026).
         $exceptions->dontFlash(['pay_code', 'token', 'reset_link', 'limits_password', 'password_again', 'move_password', 'move_code', 'codes_password', 'codes_code']);

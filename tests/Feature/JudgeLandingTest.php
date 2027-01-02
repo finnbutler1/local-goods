@@ -26,7 +26,7 @@ class JudgeLandingTest extends TestCase
             ->assertDontSee('What Local Goods is')
             ->assertSee('commute in, sit at a desk, commute out')
             ->assertSee('Redemption Fraud Detection')
-            ->assertSeeInOrder(['Employee wallet', 'Fraud Review', 'AI Eval', 'Merchant Eligibility', 'Merchant Applications', 'Employer dashboard', 'Merchant dashboard'])
+            ->assertSeeInOrder(['Employee: Explore, Pay and Wallet', 'Fraud Review', 'AI Eval', 'Merchant Eligibility', 'Merchant Applications', 'Employer dashboard', 'Merchant dashboard'])
             ->assertSee('Employers are set up by Local Goods today; a self sign-up form is built but switched off.')
             ->assertDontSee('Coming in a later build')
             ->assertSee('Payments and merchant payouts run on Stripe Connect in test mode (real Stripe transactions, no real money)')

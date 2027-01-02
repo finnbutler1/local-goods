@@ -6,6 +6,7 @@
 // The scratch app has no AI key, so Redemption Fraud Detection fails closed
 // and every sale here is held for review.
 import { test, expect } from './csp-guard.mjs';
+import { openShop } from './shops.mjs';
 import { giveCode } from './two-step.mjs';
 
 const GRIND = 'Farragut Grind';
@@ -89,30 +90,18 @@ async function amountFromAnswer(page) {
     return match[0];
 }
 
-/** Options read "Name (category)": pick the one for this merchant. */
-async function selectMerchant(select, name) {
-    const value = await select.locator('option').filter({ hasText: new RegExp(`^\\s*${name} \\(`) }).first().getAttribute('value');
-    await select.selectOption(value);
-}
-
 /** Employee: order to go at `merchant` with one menu item. */
 async function orderToGo(page, merchant) {
-    await page.goto('/employee');
-    await selectMerchant(page.locator('#merchant_id'), merchant);
-    await page.getByRole('button', { name: 'Show menu' }).click();
-    const form = page.locator('form[data-basket]').filter({ has: page.locator('input[name="merchant_id"]') });
+    const form = await openShop(page, merchant, 'to-go');
     const item = await pickFirstItem(form);
     await form.getByRole('button', { name: 'Confirm redemption' }).click();
-    await page.waitForURL(/\/employee/);
+    await page.waitForURL(/\/pay/);
     return { item, amount: await amountFromAnswer(page) };
 }
 
 /** Employee: a pay code for one menu item at `merchant`. Returns the code. */
 async function getPayCode(page, merchant) {
-    await page.goto('/employee?tab=in-person');
-    await selectMerchant(page.locator('#pay-merchant'), merchant);
-    await page.getByRole('button', { name: 'Next' }).click();
-    const form = page.locator('form[data-basket]').filter({ has: page.locator('input[name="pay_merchant_id"]') });
+    const form = await openShop(page, merchant, 'in-person');
     const item = await pickFirstItem(form);
     await form.getByRole('button', { name: 'Get pay code' }).click();
     const code = (await page.locator('[data-expires-at] p[aria-hidden="true"]').first().innerText()).replace(/\s/g, '');

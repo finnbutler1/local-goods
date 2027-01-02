@@ -57,7 +57,7 @@ class PhoneLayoutTest extends TestCase
 
     public function test_the_signed_in_layout_keeps_clear_of_the_tab_bar_and_the_home_indicator(): void
     {
-        $html = $this->actingAs($this->signIn(Role::Employee))->get('/employee')->assertOk()->getContent();
+        $html = $this->actingAs($this->signIn(Role::Employee))->get('/wallet')->assertOk()->getContent();
 
         // env() is only non-zero with viewport-fit=cover.
         $this->assertStringContainsString('viewport-fit=cover', $html);
@@ -89,8 +89,8 @@ class PhoneLayoutTest extends TestCase
         // The judge tour and the wallet's merchant links use it.
         $judge = $this->actingAs($this->signIn(Role::Judge))->get('/judge')->assertOk()->getContent();
         $this->assertStringContainsString('class="tap-target text-primary underline', $judge);
-        $wallet = $this->actingAs($this->signIn(Role::Employee))->get('/employee')->assertOk()->getContent();
-        $this->assertStringContainsString('class="tap-target mt-2 min-h-6 self-start', $wallet);
+        $wallet = $this->actingAs($this->signIn(Role::Employee))->get('/explore')->assertOk()->getContent();
+        $this->assertStringContainsString('class="tap-target text-[1.0625rem] font-extrabold', $wallet);
     }
 
     /** @return list<string> */
@@ -136,8 +136,8 @@ class PhoneLayoutTest extends TestCase
         // Fields that only show up in a state: a menu to pay from, and a merchant's menu editor.
         $grind = Merchant::where('name', 'Farragut Grind')->value('id');
         $employee = $this->signIn(Role::Employee);
-        $check($this->actingAs($employee)->get('/employee?merchant='.$grind)->assertOk()->getContent(), 'redeem from a menu');
-        $check($this->actingAs($employee)->get('/employee?tab=in-person&pay_merchant='.$grind)->assertOk()->getContent(), 'pay in person from a menu');
+        $check($this->actingAs($employee)->get(route('shops.show', ['merchant' => $grind, 'pay' => 'to-go']))->assertOk()->getContent(), 'redeem from a menu');
+        $check($this->actingAs($employee)->get(route('shops.show', ['merchant' => $grind, 'pay' => 'in-person']))->assertOk()->getContent(), 'pay in person from a menu');
 
         $this->assertSame([], $found, "Fields:\n".collect($found)->map(fn ($p, $w) => "{$w}: ".implode('; ', $p))->implode("\n"));
 

@@ -79,7 +79,7 @@ class DemoActivityBadgeTest extends TestCase
     {
         DemoActivityAction::query()->delete();
 
-        foreach ([[Role::BidAdmin, 'bid-admin.dashboard'], [Role::EmployerAdmin, 'employer.dashboard'], [Role::Merchant, 'merchant.dashboard'], [Role::Employee, 'employee.wallet']] as [$role, $route]) {
+        foreach ([[Role::BidAdmin, 'bid-admin.dashboard'], [Role::EmployerAdmin, 'employer.dashboard'], [Role::Merchant, 'merchant.dashboard'], [Role::Employee, 'wallet']] as [$role, $route]) {
             $this->signIn($role);
             $this->get(route($route))->assertOk()->assertDontSee(self::MARK, false);
         }

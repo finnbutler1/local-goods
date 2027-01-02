@@ -234,7 +234,7 @@ class PaymentsBlockedTest extends TestCase
         foreach (['/', '/faq', '/security', '/privacy', '/terms', '/projection', '/login', '/eval'] as $page) {
             $this->get($page)->assertOk();
         }
-        foreach ([[Role::EmployerAdmin, ['/employer']], [Role::Employee, ['/employee']], [Role::Merchant, ['/merchant', '/merchant/menu']],
+        foreach ([[Role::EmployerAdmin, ['/employer']], [Role::Employee, ['/wallet']], [Role::Merchant, ['/merchant', '/merchant/menu']],
             [Role::BidAdmin, ['/bid-admin', '/bid-admin/home', '/bid-admin/participation', '/bid-admin/corrections', '/where-the-money-is']],
             [Role::PlatformAdmin, ['/admin', '/admin/reconciliation', '/where-the-money-is']]] as [$role, $pages]) {
             $this->signIn($role);
@@ -264,7 +264,7 @@ class PaymentsBlockedTest extends TestCase
         $this->signIn(Role::Employee);
         $this->post('/employee/redeem', ['merchant_id' => $this->farragut()->id, 'amount' => '5'])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(MerchantPayout::STATUS_UNFUNDED, Redemption::latest('id')->firstOrFail()->stripePayout->status);
-        $this->get('/employee')->assertOk()->assertSee('Payments to merchants are paused');
+        $this->get('/shops/'.$this->farragut()->id)->assertOk()->assertSee('Payments to merchants are paused');
     }
 
     // Sales while blocked, and paying them later

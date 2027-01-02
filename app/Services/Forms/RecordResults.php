@@ -131,7 +131,7 @@ class RecordResults
             FormSubmissions::COLLUSION_EXAMPLE => route('bid-admin.dashboard'),
             FormSubmissions::CANDIDATE => route('bid-admin.merchants'),
             FormSubmissions::SWEEP => route('money').'#sweep',
-            FormSubmissions::REFUND_ORDER => route('employee.wallet').'#recent-heading',
+            FormSubmissions::REFUND_ORDER => route('wallet').'#recent-heading',
             FormSubmissions::REFUND_SALE => route('merchant.dashboard').'#received',
             FormSubmissions::PAYOUT_QUESTION => route('merchant.dashboard').'#payouts-heading',
             FormSubmissions::REFUND_CREDITS => route('employer.dashboard').'#refund-credits',

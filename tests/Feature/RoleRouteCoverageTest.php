@@ -57,6 +57,11 @@ class RoleRouteCoverageTest extends TestCase
         'employer' => [Role::EmployerAdmin],
         'merchant' => [Role::Merchant],
         'employee' => [Role::Employee],
+        // Their own pages (ADR 0066).
+        'explore' => [Role::Employee],
+        'shops' => [Role::Employee],
+        'pay' => [Role::Employee],
+        'wallet' => [Role::Employee],
     ];
 
     /** Routes in an area with no role middleware, each with where its check is and the test that proves it. */
@@ -122,7 +127,8 @@ class RoleRouteCoverageTest extends TestCase
                 $this->app['auth']->forgetGuards();
                 $response = $this->call($method, $uri, ['confirmed' => 'yes']);
                 $this->assertTrue(
-                    $response->isRedirect(route('login')) || $response->getStatusCode() === 401,
+                    // After # may be which shop (OldWalletLinks::throughSignIn): that part stays in the browser.
+                    strtok((string) $response->headers->get('Location'), '#') === route('login') || $response->getStatusCode() === 401,
                     "{$method} {$uri} signed out answered {$response->getStatusCode()}.",
                 );
             }
@@ -186,7 +192,7 @@ class RoleRouteCoverageTest extends TestCase
     {
         $found = [];
         foreach (Route::getRoutes()->getRoutes() as $route) {
-            if (preg_match('~^(admin|bid-admin|employer|merchant|employee)(/|$|\.)~', $route->uri(), $m)) {
+            if (preg_match('~^(admin|bid-admin|employer|merchant|employee|explore|shops|pay|wallet)(/|$|\.)~', $route->uri(), $m)) {
                 $found[] = [$route, $m[1]];
             }
         }

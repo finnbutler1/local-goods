@@ -65,7 +65,7 @@ class BrandLayoutTest extends TestCase
     {
         $pages = ['/' => $this->get('/'), 'login' => $this->get(route('login')), 'error' => $this->get('/no-such-page')];
         $this->signIn(Role::Employee);
-        $pages['wallet'] = $this->get(route('employee.wallet'));
+        $pages['wallet'] = $this->get(route('wallet'));
 
         foreach ($pages as $name => $response) {
             foreach (self::ICON_LINKS as $link) {

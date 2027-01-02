@@ -27,16 +27,16 @@ class JudgeController extends Controller
     {
         return [
             [
-                'title' => 'Employee wallet',
-                'look_for' => 'Your phone is the wallet: a balance funded by the employer, spent only at independent merchants in the BID. Confirming is switched off for reviewers; step 2 shows payments already waiting for a person. Try paying in person: open the wallet\'s Pay in person tab, then view as the merchant and enter the code. (Reviewers see a sample code and a disabled code field; the demo employee and merchant logins do it for real.)',
+                'title' => 'Employee: Explore, Pay and Wallet',
+                'look_for' => 'Your phone is the wallet: a balance funded by the employer, spent only at independent merchants in the BID. Explore shows where. Confirming is switched off for reviewers; step 2 shows payments already waiting for a person. Try paying in person: open Pay, then view as the merchant and enter the code. (Reviewers see a sample code and a disabled code field; the demo employee and merchant logins do it for real.)',
                 'url' => route('judge.view-as', Role::Employee->value),
                 'available' => true,
             ],
             [
                 'title' => 'See tax at checkout',
-                'look_for' => 'Order from a menu in the wallet. Each item shows its DC sales tax, and the total adds it up before paying; the merchant dashboard shows the tax collected, for the shop\'s own records.',
+                'look_for' => 'Order from a shop\'s menu. Each item shows its DC sales tax, and the total adds it up before paying; the merchant dashboard shows the tax collected, for the shop\'s own records.',
                 'url' => ($grind = Merchant::where('is_demo', true)->where('name', config('demo.accounts.merchant.business'))->value('id'))
-                    ? route('employee.wallet', ['merchant' => $grind]).'#redeem'
+                    ? route('shops.show', $grind)
                     : route('judge.view-as', Role::Employee->value),
                 'available' => true,
             ],

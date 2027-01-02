@@ -43,7 +43,7 @@ class InvitationAcceptTest extends TestCase
         $this->post(route('invite.accept'), [
             'name' => 'Wren Okafor', 'email' => 'WREN.new@example.test',
             'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD,
-        ])->assertRedirect(route('employee.wallet'));
+        ])->assertRedirect(route('explore'));
 
         $user = User::where('email', 'wren.new@example.test')->firstOrFail();
         $this->assertAuthenticatedAs($user);
@@ -59,8 +59,8 @@ class InvitationAcceptTest extends TestCase
         $this->assertSame($user->id, $invitation->accepted_by_user_id);
         $this->assertNull($invitation->token_hash, 'The hash is cleared once used');
 
-        $this->followingRedirects()->get(route('dashboard'))->assertOk()->assertSee('My Wallet');
-        $this->get(route('employee.wallet'))->assertOk();
+        $this->followingRedirects()->get(route('dashboard'))->assertOk()->assertSee('Where you can spend');
+        $this->get(route('wallet'))->assertOk();
     }
 
     public function test_the_typed_email_must_be_the_invite_email(): void

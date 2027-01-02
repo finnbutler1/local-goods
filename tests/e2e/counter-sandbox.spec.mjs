@@ -13,7 +13,7 @@ test('one browser, no camera: from Pay again to the result on both sides', async
         await page.waitForLoadState('load');
     };
     await as('Employee');
-    await page.goto('/employee');
+    await page.goto('/explore');
     const shop = page.locator('[data-pay-again] a').filter({ hasText: 'Farragut Grind' });
     await shop.click();
     await page.locator('#pay-amount').fill('3.50');

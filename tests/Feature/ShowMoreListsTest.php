@@ -148,14 +148,14 @@ class ShowMoreListsTest extends TestCase
         }
         $total = $employee->ledgerEntries()->count();
 
-        $html = $this->get('/employee')->assertOk()->getContent();
+        $html = $this->get('/wallet')->assertOk()->getContent();
         $this->assertSame(['rows' => ShowMore::CAP, 'folded' => ShowMore::CAP - ShowMore::HISTORY], $this->list($html, 'history-rows'));
         $this->assertButton($html, 'history-rows', 'Show all transactions ('.ShowMore::CAP.')');
         $this->assertStringContainsString("Show all {$total} transactions", $html);
         $this->assertSame(['rows' => $recent, 'folded' => $recent - ShowMore::RECENT_REDEMPTIONS], $this->list($html, 'recent-rows'));
         $this->assertButton($html, 'recent-rows', "Show all redemptions ({$recent})");
 
-        $html = $this->get('/employee?history=1')->assertOk()->getContent();
+        $html = $this->get('/wallet?history=1')->assertOk()->getContent();
         $this->assertSame($total, $this->list($html, 'history-rows')['rows']);
         $this->assertStringNotContainsString("Show all {$total} transactions", $html);
     }

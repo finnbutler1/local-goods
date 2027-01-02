@@ -6,6 +6,7 @@
 // The scratch app has no AI key, so Redemption Fraud Detection fails closed
 // and the sale is held for review.
 import { test, expect } from './csp-guard.mjs';
+import { openShop } from './shops.mjs';
 
 const CAFE = 'Kettlewhistle Café';
 const INITIALS = 'A.L.';
@@ -31,23 +32,14 @@ async function switchRole(page, label) {
     await page.waitForLoadState('load');
 }
 
-/** Options read "Name (category)": pick the one for this merchant. */
-async function selectMerchant(select, name) {
-    const value = await select.locator('option').filter({ hasText: new RegExp(`^\\s*${name} \\(`) }).first().getAttribute('value');
-    await select.selectOption(value);
-}
-
 /** Employee: order to go at `merchant` with one menu item. */
 async function orderToGo(page, merchant) {
-    await page.goto('/employee');
-    await selectMerchant(page.locator('#merchant_id'), merchant);
-    await page.getByRole('button', { name: 'Show menu' }).click();
-    const form = page.locator('form[data-basket]').filter({ has: page.locator('input[name="merchant_id"]') });
+    const form = await openShop(page, merchant, 'to-go');
     const qty = form.locator('input[name^="items["]').first();
     const item = (await form.locator(`label[for="${await qty.getAttribute('id')}"]`).innerText()).trim();
     await qty.fill('1');
     await form.getByRole('button', { name: 'Confirm redemption' }).click();
-    await page.waitForURL(/\/employee/);
+    await page.waitForURL(/\/pay/);
     const answer = page.locator('[data-toasts] [data-toast]').first();
     await expect(answer).toBeVisible();
     return { item, amount: (await answer.innerText()).match(/\$\d[\d,]*\.\d\d/)[0] };
@@ -72,7 +64,8 @@ test.describe('Try it yourself: the second demo district', () => {
         await employee.goto('/sandbox/home');
         await chooseDistrict(employee, 'Larkspur Row');
         await switchRole(employee, 'Employee');
-        await expect(employee.locator('#merchant_id option', { hasText: 'Farragut Grind' })).toHaveCount(0);
+        await employee.goto('/explore');
+        await expect(employee.locator('[data-shop]', { hasText: 'Farragut Grind' })).toHaveCount(0);
 
         const order = await orderToGo(employee, CAFE);
 

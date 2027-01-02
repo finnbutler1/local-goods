@@ -35,7 +35,7 @@ enum Role: string
             self::PlatformAdmin => 'admin.dashboard',
             self::BidAdmin => 'bid-admin.home',
             self::EmployerAdmin => 'employer.dashboard',
-            self::Employee => 'employee.wallet',
+            self::Employee => 'explore',
             self::Merchant => 'merchant.dashboard',
             self::Judge => 'judge.dashboard',
         };
@@ -169,6 +169,8 @@ enum Role: string
         return [
             'home' => 'M3.75 12 12 4.5l8.25 7.5M5.25 10.5v9h4.5v-5.25h4.5v5.25h4.5v-9',
             'wallet' => 'M3.75 7.5h15a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 2.25 18V6a1.5 1.5 0 0 1 1.5-1.5h12M16.5 13.5h.01',
+            'pin' => 'M12 21s-6.75-5.6-6.75-11.25a6.75 6.75 0 0 1 13.5 0C18.75 15.4 12 21 12 21Zm0-8.25a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+            'phone' => 'M8.25 3h7.5a1.5 1.5 0 0 1 1.5 1.5v15a1.5 1.5 0 0 1-1.5 1.5h-7.5a1.5 1.5 0 0 1-1.5-1.5v-15a1.5 1.5 0 0 1 1.5-1.5ZM10.5 18h3',
             'shield' => 'M12 3 4.5 6v5.25c0 4.5 3.2 8.4 7.5 9.75 4.3-1.35 7.5-5.25 7.5-9.75V6L12 3Zm-3 9 2.25 2.25L15 10.5',
             'chart' => 'M4.5 19.5h15M7.5 16.5v-4.5M12 16.5V7.5M16.5 16.5v-7.5',
             'inbox' => 'M2.25 13.5h4.5l1.5 2.25h7.5l1.5-2.25h4.5M4.5 6.75 2.25 13.5v4.5a1.5 1.5 0 0 0 1.5 1.5h16.5a1.5 1.5 0 0 0 1.5-1.5v-4.5L19.5 6.75a1.5 1.5 0 0 0-1.42-1H5.92a1.5 1.5 0 0 0-1.42 1Z',
@@ -190,7 +192,11 @@ enum Role: string
         $businessModel = ['label' => 'Business Model', 'short' => 'Model', 'route' => 'business-model', 'icon' => $i['ledger']];
 
         return match ($this) {
-            self::Employee => ['wallet' => ['label' => 'My Wallet', 'short' => 'Wallet', 'route' => 'employee.wallet', 'icon' => $i['wallet']]],
+            self::Employee => [
+                'explore' => ['label' => 'Explore', 'short' => 'Explore', 'route' => 'explore', 'icon' => $i['pin']],
+                'pay' => ['label' => 'Pay', 'short' => 'Pay', 'route' => 'pay', 'icon' => $i['phone']],
+                'wallet' => ['label' => 'Wallet', 'short' => 'Wallet', 'route' => 'wallet', 'icon' => $i['wallet']],
+            ],
             self::Merchant => ['dashboard' => $dashboard, 'counter' => ['label' => 'Counter', 'short' => 'Counter', 'route' => 'merchant.counter', 'icon' => $i['scan']], 'menu' => ['label' => 'Menu', 'short' => 'Menu', 'route' => 'merchant.menu', 'icon' => $i['store']], 'reports' => ['label' => 'Reports', 'short' => 'Reports', 'route' => 'merchant.reports', 'icon' => $i['chart']]],
             self::Judge => [
                 'dashboard' => $dashboard,

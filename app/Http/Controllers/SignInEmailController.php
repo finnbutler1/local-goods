@@ -99,7 +99,7 @@ class SignInEmailController extends Controller
     {
         $this->person($request)->forceFill(['personal_email_asked_at' => now()])->save();
 
-        return redirect()->route('employee.wallet');
+        return redirect()->route('explore');
     }
 
     /** Should the wallet invite this person to add a personal email? */

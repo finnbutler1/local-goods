@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\Employee;
 use App\Models\Merchant;
-use App\Support\MerchantGroups;
 use App\View\Components\DistrictDiagram;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -27,23 +26,23 @@ class EmployeeWalletMapTest extends TestCase
         $this->signIn(Role::Employee);
     }
 
-    public function test_the_map_has_a_stop_for_each_merchant_and_each_links_to_its_list_item(): void
+    public function test_the_map_has_a_stop_for_each_merchant_and_each_opens_its_page(): void
     {
-        $html = $this->get('/employee')->assertOk()->getContent();
+        $html = $this->get('/explore')->assertOk()->getContent();
 
         $spendable = Merchant::redeemableFor(Employee::orderBy('id')->firstOrFail())->orderBy('name')->get();
         $this->assertGreaterThan(0, $spendable->count());
         $this->assertSame($spendable->count(), substr_count($html, 'data-stop-link'));
         foreach ($spendable as $merchant) {
             $this->assertStringContainsString('data-stop="'.e($merchant->name).'"', $html);
-            $this->assertStringContainsString('href="#merchant-'.$merchant->id.'" class="dd-link"', $html);
+            $this->assertStringContainsString('href="'.route('shops.show', $merchant).'" class="dd-link"', $html);
             $this->assertMatchesRegularExpression('/<li id="merchant-'.$merchant->id.'" tabindex="-1"/', $html);
             $this->assertStringContainsString(e($merchant->address), $html);
         }
         $this->assertStringContainsString('role="group"', $html);
         $this->assertStringContainsString('aria-label="Demo merchants on the map"', $html);
-        $this->assertMatchesRegularExpression('#<svg[^>]*data-district-diagram[^>]*>(?:(?!</svg>).)*<a [^>]*href="\#merchant-#s', $html);
-        $this->assertDoesNotMatchRegularExpression('/<svg[^>]*>(?:(?!<\/svg>).)*(?:href|src)="https?:/s', $html, 'no outside request in the map');
+        $this->assertMatchesRegularExpression('#<svg[^>]*data-district-diagram[^>]*>(?:(?!</svg>).)*<a [^>]*href="[^"]*/shops/\d+"#s', $html);
+        $this->assertDoesNotMatchRegularExpression('/<svg[^>]*>(?:(?!<\/svg>).)*(?:href|src)="https?:/s', str_replace('href="'.url('/'), 'href="', $html), 'no outside request in the map');
         $this->assertStringNotContainsString('Local stop', $html, 'no local stop in the wallet');
     }
 
@@ -51,45 +50,55 @@ class EmployeeWalletMapTest extends TestCase
     {
         Merchant::where('name', 'Triangle Stems')->update(['live_at' => null]);
 
-        $html = $this->get('/employee')->assertOk()->getContent();
+        $html = $this->get('/explore')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-stop="Triangle Stems"', $html);
         $this->assertStringContainsString('data-stop="Press Room Deli"', $html);
     }
 
-    public function test_the_map_follows_the_group_filter(): void
+    /** The list works alone: the map is folded under a button beside the count, and everything on it is in the list (ADR 0066 addendum). */
+    public function test_the_map_is_folded_beside_the_count_and_above_the_list(): void
     {
-        $html = $this->get('/employee?group=shops')->assertOk()->getContent();
+        $html = $this->get('/explore')->assertOk()->getContent();
 
-        $shops = Merchant::all()->filter(fn (Merchant $m) => MerchantGroups::groupOf($m->category) === 'shops');
-        $this->assertGreaterThan(0, $shops->count());
-        $this->assertSame($shops->count(), substr_count($html, 'data-stop-link'));
-        foreach ($shops as $shop) {
-            $this->assertStringContainsString('data-stop="'.e($shop->name).'"', $html);
-            // The text list under the map names the group too.
-            $this->assertStringContainsString(e($shop->name).'</a><span class="text-sm text-muted"> · Shops · '.e($shop->address), $html);
-        }
-        $this->assertStringNotContainsString('data-stop="Press Room Deli"', $html);
+        $this->assertMatchesRegularExpression('/<details class="explore-map" data-explore-map>/', $html);
+        $this->assertGreaterThan(strpos($html, 'data-shop-count'), strpos($html, 'data-explore-map'));
+        $this->assertLessThan(strpos($html, 'class="merchant-line'), strpos($html, 'data-explore-map'));
+    }
+
+    /** With many shops: no line through them all, and a name without room waits for its stop to be pointed at. */
+    public function test_a_crowded_map_has_no_line_and_no_names_on_top_of_each_other(): void
+    {
+        $map = fn (int $many) => (new DistrictDiagram(array_map(fn (int $i) => ['name' => "Example Shop {$i}", 'lat' => 38.900 + ($i % 10) * 0.0006, 'lng' => -77.045 + intdiv($i, 10) * 0.0007, 'href' => "/shops/{$i}"], range(1, $many)), '', 'Map'));
+        $this->assertFalse($map(DistrictDiagram::CROWDED)->crowded());
+        $this->assertCount(0, array_filter(array_column($map(DistrictDiagram::CROWDED)->points, 'tucked')));
+
+        $crowded = $map(100);
+        $this->assertTrue($crowded->crowded());
+        $this->assertCount(100, $crowded->points, 'every shop still has its stop');
+        $shown = array_filter($crowded->points, fn (array $p) => ! ($p['tucked'] ?? false));
+        $this->assertGreaterThan(0, count($shown));
+        $this->assertLessThan(100, count($shown));
     }
 
     public function test_no_spendable_merchants_means_no_map_and_the_page_still_works(): void
     {
         Merchant::query()->update(['live_at' => null]);
 
-        $html = $this->get('/employee')->assertOk()->getContent();
+        $html = $this->get('/explore')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-district-diagram', $html);
         $this->assertStringContainsString('Where you can spend', $html);
-        $this->assertStringContainsString('No merchants match', $html);
+        $this->assertStringContainsString('No shops here match', $html);
     }
 
     public function test_a_merchant_without_an_address_shows_the_name_and_group_only(): void
     {
         Merchant::where('name', 'Triangle Stems')->update(['address' => '']);
 
-        $html = $this->get('/employee')->assertOk()->getContent();
+        $html = $this->get('/explore')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-merchant-link[^>]*>Triangle Stems</a><span class="text-sm text-muted"> · Shops</span>\s*</li>#', $html);
+        $this->assertMatchesRegularExpression('#>Triangle Stems</a></h3>\s*<p class="text-sm text-muted"><span data-merchant-group>Shops</span></p>#', $html);
     }
 
     public function test_linked_stop_labels_are_placed_clear_of_each_other_and_inside_the_map(): void

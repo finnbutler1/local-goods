@@ -34,12 +34,14 @@ class DemoToolsTest extends TestCase
     {
         $this->signIn(Role::Employee);
 
-        $this->get('/employee')->assertOk()->assertDontSee('Try a suspicious redemption');
+        foreach (['/explore', '/pay', '/wallet'] as $page) {
+            $this->get($page)->assertOk()->assertDontSee('Try a suspicious redemption');
+        }
         $this->get(route('employee.demo-tools'))->assertOk()
             ->assertSee('Demo Tools')
-            ->assertSee('For demonstrations: fills in a payment on your wallet that the fraud check is designed to hold.')
+            ->assertSee('For demonstrations: fills in a payment at a shop that the fraud check is designed to hold.')
             ->assertSee('Try a suspicious redemption')
-            ->assertSee(route('employee.wallet', ['suspicious' => 1]).'#redeem', false);
+            ->assertSee(route('pay', ['suspicious' => 1]), false);
     }
 
     public function test_following_the_button_and_confirming_creates_a_held_redemption(): void
@@ -47,7 +49,7 @@ class DemoToolsTest extends TestCase
         $this->signIn(Role::Employee);
         $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(92, 'hold', 'The whole balance as a round number.'));
 
-        $this->get('/employee?suspicious=1')->assertOk()->assertSee('value="120"', false);
+        $this->followingRedirects()->get('/pay?suspicious=1')->assertOk()->assertSee('value="120"', false);
         $merchant = Redemption::orderByDesc('id')->firstOrFail()->merchant_id;
 
         $this->followingRedirects()->post('/employee/redeem', ['merchant_id' => $merchant, 'amount' => '120'])

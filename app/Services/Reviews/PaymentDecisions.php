@@ -65,7 +65,7 @@ final class PaymentDecisions
             : ['url' => route($url), 'after' => (new self($whose))->latestId(), 'scope' => OrderAlertCursor::scope()];
     }
 
-    /** @return Collection<int, array{id: int, text: string, at: string}> newest first */
+    /** @return Collection<int, array{id: int, text: string, at: string, heading: string, cents: int}> newest first */
     public function recent(): Collection
     {
         return $this->query()->where('decided_at', '>=', now()->subDays(self::RECENT_DAYS))
@@ -113,7 +113,7 @@ final class PaymentDecisions
             ->with(['redemption.merchant', 'redemption.employee', 'redemption.decision']);
     }
 
-    /** @return array{id: int, text: string, at: string} */
+    /** @return array{id: int, text: string, at: string, heading: string, cents: int} */
     private function row(RedemptionDecision $decision): array
     {
         $status = PaymentStatus::of($decision->redemption);
@@ -122,6 +122,8 @@ final class PaymentDecisions
             'id' => $decision->id,
             'text' => $this->whose instanceof Merchant ? $status->decidedForShop() : $status->decidedForEmployee(),
             'at' => $decision->decided_at->setTimezone('America/New_York')->format('M j, g:i A'),
+            'heading' => $status->heading(),
+            'cents' => $decision->redemption->amount_cents,
         ];
     }
 }

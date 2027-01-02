@@ -62,7 +62,7 @@ class CorrectionPrivacyTest extends TestCase
         app(CorrectionDecisions::class)->reject($this->refundRequest($redemption), $admin, 'The receipt matches.');
 
         $this->actingAs($employeeUser);
-        $this->get(route('employee.wallet'))->assertOk()->assertSee('“The receipt matches.”', false)->assertDontSee('Harriet');
+        $this->get(route('wallet'))->assertOk()->assertSee('“The receipt matches.”', false)->assertDontSee('Harriet');
         $this->assertSame(1, Correction::count() - 2, 'Besides the two seeded examples');
     }
 }

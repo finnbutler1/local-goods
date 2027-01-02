@@ -69,4 +69,5 @@ trade-off in under a minute.
 | [0062](0062-residential-buildings.md) | Residential buildings: the employer's engine with a building's words, in the sandbox only | Accepted, deployed 2026-12-30 |
 | [0063](0063-encrypted-database-connection.md) | An encrypted database connection, checked at every deploy | Accepted, deployed 2026-12-31 (UTC) |
 | [0064](0064-two-database-logins.md) | Two database logins: one for the app, one for migrations | Accepted, deployed 2026-12-31 |
-| [0065](0065-tax-tools-for-employers.md) | Tax tools for employers: an estimate before giving, who covers the tax, and a file, a year-end summary and a tax sheet for payroll; we estimate and explain, and never collect, hold, file or pay anyone's tax | Accepted, not deployed yet |
+| [0065](0065-tax-tools-for-employers.md) | Tax tools for employers: an estimate before giving, who covers the tax, and a file, a year-end summary and a tax sheet for payroll; we estimate and explain, and never collect, hold, file or pay anyone's tax | Accepted |
+| [0066](0066-explore-home-and-shop-pages.md) | Explore home, shop pages, Pay and Wallet; the order of shops is said and can't be bought; nobody's searches or shop views are recorded, also not in the web server's logs | Accepted, not deployed yet |

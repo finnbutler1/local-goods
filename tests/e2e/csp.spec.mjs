@@ -8,7 +8,7 @@ import { test, expect } from './csp-guard.mjs';
 import { giveCode } from './two-step.mjs';
 
 const LOGINS = {
-    employee: ['jordan.rivera@meridianpolicygroup.com', 'E2E_EMPLOYEE_PASSWORD', ['/employee', '/employee?tab=in-person', '/account', '/account/credits']],
+    employee: ['jordan.rivera@meridianpolicygroup.com', 'E2E_EMPLOYEE_PASSWORD', ['/explore', '/pay', '/pay?tab=to-go', '/wallet', '/employee', '/account', '/account/credits']],
     merchant: ['priya.natarajan@farragutgrind.com', 'E2E_MERCHANT_PASSWORD', ['/merchant', '/merchant/menu', '/account']],
     employer: ['alex.morgan@meridianpolicygroup.com', 'E2E_EMPLOYER_PASSWORD', ['/employer', '/employer/people', '/account']],
     bid: ['sam.taylor@goldentriangle.uselocalgoods.com', 'E2E_BID_PASSWORD', ['/bid-admin', '/bid-admin/home', '/bid-admin/impact', '/bid-admin/corrections', '/where-the-money-is']],

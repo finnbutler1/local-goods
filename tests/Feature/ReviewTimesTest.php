@@ -96,7 +96,7 @@ class ReviewTimesTest extends TestCase
         $payment = $this->waiting(850);
         $see = function (string $line) use ($payment) {
             $this->app->forgetScopedInstances();
-            $this->actingAs($this->employeeLogin)->withSession(['redemption_id' => $payment->id])->get(route('employee.wallet'))->assertOk()->assertSee($line);
+            $this->actingAs($this->employeeLogin)->withSession(['redemption_id' => $payment->id])->get(route('wallet'))->assertOk()->assertSee($line);
             $this->actingAs($this->shopLogin)->get(route('merchant.dashboard'))->assertOk()->assertSee($line);
             $this->actingAs($this->signIn(Role::BidAdmin))->get(route('bid-admin.dashboard'))->assertOk()->assertSee($line);
         };
@@ -123,14 +123,14 @@ class ReviewTimesTest extends TestCase
         DB::table('bids')->where('district_id', $this->shop->district_id)->update(['district_id' => null]);
         $this->app->forgetScopedInstances();
 
-        $this->actingAs($this->employeeLogin)->withSession(['redemption_id' => $payment->id])->get(route('employee.wallet'))
+        $this->actingAs($this->employeeLogin)->withSession(['redemption_id' => $payment->id])->get(route('pay'))
             ->assertOk()->assertSee('A person at Local Goods will decide.');
     }
 
     public function test_an_open_page_is_told_once_and_the_list_keeps_it_for_seven_days(): void
     {
         $payment = $this->waiting(850);
-        $wallet = $this->actingAs($this->employeeLogin)->get(route('employee.wallet'))->assertOk()->getContent();
+        $wallet = $this->actingAs($this->employeeLogin)->get(route('wallet'))->assertOk()->getContent();
         $this->assertSame(1, preg_match('/data-decisions-after="(\d+)" data-decisions-scope="live"/', $wallet, $at));
         $ask = fn (User $who, string $route, int $after) => $this->actingAs($who)->getJson(route($route, ['after' => $after, 'scope' => 'live']))->assertOk();
         $ask($this->employeeLogin, 'employee.decisions', (int) $at[1])->assertJson(['count' => 0, 'text' => null]);
@@ -142,10 +142,10 @@ class ReviewTimesTest extends TestCase
         $ask($this->employeeLogin, 'employee.decisions', $latest)->assertJson(['count' => 0, 'text' => null]);
         $ask($this->shopLogin, 'merchant.decisions', 0)->assertJson(['count' => 1, 'text' => $theirs]);
 
-        $this->actingAs($this->employeeLogin)->get(route('employee.wallet'))->assertSee('Decided recently')->assertSee($mine)->assertDontSee('data-decisions-url', false);
+        $this->actingAs($this->employeeLogin)->get(route('wallet'))->assertSee('Decided recently')->assertSee($mine)->assertDontSee('data-decisions-url', false);
         $this->actingAs($this->shopLogin)->get(route('merchant.dashboard'))->assertSee('Decided recently')->assertSee($theirs)->assertSee('data-decisions-url', false);
         $this->travel(8)->days();
-        $this->actingAs($this->employeeLogin)->get(route('employee.wallet'))->assertDontSee('Decided recently');
+        $this->actingAs($this->employeeLogin)->get(route('wallet'))->assertDontSee('Decided recently');
     }
 
     public function test_only_your_own_decisions_and_only_from_the_same_database(): void

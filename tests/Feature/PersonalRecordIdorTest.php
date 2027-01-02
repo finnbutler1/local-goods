@@ -75,7 +75,7 @@ class PersonalRecordIdorTest extends TestCase
         });
 
         // Their wallet's figures and receipts aren't on mine.
-        $page = $this->actingAs($me)->get('/employee')->assertOk()->getContent();
+        $page = $this->actingAs($me)->get('/wallet')->assertOk()->getContent();
         $this->assertStringNotContainsString("pay-code/{$theirCode->id}", $page);
         $this->assertStringNotContainsString("redemptions/{$theirReceipt->id}/correction", $page);
     }
