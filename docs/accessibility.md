@@ -16,6 +16,7 @@ checks, with no screen reader).
   press); finding a shop and changing the way to pay with the keyboard alone; the number of places found is announced once typing
   stops; and the whole list, a shop's page and its forms without JavaScript. `AccessibilityAudit` checks the markup of each page.
 - **Not tested** with a screen reader or on a real phone.
+- Explore after its new layout (2027-01-02): at 390 × 844 the search, the kinds and the first shop show above the tab bar with a payment waiting and one decided, signed in and in the sandbox; nothing sideways at 320 px; the Map button is a native `summary`; a refused payment is said in words, in the same style as an approved one.
 
 ### Payroll & Tax, automated (2026-12-31, local)
 

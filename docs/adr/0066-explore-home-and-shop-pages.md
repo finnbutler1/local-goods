@@ -38,7 +38,7 @@ most three shops in that order; "Pay in person again at" is the last three paid.
 | The session's "previous page", and the page asked for before signing in | Only the kind of page (`PrivateStartSession`). The shop waits in the browser, after `#` |
 | The web server's access log | "/shops/(not recorded)", with status and time (`.platform/nginx`) |
 | The web server's error log | Off for these pages. A failure still shows as its status, and php-fpm's answer, in the access log |
-| Beanstalk's health log | Keeps status and time, without the address |
+| Beanstalk's health log | Keeps status and time in its exact format, with `/index.php` for every one of these pages (see the addendum) |
 | Our error log and alerts | Error class, file, line and route name; never the address, message or person (`PrivatePages::log`) |
 | The next request's referring address | `Referrer-Policy: no-referrer` on these pages |
 | The Feedback form | Sends only the kind of page |
@@ -50,7 +50,7 @@ where the request ends. So these pages have their own `location` that goes strai
 logs, with it in none.
 
 **What we can't stop:** CloudFront counts requests for each address (its "Popular objects" report) even with logging off. It holds addresses
-and counts, not people, for up to 60 days. Privacy says so. Someone who types `/index.php/shops/12` by hand is logged as before; no link does.
+and counts, not people, for up to 60 days. Privacy says so. `/index.php/shops/12`, typed by hand, answers "not found" and isn't logged either (addendum).
 
 ### Old links
 
@@ -63,6 +63,24 @@ parts are followed in the browser. Form addresses (`/employee/redeem`, `/employe
 - We can't tell which shops people look at, so we can't report it to a shop, the BID or ourselves. That is the point.
 - Finding a fault on a shop's page is a little harder: the log says what broke and where, not at which shop.
 - A new page that shows what someone is looking at goes in `PrivatePages::PATHS` and in both nginx files.
+
+## Addendum, 2027-01-02: shops first, and the health log
+
+**Explore opens on shops.** On a 390 × 844 phone, with one payment waiting and one decided, the search, every kind and the first shop
+show above the tab bar (`explore.spec.mjs`; in the sandbox, from below its banner). What waited for a person is one small card, two
+lines at most, that links to the Wallet: "1 payment waiting · $4.25", "1 payment not approved · $6.50". Each outcome is named
+(`PaymentsInShort`, in `PaymentStatus`'s words), so a refusal is as plain as an approval. The invitation to add a personal email
+comes after the shops here, and stays at the top of the Wallet. "Pay in person again at" and "New to you" are one row that slides sideways.
+
+**The Map button is beside the count,** and the map shows the same shops as the list after a search or a kind. Back opens it again if it was
+open. With more than 20 shops it has no line through every stop, a name without room shows when its stop is pointed at, and a press opens the
+nearest stop. With 100 shops on a phone the stops are still close together: searching first thins them out.
+
+**Beanstalk's health log.** `access_log` inside a location replaces the server's own, so our rule writes both logs again. The health
+log gets Beanstalk's exact format, with `/index.php` where the address goes. That is what every other page's line says too, because that is
+where the site's rewrite ends. Writing `$uri` there would have put the shop's number in it. `tests/webserver/private-pages.mjs` uses the live
+format and compares both runs, with a failing page, php-fpm stopped, a slow page and one left early: the same pages, results and order.
+`/index.php/shops/12` used to open the page and put the number in every log; now it answers 404 and is logged like the others.
 
 ## Not done
 

@@ -5,7 +5,7 @@ building, for whom, and the rules for working in this repo.
 
 ## Current state (2027-01-01)
 
-- ADR 0066 (Explore home and shop pages), Release A: on the branch `explore-home`, not merged, pushed or deployed. No migration, but new web server files in `.platform/nginx` (checked on a real nginx, `tests/webserver/private-pages.mjs`). New FAQ and Privacy wording, dated 2027-01-01. Releases B (hours, a shop's own words, real menus) and C (photos) are not built; show Finn B's migration first.
+- ADR 0066 (Explore home and shop pages), Release A: on the branch `explore-home`, not merged, pushed or deployed. No migration, but new web server files in `.platform/nginx` (checked on a real nginx, `tests/webserver/private-pages.mjs`). New FAQ and Privacy wording, dated 2027-01-02 (the planned deploy day). Releases B (hours, a shop's own words, real menus) and C (photos) are not built; show Finn B's migration first.
 - ADR 0065 (tax tools for employers), all 5 steps: deployed in `5030a22` (`.deploy-log`). One additive migration (`2027_01_04_000001_add_payroll_tax_records`). New FAQ and Privacy wording, dated 2026-12-31 (the deploy day); Terms unchanged. Employers aren't asked to accept anything again.
 - ADR 0064 (two database logins): deployed in `7f445f0` (2026-12-31, `.deploy-log`). No migration. Runbook: `docs/runbooks/database-logins.md`.
 - ADR 0063 (encrypted database connection) and the unlimited-query scan: deployed in `0fb83e2` (2026-12-31 UTC, `.deploy-log`) and checked on live (Finn: encrypted, certificate checked). No migration.
@@ -253,6 +253,8 @@ Use these exact names in code, UI, and docs.
 ### Explore, shop pages, Pay and Wallet (ADR 0066)
 
 - Never record what someone searches for, which shop they look at, or where they are: no table, log, session, alert, email or request. Opening these pages writes nothing. A new page of this kind goes in `PrivatePages::PATHS` and both files in `.platform/nginx/conf.d` (`PrivatePagesTest`); after changing those files run `tests/webserver/private-pages.mjs`.
+- `access_log` in our nginx location replaces the server's own, so each of our locations writes both logs, the health log in Beanstalk's exact format with `/index.php` as the address. Never `$uri` or `$request` there.
+- Explore opens on shops: with a payment waiting and one decided, the search, the kinds and the first shop fit a 390 × 844 phone (`explore.spec.mjs`). What waited is one card of two lines at most (`PaymentsInShort`), every outcome named; details are in the Wallet.
 - A link never carries a search, and a signed-out visitor's shop stays after `#` (`OldWalletLinks::throughSignIn`). `/employee` and every old link keep working for good (`OldWalletLinksTest`).
 - The order is `PlacesToSpend::ORDER`, said on the page; a change to one changes the other. Nothing may move a shop up without saying so. "New to you" and "Pay again" come from the person's own payments only, and never reach a shop, HR, the BID or either AI.
 - Directions only for a real shop, with no referring page (`noopener noreferrer` and `no-referrer`). Demo shops stay fictional, with no real photo.
@@ -411,7 +413,7 @@ Use these exact names in code, UI, and docs.
 
 ### Release notes
 
-- One date for each page, `pages_updated.*` in `config/localgoods.php` (Finn, 2026-12-31: Privacy and Terms no longer share one). `.privacy` and `.faq` are 2027-01-01 (ADR 0066); `.terms` is 2026-12-30 (ADR 0061), `.eval` and `.coming-next` too (ADR 0062); `.security` is 2026-12-28 (ADR 0058); `.who-does-what` and `.business-model` are 2026-12-30 (ADR 0061); change `PrivacyAndTermsPagesTest` with them. Before building the zip, set a page's date to the deploy day (ask Finn) only for pages whose wording changed in that deploy; leave every other page's date as it is (Finn, 2026-12-23).
+- One date for each page, `pages_updated.*` in `config/localgoods.php` (Finn, 2026-12-31: Privacy and Terms no longer share one). `.privacy` and `.faq` are 2027-01-02 (ADR 0066); `.terms` is 2026-12-30 (ADR 0061), `.eval` and `.coming-next` too (ADR 0062); `.security` is 2026-12-28 (ADR 0058); `.who-does-what` and `.business-model` are 2026-12-30 (ADR 0061); change `PrivacyAndTermsPagesTest` with them. Before building the zip, set a page's date to the deploy day (ask Finn) only for pages whose wording changed in that deploy; leave every other page's date as it is (Finn, 2026-12-23).
 - `scripts/check-advisories.sh` (everything the CI Composer job checks: `composer validate --strict`, the PHP minimum, `check-platform-reqs`, both package audits; run it before each push) also runs in that job, and both test jobs `needs` it (never add an `if:` to them; a skipped job blocks a deploy). A new advisory fails the build: patch/minor within PHP 8.4.1, ask Finn before a major.
 - Platform admin's real inbox: `admin:change-email <from> <to> [--apply]`. Then set `PLATFORM_ADMIN_EMAIL` to the same address at once, or the next deploy seeds a second platform admin at the old one.
 

@@ -60,10 +60,10 @@ class PrivacyAndTermsPagesTest extends TestCase
         $this->get('/terms')->assertOk()->assertSee('data-last-updated', false)->assertSee('February 3, 2027')->assertDontSee('March 4, 2027');
     }
 
-    /** Shipped 2027-01-01: shops looked at and searches are not recorded, on Privacy and the FAQ (ADR 0066). Shipped 2026-12-31: what is kept for payroll, on Privacy and the FAQ (ADR 0065); the Terms didn't change. Shipped 2026-12-30: easier months for employers (ADR 0061) on Privacy, Terms and the FAQ. Security last changed on 2026-12-28. Who Does What and Business Model say credits have no expiry date today, so they have the same date. The eval and Coming Next pages name residential buildings since that day too (ADR 0062). */
+    /** Shipped 2027-01-02: shops looked at and searches are not recorded, on Privacy and the FAQ (ADR 0066). Shipped 2026-12-31: what is kept for payroll, on Privacy and the FAQ (ADR 0065); the Terms didn't change. Shipped 2026-12-30: easier months for employers (ADR 0061) on Privacy, Terms and the FAQ. Security last changed on 2026-12-28. Who Does What and Business Model say credits have no expiry date today, so they have the same date. The eval and Coming Next pages name residential buildings since that day too (ADR 0062). */
     public function test_the_shipped_date_is_the_last_deploy_that_changed_them(): void
     {
-        foreach (['privacy' => '2027-01-01', 'terms' => '2026-12-30', 'faq' => '2027-01-01', 'security' => '2026-12-28', 'who-does-what' => '2026-12-30', 'business-model' => '2026-12-30', 'eval' => '2026-12-30', 'coming-next' => '2026-12-30'] as $page => $date) {
+        foreach (['privacy' => '2027-01-02', 'terms' => '2026-12-30', 'faq' => '2027-01-02', 'security' => '2026-12-28', 'who-does-what' => '2026-12-30', 'business-model' => '2026-12-30', 'eval' => '2026-12-30', 'coming-next' => '2026-12-30'] as $page => $date) {
             $this->assertSame($date, config("localgoods.pages_updated.{$page}"), $page);
         }
         $this->get('/terms')->assertOk()->assertSee('December 30, 2026');

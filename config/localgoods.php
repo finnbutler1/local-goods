@@ -22,7 +22,7 @@ return [
     // Privacy and Terms have one each. Neither asks employers to accept anything
     // again: that is `employer_signup.terms_version`.
     'pages_updated' => [
-        'privacy' => '2027-01-01',
+        'privacy' => '2027-01-02',
         'terms' => '2026-12-30',
         'security' => '2026-12-28',
         'coming-next' => '2026-12-30',
@@ -31,7 +31,7 @@ return [
         'projection' => '2026-12-06',
         'business-model' => '2026-12-30',
         'eval' => '2026-12-30',
-        'faq' => '2027-01-01',
+        'faq' => '2027-01-02',
     ],
 
     // `contact:purge` deletes Contact page messages older than this.
