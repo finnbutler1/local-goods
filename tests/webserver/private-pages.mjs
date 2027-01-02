@@ -74,7 +74,7 @@ http {
   types { text/html html; text/css css; application/javascript js; image/svg+xml svg; } default_type application/octet-stream;
   client_body_temp_path ${dir}/t1; proxy_temp_path ${dir}/t2; fastcgi_temp_path ${dir}/t3;
   log_format main '$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent" "$http_x_forwarded_for"';
-  log_format healthd '$msec"$uri"$status"$request_time"$upstream_response_time"$http_x_forwarded_for';
+  log_format healthd '$msec"$uri"' '$status"$request_time"$upstream_response_time"' '$http_x_forwarded_for';
   include conf.d/*.conf;
   server { listen 127.0.0.1:${PORT} default_server; root ${app}/public; index index.php; access_log ${dir}/logs/access.log main; include conf.d/elasticbeanstalk/*.conf; }
 }`);
@@ -86,16 +86,19 @@ const running = [];
 const start = (program, args) => { const p = spawn(program, args, { stdio: ['ignore', 'ignore', 'pipe'], env: { PATH: process.env.PATH, HOME: dir } }); p.stderr.resume(); running.push(p); return p; };
 const stop = (p) => new Promise((done) => { if (p.exitCode !== null) return done(); p.once('exit', done); p.kill('SIGTERM'); });
 const fpmConf = join(dir, 'fpm.conf');
-writeFileSync(fpmConf, `[global]\ndaemonize = no\nerror_log = ${dir}/logs/php-fpm.log\n[www]\nlisten = ${dir}/fpm.sock\npm = static\npm.max_children = 2\ncatch_workers_output = yes\nphp_admin_value[error_log] = ${dir}/logs/www-error.log\nphp_admin_flag[log_errors] = on\nphp_value[memory_limit] = 256M\n${Object.entries(env).map(([k, v]) => `env[${k}] = "${v}"`).join('\n')}\n`);
+// A page is slow while this file is there.
+const slow = join(dir, 'slow');
+writeFileSync(join(dir, 'slow.php'), `<?php if (is_file('${slow}')) { usleep(2500000); }`);
+writeFileSync(fpmConf, `[global]\ndaemonize = no\nerror_log = ${dir}/logs/php-fpm.log\n[www]\nlisten = ${dir}/fpm.sock\npm = static\npm.max_children = 2\ncatch_workers_output = yes\nphp_admin_value[error_log] = ${dir}/logs/www-error.log\nphp_admin_flag[log_errors] = on\nphp_value[memory_limit] = 256M\nphp_admin_value[auto_prepend_file] = ${dir}/slow.php\n${Object.entries(env).map(([k, v]) => `env[${k}] = "${v}"`).join('\n')}\n`);
 const logs = () => ['logs', 'logs/healthd', 'app/storage/logs', 'app/storage/app'].flatMap((d) => (existsSync(join(dir, d)) ? readdirSync(join(dir, d)).map((f) => join(dir, d, f)) : []))
     .filter((f) => statSync(f).isFile()).map((f) => [f.slice(dir.length + 1), readFileSync(f, 'utf8')]);
 
-async function visit() {
+async function visit(withRule) {
     let fpm = start(PHP_FPM, ['-F', '-y', fpmConf]);
     const nginx = start(NGINX, ['-p', `${dir}/`, '-c', join(dir, 'conf/nginx.conf')]);
     await wait(1200);
     const browser = await chromium.launch();
-    const page = await browser.newPage();
+    const page = await browser.newPage({ extraHTTPHeaders: { 'X-Forwarded-For': '203.0.113.9' } });
     const seen = [];
     const referers = [];
     page.on('request', (r) => { if (r.headers().referer?.match(/\/(shops|explore|pay|wallet)/)) referers.push(r.url()); });
@@ -121,6 +124,14 @@ async function visit() {
     fpm = start(PHP_FPM, ['-F', '-y', fpmConf]);
     await wait(800);
     await go(`/shops/${SHOP}`);
+    // A slow page, and one left before it answered (499).
+    writeFileSync(slow, '');
+    await go(`/shops/${SHOP}`);
+    await page.goto(`${at}/shops/${SHOP}`, { timeout: 700 }).catch(() => {});
+    await page.goto('about:blank');
+    await wait(2600);
+    rmSync(slow);
+    if (withRule) await go(`/index.php/shops/${SHOP}`);
     await browser.close();
     await stop(nginx);
     await stop(fpm);
@@ -128,6 +139,10 @@ async function visit() {
     return { seen, referers };
 }
 
+const HEALTH = /^\d+\.\d{3}"([^"]*)"(\d{3})"(\d+\.\d{3})"(\d+\.\d{3}|-)"(203\.0\.113\.9)$/;
+const lines = (text) => text.trim().split('\n');
+const health = () => logs().filter(([n]) => n.startsWith('logs/healthd/')).sort().flatMap(([, t]) => lines(t));
+let before = null;
 let failed = false;
 const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); failed ||= !ok; };
 try {
@@ -136,10 +151,11 @@ try {
         const test = start(NGINX, ['-t', '-p', `${dir}/`, '-c', join(dir, 'conf/nginx.conf')]);
         await new Promise((done) => test.once('exit', done));
         check(test.exitCode === 0, `nginx accepts the configuration (${withRule ? 'with' : 'without'} our rule)`);
-        const { seen, referers } = await visit();
+        const { seen, referers } = await visit(withRule);
         const found = logs().filter(([, text]) => text.includes(SHOP) || text.includes(WORD)).map(([name]) => name);
         if (!withRule) {
             check(found.includes('logs/access.log'), `without the rule the search finds the shop, in: ${found.join(', ')}`);
+            before = health();
             continue;
         }
         console.log(seen.map(([p, s]) => `     ${s} ${p}`).join('\n'));
@@ -151,8 +167,19 @@ try {
         check(/"GET \/shops\/\(not recorded\)" 502 .*php=502/.test(access), 'php-fpm being down still shows as a 502');
         check(/An error on an employee.*QueryException.*shops\.show/s.test(all['app/storage/logs/laravel.log'] ?? ''), 'the error log says what broke and where, without the address');
         check(/"GET \/faq HTTP/.test(access), 'other pages are logged as before');
-        check(Object.entries(all).some(([n, t]) => n.startsWith('logs/healthd') && t.includes('"/index.php"500"')), 'Beanstalk\'s health reading still counts the failures');
+        // Beanstalk's health log: every request, in its own format, as it was without the rule.
+        const after = health();
+        const pages = (all) => all.map((l) => l.match(HEALTH)).filter((m) => m?.[1] === '/index.php').map((m) => m[2]);
+        const bad = [...before, ...after].filter((l) => !HEALTH.test(l));
+        check(bad.length === 0, `every line of the health log has Beanstalk's exact format (${before.length} lines without the rule, ${after.length} with)${bad.length ? `, but: ${bad[0]}` : ''}`);
+        check(JSON.stringify(pages(before)) === JSON.stringify(pages(after).slice(0, -1)) && pages(after).at(-1) === '404', `the health log counts the same pages with the same results, one by one: ${pages(before).join(' ')}`);
+        const inAccess = lines(access).map((l) => l.match(/" (\d{3}) /)[1]);
+        check(JSON.stringify(inAccess) === JSON.stringify(after.map((l) => l.match(HEALTH)[2])), `both logs have every request: ${inAccess.length} lines each, the same results in the same order`);
+        check(after.some((l) => /"\/index\.php"502"/.test(l)) && after.some((l) => /"\/index\.php"500"/.test(l)), 'the health log has the 500 and the 502');
+        check(after.some((l) => { const m = l.match(HEALTH); return m[2] === '200' && Number(m[3]) >= 2.5 && Number(m[4]) >= 2.5; }) && /"GET \/shops\/\(not recorded\)" 200 .*time=2\.[5-9]/.test(access), 'a slow shop page shows its real time in both logs');
+        check(after.some((l) => /"\/index\.php"499"/.test(l)), 'a page left before it answered is counted as 499');
         console.log('\nA few lines of the access log:\n' + access.split('\n').filter((l) => l.includes('not recorded')).slice(-4).join('\n'));
+        console.log('\nThe health log:\n' + after.slice(-5).join('\n'));
         console.log('\nFiles searched: ' + Object.keys(all).join(', '));
     }
 } finally {

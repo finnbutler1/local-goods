@@ -162,8 +162,11 @@ class PrivatePagesTest extends TestCase
         foreach (['/', '/payments', '/employee/redeem', '/employer', '/explorer', '/shopsx', '/stripe/webhook', '/up'] as $path) {
             $this->assertDoesNotMatchRegularExpression('~'.$m[1].'~', $path);
         }
-        $this->assertStringContainsString('access_log /var/log/nginx/access.log lg_private;', $rule);
-        $this->assertStringContainsString('error_log /dev/null crit;', $rule);
+        // Both of the server's logs are written again in each of our two locations: access_log there replaces them.
+        $this->assertSame(1, preg_match_all('~^location \^\~ /index\.php/ \{$~m', $rule));
+        foreach (['access_log /var/log/nginx/access.log lg_private;', 'access_log /var/log/nginx/healthd/application.log.$lg_health_hour lg_private_health;', 'error_log /dev/null crit;'] as $line) {
+            $this->assertSame(2, substr_count($rule, $line), $line);
+        }
 
         $formats = File::get(base_path('.platform/nginx/conf.d/private-pages.conf'));
         foreach (preg_grep('/^log_format/', explode("\n", $formats)) as $line) {
@@ -171,6 +174,8 @@ class PrivatePagesTest extends TestCase
                 $this->assertStringNotContainsString($never, $line);
             }
         }
+        // Exactly what Beanstalk's Health page reads, with a fixed address.
+        $this->assertStringContainsString("log_format lg_private_health '\$msec\"/index.php\"\$status\"\$request_time\"\$upstream_response_time\"\$http_x_forwarded_for';", $formats);
         foreach (PrivatePages::PATHS as $path) {
             $this->assertStringContainsString("~^/{$path} ", $formats);
         }
