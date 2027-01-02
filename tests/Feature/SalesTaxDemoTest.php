@@ -118,7 +118,7 @@ class SalesTaxDemoTest extends TestCase
         $step = collect(JudgeController::tour())->firstWhere('title', 'See tax at checkout');
 
         $this->assertNotNull($step);
-        $this->assertStringStartsWith('Order from a menu in the wallet.', $step['look_for']);
-        $this->assertStringContainsString('merchant='.Merchant::where('name', 'Farragut Grind')->value('id'), $step['url']);
+        $this->assertStringStartsWith('Order from a shop\'s menu.', $step['look_for']);
+        $this->assertSame(route('shops.show', Merchant::where('name', 'Farragut Grind')->value('id')), $step['url']);
     }
 }

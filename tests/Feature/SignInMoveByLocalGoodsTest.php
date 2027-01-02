@@ -309,7 +309,7 @@ class SignInMoveByLocalGoodsTest extends TestCase
     {
         $this->start();
         $this->hrSaysYes();
-        $this->actingAs($this->person->fresh())->get(route('employee.wallet'))->assertOk()->assertSee('Someone asked us to move your sign-in');
+        $this->actingAs($this->person->fresh())->get(route('wallet'))->assertOk()->assertSee('Someone asked us to move your sign-in');
         $this->post(route('sign-in-email.stop'))->assertSessionHas('status');
         $this->assertFalse($this->change()->isOpen());
 

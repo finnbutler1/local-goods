@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\Role;
+use App\Http\Middleware\PrivateStartSession;
 use App\Models\User;
 use App\Services\Alerts\AlertFile;
 use App\Services\Alerts\AlertProblems;
@@ -33,10 +34,13 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\ScheduledTaskFailed;
+use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Notifications\Events\NotificationSending;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Session\SessionManager;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -72,6 +76,8 @@ class AppServiceProvider extends ServiceProvider
         // One per request: it counts nested money operations so each is checked once (ADR 0033).
         $this->app->singleton(SolvencyGuard::class);
         $this->app->singleton(StripeGateway::class, fn ($app) => new NoticeSafeStripeGateway($app->make(StripeSdkGateway::class)));
+        // The session's "previous page" never says which shop someone looked at (ADR 0066).
+        $this->app->singleton(StartSession::class, fn ($app) => new PrivateStartSession($app->make(SessionManager::class), fn () => $app->make(CacheFactory::class)));
         // DC's Master Address Repository (ADR 0031); tests fake its HTTP answers.
         $this->app->bind(Geocoder::class, DcMarGeocoder::class);
         // Every "email" rule accepts plain addresses only, Fortify's forms included.

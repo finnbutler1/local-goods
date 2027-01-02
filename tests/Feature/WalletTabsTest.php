@@ -28,7 +28,7 @@ class WalletTabsTest extends TestCase
 
     public function test_each_tab_has_an_icon_a_label_and_a_one_line_description(): void
     {
-        $html = $this->get('/employee')->assertOk()->getContent();
+        $html = $this->get('/pay')->assertOk()->getContent();
 
         $toGo = $this->tab($html, 'to-go');
         $inPerson = $this->tab($html, 'in-person');
@@ -48,14 +48,14 @@ class WalletTabsTest extends TestCase
     public function test_the_selected_tab_is_marked_by_more_than_colour_and_the_mark_follows_aria_selected(): void
     {
         foreach (['to-go' => 'in-person', 'in-person' => 'to-go'] as $selected => $other) {
-            $html = $this->get('/employee?tab='.$selected)->assertOk()->getContent();
+            $html = $this->get('/pay?tab='.$selected)->assertOk()->getContent();
 
             $this->assertStringContainsString('aria-selected="true"', $this->tab($html, $selected));
             $this->assertStringContainsString('aria-selected="false"', $this->tab($html, $other));
         }
 
         // A check mark, an underlined label and a heavy bar, each only under aria-selected.
-        $tab = $this->tab($this->get('/employee')->getContent(), 'to-go');
+        $tab = $this->tab($this->get('/pay')->getContent(), 'to-go');
         $this->assertStringContainsString('group-aria-selected:block', $tab);
         $this->assertStringContainsString('group-aria-selected:underline', $tab);
         $this->assertStringContainsString('aria-selected:shadow-[inset_0_-6px_0_0', $tab);
@@ -64,7 +64,7 @@ class WalletTabsTest extends TestCase
 
     public function test_the_tab_semantics_and_phone_layout_are_kept(): void
     {
-        $html = $this->get('/employee')->getContent();
+        $html = $this->get('/pay')->getContent();
 
         $this->assertStringContainsString('role="tablist" aria-label="How to pay"', $html);
         $this->assertStringContainsString('grid grid-cols-2', $html);

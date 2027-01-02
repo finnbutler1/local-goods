@@ -14,6 +14,7 @@ use App\Support\CurrentOrganization;
 use App\Support\Money;
 use App\Support\PaymentStatus;
 use App\Support\PayoutOutcome;
+use App\Support\PayPage;
 use App\Support\StripeMode;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
@@ -83,8 +84,8 @@ class FormResults
     public function home(string $action): RedirectResponse
     {
         return match ($action) {
-            FormSubmissions::ORDER => redirect()->to(route('employee.wallet').'#redeem'),
-            FormSubmissions::PAY_CODE => redirect()->to(route('employee.wallet', ['tab' => 'in-person']).'#pay'),
+            FormSubmissions::ORDER => redirect()->to(PayPage::form(PayPage::TO_GO, request()->input('merchant_id'))),
+            FormSubmissions::PAY_CODE => redirect()->to(PayPage::form(PayPage::IN_PERSON, request()->input('pay_merchant_id'))),
             FormSubmissions::GIVE => redirect()->to(route('employer.dashboard').'#allocate'),
             FormSubmissions::BUILDING_GIFT => redirect()->route('building.give'),
             FormSubmissions::MONTHLY => redirect()->route('employer.monthly'),
@@ -99,7 +100,7 @@ class FormResults
         $for = $redemption->itemsSummary();
         $at = Money::format($redemption->amount_cents).($for ? " ({$for})" : '')." at {$redemption->merchant->name}";
 
-        return [redirect()->route('employee.wallet')->with('redemption_id', $redemption->id), ...match (true) {
+        return [redirect()->route('pay')->with('redemption_id', $redemption->id), ...match (true) {
             $redemption->isApproved() => ['status', "{$at} approved. ".PayoutOutcome::sentence($redemption)],
             // Only a late repeat can find this: a person has decided since.
             $redemption->isRejected() => ['notice', "{$at} waited for a person and was not approved. ".PaymentStatus::of($redemption)->employeeCharged()],
@@ -112,10 +113,10 @@ class FormResults
     {
         if (! $code->isLive()) {
             // Used, cancelled or expired since: the page says which, and shows the payment if there is one.
-            return [redirect()->to(route('employee.wallet', ['pay_code' => $code->id]).'#wallet-tabs'), null, null];
+            return [redirect()->to(route('pay', ['pay_code' => $code->id])), null, null];
         }
 
-        return [redirect()->to(route('employee.wallet', ['tab' => 'in-person']).'#pay'), 'status',
+        return [redirect()->to(route('pay').'#pay'), 'status',
             'Pay code ready for '.Money::format($code->amount_cents)." at {$code->merchant->name}. Show it to the cashier."];
     }
 

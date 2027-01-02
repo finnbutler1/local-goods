@@ -33,8 +33,8 @@ class DistrictWordingTest extends TestCase
         $this->actingAs($this->tenantUser('A', Role::EmployerAdmin))->get('/employer')->assertOk()
             ->assertSee('Meridian Policy Group · Golden Triangle BID')
             ->assertSee('how much was spent at independent Golden Triangle businesses.');
-        $this->actingAs($this->tenantUser('A', Role::Employee))->get('/employee')->assertOk()
-            ->assertSee('Independent businesses in the Golden Triangle BID. All are fictional in this demo.')
+        $this->actingAs($this->tenantUser('A', Role::Employee))->get('/explore')->assertOk()
+            ->assertSee('Independent shops and services in the Golden Triangle BID that take your credits. All are fictional in this demo.')
             ->assertSee('Map of the Golden Triangle district with', false)
             ->assertSee('K ST NW');
         $this->actingAs($this->signIn(Role::PlatformAdmin))->get('/bid-admin/fees')->assertOk()
@@ -49,9 +49,9 @@ class DistrictWordingTest extends TestCase
         $this->actingAs($this->tenantUser('B', Role::EmployerAdmin))->get('/employer')->assertOk()
             ->assertSee("{$m} Employer · {$m} District")
             ->assertSee("how much was spent at independent {$m} BID businesses.");
-        $this->actingAs($this->tenantUser('B', Role::Employee))->get('/employee')->assertOk()
-            ->assertSee("Independent businesses in the {$m} District.")
-            ->assertSee("Map of the {$m} BID district with 1 demo merchants", false)
+        $this->actingAs($this->tenantUser('B', Role::Employee))->get('/explore')->assertOk()
+            ->assertSee("Independent shops and services in the {$m} District that take your credits.")
+            ->assertSee("Map of the {$m} BID district with 1 shops", false)
             ->assertDontSee('K ST NW');
         $this->actingAs($this->tenantUser('B', Role::Merchant))->get('/merchant')->assertOk()
             ->assertSee("{$m} Cafe · {$m} District");

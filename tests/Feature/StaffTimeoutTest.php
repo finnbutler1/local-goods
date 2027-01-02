@@ -210,7 +210,7 @@ class StaffTimeoutTest extends TestCase
 
     public function test_employees_merchants_and_judges_are_not_signed_out(): void
     {
-        foreach ([[Role::Employee, '/employee'], [Role::Merchant, '/merchant'], [Role::Judge, '/judge']] as [$role, $page]) {
+        foreach ([[Role::Employee, '/wallet'], [Role::Merchant, '/merchant'], [Role::Judge, '/judge']] as [$role, $page]) {
             $this->signIn($role);
             $this->get($page)->assertOk()->assertDontSee('data-staff-session', false);
             $this->travel(100)->minutes();

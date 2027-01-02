@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\PrivatePages;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -38,7 +39,8 @@ class SecurityHeaders
         $response = $next($request);
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
-        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        // An employee's or resident's page never says where the next request comes from: not to us, not to Google Maps (ADR 0066).
+        $response->headers->set('Referrer-Policy', PrivatePages::is($request) ? 'no-referrer' : 'strict-origin-when-cross-origin');
         $response->headers->set('X-Frame-Options', 'DENY');
         // "payment" is left alone: Stripe's embedded Checkout uses it.
         // Only the counter page may ask for the camera, to scan a pay code (ADR 0059).

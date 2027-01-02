@@ -48,8 +48,8 @@ class SalesTaxDisplayTest extends TestCase
     {
         $this->signIn(Role::Employee);
 
-        foreach (['/employee?merchant=', '/employee?tab=in-person&pay_merchant='] as $url) {
-            $this->get($url.$this->grind()->id)->assertOk()
+        foreach (['to-go', 'in-person'] as $way) {
+            $this->get(route('shops.show', ['merchant' => $this->grind()->id, 'pay' => $way]))->assertOk()
                 ->assertSee('+ DC meals tax 10%')
                 ->assertSee('data-tax-category="prepared_food" data-tax-rate="1000" data-tax-label="DC meals tax 10%"', false)
                 ->assertSee('Amount includes any tax charged by the shop.')
@@ -63,7 +63,7 @@ class SalesTaxDisplayTest extends TestCase
         $this->signIn(Role::Employee);
         $salon = Merchant::where('name', 'K Street Cuts')->firstOrFail();
 
-        $this->get('/employee?merchant='.$salon->id)->assertOk()->assertSee('· not taxed')->assertDontSee('+ DC meals tax');
+        $this->get(route('shops.show', ['merchant' => $salon->id, 'pay' => 'to-go']))->assertOk()->assertSee('· not taxed')->assertDontSee('+ DC meals tax');
     }
 
     public function test_the_confirmation_and_history_show_subtotal_tax_and_total(): void
@@ -73,7 +73,7 @@ class SalesTaxDisplayTest extends TestCase
 
         $redemption = Redemption::latest('id')->firstOrFail();
 
-        $this->withSession(['redemption_id' => $redemption->id])->get('/employee')->assertOk()
+        $this->withSession(['redemption_id' => $redemption->id])->get('/pay')->assertOk()
             ->assertSeeInOrder(['Subtotal', '$5.75', 'DC meals tax 10%', '$0.58', 'Total', '$6.33'])
             ->assertSee('data-tax-breakdown', false);
     }
@@ -84,12 +84,12 @@ class SalesTaxDisplayTest extends TestCase
         $this->post('/employee/redeem', ['merchant_id' => $this->grind()->id, 'amount' => '6.50'])->assertSessionHasNoErrors();
         $typed = Redemption::latest('id')->firstOrFail();
 
-        $this->withSession(['redemption_id' => $typed->id])->get('/employee')->assertOk()
+        $this->withSession(['redemption_id' => $typed->id])->get('/pay')->assertOk()
             ->assertSee('Amount includes any tax charged by the shop.');
 
         // A row from before tax display (no tax basis) still shows, unchanged.
         $typed->forceFill(['tax_basis' => null])->save();
-        $this->get('/employee')->assertOk()->assertSee('DC sales tax not itemized (before tax display)')->assertSee('$6.50');
+        $this->get('/wallet')->assertOk()->assertSee('DC sales tax not itemized (before tax display)')->assertSee('$6.50');
     }
 
     public function test_a_later_rate_change_never_changes_a_receipt(): void
@@ -100,7 +100,7 @@ class SalesTaxDisplayTest extends TestCase
 
         config(['tax.categories.prepared_food.rates' => [['effective_from' => '2025-10-01', 'rate_bps' => 2500]]]);
 
-        $this->withSession(['redemption_id' => $redemption->id])->get('/employee')->assertOk()
+        $this->withSession(['redemption_id' => $redemption->id])->get('/pay')->assertOk()
             ->assertSeeInOrder(['DC meals tax 10%', '$0.58', 'Total', '$6.33']);
     }
 
@@ -109,7 +109,7 @@ class SalesTaxDisplayTest extends TestCase
         $this->signIn(Role::Employee);
         $this->post(route('employee.pay-code.store'), ['pay_merchant_id' => $this->grind()->id, 'items' => [$this->latteId() => 2]]);
 
-        $this->get('/employee?tab=in-person')->assertOk()
+        $this->get('/pay')->assertOk()
             ->assertSeeInOrder(['$12.65', '2× Latte', 'Subtotal', '$11.50', 'DC meals tax 10%', '$1.15', 'Total', '$12.65']);
     }
 
@@ -124,14 +124,14 @@ class SalesTaxDisplayTest extends TestCase
         }
 
         $this->signIn(Role::Employee);
-        $this->get('/employee?merchant='.$this->grind()->id)->assertOk()->assertDontSee('tax-free')->assertDontSee('tax free');
+        $this->get(route('shops.show', ['merchant' => $this->grind()->id, 'pay' => 'to-go']))->assertOk()->assertDontSee('tax-free')->assertDontSee('tax free');
     }
 
     public function test_the_judges_sample_pay_code_adds_up(): void
     {
         $this->signIn(Role::Judge);
 
-        $this->get('/employee?tab=in-person')->assertOk()
+        $this->get('/pay')->assertOk()
             ->assertSeeInOrder(['Sample code screen', 'Page &amp; Quill Books', '$19.08', '1× Paperback', 'Subtotal', '$18.00', 'DC sales tax 6%', '$1.08', 'Total', '$19.08'], false);
     }
 }

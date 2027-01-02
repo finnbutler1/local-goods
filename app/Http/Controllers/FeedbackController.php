@@ -7,6 +7,7 @@ use App\Enums\FeedbackSeverity;
 use App\Models\Feedback;
 use App\Services\Forms\FormAttempt;
 use App\Services\Forms\FormSubmissions;
+use App\Support\PrivatePages;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -46,7 +47,7 @@ class FeedbackController extends Controller
     /** @return array<string, mixed> */
     private function validated(Request $request, string $bag): array
     {
-        return $request->validateWithBag($bag, [
+        $data = $request->validateWithBag($bag, [
             'page_url' => ['required', 'string', 'max:2048'],
             'category' => ['required', Rule::enum(FeedbackCategory::class)],
             'rating' => ['required', 'integer', 'between:1,5'],
@@ -56,5 +57,8 @@ class FeedbackController extends Controller
             'rating.required' => 'Choose a rating from 1 to 5.',
             'comment.required' => 'Tell us a little about what you saw.',
         ]);
+
+        // Never which shop someone was looking at, or a search (ADR 0066).
+        return ['page_url' => PrivatePages::plain($data['page_url'])] + $data;
     }
 }

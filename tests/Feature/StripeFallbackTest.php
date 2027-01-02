@@ -66,7 +66,7 @@ class StripeFallbackTest extends TestCase
         // A cleared redemption: owed, simulated, no Stripe row.
         $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(10, 'clear'));
         $this->signIn(Role::Employee);
-        $this->get('/employee')->assertOk()->assertSee('Merchant payouts are simulated on this server');
+        $this->get('/shops/'.Merchant::orderBy('id')->value('id'))->assertOk()->assertSee('Merchant payouts are simulated on this server');
         $this->post('/employee/redeem', ['merchant_id' => Merchant::firstOrFail()->id, 'amount' => '5'])->assertRedirect();
         $this->assertSame(0, MerchantPayout::stripe()->count());
 

@@ -103,7 +103,7 @@ class TenantIsolationTest extends TestCase
     public function test_each_tenant_sees_its_own_rows(): void
     {
         $own = [
-            ['B', Role::Employee, '/employee', 'ZZTENANTB Cafe'],
+            ['B', Role::Employee, '/wallet', 'ZZTENANTB Cafe'],
             ['B', Role::Merchant, '/merchant', 'ZZTENANTB Cafe'],
             ['A', Role::EmployerAdmin, '/employer', 'ZZTENANTAPUR1'],
             ['A', Role::BidAdmin, '/bid-admin/applications', 'ZZTENANTA Bakery'],
@@ -162,7 +162,7 @@ class TenantIsolationTest extends TestCase
             'latitude' => 38.8977, 'longitude' => -77.0062, 'district_approved_at' => now(), 'live_at' => now()]);
 
         $pages = [
-            '/employee opens for an employee with no membership' => [$employee, '/employee'],
+            '/employee opens for an employee with no membership' => [$employee, '/wallet'],
             '/merchant opens for a merchant with no membership' => [$merchant, '/merchant'],
             '/admin opens for a platform admin with no membership' => [$bare(Role::PlatformAdmin), '/admin'],
         ];
@@ -226,7 +226,7 @@ class TenantIsolationTest extends TestCase
 
         // Closed in step 8: tenant B is a real organization (is_demo false), and its pages no longer say the data is fictional.
         $this->assertFalse($this->tenants['B']['district']->fresh()->is_demo, 'Tenant B is the real world');
-        $wallet = $this->body($this->actingAs($this->tenantUser('B', Role::Employee))->get('/employee')->assertOk());
+        $wallet = $this->body($this->actingAs($this->tenantUser('B', Role::Employee))->get('/wallet')->assertOk());
         if (str_contains($wallet, 'fictional')) {
             $open[] = 'honesty labels must follow the world (demo vs real) before a real organization exists';
         }

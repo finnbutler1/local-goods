@@ -52,7 +52,7 @@ class SandboxOutOfDateTest extends TestCase
         $old = $this->sandboxId();
         $this->makeItOld();
 
-        foreach ([route('sandbox.home'), route('employer.dashboard'), route('employee.wallet'), route('merchant.dashboard'), route('employer.payroll.csv')] as $uri) {
+        foreach ([route('sandbox.home'), route('employer.dashboard'), route('wallet'), route('merchant.dashboard'), route('employer.payroll.csv')] as $uri) {
             $this->sandboxGet($uri)->assertOk()
                 ->assertSee('This sandbox is out of date')
                 ->assertSee('Start over')

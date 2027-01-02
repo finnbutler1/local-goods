@@ -51,7 +51,7 @@ class BehindCloudFrontTest extends TestCase
             'base' => $request->getBaseUrl(),
             'host' => $request->getSchemeAndHttpHost(),
             'port' => $request->getPort(),
-            'url' => url('/employee'),
+            'url' => url('/wallet'),
         ]));
     }
 
@@ -82,7 +82,7 @@ class BehindCloudFrontTest extends TestCase
         $page->assertSee('action="'.self::APP_URL.'/login"', false);
         $page->assertDontSee('elasticbeanstalk.com', false);
         $this->assertStringStartsWith(self::APP_URL.'/', route('login'));
-        $this->assertStringStartsWith(self::APP_URL.'/', url('/employee'));
+        $this->assertStringStartsWith(self::APP_URL.'/', url('/wallet'));
 
         // Old /demo URLs redirect to the login page on the CloudFront address.
         $this->viaCloudFront('GET', '/demo')->assertRedirect(self::APP_URL.'/login');
@@ -179,7 +179,7 @@ class BehindCloudFrontTest extends TestCase
         $this->assertSame('', $seen['base']);
         $this->assertSame(self::APP_URL, $seen['host']);
         $this->assertSame(443, $seen['port']);
-        $this->assertSame(self::APP_URL.'/employee', $seen['url']);
+        $this->assertSame(self::APP_URL.'/wallet', $seen['url']);
     }
 
     public function test_login_limits_apply_per_visitor_behind_the_same_edge(): void

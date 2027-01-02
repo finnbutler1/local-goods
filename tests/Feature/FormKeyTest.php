@@ -352,7 +352,7 @@ class FormKeyTest extends TestCase
         $this->assertCount(5, $seen);
         $this->assertSame([1, 1], [count($this->ai->calls), Redemption::count() - $orders]);
         $this->assertSame($level, $this->ai->calls[0]['transaction_level'], 'No transaction, so no database lock, is open during the fraud check');
-        $this->get($seen[0])->assertRedirect(route('employee.wallet'))->assertSessionHas('status');
+        $this->get($seen[0])->assertRedirect(route('pay'))->assertSessionHas('status');
     }
 
     // ---- The first one died, or only seemed to

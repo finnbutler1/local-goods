@@ -80,7 +80,7 @@ class RevokeMembershipTest extends TestCase
         $this->assertNotNull(OrganizationMembership::find($m->id), 'Never deleted');
 
         // The login's next request: signed out (it was the only one).
-        $this->actingAs($user)->get('/employee')->assertForbidden()->assertSee('Your access has ended');
+        $this->actingAs($user)->get('/wallet')->assertForbidden()->assertSee('Your access has ended');
         $this->assertGuest();
 
         // Once removed, it can't be removed again.

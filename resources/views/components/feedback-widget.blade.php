@@ -23,14 +23,14 @@
         <div class="flex items-start justify-between gap-4">
             <div>
                 <h2 id="feedback-heading" class="text-2xl font-semibold text-primary">Leave feedback</h2>
-                <p class="mt-1 text-sm text-muted">About this page: <x-breakable :value="request()->path() === '/' ? '/' : '/'.request()->path()" /></p>
+                <p class="mt-1 text-sm text-muted">About this page: <x-breakable :value="parse_url(\App\Support\PrivatePages::plain(request()->url()), PHP_URL_PATH) ?? '/'" /></p>
             </div>
             <button type="button" data-dialog-close class="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink sm:size-auto sm:p-1" aria-label="Close feedback form">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-6" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
             </button>
         </div>
 
-        <x-feedback-fields prefix="fb" bag="feedback" :page-url="request()->fullUrl()" />
+        <x-feedback-fields prefix="fb" bag="feedback" :page-url="\App\Support\PrivatePages::plain(request()->fullUrl())" />
 
         {{-- Phones: Send on top, full width, with Cancel under it. --}}
         <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end sm:gap-2">

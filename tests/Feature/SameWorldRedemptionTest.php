@@ -129,13 +129,17 @@ class SameWorldRedemptionTest extends TestCase
         $this->assertSame(['Real Cafe Synthetic'], Merchant::redeemableFor($this->real)->pluck('name')->all());
 
         $this->signIn(Role::Employee);
-        $this->get('/employee')->assertOk()->assertSee('Farragut Grind')->assertDontSee('Real Cafe Synthetic');
-        $this->get('/employee?tab=in-person')->assertOk()->assertSee('Farragut Grind')->assertDontSee('Real Cafe Synthetic');
+        $this->get('/explore')->assertOk()->assertSee('Farragut Grind')->assertDontSee('Real Cafe Synthetic');
+        $this->get('/pay')->assertOk()->assertSee('Farragut Grind')->assertDontSee('Real Cafe Synthetic');
 
         $user = User::factory()->role(Role::Employee)->create(['name' => 'Real Person Synthetic']);
         $this->real->update(['user_id' => $user->id]);
         OrganizationMembership::ensure($user, Role::Employee, $this->real->employer);
-        $this->actingAs($user)->get('/employee')->assertOk()->assertSee('Real Cafe Synthetic')->assertDontSee('Farragut Grind');
+        foreach (['/explore', '/pay', '/shops/'.$this->realShop->id] as $page) {
+            $this->actingAs($user)->get($page)->assertOk()->assertSee('Real Cafe Synthetic')->assertDontSee('Farragut Grind');
+        }
+        // The other world's shop, by its address.
+        $this->get('/shops/'.$this->grind()->id)->assertNotFound()->assertDontSee('Farragut Grind');
     }
 
     public function test_payments_inside_each_world_are_unchanged(): void

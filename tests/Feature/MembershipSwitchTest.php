@@ -71,24 +71,24 @@ class MembershipSwitchTest extends TestCase
             ->assertSee($this->tenants['A']['employer']->name)->assertSee('Employer admin')->assertSee('Employee');
         $this->assertSame(2, substr_count($page->getContent(), 'data-membership-choice='));
 
-        $this->choose($wallet)->assertRedirect(route('employee.wallet'))
+        $this->choose($wallet)->assertRedirect(route('explore'))
             ->assertSessionHas(CurrentOrganization::SESSION_KEY, $wallet->id)
             ->assertSessionHas('status', 'Now working as Employee at '.$this->tenants['A']['employer']->name.'.');
-        $this->get('/employee')->assertOk();
+        $this->get('/wallet')->assertOk();
 
         // Acting as the employee, the HR page asks to switch and shows nothing of it.
         $this->get('/employer')->assertForbidden()->assertSee('Switch to open this page')
             ->assertSee('data-membership-choice="'.$hr->id.'"', false)->assertDontSee(self::MARKER_A.'PUR1');
 
         // The Account menu offers the other one only.
-        $menu = $this->get('/employee')->assertOk()->getContent();
+        $menu = $this->get('/wallet')->assertOk()->getContent();
         $this->assertStringContainsString('data-switch-membership="'.$hr->id.'"', $menu);
         $this->assertStringNotContainsString('data-switch-membership="'.$wallet->id.'"', $menu);
         $this->assertStringContainsString('Switch to '.e($this->tenants['A']['employer']->name).' (Employer admin)', $menu);
 
         $this->choose($hr)->assertRedirect(route('employer.dashboard'));
         $this->get('/employer')->assertOk()->assertSee(self::MARKER_A.'PUR1');
-        $this->get('/employee')->assertForbidden()->assertSee('Switch to open this page');
+        $this->get('/wallet')->assertForbidden()->assertSee('Switch to open this page');
     }
 
     public function test_after_choosing_it_returns_to_the_page_that_asked(): void
@@ -100,7 +100,7 @@ class MembershipSwitchTest extends TestCase
 
         // A page the chosen role can't open isn't used: its home instead.
         [, , $wallet] = [null, null, OrganizationMembership::where('user_id', $user->id)->where('role', 'employee')->first()];
-        $this->withSession(['url.intended' => url('/employer')])->choose($wallet)->assertRedirect(route('employee.wallet'));
+        $this->withSession(['url.intended' => url('/employer')])->choose($wallet)->assertRedirect(route('explore'));
         $this->withSession(['url.intended' => 'https://elsewhere.example.test/employer'])->choose($hr)->assertRedirect(route('employer.dashboard'));
     }
 
@@ -140,13 +140,13 @@ class MembershipSwitchTest extends TestCase
         $this->post('/choose', ['membership_id' => $wallet->id])->assertNotFound();
         $this->withSession([CurrentOrganization::SESSION_KEY => $wallet->id])->get('/employer')->assertOk();
         $this->assertNull(session(CurrentOrganization::SESSION_KEY));
-        $this->get('/employee')->assertForbidden()->assertDontSee('Switch to open this page');
+        $this->get('/wallet')->assertForbidden()->assertDontSee('Switch to open this page');
     }
 
     public function test_one_membership_shows_no_switcher_and_a_new_sign_in_forgets_the_choice(): void
     {
         $solo = $this->tenantUser('B', Role::Employee);
-        $this->assertStringNotContainsString('data-switch-membership=', $this->actingAs($solo)->get('/employee')->assertOk()->getContent());
+        $this->assertStringNotContainsString('data-switch-membership=', $this->actingAs($solo)->get('/wallet')->assertOk()->getContent());
 
         [$user, $hr] = $this->hrAndEmployee();
         $user->forceFill(['password' => bcrypt('not-a-real-password-123'), 'two_factor_recovery_codes' => encrypt('["fake-recovery-code-one"]')])->save();

@@ -57,7 +57,7 @@ class PrintStylesheetTest extends TestCase
         $pages = [
             'public layout' => $this->get('/privacy'),
             'sign-in layout' => $this->get('/login'),
-            'signed-in layout' => $this->actingAs($this->signIn(Role::Employee))->get('/employee'),
+            'signed-in layout' => $this->actingAs($this->signIn(Role::Employee))->get('/wallet'),
         ];
         foreach ($pages as $name => $response) {
             $html = $response->assertOk()->getContent();

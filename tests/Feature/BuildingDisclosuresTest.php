@@ -38,9 +38,9 @@ class BuildingDisclosuresTest extends TestCase
         $this->sandboxGet(route('building.home'))->assertOk()->assertSee(OrganizationKind::AI_NOTICE);
         $this->sandboxGet(route('building.reports'))->assertOk()->assertSee(OrganizationKind::AI_NOTICE);
         $this->switchRole('resident');
-        $this->sandboxGet(route('resident.wallet'))->assertOk()->assertSee(OrganizationKind::AI_NOTICE);
+        $this->sandboxGet(route('wallet'))->assertOk()->assertSee(OrganizationKind::AI_NOTICE);
         $this->switchRole('employee');
-        $this->sandboxGet(route('employee.wallet'))->assertOk()->assertDontSee(OrganizationKind::AI_NOTICE);
+        $this->sandboxGet(route('wallet'))->assertOk()->assertDontSee(OrganizationKind::AI_NOTICE);
     }
 
     public function test_the_landing_section_opens_the_sandbox_as_the_building_manager(): void

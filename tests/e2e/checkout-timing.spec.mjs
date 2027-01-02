@@ -20,7 +20,7 @@ test('20 payments, scanned', async ({ browser }) => {
     for (let i = 0; i < RUNS; i++) {
         // Ten codes a minute is the limit for a person; this is faster.
         spawnSync('php', ['-r', "$d = new PDO('sqlite:'.$argv[1]); $d->exec('pragma busy_timeout = 5000'); $d->exec('delete from cache');", join(process.env.E2E_SCRATCH_DIR, 'db.sqlite')]);
-        await employee.goto('/employee');
+        await employee.goto('/explore');
 
         let from = performance.now();
         await employee.locator('[data-pay-again] a').filter({ hasText: 'Farragut Grind' }).click();

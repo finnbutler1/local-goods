@@ -114,13 +114,14 @@ class WhyItWaitedIsHiddenTest extends TestCase
     /** @return array<string, string> */
     private function everythingTheySee(): array
     {
-        $wallet = route('employee.wallet');
+        $wallet = route('wallet');
+        $shop = route('shops.show', $this->payment->merchant_id);
         $code = $this->payment->fresh()->id;
         $seen = [];
         $visits = [
-            'employee' => [$this->employeeLogin, [$wallet, $wallet.'?tab=in-person', $wallet.'?history=1', route('employee.credits'), route('employee.decisions', ['after' => 0, 'scope' => 'live']), route('account.data')], ['redemption_id' => $code]],
+            'employee' => [$this->employeeLogin, [route('explore'), $shop, $shop.'?pay=in-person', route('pay'), route('pay', ['tab' => 'to-go']), $wallet, $wallet.'?history=1', route('employee.credits'), route('employee.decisions', ['after' => 0, 'scope' => 'live']), route('account.data')], ['redemption_id' => $code]],
             'shop' => [$this->shopLogin, [route('merchant.dashboard'), route('merchant.dashboard', ['all' => 1]), route('merchant.counter'), route('merchant.counter.now'), route('merchant.decisions', ['after' => 0, 'scope' => 'live']), route('merchant.redemptions.csv'), route('merchant.orders.new', ['after' => $code - 1, 'scope' => 'live']), route('account.data')], [PayCodeController::RESULT_KEY => $code, PayCodeController::SESSION_KEY => PayCode::where('redemption_id', $code)->value('id')]],
-            'judge' => [$this->judge, [$wallet, route('merchant.dashboard'), route('merchant.redemptions.csv'), route('bid-admin.dashboard'), route('bid-admin.home'), route('bid-admin.impact'), route('bid-admin.participation'), route('bid-admin.demo-activity'), route('bid-admin.corrections'), route('employer.dashboard')], ['redemption_id' => $code, PayCodeController::RESULT_KEY => $code]],
+            'judge' => [$this->judge, [route('explore'), $shop, route('pay'), $wallet, route('merchant.dashboard'), route('merchant.redemptions.csv'), route('bid-admin.dashboard'), route('bid-admin.home'), route('bid-admin.impact'), route('bid-admin.participation'), route('bid-admin.demo-activity'), route('bid-admin.corrections'), route('employer.dashboard')], ['redemption_id' => $code, PayCodeController::RESULT_KEY => $code]],
         ];
         foreach ($visits as $who => [$user, $urls, $session]) {
             foreach ($urls as $url) {

@@ -32,7 +32,7 @@
     "src": "node_modules/@fontsource-variable/public-sans/files/public-sans-vietnamese-wght-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-6Kns4Kch.css",
+    "file": "assets/app-BHFjOFri.css",
     "name": "app",
     "names": [
       "app.css"
@@ -51,7 +51,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-CtPaWUz6.js",
+    "file": "assets/app-BPv3of_b.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -60,7 +60,7 @@
     ]
   },
   "resources/js/counter.js": {
-    "file": "assets/counter-B_QYVi9w.js",
+    "file": "assets/counter-CKfFYGmy.js",
     "name": "counter",
     "src": "resources/js/counter.js",
     "isDynamicEntry": true,

@@ -49,7 +49,7 @@ class CorrectionRequestTest extends TestCase
         $balance = $user->employee->balanceCents();
 
         $this->post(route('employee.correction.store', $redemption), ['reason' => 'wrong_amount', 'note' => '  Charged for two lattes, had one.  '])
-            ->assertRedirect(route('employee.wallet').'#recent-heading')
+            ->assertRedirect(route('wallet').'#recent-heading')
             ->assertSessionHas('status', fn ($s) => str_contains($s, 'Refund requested') && str_contains($s, $redemption->merchant->name));
 
         $correction = Correction::sole();
@@ -62,7 +62,7 @@ class CorrectionRequestTest extends TestCase
         $this->assertSame($ledger, CreditLedgerEntry::count());
         $this->assertSame($balance, $user->employee->balanceCents());
 
-        $this->get(route('employee.wallet'))->assertOk()
+        $this->get(route('wallet'))->assertOk()
             ->assertSee('data-correction-status="requested"', false)
             ->assertSee('Redemption refund: Requested');
     }
@@ -120,7 +120,7 @@ class CorrectionRequestTest extends TestCase
         $this->post(route('employee.correction.store', $redemption), ['reason' => 'other']);
         Correction::sole()->update(['status' => Correction::STATUS_REJECTED, 'open_key' => null, 'decision_reason' => 'The receipt matches the order.']);
 
-        $this->get(route('employee.wallet'))->assertSee('Not approved')->assertSee('“The receipt matches the order.”', false);
+        $this->get(route('wallet'))->assertSee('Not approved')->assertSee('“The receipt matches the order.”', false);
 
         $this->post(route('employee.correction.store', $redemption), ['reason' => 'wrong_amount'])->assertSessionHas('status');
         $this->assertSame(2, Correction::count());
@@ -183,7 +183,7 @@ class CorrectionRequestTest extends TestCase
         $this->signIn(Role::Judge);
         $redemption = Redemption::where('status', Redemption::STATUS_APPROVED)->firstOrFail();
 
-        $this->get(route('employee.wallet'))->assertOk()->assertSee('Read-only: judges can\'t send requests.', false)
+        $this->get(route('wallet'))->assertOk()->assertSee('Read-only: judges can\'t send requests.', false)
             ->assertDontSee('action="'.route('employee.correction.store', $redemption).'"', false);
         $this->get(route('merchant.dashboard'))->assertOk()->assertSee('Customer was charged wrongly');
 

@@ -60,7 +60,7 @@ class XssNamesTest extends TestCase
         'components/breakable.blade.php' => 'e($value) first, then <wbr> after punctuation',
         'dashboards/employer.blade.php' => '$invalid() returns one of two fixed attribute strings',
         'account/partials/two-step-setup.blade.php' => 'the QR code SVG Fortify draws (paths only)',
-        'employee/wallet.blade.php' => 'tab icons written in the view itself',
+        'employee/partials/pay-tabs.blade.php' => 'tab icons written in the view itself',
         // Plain-text email parts (text/plain): a mail program never runs them as HTML.
         'mail/confirm-application-email-text.blade.php' => 'text/plain email',
         'mail/merchant-application-correction-text.blade.php' => 'text/plain email',

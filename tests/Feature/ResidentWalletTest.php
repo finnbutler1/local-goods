@@ -96,10 +96,10 @@ class ResidentWalletTest extends TestCase
     public function test_a_residents_pages_have_their_own_words_and_address(): void
     {
         $this->actingAsWithoutMembership($this->residents[0][0]);
-        $this->get('/employee?tab=in-person')->assertRedirect(route('resident.wallet', ['tab' => 'in-person']));
+        $shop = '/shops/'.$this->shops[0]->id;
         // Our AI's name for a payment and the notice about it aside, nobody here is an employee.
         $this->emailOn();
-        foreach (['/wallet', '/account', '/account/credits', '/account/data', '/account/sign-in-email'] as $uri) {
+        foreach (['/explore', $shop, '/pay', '/wallet', '/account', '/account/credits', '/account/data', '/account/sign-in-email'] as $uri) {
             $html = $this->get($uri)->assertOk()->assertSee('Spend where you live.')->assertDontSee('Spend where you work.')->getContent();
             $main = substr($html, (int) strpos($html, '<main'), (int) strpos($html, '</main>') - (int) strpos($html, '<main'));
             $words = html_entity_decode(strip_tags((string) preg_replace('~<script.*?</script>~s', '', $main)), ENT_QUOTES);
@@ -115,7 +115,7 @@ class ResidentWalletTest extends TestCase
         $employer = Employer::create(['name' => 'Example Employer', 'monthly_allowance_cents' => 1000, 'district_id' => $this->building->district_id]);
         OrganizationMembership::ensure($login, Role::Employee, $employer);
         Employee::create(['employer_id' => $employer->id, 'display_name' => 'Test Worker', 'user_id' => $login->id]);
-        $this->actingAsWithoutMembership($login)->get('/employee')->assertOk()->assertDontSee('data-own-month', false)->assertSee('Spend where you work.');
-        $this->get('/wallet')->assertRedirect(route('employee.wallet'));
+        $this->actingAsWithoutMembership($login)->get('/wallet')->assertOk()->assertDontSee('data-own-month', false)->assertSee('Spend where you work.');
+        $this->get('/explore')->assertOk()->assertDontSee('data-own-month', false)->assertSee('Spend where you work.');
     }
 }

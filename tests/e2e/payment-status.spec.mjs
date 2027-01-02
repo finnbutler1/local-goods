@@ -3,6 +3,7 @@
 // case is exact.
 import { employeeOf, login, merchantOf, newCode } from './camera.mjs';
 import { expect, test } from './csp-guard.mjs';
+import { noLiveCode, openShop } from './shops.mjs';
 
 async function codeScreen(page) {
     await page.goto('/login');
@@ -10,11 +11,8 @@ async function codeScreen(page) {
     await page.locator('#password').fill(process.env.E2E_EMPLOYEE_PASSWORD);
     await page.getByRole('button', { name: 'Log in' }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
-    await page.goto('/employee?tab=in-person');
-    if (await page.locator('[data-pay-code]').count()) await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await page.goto('/employee?tab=in-person');
-    const value = await page.locator('#pay-merchant option').filter({ hasText: /^\s*Farragut Grind \(/ }).first().getAttribute('value');
-    await page.goto(`/employee?tab=in-person&pay_merchant=${value}`);
+    await noLiveCode(page);
+    await openShop(page, 'Farragut Grind', 'in-person');
     await page.locator('#pay-amount').fill('5.75');
     await page.getByRole('button', { name: 'Get pay code' }).click();
     await expect(page.locator('[data-pay-code]')).toBeVisible();

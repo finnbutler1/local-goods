@@ -13,6 +13,7 @@ use App\Services\Fraud\SignalCalculator;
 use App\Services\Sandbox\SandboxMerchant;
 use App\Services\Sandbox\SandboxRoutes;
 use App\Support\MerchantGroups;
+use App\Support\PlacesToSpend;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\UsesFakeStripe;
@@ -73,19 +74,18 @@ class MerchantGroupsTest extends TestCase
         $this->withoutVite();
         $this->signIn(Role::Employee);
 
-        $wallet = $this->get('/employee')->assertOk();
-        $html = $wallet->getContent();
-        // The Order to go picker, the Pay in person picker, the map's list and the merchant list.
-        $wallet->assertSeeInOrder(array_map(fn ($n) => e($n).' ('.e(Merchant::where('name', $n)->firstOrFail()->groupLabel()).')', self::ORDER), false);
-        $this->assertSame(2, substr_count($html, '>K Street Cuts (Services)</option>'));
+        // Explore's list, and both lists on Pay, in the one order the page says.
+        $html = $this->get('/explore')->assertOk()->assertSee(PlacesToSpend::ORDER)->getContent();
         $browse = str($html)->after('id="browse"')->toString();
-        $this->assertSame(self::ORDER, $this->namesInOrder($browse, '/<p class="text-\[1\.0625rem\] font-extrabold">([^<]+)<\/p>/'));
+        $link = '/stretched-link">([^<]+)<\/a>/';
+        $this->assertSame(self::ORDER, $this->namesInOrder($browse, $link));
+        $pay = $this->get('/pay')->assertOk()->assertSee(PlacesToSpend::ORDER)->getContent();
+        $this->assertSame([...self::ORDER, ...self::ORDER], $this->namesInOrder($pay, $link));
         foreach (Merchant::all() as $merchant) {
             $this->assertStringContainsString('<span data-merchant-group>'.e($merchant->groupLabel()).'</span> · '.e($merchant->address), $browse);
         }
-        $this->assertStringContainsString('aria-label="Filter by kind of business"', $browse);
-        $this->assertStringContainsString('<p role="status" data-merchant-count', $browse);
-        $this->assertStringContainsString('8 merchants', strip_tags(str($browse)->after('data-merchant-count')->before('</p>')->toString()));
+        $this->assertStringContainsString('<p role="status" data-shop-count', $browse);
+        $this->assertStringContainsString('8 places', strip_tags(str($browse)->after('data-shop-count')->before('</p>')->toString()));
 
         $district = $this->get('/district')->assertOk()->getContent();
         $list = str($district)->after('id="merchants-heading"')->toString();
@@ -98,30 +98,23 @@ class MerchantGroupsTest extends TestCase
         $this->withoutVite();
         $this->signIn(Role::Employee);
 
-        $chips = str($this->get('/employee')->getContent())->after('aria-label="Filter by kind of business"')->before('</ul>')->toString();
+        $chips = str($this->get('/explore')->getContent())->after('aria-label="Filter by kind of business"')->before('</ul>')->toString();
         $this->assertSame(['All', 'Food & drink', 'Shops', 'Services', 'Health & fitness'], $this->namesInOrder($chips, '/>([^<>]+)<\/a>/'));
 
-        $this->get('/employee?group=services')->assertOk()
-            ->assertSee('Redeem here<span class="sr-only"> at K Street Cuts', false)
-            ->assertDontSee('Redeem here<span class="sr-only"> at Farragut Grind', false)
-            ->assertSee('1 merchant in Services')
-            ->assertSee('<input type="hidden" name="group" value="services">', false);
+        // Without JavaScript a kind is a link: the rest of the list is there, hidden.
+        $shown = function (string $group): array {
+            $html = $this->get('/explore?group='.$group)->assertOk()->getContent();
+            preg_match_all('/<li id="merchant-\d+"([^>]*)>\s*<h3><a [^>]*>([^<]+)</', $html, $rows, PREG_SET_ORDER);
+            $this->assertCount(8, $rows);
 
-        $this->get('/employee?group=shops')->assertOk()
-            ->assertSee('Redeem here<span class="sr-only"> at Page &amp; Quill Books', false)
-            ->assertSee('Redeem here<span class="sr-only"> at Triangle Stems', false)
-            ->assertDontSee('Redeem here<span class="sr-only"> at K Street Cuts', false)
-            ->assertSee('2 merchants in Shops');
-
-        // Searching a group's name finds its merchants.
-        $this->get('/employee?q=shops')->assertOk()
-            ->assertSee('Redeem here<span class="sr-only"> at Triangle Stems', false)
-            ->assertDontSee('Redeem here<span class="sr-only"> at Connecticut Noodle Bar', false);
-
+            return [trim(strip_tags('<p'.str($html)->after('data-shop-count')->before('</p>'))), collect($rows)->reject(fn ($r) => preg_match('/\shidden\s/', $r[1]))->map(fn ($r) => html_entity_decode($r[2]))->values()->all()];
+        };
+        $this->assertSame(['1 place in Services', ['K Street Cuts']], $shown('services'));
+        $this->assertSame(['2 places in Shops', ['Page & Quill Books', 'Triangle Stems']], $shown('shops'));
         // An unknown group is ignored, not an error.
-        $this->get('/employee?group=nonsense')->assertOk()->assertSee('8 merchants');
-
-        $this->get('/employee?group=fitness&q=pizza')->assertOk()->assertSee('No merchants match &quot;pizza&quot; in Health &amp; fitness', false);
+        $this->assertSame(['8 places', self::ORDER], $shown('nonsense'));
+        // A search runs in the browser (explore.spec.mjs). Every row carries the words it looks in, its kind's name too.
+        $this->get('/explore')->assertSee('data-words="triangle stems retail shops ', false);
     }
 
     public function test_groups_never_reach_redemption_fraud_detection(): void

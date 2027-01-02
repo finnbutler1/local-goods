@@ -27,7 +27,7 @@ class BackToTopTest extends TestCase
         $this->assertOneBackToTop($this->get(route('login'))->assertOk()->getContent(), 'sign-in');
 
         $this->signIn(Role::Employee);
-        $this->assertOneBackToTop($this->get(route('employee.wallet'))->assertOk()->getContent(), 'signed in');
+        $this->assertOneBackToTop($this->get(route('wallet'))->assertOk()->getContent(), 'signed in');
     }
 
     public function test_it_is_left_off_the_printed_page_and_waits_for_the_script(): void

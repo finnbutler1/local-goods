@@ -11,10 +11,16 @@
     $groups = [
         'employees' => ['For employees', [
             ['Where can I spend my credits?', [
-                'At any approved independent business inside the district: cafés and restaurants, but also shops (a bookshop, a florist, a hardware store) and services (a barber, a salon, a dry cleaner, a gym). Chains and franchises do not qualify. The wallet lists every business you can pay.',
+                'At any approved independent business inside the district: cafés and restaurants, but also shops (a bookshop, a florist, a hardware store) and services (a barber, a salon, a dry cleaner, a gym). Chains and franchises do not qualify. Explore, the first page after you sign in, lists every business you can pay. Press one to see where it is and to pay.',
+            ]],
+            ['How is the list of shops ordered?', [
+                'Kinds of shop take turns, then A to Z: one place to eat, one shop, one service, and so on. No shop can pay to be higher. "New to you" is up to three shops you have not paid yet, in the same order, and "Pay in person again at" is the last three you paid.',
+            ]],
+            ['Does Local Goods record which shops I look at?', [
+                'No. We do not record what you search for, which shops you look at or where you are. Searching happens on your own device and is never sent to us. We do record payments and pay codes, because they move your credits. The <a href="'.e(route('privacy')).'#browsing" class="'.$link.'">Privacy page</a> says what our web server and Amazon CloudFront still count.',
             ]],
             ['How do I pay?', [
-                'Two ways, both in the app. Order to go: pick the business, choose from its menu or enter an amount, and send the order. Pay in person: enter the amount and get a pay code, and the business scans it from your phone or types its 6 characters. A code works once and expires after 10 minutes. The scan uses the business\'s camera, never yours, and no picture is kept.',
+                'Two ways, both in the app. Order to go: open the business\'s page, choose from its menu or enter an amount, and send the order. Pay in person: open the business\'s page, enter the amount and get a pay code, and the business scans it from your phone or types its 6 characters. A code works once and expires after 10 minutes. The scan uses the business\'s camera, never yours, and no picture is kept.',
             ]],
             ['What does "Waiting for a person" mean?', [
                 'Every payment is checked before any money moves. Sometimes the check holds one back, and larger payments, or several close together that add up, always wait for a person. It does not mean anything is wrong. A person at the BID or Local Goods then looks at it and decides. While it waits, your credits are set aside and the shop has not been paid. If it is not approved, they go back to you or your employer.',

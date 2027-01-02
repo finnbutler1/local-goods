@@ -75,7 +75,7 @@ class MerchantMenuTest extends TestCase
             ->assertSessionHas('status', fn ($s) => str_contains($s, 'taken off the menu'));
 
         $this->assertFalse($latte->fresh()->is_available);
-        $this->actingAs($this->signIn(Role::Employee))->get('/employee?merchant='.$this->grind()->id)
+        $this->actingAs($this->signIn(Role::Employee))->get(route('shops.show', ['merchant' => $this->grind()->id, 'pay' => 'to-go']))
             ->assertSee('One more Cappuccino')->assertDontSee('One more Latte');
     }
 

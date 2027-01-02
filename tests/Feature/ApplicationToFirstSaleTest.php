@@ -86,8 +86,8 @@ class ApplicationToFirstSaleTest extends TestCase
         app(CreditLedger::class)->allocate(Employer::orderBy('id')->firstOrFail(), $employee, 2000);
         $before = $employee->fresh()->balanceCents();
         $this->app->instance(ClaudeClient::class, FakeClaudeClient::verdict(5, 'clear'));
-        $this->get(route('employee.wallet'))->assertOk()->assertSee('Kettle &amp; Crumb', false);
-        $form = $this->formOn(route('employee.wallet', ['merchant' => $shop->id]), route('employee.redeem'));
+        $this->get(route('wallet'))->assertOk()->assertSee('Kettle &amp; Crumb', false);
+        $form = $this->formOn(route('shops.show', ['merchant' => $shop->id, 'pay' => 'to-go']), route('employee.redeem'));
         $this->post(route('employee.redeem'), ['amount' => '12.50'] + $form)->assertSessionHas('status');
 
         $this->assertSame($before - 1250, $employee->fresh()->balanceCents());

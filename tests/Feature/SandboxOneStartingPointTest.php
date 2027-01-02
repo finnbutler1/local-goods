@@ -228,12 +228,12 @@ class SandboxOneStartingPointTest extends TestCase
         $this->switchRole('employee');
 
         // He starts with $120: no hint.
-        $this->sandboxGet(route('employee.wallet'))->assertOk()->assertDontSee('data-sandbox-no-credits', false);
+        $this->sandboxGet(route('wallet'))->assertOk()->assertDontSee('data-sandbox-no-credits', false);
 
         // Down to $2: the hint, with a button that switches to the employer and opens Give credits.
         $grind = $this->insideSandbox(fn () => Merchant::where('name', 'Farragut Grind')->value('id'));
         $this->sandboxPost(route('employee.redeem'), ['merchant_id' => $grind, 'amount' => '118.00'])->assertSessionHasNoErrors();
-        $page = $this->sandboxGet(route('employee.wallet'))->assertOk()
+        $page = $this->sandboxGet(route('wallet'))->assertOk()
             ->assertSee('Credits come from your employer. Switch to Employer (HR) and use Give credits to send some to Jordan.', false)
             ->assertSee('data-sandbox-no-credits', false);
         $this->assertStringContainsString('name="step" value="1"', $page->getContent());
@@ -243,7 +243,7 @@ class SandboxOneStartingPointTest extends TestCase
         $employeeId = $this->insideSandbox(fn () => Employee::whereHas('user', fn ($q) => $q->where('email', SandboxRoutes::email('employee')))->value('id'));
         $this->sandboxPost(route('employer.allocations.store'), ['mode' => 'individual', 'tax_cover' => 'employee', 'occasion' => 'recognition', 'amount' => '50', 'employee_id' => $employeeId])->assertSessionHasNoErrors();
         $this->switchRole('employee');
-        $this->sandboxGet(route('employee.wallet'))->assertOk()->assertDontSee('data-sandbox-no-credits', false);
+        $this->sandboxGet(route('wallet'))->assertOk()->assertDontSee('data-sandbox-no-credits', false);
     }
 
     public function test_the_role_bar_is_only_the_seven_buttons_and_the_message_sits_below_it(): void
@@ -259,7 +259,7 @@ class SandboxOneStartingPointTest extends TestCase
 
         // After a role switch the message follows the bar (not floating over it).
         $this->switchRole('employee');
-        $after = html_entity_decode($this->sandboxGet(route('employee.wallet'))->getContent(), ENT_QUOTES);
+        $after = html_entity_decode($this->sandboxGet(route('wallet'))->getContent(), ENT_QUOTES);
         $this->assertStringContainsString("You're now the Employee.", $after);
         $this->assertLessThan(strpos($after, "You're now the Employee."), strpos($after, 'data-sandbox-bar'));
         $this->assertStringContainsString('data-sandbox-flash', $after);

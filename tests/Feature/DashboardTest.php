@@ -22,7 +22,7 @@ class DashboardTest extends TestCase
 
     /** Every signed-in page, and the roles allowed on it. Judges may look at every page but the platform admin's. */
     private const PAGES = [
-        '/employee' => [Role::Employee, Role::Judge],
+        '/wallet' => [Role::Employee, Role::Judge],
         '/bid-admin' => [Role::BidAdmin, Role::PlatformAdmin, Role::Judge],
         '/bid-admin/eval' => [Role::BidAdmin, Role::PlatformAdmin, Role::Judge],
         '/employer' => [Role::EmployerAdmin, Role::Judge],
@@ -105,7 +105,7 @@ class DashboardTest extends TestCase
     public function test_pages_show_the_signed_in_user_and_role_in_the_shell(): void
     {
         $this->signIn(Role::Employee);
-        $this->get('/employee')->assertSee('Jordan Rivera')->assertSee('Role: </span>Employee', false)
+        $this->get('/wallet')->assertSee('Jordan Rivera')->assertSee('Role: </span>Employee', false)
             ->assertSee('action="'.route('logout').'"', false)
             ->assertDontSee('(demo)</p>', false);
 
@@ -132,6 +132,6 @@ class DashboardTest extends TestCase
     {
         $this->actingAs(User::factory()->role(Role::Employee)->create());
 
-        $this->get('/employee')->assertForbidden();
+        $this->get('/wallet')->assertForbidden();
     }
 }

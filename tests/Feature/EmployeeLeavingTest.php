@@ -122,7 +122,7 @@ class EmployeeLeavingTest extends TestCase
         $this->app['auth']->forgetGuards();
 
         $this->post('/login', ['email' => 'pat.worker@oldjob.test', 'password' => 'password'])->assertRedirect('/dashboard');
-        $this->get(route('employee.wallet'))->assertOk()->assertSee('You left '.$this->employer->name)->assertSee('The credits here are still yours to spend')
+        $this->get(route('wallet'))->assertOk()->assertSee('You left '.$this->employer->name)->assertSee('The credits here are still yours to spend')
             ->assertSee('Log out of all other devices')->assertDontSee('added each month by');
         $before = $this->person->balanceCents();
         $paid = app(RedemptionService::class)->redeem($this->person->fresh(), Merchant::where('name', 'Farragut Grind')->firstOrFail(), 650);
@@ -133,10 +133,12 @@ class EmployeeLeavingTest extends TestCase
     /** From the wallet, not only the email: the work laptop may still be signed in. */
     public function test_the_wallet_logs_out_other_devices_and_nobody_else_sees_the_button(): void
     {
-        $this->actingAs($this->login)->get(route('employee.wallet'))->assertOk()->assertDontSee('Log out of all other devices');
+        $this->actingAs($this->login)->get(route('wallet'))->assertOk()->assertDontSee('Log out of all other devices');
         $this->markLeft();
         $this->actingAs($this->login);
-        $page = route('employee.wallet');
+        $page = route('explore');
+        $this->get(route('explore'))->assertOk()->assertSee('Log out of all other devices');
+        $this->get(route('wallet'))->assertOk()->assertSee('Log out of all other devices');
         $this->from($page)->post(route('account.other-devices'), ['other_devices_password' => 'wrong', 'from' => 'wallet'])->assertRedirect($page)->assertSessionHasErrors('other_devices_password', null, 'otherDevices');
         $this->from($page)->post(route('account.other-devices'), ['other_devices_password' => 'password', 'from' => 'wallet'])->assertRedirect($page)->assertSessionHas('status', 'Logged out of all other devices. You are still logged in here.');
     }

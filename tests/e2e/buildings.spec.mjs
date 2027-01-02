@@ -8,6 +8,7 @@
 // by itself, which is the path as a landlord sees it. Pictures go to E2E_SHOTS_DIR when it is set.
 import { join } from 'node:path';
 import { expect, test } from './csp-guard.mjs';
+import { openShop } from './shops.mjs';
 
 const money = (text) => Number(text.replace(/[^\d.]/g, ''));
 
@@ -61,20 +62,20 @@ test('give a move-in gift, spend some of it as the resident, open the report', a
 
     // 2. The resident spends some of it.
     await be(page, 'Resident');
-    await expect(page).toHaveURL(/\/wallet$/);
+    await expect(page).toHaveURL(/\/explore$/);
     await expect(page.getByText('Spend where you live.')).toBeVisible();
+    await page.goto('/wallet');
     const had = money(await page.getByTestId('balance').innerText());
     expect(had).toBeGreaterThan(100);
     const spentBefore = money(await page.locator('[data-own-spent]').innerText());
     await shot(page, '04-resident-wallet');
     // On a wide screen, the resident's own month sits in the left column, right under the balance.
-    const [balance, month, tabs] = await Promise.all(['.wallet-balance', '[data-own-month]', '#wallet-tabs [role=tablist]'].map((css) => page.locator(css).boundingBox()));
+    const [balance, month, recent] = await Promise.all(['.wallet-balance', '[data-own-month]', '.wallet-recent'].map((css) => page.locator(css).boundingBox()));
     expect(month.x).toBe(balance.x);
     expect(month.width).toBe(balance.width);
-    expect(month.y).toBeLessThan(tabs.y);
-    await page.locator('#merchant_id').selectOption({ label: 'Thistledown Kitchen (Food & drink)' });
-    await page.getByRole('button', { name: 'Show menu' }).click();
-    await page.locator('#panel-to-go input[name="amount"]').fill('18.50');
+    expect(month.y).toBeLessThan(recent.y + 1);
+    const order = await openShop(page, 'Thistledown Kitchen', 'to-go');
+    await order.locator('input[name="amount"]').fill('18.50');
     await page.getByRole('button', { name: 'Confirm redemption' }).click();
     await expect(page.locator('#confirmation-heading')).toBeVisible();
     neutral(page);
@@ -88,6 +89,7 @@ test('give a move-in gift, spend some of it as the resident, open the report', a
         await page.waitForLoadState('load');
         await be(page, 'Resident');
     }
+    await page.goto('/wallet');
     expect(money(await page.getByTestId('balance').innerText())).toBeCloseTo(had - 18.5, 2);
     expect(money(await page.locator('[data-own-spent]').innerText())).toBeCloseTo(spentBefore + 18.5, 2);
     await shot(page, '05-resident-after-paying');

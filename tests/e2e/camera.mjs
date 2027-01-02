@@ -4,6 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect } from './csp-guard.mjs';
+import { noLiveCode, openShop } from './shops.mjs';
 
 const FILM = join(tmpdir(), `lg-e2e-camera-${process.env.E2E_PORT || 8765}.y4m`);
 export const CAMERA = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-video-capture=${FILM}`];
@@ -43,11 +44,8 @@ export const merchantOf = (browser, options) => login(browser, 'priya.natarajan@
 export const employeeOf = (browser, options) => login(browser, 'jordan.rivera@meridianpolicygroup.com', process.env.E2E_EMPLOYEE_PASSWORD, options);
 
 export async function newCode(employee, amount) {
-    await employee.goto('/employee?tab=in-person');
-    if (await employee.locator('[data-pay-code]').count()) await employee.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await employee.goto('/employee?tab=in-person');
-    const value = await employee.locator('#pay-merchant option').filter({ hasText: /^\s*Farragut Grind \(/ }).first().getAttribute('value');
-    await employee.goto(`/employee?tab=in-person&pay_merchant=${value}`);
+    await noLiveCode(employee);
+    await openShop(employee, 'Farragut Grind', 'in-person');
     await employee.locator('#pay-amount').fill(amount);
     await employee.getByRole('button', { name: 'Get pay code' }).click();
     await expect(employee.locator('[data-pay-code-qr]')).toBeVisible();

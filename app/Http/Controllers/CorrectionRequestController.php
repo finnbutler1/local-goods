@@ -35,7 +35,7 @@ class CorrectionRequestController extends Controller
 
         return $this->ask($request, CorrectionReasons::EMPLOYEE_REDEMPTION, 'redemption:'.$redemption->id,
             fn ($reason, $note, $asked) => $this->requests->forRedemption($request->user(), $redemption, $reason, $note, $asked),
-            route('employee.wallet').'#recent-heading');
+            route('wallet').'#recent-heading');
     }
 
     public function merchantRedemption(Request $request, Redemption $redemption): Response

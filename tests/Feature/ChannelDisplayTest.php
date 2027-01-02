@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Employee;
 use App\Models\Employer;
 use App\Models\Merchant;
+use App\Models\PayCode;
 use App\Models\Redemption;
 use App\Services\Ai\ClaudeClient;
 use App\Services\CreditLedger;
@@ -55,13 +56,14 @@ class ChannelDisplayTest extends TestCase
     public function test_the_wallet_shows_it_on_the_receipt_the_recent_list_and_the_history(): void
     {
         $this->signIn(Role::Employee);
-        $payCode = \App\Models\PayCode::where('redemption_id', $this->inPerson->id)->sole();
+        $payCode = PayCode::where('redemption_id', $this->inPerson->id)->sole();
 
-        $this->get('/employee?pay_code='.$payCode->id)->assertOk()
-            ->assertSeeInOrder(['How', 'In person'])
+        $this->get('/pay?pay_code='.$payCode->id)->assertOk()
+            ->assertSeeInOrder(['How', 'In person']);
+        $this->get('/wallet')->assertOk()
             ->assertSeeInOrder(['Recent redemptions', 'Farragut Grind', '· In person'])
-            ->assertSeeInOrder(['Transaction history', 'Redemption at Farragut Grind', 'In person']);
-        $this->get('/employee')->assertOk()->assertSee('· To go');
+            ->assertSeeInOrder(['Transaction history', 'Redemption at Farragut Grind', 'In person'])
+            ->assertSee('· To go');
     }
 
     public function test_the_merchant_sees_it_next_to_each_redemption(): void

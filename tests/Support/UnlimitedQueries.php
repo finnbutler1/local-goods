@@ -287,8 +287,7 @@ final class UnlimitedQueries
             'What the signed-in employee picks to pay at: DistrictRules checks the shop inside the transaction. Their last payment\'s number is in their own session.',
             [
                 'app/Http/Controllers/Employee/EmployeeWalletController.php' => [
-                    'show | Redemption::with.find',
-                    'redeem | Merchant::findOrFail',
+                    'order | Merchant::findOrFail',
                 ],
                 'app/Http/Controllers/Employee/PayCodeController.php' => [
                     'store | Merchant::findOrFail',

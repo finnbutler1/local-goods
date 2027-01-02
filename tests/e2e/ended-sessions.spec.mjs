@@ -114,7 +114,7 @@ test('switching role while another tab polls for sales keeps the sandbox open', 
     await second.goto('/merchant');
     await second.waitForResponse((r) => r.url().includes('/merchant/orders/new'), { timeout: 30_000 });
 
-    for (const [role, path] of [['employee', /\/employee/], ['merchant', /\/merchant/], ['employer', /\/employer/], ['merchant', /\/merchant/]]) {
+    for (const [role, path] of [['employee', /\/explore/], ['merchant', /\/merchant/], ['employer', /\/employer/], ['merchant', /\/merchant/]]) {
         await switchTo(role);
         await page.waitForURL(path);
         await page.waitForTimeout(3000);

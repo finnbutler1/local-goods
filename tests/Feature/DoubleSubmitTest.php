@@ -53,7 +53,7 @@ class DoubleSubmitTest extends TestCase
 
     private function orderForm(string $amount = '6.50'): array
     {
-        return $this->formOn(route('employee.wallet', ['merchant' => $this->shop()->id]), route('employee.redeem')) + ['amount' => $amount];
+        return $this->formOn(route('shops.show', ['merchant' => $this->shop()->id, 'pay' => 'to-go']), route('employee.redeem')) + ['amount' => $amount];
     }
 
     private function giftForm(array $fields): array
@@ -174,7 +174,7 @@ class DoubleSubmitTest extends TestCase
 
     private function payCodeForm(): array
     {
-        return $this->formOn(route('employee.wallet', ['tab' => 'in-person', 'pay_merchant' => $this->shop()->id]), route('employee.pay-code.store')) + ['amount' => '6.50'];
+        return $this->formOn(route('shops.show', ['merchant' => $this->shop()->id, 'pay' => 'in-person']), route('employee.pay-code.store')) + ['amount' => '6.50'];
     }
 
     /** A live code, with the merchant signed in. */

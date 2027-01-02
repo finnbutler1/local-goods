@@ -31,7 +31,7 @@ class JudgeViewAsTest extends TestCase
     {
         $this->signIn(Role::Judge);
 
-        foreach (['bid_admin' => '/bid-admin/home', 'employer_admin' => '/employer', 'employee' => '/employee', 'merchant' => '/merchant'] as $role => $url) {
+        foreach (['bid_admin' => '/bid-admin/home', 'employer_admin' => '/employer', 'employee' => '/explore', 'merchant' => '/merchant'] as $role => $url) {
             $this->get("/judge/view-as/{$role}")->assertRedirect($url);
             $label = Role::from($role)->label();
             $this->get($url)->assertOk()
@@ -77,9 +77,10 @@ class JudgeViewAsTest extends TestCase
         $this->signIn(Role::Judge);
         $this->get('/judge/view-as/employee');
 
-        $this->get('/employee')->assertOk()->assertSee("Read-only: judges can see the menus but can't make redemptions.", false);
+        $this->get('/wallet')->assertOk();
+        $this->get('/pay')->assertOk()->assertSee('Sample code screen');
 
-        $html = $this->get('/employee?merchant='.Merchant::firstOrFail()->id)->assertOk()
+        $html = $this->get(route('shops.show', ['merchant' => Merchant::firstOrFail()->id, 'pay' => 'to-go']))->assertOk()
             ->assertSee("Read-only: judges can't make redemptions.", false)
             ->getContent();
 

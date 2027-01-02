@@ -35,7 +35,7 @@ class FeedbackTest extends TestCase
         return [
             'judge home' => [Role::Judge, '/judge'],
             'judge viewing BID admin' => [Role::Judge, '/bid-admin'],
-            'employee wallet' => [Role::Employee, '/employee'],
+            'employee wallet' => [Role::Employee, '/wallet'],
             'platform admin' => [Role::PlatformAdmin, '/admin'],
             'account' => [Role::Merchant, '/account'],
         ];
@@ -58,7 +58,7 @@ class FeedbackTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->signIn(Role::Employee);
 
-        $html = $this->get('/employee')->getContent();
+        $html = $this->get('/wallet')->getContent();
 
         // Icon only below desktop width, with an accessible name; the word shows from lg up.
         $this->assertStringContainsString('aria-label="Leave feedback"', $html);

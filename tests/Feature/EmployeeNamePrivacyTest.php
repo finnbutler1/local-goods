@@ -262,7 +262,7 @@ class EmployeeNamePrivacyTest extends TestCase
     public function test_the_employee_sees_their_own_name_but_nobody_elses(): void
     {
         $this->signIn(Role::Employee);
-        $html = $this->get('/employee')->assertOk()->assertSee('Jordan Rivera')->getContent();
+        $html = $this->get('/wallet')->assertOk()->assertSee('Jordan Rivera')->getContent();
 
         foreach (DemoHistorySeeder::NAMES as $name) {
             $this->assertStringNotContainsString(e($name), $html);

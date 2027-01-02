@@ -94,9 +94,9 @@ class PhoneHonestyTest extends TestCase
         // The column name is the label on each phone card, not only in the (visually hidden) header row.
         $this->assertStringContainsString('data-label="Owed via Stripe test mode"', $participation);
 
-        $wallet = $this->actingAs($this->signIn(Role::Employee))->get('/employee')->assertOk()->getContent();
-        $this->assertVisibleOnPhones($wallet, 'Demo account', '/employee');
-        $this->assertVisibleOnPhones($wallet, 'Simulated', '/employee');
+        $wallet = $this->actingAs($this->signIn(Role::Employee))->get('/wallet')->assertOk()->getContent();
+        $this->assertVisibleOnPhones($wallet, 'Demo account', '/wallet');
+        $this->assertVisibleOnPhones($wallet, 'Simulated', '/wallet');
 
         $judge = $this->signIn(Role::Judge);
         $viewAs = $this->actingAs($judge)->followingRedirects()->get(route('judge.view-as', 'employer_admin'))->assertOk()->getContent();

@@ -144,7 +144,7 @@ class HeldPaymentCancelTest extends TestCase
         $this->assertFalse(Route::has('employee.redemption.cancel'));
         $this->assertFalse(RedemptionDecision::mayCancel($this->employeeUser, $held));
 
-        $this->actingAs($this->employeeUser)->get('/employee?pay_code='.$payCode->id)->assertOk()
+        $this->actingAs($this->employeeUser)->get('/pay?pay_code='.$payCode->id)->assertOk()
             ->assertSee("If it isn't approved, the credits go back to you or your employer. If you pay another way, ask the shop to cancel this payment and your credits come back.")
             ->assertDontSee('Cancel this payment');
         $this->assertTrue($held->fresh()->isUnderReview());
@@ -294,7 +294,7 @@ class HeldPaymentCancelTest extends TestCase
 
         $problems = array_filter([
             'merchant, held at the counter' => AccessibilityAudit::problems($this->actingAs($this->merchantUser)->get('/merchant')->assertOk()->assertSee('Held at the counter')->getContent()),
-            'wallet, held confirmation' => AccessibilityAudit::problems($this->actingAs($this->employeeUser)->get('/employee?pay_code='.$payCode->id)->assertOk()->assertSee('ask the shop to cancel this payment')->getContent()),
+            'wallet, held confirmation' => AccessibilityAudit::problems($this->actingAs($this->employeeUser)->get('/pay?pay_code='.$payCode->id)->assertOk()->assertSee('ask the shop to cancel this payment')->getContent()),
         ]);
 
         $this->assertSame([], $problems);

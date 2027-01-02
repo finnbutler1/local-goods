@@ -23,7 +23,7 @@ class DecisionEmails
     {
         rescue(function () use ($payment) {
             $day = $payment->created_at->setTimezone('America/New_York')->format('M j');
-            $this->send($payment, User::find($payment->employee?->user_id), new PaymentDecidedEmail($day, false, route('employee.wallet')));
+            $this->send($payment, User::find($payment->employee?->user_id), new PaymentDecidedEmail($day, false, route('wallet')));
             $this->send($payment, User::find($payment->merchant?->user_id), new PaymentDecidedEmail($day, true, route('merchant.dashboard')));
         });
     }

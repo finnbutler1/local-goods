@@ -174,10 +174,11 @@ class RedemptionItemsTest extends TestCase
 
     public function test_menu_shows_after_choosing_a_merchant(): void
     {
-        $this->get('/employee')->assertOk()->assertSee('Show menu')->assertDontSee('One more Latte');
+        foreach (['/explore', '/pay'] as $page) {
+            $this->get($page)->assertOk()->assertDontSee('One more Latte');
+        }
 
-        $this->get('/employee?merchant='.$this->grind()->id)->assertOk()
-            ->assertSee('At Farragut Grind')
+        $this->get(route('shops.show', ['merchant' => $this->grind()->id, 'pay' => 'to-go']))->assertOk()
             ->assertSee('One more Latte')
             ->assertSee('$5.75')
             ->assertSee('Other amount (optional)')
@@ -186,7 +187,7 @@ class RedemptionItemsTest extends TestCase
 
     public function test_the_suspicious_demo_still_fills_the_whole_balance_as_an_other_amount(): void
     {
-        $this->get('/employee?suspicious=1')->assertOk()
+        $this->followingRedirects()->get('/pay?suspicious=1')->assertOk()
             ->assertSee('Other amount (optional)')
             ->assertSee('value="120"', false);
     }
@@ -195,7 +196,8 @@ class RedemptionItemsTest extends TestCase
     {
         $this->post('/employee/redeem', ['merchant_id' => $this->grind()->id, 'items' => [$this->product('Latte')->id => 2]]);
 
-        $this->get('/employee')->assertOk()->assertSeeInOrder(['Approved', '2× Latte', 'Recent redemptions', '2× Latte']);
+        $this->get('/pay')->assertOk()->assertSeeInOrder(['Approved', '2× Latte']);
+        $this->get('/wallet')->assertOk()->assertSeeInOrder(['Recent redemptions', '2× Latte']);
     }
 
     public function test_items_show_on_the_merchant_dashboard_fraud_review_and_employer_view(): void

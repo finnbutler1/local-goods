@@ -50,22 +50,24 @@ class PayInPersonWalletTest extends TestCase
         return Employee::orderBy('id')->firstOrFail();
     }
 
-    public function test_the_wallet_has_two_real_tabs_and_order_to_go_is_the_default(): void
+    public function test_pay_and_a_shops_page_have_two_real_tabs(): void
     {
-        $html = $this->get('/employee')->getContent();
-        $this->assertMatchesRegularExpression('/id="panel-to-go" aria-labelledby="tab-to-go" tabindex="0" class="mt-6 space-y-6"\s*>/', $html);
-        $this->assertMatchesRegularExpression('/id="panel-in-person" aria-labelledby="tab-in-person" tabindex="0" class="mt-6"\s+hidden\s*>/', $html);
-
-        $this->get('/employee')->assertOk()
-            ->assertSee('role="tablist"', false)
-            ->assertSeeInOrder(['id="tab-to-go"', 'aria-selected="true"', 'id="tab-in-person"', 'aria-selected="false"'], false)
-            ->assertSeeInOrder(['Order to go', 'Pay in person', 'Redeem credits', 'Where you can spend'])
-            ->assertSee('Where are you paying?');
-
-        $this->get('/employee?tab=in-person')->assertOk()
-            ->assertSeeInOrder(['id="tab-to-go"', 'aria-selected="false"', 'id="tab-in-person"', 'aria-selected="true"'], false)
-            ->assertSee('Where are you paying?');
-        $this->assertMatchesRegularExpression('/id="panel-to-go" aria-labelledby="tab-to-go" tabindex="0" class="mt-6 space-y-6"\s+hidden\s*>/', $this->get('/employee?tab=in-person')->getContent());
+        $open = '/id="panel-%s" aria-labelledby="tab-%1$s" tabindex="0" class="mt-6"\s*>/';
+        $shut = '/id="panel-%s" aria-labelledby="tab-%1$s" tabindex="0" class="mt-6"\s+hidden\s*>/';
+        $shop = '/shops/'.$this->grind()->id;
+        // Farragut Grind has a menu, so its page opens on Order to go. Pay opens on Pay in person.
+        foreach ([['/pay', 'in-person', 'to-go'], ['/pay?tab=to-go', 'to-go', 'in-person'], [$shop, 'to-go', 'in-person'], [$shop.'?pay=in-person', 'in-person', 'to-go'], [$shop.'?pay=nonsense', 'to-go', 'in-person']] as [$page, $chosen, $other]) {
+            $html = $this->get($page)->assertOk()->assertSee('role="tablist"', false)->getContent();
+            $this->assertMatchesRegularExpression(sprintf($open, $chosen), $html, $page);
+            $this->assertMatchesRegularExpression(sprintf($shut, $other), $html, $page);
+            $this->assertMatchesRegularExpression('/id="tab-'.$chosen.'"[^>]*aria-selected="true"/', $html, $page);
+            $this->assertMatchesRegularExpression('/id="tab-'.$other.'"[^>]*aria-selected="false"/', $html, $page);
+        }
+        $this->get('/pay')->assertSee('Where are you paying?')->assertSee('Where are you ordering?');
+        // No menu: Pay in person first, and Order to go says so.
+        $this->grind()->products()->update(['is_available' => false]);
+        $html = $this->get($shop)->assertOk()->assertSee('data-no-menu', false)->getContent();
+        $this->assertMatchesRegularExpression(sprintf($open, 'in-person'), $html);
     }
 
     public function test_the_tabs_work_from_the_keyboard(): void
@@ -82,15 +84,15 @@ class PayInPersonWalletTest extends TestCase
     {
         $latte = $this->grind()->products()->where('name', 'Latte')->firstOrFail();
 
-        $this->get('/employee?tab=in-person&pay_merchant='.$this->grind()->id)->assertOk()
+        $this->get(route('shops.show', ['merchant' => $this->grind()->id, 'pay' => 'in-person']))->assertOk()
             ->assertSee('Paying Farragut Grind')
             ->assertSee('id="pay-qty-'.$latte->id.'"', false)
             ->assertSee('id="pay-amount"', false)
             ->assertSee('<input type="hidden" name="pay_merchant_id" value="'.$this->grind()->id.'">', false)
             ->assertSee('data-busy="Getting your pay code…"', false)
             ->assertSee('Get pay code')
-            // Order to go is untouched: no merchant picked there.
-            ->assertDontSee('At Farragut Grind');
+            // Order to go has ids of its own.
+            ->assertSee('id="qty-'.$latte->id.'"', false);
     }
 
     public function test_getting_a_code_shows_it_and_moves_nothing(): void
@@ -99,7 +101,7 @@ class PayInPersonWalletTest extends TestCase
         $latte = $this->grind()->products()->where('name', 'Latte')->firstOrFail();
 
         $this->post('/employee/pay-code', ['pay_merchant_id' => $this->grind()->id, 'items' => [$latte->id => 2], 'amount' => ''])
-            ->assertRedirect(route('employee.wallet', ['tab' => 'in-person']).'#pay')
+            ->assertRedirect(route('pay').'#pay')
             ->assertSessionHas('status', 'Pay code ready for $12.65 at Farragut Grind. Show it to the cashier.');
 
         $payCode = PayCode::latest('id')->firstOrFail();
@@ -107,9 +109,11 @@ class PayInPersonWalletTest extends TestCase
         $this->assertSame(2 * $latte->price_cents + 115, $payCode->amount_cents); // plus 10% DC meals tax
 
         // A live code opens the Pay in person tab on its own.
-        $this->get('/employee')->assertOk()
-            ->assertSee('id="tab-in-person" href="'.route('employee.wallet', ['tab' => 'in-person']).'#wallet-tabs"'."\n".'                   aria-controls="panel-in-person" aria-selected="true"', false)
-            ->assertSee($payCode->displayCode())
+        $this->assertMatchesRegularExpression('/id="tab-in-person"[^>]*aria-selected="true"/', $this->get('/shops/'.$this->grind()->id)->getContent());
+        foreach (['/explore', '/pay', '/shops/'.$this->grind()->id] as $page) {
+            $this->get($page)->assertOk()->assertSee($payCode->displayCode());
+        }
+        $this->get('/pay')->assertOk()
             ->assertSee('Pay code: '.$payCode->spokenCode())
             ->assertSee('Show this code to the cashier at Farragut Grind')
             ->assertSee('2× Latte')
@@ -124,7 +128,7 @@ class PayInPersonWalletTest extends TestCase
     {
         app(PayCodes::class)->issue($this->jordan(), $this->grind(), 500);
 
-        $html = $this->get('/employee')->assertOk()->getContent();
+        $html = $this->get('/pay')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('/<span aria-hidden="true">Expires in <span class="tabular font-semibold" data-countdown>10:00<\/span>/', $html);
         $this->assertStringNotContainsString('role="timer"', $html);
@@ -158,11 +162,11 @@ class PayInPersonWalletTest extends TestCase
         $payCode = app(PayCodes::class)->issue($this->jordan(), $this->grind(), 500);
 
         $this->post(route('employee.pay-code.cancel', $payCode))
-            ->assertRedirect(route('employee.wallet', ['tab' => 'in-person']).'#pay')
+            ->assertRedirect(route('pay').'#pay')
             ->assertSessionHas('status', 'Pay code cancelled. Nothing was charged.');
 
         $this->assertSame(PayCode::STATUS_CANCELLED, $payCode->fresh()->status);
-        $this->get('/employee?pay_code='.$payCode->id)->assertOk()->assertSee('That pay code was cancelled. Nothing was charged.');
+        $this->get('/pay?pay_code='.$payCode->id)->assertOk()->assertSee('That pay code was cancelled. Nothing was charged.');
     }
 
     public function test_after_the_merchant_confirms_the_wallet_shows_the_payment(): void
@@ -171,7 +175,7 @@ class PayInPersonWalletTest extends TestCase
         $redemption = app(PayCodes::class)->confirm($payCode, $this->grind());
 
         $this->getJson(route('employee.pay-code.status', $payCode))->assertExactJson(['status' => 'used']);
-        $this->get('/employee?pay_code='.$payCode->id)->assertOk()
+        $this->get('/pay?pay_code='.$payCode->id)->assertOk()
             ->assertSeeInOrder(['Approved', '$8.50', 'Farragut Grind', 'LG-'.str_pad((string) $redemption->id, 6, '0', STR_PAD_LEFT), 'In person', 'Farragut Grind confirmed it at the counter'])
             ->assertSee('data-live-clock', false);
     }
@@ -182,7 +186,7 @@ class PayInPersonWalletTest extends TestCase
         $payCode = app(PayCodes::class)->issue($this->jordan(), $this->grind(), 850);
         app(PayCodes::class)->confirm($payCode, $this->grind());
 
-        $html = $this->get('/employee?pay_code='.$payCode->id)->assertOk()
+        $html = $this->get('/pay?pay_code='.$payCode->id)->assertOk()
             ->assertSeeInOrder(['Waiting for a person', '$8.50', 'In person', '$8.50 of your credits is set aside, and Farragut Grind hasn&#039;t been paid.', 'A person at the BID or Local Goods will decide.', 'If you pay another way, ask the shop to cancel this payment'], false)
             ->getContent();
         $confirmation = str($html)->after('id="confirmation-heading"')->before('</section>');
@@ -195,11 +199,11 @@ class PayInPersonWalletTest extends TestCase
         $codes = app(PayCodes::class);
         $declined = $codes->issue($this->jordan(), $this->grind(), 500);
         $codes->decline($declined, $this->grind());
-        $this->get('/employee?pay_code='.$declined->id)->assertOk()->assertSee('Farragut Grind declined that pay code. Nothing was charged.');
+        $this->get('/pay?pay_code='.$declined->id)->assertOk()->assertSee('Farragut Grind declined that pay code. Nothing was charged.');
 
         $expired = $codes->issue($this->jordan(), $this->grind(), 500);
         Carbon::setTestNow(now()->addMinutes(11));
-        $this->get('/employee?pay_code='.$expired->id)->assertOk()->assertSee('That pay code expired before it was used. Nothing was charged.');
+        $this->get('/pay?pay_code='.$expired->id)->assertOk()->assertSee('That pay code expired before it was used. Nothing was charged.');
     }
 
     /** Confirmed in its last second (ADR 0059): still being checked is never "expired" or "nothing was charged". */
@@ -211,7 +215,7 @@ class PayInPersonWalletTest extends TestCase
         Carbon::setTestNow(now()->addSeconds(20));
 
         $this->getJson(route('employee.pay-code.status', $payCode))->assertExactJson(['status' => 'confirming']);
-        $this->get('/employee?pay_code='.$payCode->id)->assertOk()
+        $this->get('/pay?pay_code='.$payCode->id)->assertOk()
             ->assertSee('data-pay-code-checking', false)
             ->assertSee('Checking your payment. This can take a few seconds.')
             ->assertDontSee('expired before it was used')->assertDontSee('data-pay-outcome', false);
@@ -219,17 +223,17 @@ class PayInPersonWalletTest extends TestCase
         // Five minutes on, the check can't still be running: nothing was saved, so nothing was charged.
         Carbon::setTestNow(now()->addMinutes(PayCode::UNFINISHED_MINUTES));
         $this->getJson(route('employee.pay-code.status', $payCode))->assertExactJson(['status' => 'unfinished']);
-        $this->get('/employee?pay_code='.$payCode->id)->assertOk()->assertDontSee('data-pay-code-checking', false)
+        $this->get('/pay?pay_code='.$payCode->id)->assertOk()->assertDontSee('data-pay-code-checking', false)
             ->assertSee("The check on that payment didn't finish. Nothing was charged. Get a new code to try again.");
     }
 
     public function test_pay_code_errors_stay_on_their_own_form(): void
     {
-        $this->from('/employee')->post('/employee/pay-code', ['pay_merchant_id' => $this->grind()->id, 'amount' => 'abc'])
-            ->assertRedirect(route('employee.wallet', ['tab' => 'in-person']).'#pay');
+        $this->from('/wallet')->post('/employee/pay-code', ['pay_merchant_id' => $this->grind()->id, 'amount' => 'abc'])
+            ->assertRedirect($page = route('shops.show', ['merchant' => $this->grind()->id, 'pay' => 'in-person']).'#pay');
 
         // Checked on the page, not with assertSessionHasErrorsIn: after that assertion the next request here didn't see the bag.
-        $this->get(route('employee.wallet', ['tab' => 'in-person']))->assertOk()
+        $this->get($page)->assertOk()
             ->assertSee('id="pay-amount-error"', false)
             ->assertDontSee('id="amount-error"', false)
             ->assertSee('Paying Farragut Grind');
@@ -246,14 +250,15 @@ class PayInPersonWalletTest extends TestCase
     {
         $judge = $this->signIn(Role::Judge);
 
-        $this->actingAs($judge)->followingRedirects()->get(route('judge.view-as', 'employee'))->assertOk()
+        $this->actingAs($judge)->get(route('judge.view-as', 'employee'))->assertRedirect(route('explore'));
+        $this->get('/pay')->assertOk()
             ->assertSee('Order to go')
             ->assertSee('Pay in person')
             ->assertSee('Sample code screen')
             ->assertSee('K7M 4PQ')
             ->assertSee('Sample pay code: K, 7, M, 4, P, Q');
 
-        $this->actingAs($judge)->get('/employee?tab=in-person&pay_merchant='.$this->grind()->id)->assertOk()
+        $this->actingAs($judge)->get(route('shops.show', ['merchant' => $this->grind()->id, 'pay' => 'in-person']))->assertOk()
             ->assertSee("Read-only: judges can't get pay codes.", false);
         $this->actingAs($judge)->post('/employee/pay-code', ['pay_merchant_id' => $this->grind()->id, 'amount' => '5'])->assertForbidden();
         $this->assertSame(0, PayCode::where('status', PayCode::STATUS_ACTIVE)->count());
@@ -263,6 +268,6 @@ class PayInPersonWalletTest extends TestCase
     public function test_the_judge_tour_says_how_to_try_paying_in_person(): void
     {
         $this->actingAs($this->signIn(Role::Judge))->get('/judge')->assertOk()
-            ->assertSee("Try paying in person: open the wallet's Pay in person tab, then view as the merchant and enter the code.");
+            ->assertSee('Try paying in person: open Pay, then view as the merchant and enter the code.');
     }
 }

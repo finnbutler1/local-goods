@@ -9,6 +9,7 @@
 // never calls DC. With no AI key, Merchant Eligibility Matching fails closed to "undetermined":
 // the person still approves.
 import { test, expect } from './csp-guard.mjs';
+import { openShop } from './shops.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
@@ -104,16 +105,13 @@ test('a new shop joins Larkspur Row, goes live and makes its first sale and show
 
     // Larkspur Row's employee can spend there; the Golden Triangle's can't see it.
     await switchRole(page, 'Employee');
-    await page.goto('/employee');
-    await expect(page.locator('#merchant_id option').filter({ hasText: SHOP })).toHaveCount(1);
+    await page.goto('/explore');
+    await expect(page.locator('[data-shop]').filter({ hasText: SHOP })).toHaveCount(1);
 
     // The first sale. With no AI key the fraud check fails closed, so a person approves it, and the shop sees it.
-    const option = page.locator('#merchant_id option').filter({ hasText: SHOP });
-    await page.locator('#merchant_id').selectOption(await option.getAttribute('value'));
-    await page.getByRole('button', { name: 'Show menu' }).click();
-    await page.waitForLoadState('load');
-    await page.locator('form[data-basket] input[name="amount"]').fill('4.25');
-    await page.locator('form[data-basket]').getByRole('button', { name: 'Confirm redemption' }).click();
+    const order = await openShop(page, SHOP, 'to-go');
+    await order.locator('input[name="amount"]').fill('4.25');
+    await order.getByRole('button', { name: 'Confirm redemption' }).click();
     await expect(page.locator('[data-toasts] [data-toast]').first()).toContainText(`$4.25 at ${SHOP} is waiting for a person`);
     await switchRole(page, 'BID admin');
     await page.goto('/bid-admin');
@@ -129,7 +127,7 @@ test('a new shop joins Larkspur Row, goes live and makes its first sale and show
 
     await switchRole(page, 'Employee');
     await chooseDistrict(page, 'Golden Triangle');
-    await page.goto('/employee');
-    await expect(page.locator('#merchant_id option').filter({ hasText: SHOP })).toHaveCount(0);
-    await expect(page.locator('#merchant_id option').filter({ hasText: 'Farragut Grind' })).toHaveCount(1);
+    await page.goto('/explore');
+    await expect(page.locator('[data-shop]').filter({ hasText: SHOP })).toHaveCount(0);
+    await expect(page.locator('[data-shop]').filter({ hasText: 'Farragut Grind' })).toHaveCount(1);
 });

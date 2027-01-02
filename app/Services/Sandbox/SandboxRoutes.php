@@ -67,8 +67,11 @@ final class SandboxRoutes
         'bid-admin.invitations.*',
         'bid-admin.memberships.*',
         // Employee
-        'employee.wallet',
-        'resident.wallet',
+        'explore',
+        'shops.*',
+        'pay',
+        'wallet',
+        'employee.home',
         'employee.demo-tools',
         'employee.redeem',
         'employee.pay-code.*',
@@ -134,13 +137,13 @@ final class SandboxRoutes
      */
     public const ROLES = [
         'employer' => ['Employer (HR)', Role::EmployerAdmin, 'employer.dashboard'],
-        'employee' => ['Employee', Role::Employee, 'employee.wallet'],
+        'employee' => ['Employee', Role::Employee, 'explore'],
         'merchant' => ['Merchant', Role::Merchant, 'merchant.dashboard'],
         'bid_admin' => ['BID admin', Role::BidAdmin, 'bid-admin.home'],
         'reviewer' => ['Local Goods reviewer', Role::PlatformAdmin, 'bid-admin.dashboard'],
         // The two demo residential buildings, in the second demo district (ADR 0062).
         'building_manager' => ['Building manager', Role::EmployerAdmin, 'building.home'],
-        'resident' => ['Resident', Role::Employee, 'resident.wallet'],
+        'resident' => ['Resident', Role::Employee, 'explore'],
     ];
 
     /** Roles of the demo buildings: each is one login, and choosing it moves the visitor to the buildings' district. */
@@ -154,7 +157,7 @@ final class SandboxRoutes
 
     public const BUILDING_GIVE_HOW = 'The Alderwick is a fictional building. On Give Credits, choose Move-in, tick W.H. (that\'s Wren Halloway, who moved in this month) and press through: you see the list first, and nothing is given until you say yes.';
 
-    public const BUILDING_SPEND_HOW = 'You are now Wren. The credits are in the wallet. Pick a shop, choose something from its menu and pay.';
+    public const BUILDING_SPEND_HOW = 'You are now Wren. The credits are at the top. Pick a shop, choose something from its menu and pay.';
 
     public const BUILDING_REPORT_HOW = 'Back as the manager, on this month\'s report: what was given, and what residents spent together. Never who, or where. Then press Fennimore House on Building Home to see a small building\'s figures stay hidden, and why.';
 
@@ -195,10 +198,10 @@ final class SandboxRoutes
     public const CHECKLIST = [
         ['Buy credits', 'Under Buy credits, buy up to $5,000 of credits. The payment is simulated: no card is charged and Stripe is not contacted.', 'employer', 'employer.dashboard'],
         ['Give credits to an employee', self::GIVE_STEP, 'employer', 'employer.dashboard', 'allocate'],
-        ['Pay at a merchant', self::PAY_STEP, 'employee', 'employee.wallet'],
+        ['Pay at a merchant', self::PAY_STEP, 'employee', 'explore'],
         ['See what the merchant is owed (payouts are grouped and paid later; in the sandbox they stay simulated)', 'Once the fraud check clears the sale, it shows under Redemptions received and its amount is added to Owed, simulated.', 'merchant', 'merchant.dashboard'],
         ['See the district\'s impact', 'Spending at independent merchants in the district, counted from the ledger.', 'bid_admin', 'bid-admin.impact'],
-        ['Try a suspicious payment', 'Press "Try a suspicious redemption", then confirm it on the wallet. The AI usually holds it. If the AI clears it, a large payment still waits for a person.', 'employee', 'employee.demo-tools'],
+        ['Try a suspicious payment', 'Press "Try a suspicious redemption", then confirm it on the shop\'s page. The AI usually holds it. If the AI clears it, a large payment still waits for a person.', 'employee', 'employee.demo-tools'],
         ['Decide a held payment', 'In Fraud Review, approve or deny the held payment, with a reason. Approving pays the merchant (simulated).', 'reviewer', 'bid-admin.dashboard'],
         self::JOIN_STEP => ['Optional: a new shop joins', self::JOIN_HOW, 'bid_admin', 'bid-admin.applications'],
         self::EMPLOYER_JOIN_STEP => ['Optional: a new employer joins', self::EMPLOYER_JOIN_HOW, 'bid_admin', 'bid-admin.employer-applications'],
@@ -207,7 +210,7 @@ final class SandboxRoutes
         ['Optional: someone leaves', self::LEAVING_HOW, 'employer', 'employer.people'],
         ['Optional: billing and receipts', self::BILLING_HOW, 'employer', 'employer.billing'],
         self::BUILDING_STEPS => ['Give a move-in gift', self::BUILDING_GIVE_HOW, 'building_manager', 'building.give'],
-        ['Spend some of it as the resident', self::BUILDING_SPEND_HOW, 'resident', 'resident.wallet'],
+        ['Spend some of it as the resident', self::BUILDING_SPEND_HOW, 'resident', 'explore'],
         self::BUILDING_REPORT_STEP => ['Open the building\'s report', self::BUILDING_REPORT_HOW, 'building_manager', 'building.reports'],
     ];
 

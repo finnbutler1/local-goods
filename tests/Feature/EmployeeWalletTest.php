@@ -48,7 +48,7 @@ class EmployeeWalletTest extends TestCase
 
     public function test_wallet_shows_balance_and_allowance(): void
     {
-        $this->get('/employee')
+        $this->get('/wallet')
             ->assertOk()
             ->assertSee('$120.00')
             ->assertSee('$150.00 added each month by Meridian Policy Group')
@@ -57,7 +57,7 @@ class EmployeeWalletTest extends TestCase
 
     public function test_the_balance_heading_says_the_amount_to_a_screen_reader(): void
     {
-        $this->get('/employee')->assertOk()->assertSee('aria-label="Available balance: $120.00"', false);
+        $this->get('/wallet')->assertOk()->assertSee('aria-label="Available balance: $120.00"', false);
     }
 
     public function test_a_normal_redemption_is_approved(): void
@@ -91,7 +91,7 @@ class EmployeeWalletTest extends TestCase
 
     public function test_suspicious_button_prefills_full_balance_round_number(): void
     {
-        $this->get('/employee?suspicious=1')
+        $this->followingRedirects()->get('/pay?suspicious=1')
             ->assertOk()
             ->assertSee('value="120"', false)
             ->assertSee('Pre-filled with a suspicious pattern');
@@ -99,8 +99,8 @@ class EmployeeWalletTest extends TestCase
 
     public function test_the_wallet_no_longer_carries_the_suspicious_button(): void
     {
-        $this->get('/employee')->assertOk()->assertDontSee('Try a suspicious redemption');
-        $this->get('/employee?suspicious=1')->assertOk()->assertDontSee('Try a suspicious redemption');
+        $this->get('/wallet')->assertOk()->assertDontSee('Try a suspicious redemption');
+        $this->followingRedirects()->get('/pay?suspicious=1')->assertOk()->assertDontSee('Try a suspicious redemption');
     }
 
     public function test_the_suspicious_redemption_is_held(): void
@@ -162,31 +162,15 @@ class EmployeeWalletTest extends TestCase
             ->assertSeeInOrder(['Approved', '$6.50', 'Farragut Grind', 'LG-'.str_pad((string) Redemption::max('id'), 6, '0', STR_PAD_LEFT), 'Show this screen at the counter']);
 
         // Shown once: going back to the wallet doesn't repeat it.
-        $this->get('/employee')->assertDontSee('Show this screen at the counter');
+        $this->get('/wallet')->assertDontSee('Show this screen at the counter');
     }
 
-    public function test_browse_filters_by_category_and_search(): void
-    {
-        // An older ?category= link still works, through its group (salon is in Services).
-        $this->get('/employee?category=salon')->assertOk()
-            ->assertSee('K Street Cuts')
-            ->assertSee('aria-current="true"', false)
-            ->assertSee('1 merchant in Services')
-            ->assertDontSee('Redeem here<span class="sr-only"> at Farragut Grind', false);
-
-        $this->get('/employee?q=noodle')
-            ->assertSee('Redeem here<span class="sr-only"> at Connecticut Noodle Bar', false)
-            ->assertDontSee('Redeem here<span class="sr-only"> at Page &amp; Quill Books', false);
-
-        $this->get('/employee?q=pizza')->assertSee('No merchants match &quot;pizza&quot;', false)->assertSee('Show all merchants');
-    }
-
-    public function test_redeem_here_picks_that_merchant(): void
+    public function test_the_shops_page_picks_that_merchant(): void
     {
         $deli = $this->merchant('Press Room Deli');
 
-        $this->get('/employee?merchant='.$deli->id)
-            ->assertSee('At Press Room Deli')
+        $this->get(route('shops.show', ['merchant' => $deli->id, 'pay' => 'to-go']))->assertOk()
+            ->assertSee('<h1 class="page-title break-words">Press Room Deli</h1>', false)
             ->assertSee('<input type="hidden" name="merchant_id" value="'.$deli->id.'">', false);
     }
 
@@ -196,7 +180,7 @@ class EmployeeWalletTest extends TestCase
         $entries = $employee->ledgerEntries()->latest('created_at')->latest('id')->take(2)->get();
         $balance = $employee->balanceCents();
 
-        $this->get('/employee')->assertOk()
+        $this->get('/wallet')->assertOk()
             ->assertSee('Transaction history')
             ->assertSeeInOrder([
                 $entries[0]->description, 'Balance '.Money::format($balance),
@@ -207,13 +191,13 @@ class EmployeeWalletTest extends TestCase
         $count = $employee->ledgerEntries()->count();
         $this->assertGreaterThan(5, $count);
         $this->assertLessThanOrEqual(ShowMore::CAP, $count);
-        $this->get('/employee')->assertSee("Show all transactions ({$count})")->assertDontSee("Show all {$count} transactions");
-        $this->get('/employee?history=1')->assertDontSee("Show all {$count} transactions");
+        $this->get('/wallet')->assertSee("Show all transactions ({$count})")->assertDontSee("Show all {$count} transactions");
+        $this->get('/wallet?history=1')->assertDontSee("Show all {$count} transactions");
     }
 
     public function test_the_wallet_card_says_demo_account_without_the_name(): void
     {
-        $this->get('/employee')->assertSee('Demo account')->assertDontSee('Jordan Rivera (demo)')->assertDontSee('Demo employee:');
+        $this->get('/wallet')->assertSee('Demo account')->assertDontSee('Jordan Rivera (demo)')->assertDontSee('Demo employee:');
     }
 
     public function test_an_approved_screen_is_live_and_says_the_merchant_sees_it(): void

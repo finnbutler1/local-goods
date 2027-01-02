@@ -10,6 +10,7 @@ use App\Services\Forms\FormSubmissions;
 use App\Services\PayCodes;
 use App\Services\RedemptionBasket;
 use App\Support\Money;
+use App\Support\PayPage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,7 +64,7 @@ class PayCodeController extends Controller
                     return null;
                 });
         } catch (ValidationException $e) {
-            throw $e->errorBag(self::ERRORS)->redirectTo(route('employee.wallet', ['tab' => 'in-person']).'#pay');
+            throw $e->errorBag(self::ERRORS)->redirectTo(PayPage::form(PayPage::IN_PERSON, $request->input('pay_merchant_id')));
         }
     }
 
@@ -74,7 +75,7 @@ class PayCodeController extends Controller
 
         $codes->cancelByEmployee($payCode);
 
-        return redirect()->to(route('employee.wallet', ['tab' => 'in-person']).'#pay')
+        return redirect()->to(route('pay').'#pay')
             ->with('status', 'Pay code cancelled. Nothing was charged.');
     }
 

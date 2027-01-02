@@ -91,7 +91,7 @@ class CopyButtonTest extends TestCase
     {
         $allowed = [
             'admin/reviewers.blade.php', 'dashboards/admin-home.blade.php', 'apply/sent.blade.php', 'dashboards/employer.blade.php', 'employer/partials/buy-card.blade.php',
-            'employee/wallet.blade.php', 'bid-admin/corrections.blade.php', 'components/copy-button.blade.php',
+            'employee/partials/payment-result.blade.php', 'bid-admin/corrections.blade.php', 'components/copy-button.blade.php',
             // Invite links (ADR 0047 step 6), shown once, like a reviewer's magic link: Finn asked for the copy button.
             'invitations/partials/new-link.blade.php',
             // The employer sign-up status link (ADR 0047 step 8), shown once, like apply/sent's.

@@ -72,7 +72,7 @@ class PaymentLimitWordingTest extends TestCase
 
     private function confirmation(Redemption $r): string
     {
-        $html = $this->actingAs($this->employeeUser)->withSession(['redemption_id' => $r->id])->get(route('employee.wallet'))->assertOk()->getContent();
+        $html = $this->actingAs($this->employeeUser)->withSession(['redemption_id' => $r->id])->get(route('pay'))->assertOk()->getContent();
 
         return $this->text('<p '.str($html)->after('id="confirmation-heading"')->before('</section>'));
     }
@@ -133,8 +133,8 @@ class PaymentLimitWordingTest extends TestCase
     public function test_the_employee_is_told_before_paying_either_way(): void
     {
         $this->actingAs($this->employeeUser);
-        $this->get(route('employee.wallet'))->assertOk()->assertSee('Larger payments, or several close together that add up, also wait for a person at the BID or Local Goods.');
-        $this->get(route('employee.wallet', ['tab' => 'in-person']))->assertOk()
+        $this->get(route('shops.show', $this->shop))->assertOk()->assertSee('so they may not finish at the counter')->assertSee('Larger payments, or several close together that add up, also wait for a person at the BID or Local Goods.');
+        $this->get(route('pay'))->assertOk()
             ->assertSee('so they may not finish at the counter');
     }
 
@@ -195,10 +195,10 @@ class PaymentLimitWordingTest extends TestCase
 
         $pages = [
             [$login, ['/merchant', route('merchant.redemptions.csv')], []],
-            [$this->employeeUser, [route('employee.wallet'), route('employee.wallet', ['tab' => 'in-person']), route('employee.credits'), route('account.data')], []],
+            [$this->employeeUser, [route('wallet'), route('pay'), route('employee.credits'), route('account.data')], []],
         ];
         foreach ($made as $r) {
-            $pages[] = [$this->employeeUser, [route('employee.wallet')], ['redemption_id' => $r->id]];
+            $pages[] = [$this->employeeUser, [route('wallet')], ['redemption_id' => $r->id]];
             $pages[] = [$login, ['/merchant'], [PayCodeController::RESULT_KEY => $r->id]];
         }
         foreach ($pages as [$user, $urls, $session]) {

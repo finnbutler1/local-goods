@@ -7,6 +7,8 @@
     'preview' => null,
     // False only where the page prints its own notice (a demo's impact report).
     'printNotice' => true,
+    // What an employee or resident has left, in cents: always in sight on their own pages (ADR 0066).
+    'balance' => null,
 ])
 
 {{-- Signed-in app layout: sidebar on desktop, bottom tab bar on mobile, top
@@ -77,7 +79,7 @@
     } else {
         // Flat menus (ADR 0025): the sidebar shows up to 5 items and the phone tab bar
         // up to 4. Past that, the first in this list stay and the rest go into a More menu.
-        $priority = ['sandbox', 'dashboard', 'wallet', 'judge-home', 'menu', 'business-model', 'people', 'reports'];
+        $priority = ['sandbox', 'dashboard', 'explore', 'pay', 'wallet', 'judge-home', 'menu', 'business-model', 'people', 'reports'];
         $split = function (array $items, int $max) use ($priority): array {
             if (count($items) <= $max) {
                 return [$items, []];
@@ -191,12 +193,15 @@
         {{-- Top bar --}}
         <header class="sticky top-0 z-20 border-b-2 border-frame bg-page">
             <div class="wrap flex min-h-16 items-center justify-between gap-4 py-2.5">
-                <div class="min-w-0">
+                <div class="flex min-w-0 items-center gap-2 sm:gap-4">
                     <a href="{{ route('home') }}" class="grid min-h-11 min-w-11 place-items-center rounded-lg lg:hidden" aria-label="Local Goods home">
                         <x-logo :mark-only="true" class="h-8 w-auto sm:hidden" />
                         <x-logo class="hidden h-7 w-auto sm:block" />
                     </a>
                     <p class="hidden truncate text-sm font-bold lg:block">{{ $context }}</p>
+                    @if ($balance !== null)
+                        <p class="text-[0.9375rem] leading-tight font-bold whitespace-nowrap" data-bar-balance><span class="text-sm font-semibold text-muted max-sm:block max-sm:text-xs">Balance </span><span class="tabular">{{ \App\Support\Money::format($balance) }}</span></p>
+                    @endif
                 </div>
                 <div class="flex shrink-0 items-center gap-2 sm:gap-3">
                     @if ($role === \App\Enums\Role::Judge && ! $votingOnly)
